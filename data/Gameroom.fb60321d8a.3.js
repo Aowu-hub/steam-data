@@ -87,6 +87,9 @@ function storyHtml(id){ const t = NAME_STORY[id]; return t ? UI.esc(t).replace(/
 // 🧩 One-word game types for the filter row (a game can have 2) + 👥 games with a 2-player mode on one screen.
 if(window.UI){ if(UI.GAME_HELP && !UI.GAME_HELP.blasoff) UI.GAME_HELP.blasoff = ['Soccer with your avatar — score more goals than the other team!', 'Run with W A S D or the 🕹️ stick. J pass · K shoot · L trick · Space jump (twice = flick it up, then K = volley!).', 'When they shoot at your goal, shout Q or E — your robot keeper dives that way.']; if(UI.KINDS && !UI.KINDS.blasoff) UI.KINDS.blasoff = ['⚽', 'Blasting onto the pitch', 'launch']; }   // ⚽ bo-1: ❓ card + loader until the UiKit lane adds these to UiKit (Open questions)
 const GAME_TYPES = {
+  'closecret': ['words', 'puzzle'],   // cc-r0
+  'spellspin': ['words', 'puzzle'],   // ss-r0
+  'gopalm': ['strategy', 'puzzle'],   // gp-r0
   'avatarealm': ['story', 'strategy'],   // 🏰⚔️ ar-r1c-b → 🗺️ Adventure & story
   'avateer': ['story'],   // 🧳 av-s1c → 🗺️ Adventure & story
   'maze': ['puzzle'], 'stacking-sim': ['science'], 'robot-adventure': ['coding'], 'code-robot': ['coding'],
@@ -108,7 +111,13 @@ if(window.UI && UI.KINDS && !UI.KINDS['avatarealm']) UI.KINDS['avatarealm'] = ['
 if(window.UI && UI.KINDS && !UI.KINDS['avateer']) UI.KINDS['avateer'] = ['🧳', 'Packing for Elephant Jungle', 'bob'];   // 🧳 av-s1c: loader + ❓ (UiKit is the ✨ lane's)
 if(window.UI && UI.GAME_HELP && !UI.GAME_HELP['avateer']) UI.GAME_HELP['avateer'] = ['🧳 Travel the floating islands with your own avatar and Pudding the baby elephant.', 'Walk with 👆 tap or the 🕹️ stick, 🦘 jump, 🎭 emote, talk to people with a mark over their head · ⚔️ walk into a Mangobble for a card battle.', 'Lost? The 📖 card at the top and the yellow 👣 footsteps show what to do next.'];
 if(window.UI && UI.GAME_HELP && !UI.GAME_HELP['avatarealm']) UI.GAME_HELP['avatarealm'] = ['🏰⚔️ Build your avatar town, train a little army of Minivatars and knock down the rival House. Every role beats one and loses to another (the counter wheel).', 'Bricklets gather 🪙 by themselves · 🏗️ build · 👥 train · tap your units (or 🔲 box them), then tap where to go · 👥 group them into squads + 🔀 formations · 🌱 Basic shows you every step.'];
-const MULTI_GAMES = {'geoscout': 2, 'beat-corner': 2, 'eyes-brain': 4, 'polyplot': 4, 'checkers': 2, 'chess': 2, 'number-board': 4, 'word-board': 4, 'sla-brall': 4, 'blasoff': 2, 'brawl-buddies': 2, 'soul-bopper': 4, 'pyraspike': 2, 'alignext': 4, 'snakeast': 2, 'turbo': 2, 'memory': 4, 'pokadif': 2, 'pose-party': 4};   // most players at once on one screen (🎴 gr-5: + 🏎️ split race · 🃏 Memories with friends · 🔍 👥 Race · 📷 group poses)
+if(window.UI && UI.KINDS && !UI.KINDS['gopalm']) UI.KINDS['gopalm'] = ['⚫⚪', 'Getting GOpalm ready', 'a-bounce'];   // ⚫⚪ gp-r0: loader + ❓ (UiKit is the ✨ lane's — move these two lines there when it has a minute)
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP['gopalm']) UI.GAME_HELP['gopalm'] = ['Surround stones to win land!', 'Tap a point to put your stone there (tap it again to place). A stone or group with no empty points next to it is palmed away. Two passes end the game: land + stones win.'];
+if(window.UI && UI.KINDS && !UI.KINDS['spellspin']) UI.KINDS['spellspin'] = ['🌀', 'Spinning up the letters', 'a-spin'];   // 🌀 ss-r0: loader + ❓ (UiKit is the ✨ lane's — move these two lines there when it has a minute)
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP['spellspin']) UI.GAME_HELP['spellspin'] = ['Swipe the letters to fill the words!', 'Slide your finger from letter to letter on the wheel, then let go — each letter once a word, 3 letters or more. 🔀 spins the wheel, 💡 opens a square.'];
+if(window.UI && UI.KINDS && !UI.KINDS['closecret']) UI.KINDS['closecret'] = ['🌡️', 'Getting Closecret ready', 'a-bounce'];   // 🌡️ cc-r0: loader + ❓ (UiKit is the ✨ lane's — move these two lines there when it has a minute)
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP['closecret']) UI.GAME_HELP['closecret'] = ['Guess any word — get warmer, find the secret!', 'Type ANY word and press Guess — the 🌡️ thermometer says how close its MEANING is to the secret word (#1 = found). Use your warmest words to get closer. 💡 Hint shows a closer word.', 'Think about what the warm words have in common — is it an animal, a food, a place?'];
+const MULTI_GAMES = {'gopalm': 2, 'geoscout': 2, 'beat-corner': 2, 'eyes-brain': 4, 'polyplot': 4, 'checkers': 2, 'chess': 2, 'number-board': 4, 'word-board': 4, 'sla-brall': 4, 'blasoff': 2, 'brawl-buddies': 2, 'soul-bopper': 4, 'pyraspike': 2, 'alignext': 4, 'snakeast': 2, 'turbo': 2, 'memory': 4, 'pokadif': 2, 'pose-party': 4};   // most players at once on one screen (🎴 gr-5: + 🏎️ split race · 🃏 Memories with friends · 🔍 👥 Race · 📷 group poses)
 /* 🎴 gr-3 GROUPS (Aowu 2026-11-15): ❤️ first, then Learning → Sport → Adventure & story → Puzzles & board → Action → Make & music.
    A game's group = the FIRST group whose types match its GAME_TYPES (GROUP_OF overrides that). A favourite shows ONLY in ❤️.
    New game: its GAME_TYPES line decides the group — a story / adventure game uses the type 'story'. */
@@ -264,6 +273,7 @@ function matches(g){
 }
 
 function renderFilters(){
+  searchMount();   /* 🔍 gr-16 */
   const box = document.getElementById('filters'); box.innerHTML = '';
   const items = [['all', '🎮', 'All games'], ['multi', '👥', '2 players'], ['party', '👨‍👩‍👧‍👦', '3–4 players', 'gap']];
   if(favs.some(id => allGames.some(g => g.GameID === id))) items.push(['fav', '❤️', 'My favourites']);
@@ -279,7 +289,7 @@ function renderFilters(){
     b.setAttribute('aria-selected', filter === key ? 'true' : 'false');
     b.setAttribute('data-sound', 'pop');
     b.innerHTML = '<span>' + icon + '</span><span>' + UI.esc(label) + '</span><span class="n">' + n + '</span>';
-    b.onclick = () => { filter = key; renderFilters(); render(); };
+    b.onclick = () => { searchClear(); filter = key; renderFilters(); render(); };
     box.appendChild(b);
   });
   kindsChip(box, items);   /* 🎴 gr-9 */
@@ -302,7 +312,7 @@ function kindsChip(box, items){
     : '<span>🗂️</span><span>Kinds of game</span><span class="n">' + KIND_ITEMS.length + '</span><span class="dn">▾</span>';
   b.title = sel ? 'Kind: ' + sel[2] + ' — tap to pick another kind' : 'Pick a kind of game (Math, Words, Sport…)';
   b.onclick = e => {
-    if(e.target.closest('.x')){ filter = 'all'; renderFilters(); render(); return; }
+    if(e.target.closest('.x')){ searchClear(); filter = 'all'; renderFilters(); render(); return; }
     openKinds();
   };
   box.appendChild(b);
@@ -323,7 +333,7 @@ function openKinds(){
   sh.innerHTML = '<div class="kc"><div class="kh"><b>🗂️ Kinds of game</b><span class="th">ประเภทเกม</span>'
     + '<button type="button" class="kx" aria-label="Close" data-sound="pop">✕</button></div><div class="kg"></div></div>';
   const kg = sh.querySelector('.kg');
-  const pick = (key) => { filter = key; closeKinds(); renderFilters(); render(); };
+  const pick = (key) => { searchClear(); filter = key; closeKinds(); renderFilters(); render(); };
   const all = document.createElement('button'); all.type = 'button';
   all.className = 'pill t-chip all' + (filter.indexOf('t:') === 0 ? '' : ' active'); all.setAttribute('data-sound', 'pop');
   all.innerHTML = '<span>🎮</span><span>Every kind</span>'; all.onclick = () => pick('all'); kg.appendChild(all);
@@ -345,7 +355,58 @@ function openKinds(){
 addEventListener('resize', () => { const sh = document.getElementById('kind-sheet'); if(sh && !sh.dataset.closing && innerWidth >= 900) closeKinds(); });
 
 
+/* 🔍 gr-16 SEARCH (Aowu 2026-11-28 "ok" = gr-16p A · Thai now · resets to All): the bar above the filters finds a game by ANY word —
+   name · old name · kind (EN + TH) · ways to play · tagline · description · hidden also-known-as words (GameroomSearch.html GSearch.AKA).
+   Typing → the filter goes back to 🎮 All and the cards show best match first (no groups); a filter tap clears the search. */
+const SEARCH = {q: '', bar: null, hits: null};
+function searchDocs(){
+  return allGames.map(g => { const a = GAME_ART[g.GameID] || {};
+    const kinds = typesOf(g), grp = GROUPS.find(x => x.k === groupOf(g));
+    return GSearch.doc({id: g.GameID, names: [nameOf(g), g.GameName, a.name].filter(Boolean),
+      kinds: kinds, kindWords: kinds.map(k => (TYPE_INFO.find(t => t[0] === k) || [])[2]).filter(Boolean).concat(grp ? [grp.en, grp.th] : []).concat(isMulti(g) ? ['2 players', 'two players', 'together', 'friends', 'เล่นด้วยกัน', '2 คน'] : []).concat(maxPlayers(g) >= 3 ? ['3 players', '4 players', 'family', 'party', 'ครอบครัว'] : []),
+      modes: MODES.list.filter(m => m.game === g.GameID).map(m => m.name),
+      tags: [a.tag, g.STEAMFocus].filter(Boolean), desc: [g.Description || ''].concat(NAME_STORY[g.GameID] ? [String(NAME_STORY[g.GameID]).replace(/\*\*/g, '')] : [])}); });
+}
+function searchSet(q){
+  SEARCH.q = q; SEARCH.hits = null;
+  document.body.classList.toggle('gs-on', !!q);
+  if(q && filter !== 'all'){ filter = 'all'; renderFilters(); }
+  render();
+}
+function searchClear(){ if(SEARCH.bar) SEARCH.bar.clear(true); SEARCH.q = ''; SEARCH.hits = null; document.body.classList.remove('gs-on'); }
+let EMPTY_HTML = null;
+function searchEmpty(on, q){
+  const el = document.getElementById('empty-msg'); if(!el) return;
+  if(EMPTY_HTML == null) EMPTY_HTML = el.innerHTML;
+  if(!on){ if(el.dataset.gs){ el.innerHTML = EMPTY_HTML; delete el.dataset.gs; } return; }
+  el.dataset.gs = '1'; el.innerHTML = GSearch.noneHtml(q);
+  const t = el.querySelector('.gs-tell'); if(t) t.onclick = () => GSearch.wish(q);
+}
+function renderSearch(){
+  const hits = GSearch.find(searchDocs(), SEARCH.q), rank = {}; hits.forEach((h, i) => rank[h.id] = i);
+  SEARCH.hits = hits;
+  const shown = allGames.filter(g => rank[g.GameID] != null).sort((a, b) => rank[a.GameID] - rank[b.GameID]);
+  const big = shown.filter(g => !isMini(g)), mini = shown.filter(isMini);
+  const grid = document.getElementById('game-grid'), mg = document.getElementById('mini-grid');
+  grid.innerHTML = ''; mg.innerHTML = ''; ++renderSeq;
+  if(big.length) grid.appendChild(groupHead({k: 'search', icon: '🔍', en: 'Best match first', th: '“' + SEARCH.q + '”'}, big.length));
+  big.forEach(g => grid.appendChild(sizeArt(bigCard(g))));
+  mini.forEach(g => mg.appendChild(miniTile(g)));
+  document.getElementById('big-sec').classList.toggle('hidden', !big.length);
+  const tip = document.getElementById('fav-tip'); if(tip) tip.classList.add('hidden');
+  document.getElementById('mini-sec').classList.toggle('hidden', !mini.length);
+  searchEmpty(!shown.length, SEARCH.q);
+  document.getElementById('empty-msg').classList.toggle('hidden', !!shown.length);
+  if(SEARCH.bar) SEARCH.bar.count(shown.length);
+}
+function searchMount(){
+  const host = document.getElementById('gs-wrap'); if(!host || SEARCH.bar || !window.GSearch || !GSearch.bar) return;
+  SEARCH.bar = GSearch.bar(host, {onChange: searchSet});
+}
+
 function render(){
+  if(SEARCH.q) return renderSearch();
+  searchEmpty(false);
   const shown = allGames.filter(matches);
   // gro-1: ❤️ favourites first (the player's own order), then NEWEST games first (new games are the last rows of the Games tab).
   const order = g => { const f = favs.indexOf(g.GameID); if(f >= 0) return f - 100000; const n = NEW_ORDER.indexOf(g.GameID); return n >= 0 ? n - 50000 : -allGames.indexOf(g); };
@@ -574,7 +635,7 @@ function gameroomGuide(){
     {icon: '👋', title: 'Welcome to the Gameroom, ' + who + '!', body: 'Every game here grows a different super-power: **maths, words, logic, memory, music** and more. Here is how it works.'},
     {icon: '🎮', title: 'Big adventures', lines: [['🪜', '6 levels each: Basic → Junior → Intermediate → Hard → Extreme → **💀 Hardcore**.'], ['🔓', 'Clear a level to open the next one.'], ['⭐', 'Up to 3 stars per level — faster and cleaner = more stars.'], ['🎯', '"Great for you!" marks games that fit your age.']]},
     {icon: '🎲', title: 'Mini games', lines: [['⚡', 'Quick little games for younger players (colours, counting, sorting, coding).'], ['🪜', 'Pick a stage first — stars open the next stages.']]},
-    {icon: '🔍', title: 'Find a game', lines: [['👥', '**2 players** / **3–4 players** = play together on one screen.'], ['🗂️', 'Kind chips (Math, Words, Colours…) show one kind of game — on a phone or tablet tap 🗂️ **Kinds of game**.'], ['❤️', 'Tap the heart to keep a favourite at the top.'], ['❓', 'Tap ❓ on a card to see how to play it.']]},
+    {icon: '🔍', title: 'Find a game', lines: [['⌨️', 'Type ANY word in **🔍 Find a game** — ball, crossword, chess… (English or ไทย) — best match first.'], ['👥', '**2 players** / **3–4 players** = play together on one screen.'], ['🗂️', 'Kind chips (Math, Words, Colours…) show one kind of game — on a phone or tablet tap 🗂️ **Kinds of game**.'], ['❤️', 'Tap the heart to keep a favourite at the top.'], ['❓', 'Tap ❓ on a card to see how to play it.']]},
     {icon: '🏆', title: 'Earn cool stuff', lines: [['🏅', 'Badges for clearing levels.'], ['👕', 'New clothes, pets and items for your avatar (see 📖 Collection).'], ['🐾', 'Adventure miles unlock ride-ons.'], ['🏷️', 'Titles to wear on the Dashboard.']]}
   ];
 }
