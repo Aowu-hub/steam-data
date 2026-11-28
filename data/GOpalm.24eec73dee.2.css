@@ -1,0 +1,12 @@
+/* 🏷️ GP LOGO CSS START */
+  /* 🏷️ GP LOGO (gp-r0b): the code-drawn GOpalm wordmark — sizes live in GP_LOGO_CFG (one place) */
+  .title .gpl-word{display:none;}
+  .title.has-logo .gpl-word{display:block;max-width:min(100%, var(--gpl-maxw, 520px));height:var(--gpl-h, 86px);width:auto;object-fit:contain;animation:gplbob 3.6s ease-in-out infinite;-webkit-user-drag:none;}
+  .title.has-logo > .logo{display:none;}
+  .title.has-logo > h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;}   /* kept for screen readers + tests */
+  @keyframes gplbob{0%,100%{transform:translateY(0) rotate(-0.6deg);}50%{transform:translateY(-3px) rotate(0.6deg);}}
+  #result-card{position:relative;} #result-card .gpl-badge{position:absolute;top:10px;right:10px;width:var(--gpl-badge, 56px);height:auto;pointer-events:none;z-index:2;animation:gplpop .5s .25s cubic-bezier(.3,1.6,.5,1) both;}
+  @keyframes gplpop{from{transform:scale(.3) rotate(-20deg);opacity:0;}to{transform:none;opacity:1;}}
+  #gbar .gb-ic.gpl-has{background:none;box-shadow:none;overflow:visible;} #gbar .gb-ic img.gpl-ic{width:100%;height:100%;display:block;pointer-events:none;}
+  @media (prefers-reduced-motion: reduce){ .title.has-logo .gpl-word,#result-card .gpl-badge{animation:none;} }
+/* 🏷️ GP LOGO CSS END */
