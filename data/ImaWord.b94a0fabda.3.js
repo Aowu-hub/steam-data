@@ -1,0 +1,595 @@
+
+/* ================= ① CONFIG ================= */
+const GAME_ID = 'imaword';
+const GAME_NAME = 'ImaWord';
+const GAME_ICON = '🖼️';
+const GAME_VERSION = '0.3';           // iw-r2 — 📖 word journal · 🤖 Mixo · 🦝 Jumbles
+const GAME_GOAL = 'Clap 2 pictures into 1 word!';
+const GAME_STEPS = ['learn', 'understand', 'create', 'improvise'];   // 🌟 the 11 Steps of Creation this game trains (Motto.STEPS keys)
+const MOOD_FAMILY = 'think';          // 🎵 a bright bubbling lab until the 🎵 lane gives ImaWord its own recipe
+const DEMO = false;
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting ImaWord ready', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Two pictures make one word: ☀️ + 🌸 = SUNFLOWER.', 'Tap the letters to fill the slots (tap a slot to send its letter back). Right = your avatar CLAPS the two pictures into the new one.', 'Stuck? 🤖 Mixo pops out a letter (💡), 🧹 sweeps Jumbles the raccoon\'s fake letters back to his crate, 🔤 says the first picture\'s word. Every word you make goes into your 📖 word journal.'];
+
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+const MODE_LINK = SP_TV[3];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[4]) || null;
+const DURATION_MIN = Number(SP_TV[5]) || null;
+const $ = id => document.getElementById(id);
+const stClamp = (v, a, b) => Math.max(a, Math.min(b, v));   // (AvatarKit owns `clamp`, `rnd`, `emo`, `shade` … — never redeclare them)
+const S = {players: [], progress: {}, settings: {}, avatars: {}, lsk: {}, player: '', age: '', done: {}, words: {}};   // done = solved puzzle ids per player (server) · words = 📖 Words_<Name> rows
+let G = null, rafId = 0, lockHandle = null;
+$('m-goal').textContent = GAME_GOAL;
+
+/* ================= ② LEVELS + PACKS + MODES ================= */
+// the rules of each level live in ImaWordEngine.LEVELS (fakes · labels · count · hints · skip · run · 💀 timer); these are the menu words
+const ENG = window.ImaWordEngine, PUZZLES = (ENG && ENG.PUZZLES) || [];
+const LEVELS = [
+  {name: 'Basic', emoji: '🌱', guided: true, blurb: 'Picture names shown · only the right letters'},
+  {name: 'Junior', emoji: '🐣', blurb: 'Names hidden · 2 fake letters'},
+  {name: 'Intermediate', emoji: '🔦', blurb: '4 fake letters · longer words'},
+  {name: 'Hard', emoji: '⚡', blurb: '6 fake letters · no skipping'},
+  {name: 'Extreme', emoji: '🌋', blurb: 'How many letters? You find out!'},
+  {name: 'Hardcore', emoji: '💀', hardcore: true, blurb: '45 s a word · no hints · points ×3'}
+].map((L, i) => Object.assign({}, ENG.LEVELS[i], L));
+// 🗺️ the "map" = a picture pack (🎉 Mixed = every pack). A thin pack is topped up from the others so a run is always full.
+const PACKS = [
+  {k: 'mixed', icon: '🎉', name: 'Mixed'}, {k: 'animals', icon: '🐾', name: 'Animals'}, {k: 'food', icon: '🍔', name: 'Food'}, {k: 'home', icon: '🏠', name: 'Home'},
+  {k: 'nature', icon: '🌦️', name: 'Nature'}, {k: 'go', icon: '🚗', name: 'Things that go'}, {k: 'school', icon: '🏫', name: 'School'}
+];
+const MODE_GROUPS = [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', c: '#FF9A2E'}];
+const MODES = [{k: 'plus', g: 'classic', icon: '☀️', name: 'Picture Plus', type: 'A picture-word puzzle', sub: '☀️ + 🌸 = SUNFLOWER — 2 pictures make 1 word'}];
+window.MODE_TYPE = {plus: 'A picture-word puzzle'};
+const PART_OF = mode => null;   // 🌱 born split: a big new mode (4 Pics sets, chains) = a part file, mapped here
+function partReady(mode){ const f = PART_OF(mode); return !f || (typeof GameParts !== 'undefined' && GameParts.has(f)); }
+
+/* ================= ③ ENGINE = ImaWordEngine (ImaWordEngine.html) — pure rules, node-tested; the page only shows + animates it ================= */
+
+/* ================= ④ SETUP PAGE ================= */
+var NAV_INNER = {menu: ['◀ ' + GAME_NAME, () => openCover()]};
+UI.navBar($('back-btn'), {onclick: false});
+const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
+const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
+const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const PICK = {mode: 'plus', pack: 'mixed', lvl: 0, labels: false, skin: 'classic'};
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){
+  ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
+  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+  titleFlip(name === 'play' ? null : $('scr-' + name).querySelector('.iw-title'));
+}
+// 🏷️ title rows: the code logo's 9 SUNFLOWER tiles flip in one by one, hold, and flip in again every ~6 s (Aowu's pick 2)
+const TF = {cv: null, t0: 0, raf: 0};
+function titleFlip(cv){
+  cancelAnimationFrame(TF.raf); TF.cv = cv; if(!cv || !window.IwLogo) return; TF.t0 = performance.now();
+  const step = now => { if(TF.cv !== cv || !cv.isConnected || !cv.offsetParent) return;
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(40, Math.round(r.width)), H = Math.round(W * 31 / 100);
+    if(cv.width !== Math.round(W * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const t = ((now - TF.t0) / 1000) % 6.2, show = stClamp((t - 0.35) / 1.3 * 9, 0, 9), g2 = cv.getContext('2d');
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, W, H); IwLogo.draw(g2, 'wide', 0, 0, W, 'classic', show); cv.dataset.show = show.toFixed(2);
+    TF.raf = requestAnimationFrame(step); };
+  TF.raf = requestAnimationFrame(step);
+}
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
+function canPlay(i){ const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+// 📖 iw-r2: solved puzzle ids live with the PLAYER on the server (Settings ImaWord_<Name> = {done}) — new batches feel new on every device.
+// The device keeps only ids not sent yet (iw-r1's device list is sent with the first save, then cleared); saveImaWord also fills the shared
+// 📖 word journal (Settings Words_<Name>, the Collection page's cards) with each word's kid meaning + picture.
+const DONE_KEY = name => 'sp_imaword_done:' + (name || '');
+function devIds(name){ try{ return JSON.parse(localStorage.getItem(DONE_KEY(name)) || '[]') || []; }catch(e){ return []; } }
+function setDev(name, ids){ try{ if(ids.length) localStorage.setItem(DONE_KEY(name), JSON.stringify(ids.slice(-3000))); else localStorage.removeItem(DONE_KEY(name)); }catch(e){} }
+function doneIds(name){ return ENG.mergeDone((S.done || {})[name], devIds(name)); }
+function readServerDone(){ S.done = {}; S.words = {}; S.players.forEach(p => { let d = {}, w = []; try{ d = JSON.parse(S.settings['ImaWord_' + p.Name] || '{}') || {}; }catch(e){ d = {}; }
+  try{ w = JSON.parse(S.settings['Words_' + p.Name] || '[]') || []; }catch(e){ w = []; } S.done[p.Name] = ENG.mergeDone(d.done || []); S.words[p.Name] = Array.isArray(w) ? w : []; }); }
+function saveJournal(name, ids, rows){
+  const send = ENG.mergeDone(devIds(name), ids); if(!send.length && !(rows || []).length) return;
+  setDev(name, send.filter(x => !(S.done[name] || []).includes(x)));   // until the server says OK
+  (rows || []).forEach(r => { const L = S.words[name] || (S.words[name] = []), i = L.findIndex(x => x[0] === r.w); if(i >= 0) L[i][1] = (Number(L[i][1]) || 1) + 1; else L.unshift([r.w, 1, '', r.m, r.e]); });
+  if(!(window.google && google.script && google.script.run)) return;
+  google.script.run.withSuccessHandler(res => { S.done[name] = ENG.mergeDone(S.done[name], send); setDev(name, devIds(name).filter(x => !send.includes(x))); window.IW_SAVED = res; })
+    .withFailureHandler(() => {}).saveImaWord(name, send.slice(-400), (rows || []).slice(0, 40));
+}
+// 📖 the word journal sheet: every ImaWord word this player made (newest first) — picture · word · kid meaning · ×times; tap = hear it
+const wordOf = p => ENG.say ? ENG.say(p) : p.word;
+function openBook(){
+  if(!S.player) return; const ids = doneIds(S.player), byId = new Map(PUZZLES.map(p => [p.id, p])), seen = new Set(), list = [];
+  ids.slice().reverse().forEach(id => { const p = byId.get(id); if(p && !seen.has(p.word)){ seen.add(p.word); list.push(p); } });
+  const times = new Map((S.words[S.player] || []).map(r => [r[0], Number(r[1]) || 1])), total = new Set(PUZZLES.map(p => p.word)).size, fresh = new Set((G && G.done ? G.newWords : null) || []);
+  $('book-title').innerHTML = '📖 ' + UI.esc(S.player) + '\'s words<small>' + list.length + ' of ' + total + ' words · also in your Collection</small>';
+  const box = $('book-list'); box.innerHTML = list.length ? '' : '<div class="iw-book-more">No words yet — make your first word! 🖼️ + 🖼️ = 📖</div>';
+  list.forEach(p => { const b = document.createElement('button'), n = times.get(p.word) || 1; b.className = 'iw-wc' + (fresh.has(p.word) ? ' new' : ''); b.setAttribute('data-sound', 'pop'); b.dataset.w = p.word;
+    b.innerHTML = '<span class="e">' + UI.esc(ENG.picOf(p)) + '</span><b>' + UI.esc(wordOf(p)) + (n > 1 ? ' <i>×' + n + '</i>' : '') + '</b><small>' + UI.esc(ENG.meaningOf(p) || '—') + '</small>';
+    b.onclick = () => speak(wordOf(p)); box.appendChild(b); });
+  if(list.length && list.length < total) box.insertAdjacentHTML('beforeend', '<div class="iw-book-more">🔒 ' + (total - list.length) + ' more words to find — new picture packs keep coming!</div>');
+  $('book').classList.remove('hidden'); box.scrollTop = 0;
+}
+function closeBook(){ $('book').classList.add('hidden'); }
+function bookCount(){ const b = $('btn-book'); if(b) b.textContent = '📖 My words · ' + new Set(doneIds(S.player).map(id => (PUZZLES.find(p => p.id === id) || {}).word).filter(Boolean)).size; }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function skinOwned(){ return (S.lsk || {})[S.player] || 0; }
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  PICK.pack = PACKS.some(m => m.k === ls.get('pack')) ? ls.get('pack') : 'mixed';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.labels = ls.get('labels') === '1';
+  const sk = typeof LetterSkins !== 'undefined' ? LetterSkins.get(name) : 'classic'; PICK.skin = sk === 'auto' || (typeof LetterSkins !== 'undefined' && !LetterSkins.canUse(sk, skinOwned())) ? 'classic' : sk;
+  if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)) PICK.mode = MODE_LINK;   // ✨ ?mode= deep link
+  $('who-name').textContent = name; renderSetup(); showScreen('menu'); bookCount();
+  if(devIds(name).length) saveJournal(name, [], []);   // ids from an earlier offline / iw-r1 game reach the server now
+  if(MODE_LINK) startSetup(); else openCover();
+  if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
+}
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+let Cover = null;
+function openCover(){
+  if(!window.GF){ showScreen('menu'); return; }
+  if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, logoSrc: window.IwLogo, logo: {kind: 'main'}, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.clap', GAME_ID + '.think', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
+  Cover.show(); titleFlip(null);
+}
+function renderSetup(){
+  // 🎮 1. ways to play (R1: 🧩 Picture Plus — 4 Pics · Sound Alike · Chain · Inventor Lab · Race come in R3)
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; renderSetup(); return false; }});
+  // 🗺️ 2. picture pack
+  const mb = $('map-list'); mb.innerHTML = '';
+  PACKS.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop');
+    const n = ENG.packCount(PUZZLES, m.k, PICK.lvl, PICK.mode), run = LEVELS[PICK.lvl].run;
+    b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'mixed' ? 'Every pack · ' + n + ' puzzles' : n >= run ? n + ' puzzles' : n ? n + ' + some mixed in' : 'Mixed in for now · 🆕 soon') + '</div>';
+    b.onclick = () => { PICK.pack = m.k; ls.set('pack', m.k); markPicks(); }; mb.appendChild(b); });
+  // 🎚️ 3. levels
+  const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
+  LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
+    b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🧩 ' + L.run + ' words' + (L.timer ? ' · ⏱ ' + L.timer + ' s' : '') + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Clear the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
+    lb.appendChild(b); });
+  // ⚙️ 4. options: 🔤 tile look (shared LetterSkins) · 🏷️ picture names (🐣 Junior only — Basic always shows them, harder levels never)
+  const ob = $('opt-list'); ob.innerHTML = '';
+  if(PICK.lvl === 1){ const nb = document.createElement('button'); nb.className = 'sp-btn sp-secondary chip'; nb.id = 'opt-labels'; nb.setAttribute('data-sound', 'pop');
+    nb.onclick = () => { PICK.labels = !PICK.labels; ls.set('labels', PICK.labels ? 1 : 0); markPicks(); }; ob.appendChild(nb); }
+  if(typeof LetterSkins !== 'undefined'){ const lab = document.createElement('div'); lab.className = 'opt-lab'; lab.textContent = '🔤 Letter tiles'; ob.appendChild(lab);
+    const row = document.createElement('div'); row.className = 'opts'; row.id = 'skin-list'; ob.appendChild(row);
+    LetterSkins.chips(row, PICK.skin, k => { PICK.skin = k; LetterSkins.set(S.player, k); }, {noAuto: true, noCraft: true, owned: skinOwned(), lockText: '🔒 Win it in 🔤 GeoRead / Lettercraft (🎨 Letter looks)'}); }
+  markPicks();
+}
+function markPicks(){
+  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, b.dataset.k === PICK.pack));
+  document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
+  const nb = $('opt-labels'); if(nb){ nb.textContent = '🏷️ Picture names: ' + (PICK.labels ? 'On' : 'Off'); gfPick(nb, PICK.labels); }
+  const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode), P = PACKS.find(p => p.k === PICK.pack);
+  $('btn-start').textContent = '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + P.icon + ' ' + P.name + ' · ' + L.emoji + ' ' + L.name;
+}
+function startSetup(){ closeBook(); if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+
+/* ================= ⑤ PLAY SCREEN — shared bar · 🧪 lab scene (canvas) · 🔤 slots + letter bank + tools (DOM, LetterSkins tiles) ================= */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leavePlay(), playing: () => !!(G && !G.run.over), onLeave: () => stopMood(),
+  pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
+const cv = $('cv'), g = cv.getContext('2d');
+const V = {w: 1, h: 1, dpr: 1, side: false, cs: 80, k: 1, ax: 0, feet: 0, A: [0, 0], B: [0, 0], plus: [0, 0], ts: 52, tb: 52, bg: null};
+function layout(){
+  if(!G) return; const st = $('stage'), sr = st.getBoundingClientRect(), r = G.r, n = r ? r.p.word.length + (ENG.gapOf(r.p) > 0 ? 0.42 : 0) : 8, m = r ? r.bank.length : 8;
+  const side = sr.width > sr.height * 1.3 && sr.height < 620; st.classList.toggle('side', side); V.side = side;
+  const tight = sr.width < 420 || sr.height < 440; st.classList.toggle('tight', tight);
+  const PW = side ? Math.min(sr.width * 0.56, Math.max(sr.width * 0.46, 420)) : sr.width, gap = stClamp(Math.round(Math.min(PW, sr.height) / 90), 4, 8);
+  if(side) st.style.setProperty('--pw', Math.round(PW) + 'px');
+  const inner = PW - 16, maxH = side ? sr.height - 16 : sr.height * (sr.height < 560 ? 0.62 : 0.54), toolH = 46, goalH = 22;
+  const TMAX = stClamp(Math.round(Math.min(sr.width, sr.height) / 6), 56, 84);   // big tiles on tablets, ≥ 30 px on the smallest phone
+  let ts = Math.floor(Math.min(TMAX, (inner - 4 - gap * (n - 1)) / n)), tb = TMAX, rows = 1;
+  for(tb = TMAX; tb >= 30; tb -= 2){ const cols = Math.max(1, Math.floor((inner + gap) / (tb + gap))); rows = Math.ceil(m / cols); const sl = Math.min(ts, tb + 6);
+    if(goalH + sl + rows * (tb + gap) + toolH + gap * 4 + 18 <= maxH) break; }
+  ts = Math.max(16, Math.min(ts, tb + 6));   // the slot row never wraps: long words get smaller slots
+  st.style.setProperty('--ts', ts + 'px'); st.style.setProperty('--tb', tb + 'px'); st.style.setProperty('--tg', gap + 'px'); st.style.setProperty('--pg', Math.max(6, gap) + 'px');
+  V.ts = ts; V.tb = tb;
+  // the lab scene = whatever the panel leaves
+  const sc = $('scene').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.w = Math.max(1, Math.round(sc.width)); V.h = Math.max(1, Math.round(sc.height)); V.dpr = dpr; cv.width = Math.round(V.w * dpr); cv.height = Math.round(V.h * dpr);
+  // the avatar stands on the bench (≈ 42 % of the scene); the 2 cards + ➕ (later the NEW picture + its word) sit in the row above its head
+  V.k = Math.max(0.5, Math.min(V.h * 0.42 / 80, V.w * 0.26 / 52)); V.feet = V.h - Math.max(6, V.h * 0.04); V.ax = V.w / 2;
+  // 🤖 Mixo on the bench at the left, 🦝 Jumbles' crate at the right — beside the avatar (+ its ride-on), never on the picture cards
+  V.mk = Math.max(0.45, V.k * 0.85); V.mx = Math.max(22 * V.mk + 4, Math.min(V.w * 0.22, V.ax - 38 * V.k - 22 * V.mk)); V.jx = Math.min(V.w - 34 * V.mk - 4, Math.max(V.w * 0.78, V.ax + 38 * V.k + 20 * V.mk));
+  const head = V.feet - 82 * V.k;
+  V.cs = Math.round(Math.max(40, Math.min(V.w * 0.27, (head - 10) / 1.42, 170)));
+  const cy = Math.max(V.cs * 0.55 + 6, Math.min(head - V.cs * 0.86, V.h * 0.3)), dx = Math.max(V.cs * 1.05, V.w * 0.2);
+  V.A = [V.w / 2 - dx, cy]; V.B = [V.w / 2 + dx, cy]; V.plus = [V.w / 2, cy];
+  V.bg = null; renderPanel(); calloutSetup();
+}
+let LAYOUT_T = 0; const relayout = () => { clearTimeout(LAYOUT_T); LAYOUT_T = setTimeout(() => { if(G) layout(); }, 30); };
+if(window.ResizeObserver) new ResizeObserver(relayout).observe($('stage')); addEventListener('resize', relayout);
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+const tileImg = (ch, state) => typeof LetterSkins !== 'undefined' ? LetterSkins.img(PICK.skin, ch, '', {upper: true, state: state || undefined}) : '<b>' + ch + '</b>';
+// 🔤 the slots + bank, drawn from the engine round (+ what is still waiting for an act's CONTACT: a wrong guess stays in the slots until the
+// fumble's clap, a hint letter appears at the think's "aha!")
+function renderPanel(){
+  if(!G || !G.r) return; const r = G.r, L = r.L, hold = G.hold || {}, sl = $('slots'), bk = $('bank');
+  const shown = hold.guess ? hold.guess : r.slots.map((s, k) => s >= 0 && !(hold.hide === k) ? r.bank[s].ch : '');
+  const next = shown.indexOf('');
+  sl.innerHTML = '';
+  const gap = L.count ? ENG.gapOf(r.p) : -1;   // ␣ BUS STOP: a gap where the space goes (hidden with the letter count on 🌋 Extreme+)
+  shown.forEach((ch, k) => { if(!L.count && !ch && k !== next) return;   // 🌋 Extreme+: the letter count is hidden — only the filled slots + the next one
+    if(k === gap){ const sp = document.createElement('span'); sp.className = 'iw-gap'; sp.setAttribute('aria-hidden', 'true'); sl.appendChild(sp); }
+    const b = document.createElement('button'); b.className = 'iw-slot' + (ch ? '' : ' empty') + (k === next && !hold.guess ? ' next' : '') + (r.lock[k] && ch ? ' lock' : ''); b.dataset.k = k; b.setAttribute('data-sound', 'none');
+    b.setAttribute('aria-label', ch ? 'Letter ' + ch : 'Empty slot ' + (k + 1)); if(ch) b.innerHTML = tileImg(ch, hold.guess ? 'wrong' : r.lock[k] ? 'lit' : '');
+    b.onclick = () => tapSlot(k); sl.appendChild(b); });
+  bk.innerHTML = '';
+  r.bank.forEach((t, i) => { const b = document.createElement('button'); const used = hold.guess ? t.used >= 0 || (hold.usedB || []).includes(i) : t.used >= 0 && hold.hide !== t.used;
+    b.className = 'iw-tile' + (used ? ' used' : '') + (t.gone && !hold.sweep ? ' gone' : '') + (t.fake && hold.wait ? ' wait' : '') + (t.fake && G.landT && G.t - G.landT < 0.35 ? ' land' : ''); b.dataset.i = i; b.setAttribute('data-sound', 'none'); b.setAttribute('aria-label', 'Letter ' + t.ch);
+    b.innerHTML = tileImg(t.ch); b.onclick = () => tapBank(i); bk.appendChild(b); });
+  // tools: what this level allows (🌱 Basic: no fakes → no 🧹, names shown → no 🔤 · 💀 no hints · ⏭ only below Hard)
+  const busy = !!G.busy || r.state !== 'play';
+  $('h-letter').classList.toggle('hidden', !L.hints); $('h-sweep').classList.toggle('hidden', !L.hints || !L.fakes); $('h-first').classList.toggle('hidden', !L.hints || labelsOn());
+  $('btn-skip').classList.toggle('hidden', !L.skip); $('tools').classList.toggle('hidden', !L.hints && !L.skip);
+  $('tools').classList.toggle('many', [...$('tools').children].filter(b => !b.classList.contains('hidden')).length >= 4);
+  $('h-letter').disabled = busy; $('h-sweep').disabled = busy || !r.bank.some(b => b.fake && !b.gone && b.used < 0); $('h-first').disabled = busy || G.first; $('btn-skip').disabled = busy;
+  guide();
+}
+const labelsOn = () => !!(G && (G.r.L.labels || (G.lvl === 1 && PICK.labels)));
+// 🌱 Basic guide: the next right letter glows and a hand points at it (the whole first word; later only after 8 s without a tap) + one goal line
+function guideTarget(){
+  if(!G || !G.r || !G.L.guided || G.busy || G.r.state !== 'play' || (G.run.i > 0 && G.t - G.lastTap < 8)) return -1;
+  const r = G.r, k = r.slots.indexOf(-1); if(k < 0) return -1;
+  for(let i = 0; i < k; i++) if(r.slots[i] >= 0 && r.bank[r.slots[i]].ch !== r.p.word[i]) return -2;   // a wrong letter first → point at it to send it back
+  return r.bank.findIndex(b => b.ch === r.p.word[k] && b.used < 0 && !b.gone);
+}
+function guide(){
+  const hand = $('guide-hand'), gl = $('goal-line'); let tgt = guideTarget();
+  document.querySelectorAll('#bank .iw-tile.guide').forEach(b => b.classList.remove('guide'));
+  gl.textContent = G.L.guided && G.run.i === 0 && G.r.state === 'play' ? '👆 Make a word from the 2 pictures!' : G.L.timer ? '' : G.r.state === 'play' && G.r.p.mode === 'plus' ? 'What word do the 2 pictures make?' : '';
+  if(tgt === -2){ const r = G.r, k = r.slots.findIndex((s, i) => s >= 0 && r.bank[s].ch !== r.p.word[i]), el = $('slots').querySelector('.iw-slot[data-k="' + k + '"]'); return pointAt(el); }
+  if(tgt < 0) return pointAt(null);
+  const el = $('bank').querySelector('.iw-tile[data-i="' + tgt + '"]'); if(el) el.classList.add('guide'); pointAt(el);
+}
+function pointAt(el){ const hand = $('guide-hand'); if(!el){ hand.classList.add('hidden'); return; } const s = $('stage').getBoundingClientRect(), r = el.getBoundingClientRect();
+  hand.classList.remove('hidden'); hand.style.left = Math.round(r.left - s.left + r.width * 0.55) + 'px'; hand.style.top = Math.round(r.top - s.top + r.height * 0.5) + 'px'; }
+// ✈️ a letter flies from the bank to its slot on a small arc (wrong = it hops back the same way)
+function flyLetter(fromEl, toEl, ch){
+  if(!fromEl || !toEl || !fromEl.animate) return; const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(); if(!a.width || !b.width) return;
+  const d = document.createElement('div'); d.className = 'iw-fly'; d.style.left = a.left + 'px'; d.style.top = a.top + 'px'; d.style.width = a.width + 'px'; d.style.height = a.height + 'px';
+  d.innerHTML = tileImg(ch); document.body.appendChild(d); const dx = b.left - a.left, dy = b.top - a.top, sc = b.width / a.width;
+  d.animate([{transform: 'translate(0,0) scale(1)'}, {transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 26) + 'px) scale(' + (1 + sc) / 2 * 1.08 + ')'}, {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')'}],
+    {duration: 170, easing: 'ease-out'}).onfinish = () => d.remove();
+  setTimeout(() => d.remove(), 400);
+}
+// input: tap a letter → first empty slot · tap a filled slot → back home · keys: A–Z, ⌫ (computer; 🌋 Extreme+ is made for typing)
+function tapBank(i){
+  if(!G || G.busy || G.paused || G.r.state !== 'play') return; const r = G.r, t = r.bank[i]; if(!t || t.used >= 0 || t.gone) return;
+  const from = $('bank').querySelector('.iw-tile[data-i="' + i + '"]'), k = r.slots.indexOf(-1); G.lastTap = G.t;
+  if(!ENG.place(r, i)) return; UISound.play('tap'); G.taps++;
+  const to = $('slots').querySelector('.iw-slot[data-k="' + k + '"]'); flyLetter(from, to, t.ch);
+  afterMove();
+}
+function tapSlot(k){
+  if(!G || G.busy || G.paused || G.r.state !== 'play') return; const r = G.r; if(r.slots[k] < 0) return; G.lastTap = G.t;
+  if(r.lock[k]){ UISound.play('bump'); return; }
+  const bi = r.slots[k], from = $('slots').querySelector('.iw-slot[data-k="' + k + '"]');
+  if(ENG.unplace(r, k)){ UISound.play('drop'); renderPanel(); flyLetter(from, $('bank').querySelector('.iw-tile[data-i="' + bi + '"]'), r.bank[bi].ch); }
+}
+addEventListener('keydown', e => { if(!G || G.busy || G.paused || G.r.state !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.key === 'Backspace'){ const r = G.r; for(let k = r.slots.length - 1; k >= 0; k--) if(r.slots[k] >= 0 && !r.lock[k]){ tapSlot(k); break; } e.preventDefault(); return; }
+  if(/^[a-z]$/i.test(e.key)){ const ch = e.key.toUpperCase(), i = G.r.bank.findIndex(b => b.ch === ch && b.used < 0 && !b.gone); if(i >= 0) tapBank(i); else UISound.play('bump'); e.preventDefault(); } });
+// the round changed → right (✔ = CLAP) · wrong (fumble) · or just show it
+function afterMove(){
+  const r = G.r, last = r.events[r.events.length - 1];
+  if(r.state === 'solved'){ G.solveSec = G.t - G.tp; G.busy = 'clap'; renderPanel(); scStart(G.me, 'clap', G.t + 0.42); return; }
+  if(last && last.type === 'wrong' && !last.seen){ last.seen = true;   // engine bounced the letters already; keep the guess on show until the fumble's clap
+    G.hold = {guess: last.guess.split(''), usedB: (last.slots || []).filter(x => x >= 0)}; G.busy = 'fumble'; renderPanel(); scStart(G.me, 'fumble', G.t + 0.34); return; }
+  renderPanel();
+}
+['h-letter', 'h-sweep', 'h-first'].forEach(id => $(id).addEventListener('click', () => useHint(id.slice(2))));
+$('btn-skip').addEventListener('click', () => skipWord());
+function useHint(kind){
+  if(!G || G.busy || G.paused || G.r.state !== 'play') return; const r = G.r; G.lastTap = G.t;
+  if(kind === 'first' && G.first) return;
+  const res = ENG.hint(r, kind); if(res == null){ UISound.play('bump'); return; }
+  G.hold = kind === 'letter' ? {hide: res} : kind === 'sweep' ? {sweep: true} : {}; G.hintKind = kind; G.hintSlot = kind === 'letter' ? res : -1; G.busy = 'think'; renderPanel();
+  scStart(G.me, 'think', G.t + 0.3);
+}
+function skipWord(){
+  if(!G || G.busy || G.paused || G.r.state !== 'play' || !G.L.skip) return;
+  UI.confirm({icon: '⏭', title: 'Skip this word?', body: 'It was ' + wordOf(G.r.p) + '. A skipped word gets no ⭐.', okText: 'Skip', cancelText: 'Keep trying'}).then(ok => { if(!ok || !G || G.busy) return;
+    ENG.runSkip(G.run, G.r); UISound.play('whoosh'); say('It was ' + wordOf(G.r.p) + '!', 'small'); nextPuzzle(0.5); });
+}
+
+/* ================= ⑥ BEATS — every avatar ACTION = 3–5 beats; the game reacts on CONTACT ================= */
+// 👏 clap: the 2 pictures fly into the avatar's hands (ready) · arms swing wide (anticipation) · CLAP = the merge: the score, the "ding!", the new picture
+// (contact) · the new picture rises with squash-stretch (follow) · proud hold-up (settle). 🤷 fumble: same swing, the pictures BOUNCE apart at contact —
+// the slots shake and the letters hop home. 🤔 think: chin-scratch, "aha!" = the hint shows at contact. 🎉 cheer = the run is done. Acts: 🎭 BLOCK imaword.
+const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
+const SCB_ACTS = {clap: GAME_ID + '.clap', fumble: GAME_ID + '.fumble', think: GAME_ID + '.think', cheer: GAME_ID + '.cheer'};
+window.SCB_LOG = []; window.EVLOG = window.EVLOG || [];
+function scStart(A, kind, atT){
+  const prev = A.act && A.act.run.last, t = G.t;
+  const done = () => { window.SCB_LOG.push({kind, t: G.t}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); onContact(kind); };
+  if(!SCB_HAS || !Acting.act(SCB_ACTS[kind])){ A.act = {kind, run: null, end: atT + 0.5}; A.pendingContact = {at: atT, fn: done}; return; }   // no 🎭 kit → the same timing, no body
+  const run = Acting.play(A.who, SCB_ACTS[kind], {t0: t, contactAt: atT, from: prev || undefined, speed: G.L.guided ? 1.1 : 1, onContact: done});
+  A.act = {kind, run, ci: run.beats.findIndex(b => b.contact)}; run.at(t);
+}
+function scTick(A){
+  if(!A || !A.act) return;
+  if(!A.act.run){ if(A.pendingContact && G.t >= A.pendingContact.at){ const f = A.pendingContact.fn; A.pendingContact = null; f(); } if(G.t > A.act.end){ const k = A.act.kind; A.act = null; actDone(k); } return; }
+  const f = A.act.run.at(G.t + 1e-7); if(f.done){ const k = A.act.kind; A.act = null; actDone(k); }
+}
+// where the act is: 0..1 inside its ready / anticipation / contact / after part (the pictures follow the hands with it)
+function actPhase(A){
+  const run = A.act && A.act.run; if(!run) return null; const el = (G.t - run.t0) * 1000, ci = A.act.ci, ai = Math.max(0, ci - 1);
+  const s0 = run.start[ai], cm = run.contactMs;
+  return {el, pre: el < s0 ? el / Math.max(1, s0) : 1, held: el >= s0 && el < cm, after: el >= cm ? (el - cm) / Math.max(1, run.total - cm) : 0, contact: el >= cm, pose: run.last ? run.last.pose : null};
+}
+function onContact(kind){
+  const r = G.r; (window.EVLOG = window.EVLOG || []).push({type: kind, t: G.t, id: r ? r.p.id : null, score: G.run.score});
+  if(kind === 'clap'){   // ✔ the MERGE: points + streak land now, the new picture pops, the word is spoken
+    const pts = ENG.runSolved(G.run, r, G.solveSec); G.merge = {t: G.t, pts}; BAR.score(G.run.score); hud();
+    const at = handsMid(); puff(at[0], at[1], 22, true); G.pops.push({x: V.w / 2 + V.cs * 0.95, y: V.plus[1], t: G.t, text: '+' + pts});
+    UISound.play('success'); if(G.mood && G.mood.lift) G.mood.lift(); speak(wordOf(r.p)); G.mixCheer = G.t; G.sulk = G.t;
+    if(G.run.streak >= 3 && G.run.streak % 3 === 0) say(G.run.streak + ' in a row! 🔥', 'good'); else if(Math.random() < 0.35) say(['Clap-tastic!', 'You made a word!', 'Ding! 🔔', 'Super!'][Math.floor(Math.random() * 4)], 'small');
+    G.merged = true; renderPanel(); }
+  if(kind === 'fumble'){ G.hold = null; UISound.play('error'); const sl = $('slots'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake'); renderPanel();
+    const at = handsMid(); puff(at[0], at[1], 8, false); if(G.L.guided) say('Almost! Try again 💪', 'small'); }
+  if(kind === 'think'){ const kd = G.hintKind; G.hold = null; UISound.play('unlock');
+    if(kd === 'first'){ G.first = true; speak(r.p.parts[0].w); } renderPanel();
+    G.mixPop = G.t;   // 🤖 Mixo's hopper pops: the hint letter flies out of it into its slot · 🧹 Jumbles' fakes fly back into his crate
+    if(kd === 'letter'){ const el = $('slots').querySelector('.iw-slot[data-k="' + G.hintSlot + '"]'); flyPoint(mixoTop(), el, r.p.word[G.hintSlot]); if(el && el.animate) el.animate([{transform: 'scale(1.4)'}, {transform: 'scale(1)'}], {duration: 280, easing: 'ease-out'}); }
+    if(kd === 'sweep'){ G.gasp = G.t; G.sulk = G.t + 0.7; const ct = window.IwArt ? IwArt.crateTop(V.jx, V.feet, V.mk) : [V.w - 30, V.feet - 30]; r.bank.forEach((t, i) => { if(t.fake && t.gone) flyPoint(ct, $('bank').querySelector('.iw-tile[data-i="' + i + '"]'), t.ch, true); }); } }
+  if(kind === 'cheer'){ UISound.play('success'); const at = handsMid(); puff(at[0], at[1] - V.cs * 0.3, 26, true); G.mixCheer = G.t; }
+  if(kind === 'throw'){ G.hold = G.hold ? Object.assign({}, G.hold, {wait: false}) : null; if(G.busy === 'throw') G.busy = null; G.landT = G.t; renderPanel(); UISound.play('whoosh');
+    const pw = jbPaw(); r.bank.forEach((t, i) => { if(t.fake) flyPoint(pw, $('bank').querySelector('.iw-tile[data-i="' + i + '"]'), t.ch); }); puff(pw[0], pw[1], 6, false); }
+}
+function actDone(kind){
+  if(!G) return;
+  if(kind === 'clap'){ G.busy = 'shown'; nextPuzzle(G.L.guided ? 1.0 : 0.75); }
+  else if(kind === 'fumble' || kind === 'think'){ G.busy = null; if(G.r.state === 'solved') afterMove(); else renderPanel(); }
+  else if(kind === 'cheer'){ G.busy = 'end'; setTimeout(() => finishGame(), 350); }
+}
+// 🦝 Jumbles' THROW (IwArt.THROW, 5 beats): a puzzle with fake letters starts with Jumbles peeking out of his crate, winding up and THROWING —
+// the CONTACT is the moment his fake letters land in the bank (until then they wait in his paw: the bank shows gaps, no tapping). 🌱 Basic has
+// no fakes → Jumbles naps in the crate. He giggles after a throw, sulks after your clap, gasps when 🧹 sweeps his letters back.
+let JB_TL_ = null; const jbTL = () => JB_TL_ || (JB_TL_ = window.IwArt ? IwArt.timeline(IwArt.THROW) : null);   // made on first use: ImaWordArt loads AFTER this script
+function jbStart(){
+  G.jb = null; if(!G.r || !G.r.bank.some(b => b.fake)) return;
+  if(!jbTL()) return;   // no art file → the fakes are simply there
+  G.jb = {t0: G.t, fired: false}; G.hold = Object.assign({}, G.hold || {}, {wait: true}); G.busy = 'throw';
+}
+function jbTick(){
+  const J = G.jb, TL = jbTL(); if(!J || !TL) return; const el = (G.t - J.t0) * 1000;
+  if(!J.fired && el >= TL.contactMs){ J.fired = true; window.SCB_LOG.push({kind: 'throw', t: G.t}); onContact('throw'); }
+  if(el >= TL.total) G.jb = null;
+}
+function jbPose(){
+  if(!window.IwArt) return {rise: 0, arm: 0, mood: 'peek'};
+  const J = G.jb; if(J) return IwArt.throwPose(jbTL().at((G.t - J.t0) * 1000));
+  if(G.gasp != null && G.t - G.gasp < 0.7) return {rise: 1, arm: 0, mood: 'gasp'};
+  if(G.sulk != null && G.t - G.sulk < 1.6) return {rise: Math.min(1, (G.t - G.sulk) * 4) * 0.75, arm: 0, mood: 'sulk'};
+  return G.r && !G.r.bank.some(b => b.fake) ? {rise: 0.22, arm: 0, mood: 'sleep'} : {rise: 0.3, arm: 0, mood: 'peek'};
+}
+// a DOM letter tile flies from a point in the lab scene (Jumbles' paw · Mixo's hopper) to a tile / slot — or back to the crate
+function flyPoint(pt, toEl, ch, back){
+  if(!toEl || !toEl.animate) return; const c = cv.getBoundingClientRect(), b = toEl.getBoundingClientRect(); if(!b.width) return;
+  const px = c.left + pt[0], py = c.top + pt[1], w = b.width * 0.62, d = document.createElement('div'); d.className = 'iw-fly';
+  const from = back ? [b.left, b.top] : [px - w / 2, py - w / 2], to = back ? [px - w / 2, py - w / 2] : [b.left, b.top];
+  d.style.left = from[0] + 'px'; d.style.top = from[1] + 'px'; d.style.width = d.style.height = (back ? b.width : w) + 'px'; d.innerHTML = tileImg(ch);
+  document.body.appendChild(d); const dx = to[0] - from[0], dy = to[1] - from[1], s1 = back ? w / b.width : b.width / w;
+  d.animate([{transform: 'translate(0,0) scale(1) rotate(0deg)'}, {transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 40) + 'px) scale(' + (1 + s1) / 2 + ') rotate(' + (back ? -200 : 200) + 'deg)'},
+    {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s1 + ') rotate(' + (back ? -360 : 360) + 'deg)'}], {duration: 260, easing: 'ease-out'}).onfinish = () => d.remove();
+  setTimeout(() => d.remove(), 600);
+}
+const jbPaw = () => window.IwArt ? IwArt.paw(V.jx, V.feet, V.mk, {rise: 1, arm: 1}) : [V.w - 30, V.feet - 40];
+const mixoTop = () => window.IwArt ? IwArt.mixoTop(V.mx, V.feet, V.mk) : [30, V.feet - 40];
+// the 2 hands in the scene (Motion.rigPoints = the same maths as the drawing) — the pictures ride in them
+function handsAt(P){
+  let L = [-18, -40], R = [18, -40];
+  try{ if(P && window.Motion && Motion.rigPoints){ const q = Motion.rigPoints(P); L = q.handL; R = q.handR; } }catch(e){}
+  return [[V.ax + L[0] * V.k, V.feet + L[1] * V.k], [V.ax + R[0] * V.k, V.feet + R[1] * V.k]];
+}
+function handsMid(){ const F = G.me.act && G.me.act.run && G.me.act.run.last, H = handsAt(F ? F.pose : null); return [(H[0][0] + H[1][0]) / 2, (H[0][1] + H[1][1]) / 2]; }
+
+/* ================= the game loop ================= */
+function startGame(lvl){
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
+  const L = LEVELS[lvl], seed = ((Date.now() >>> 0) ^ 0x1a2b3c) >>> 0;
+  const run = ENG.newRun(PUZZLES, {level: lvl, pack: PICK.pack, mode: PICK.mode, seed, done: doneIds(S.player)});
+  G = {lvl, L, run, r: null, t: 0, tp: 0, last: performance.now(), pz: {}, paused: false, busy: null, hold: null, fx: [], pops: [], taps: 0, lastTap: 0, first: false, merged: false,
+    left: L.timer || 0, me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}};
+  BAR.level(L.emoji + ' ' + L.name + ' · ' + PACKS.find(p => p.k === PICK.pack).icon, L.hardcore ? 'hc' : ''); BAR.score(0);
+  showScreen('play'); G.mood = startMood();
+  nextPuzzle(0);
+  UI.banner && UI.banner(L.guided ? '👆 Tap the letters — 2 pictures make 1 word!' : L.timer ? '💀 ' + L.timer + ' seconds a word — go!' : 'Make ' + run.list.length + ' words! 🧩', {icon: GAME_ICON});
+  G.last = performance.now(); rafId = requestAnimationFrame(loop);
+}
+function nextPuzzle(delay){
+  const go = () => { if(!G) return;
+    if(G.run.over){ G.busy = 'cheer'; G.r.state = G.r.state === 'play' ? 'done' : G.r.state; scStart(G.me, 'cheer', G.t + 0.2); return; }
+    G.r = ENG.runRound(G.run); G.tp = G.t; G.busy = null; G.hold = null; G.first = false; G.merged = false; G.merge = null; G.left = G.L.timer || 0; G.born = G.t; jbStart(); hud(); layout(); };
+  if(!delay) return go(); G.wait = {at: G.t + delay, go};
+}
+function loop(now){
+  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G.paused){ G.t += dt;
+    if(G.wait && G.t >= G.wait.at){ const w = G.wait; G.wait = null; w.go(); }
+    if(G.L.timer && !G.busy && G.r && G.r.state === 'play' && !G.run.over){ G.left -= dt; if(G.left <= 0){ G.left = 0; timeUp(); } }
+    if(window.IW_AUTO) autoStep();
+    scTick(G.me); jbTick(); hud(); moodTick();
+    if(G.L.guided && G.r && G.r.state === 'play' && !G.busy && G.run.i > 0 && G.t - G.lastTap > 8 && !G.guided8){ G.guided8 = true; guide(); }
+    if(G.t - G.lastTap <= 8) G.guided8 = false;
+  }
+  draw(now / 1000); rafId = requestAnimationFrame(loop);
+}
+function timeUp(){ UISound.play('error'); ENG.runTimeout(G.run, G.r); say('Time! It was ' + wordOf(G.r.p), 'big'); G.busy = 'end'; renderPanel(); setTimeout(() => finishGame(), 1200); }
+// 🤖 tests: tap the right letter every 0.2 s (window.IW_AUTO = true; IW_AUTO = 'wrong' tries one wrong word first)
+function autoStep(){
+  const r = G.r; if(!r || G.busy || r.state !== 'play' || G.t - (G.autoT || 0) < 0.2) return; G.autoT = G.t;
+  if(window.IW_AUTO === 'wrong' && !r.wrong && r.slots.indexOf(-1) === 0){ const ord = r.bank.map((b, i) => i).filter(i => !r.bank[i].fake).reverse(); if(ord.map(i => r.bank[i].ch).join('') !== r.p.word){ ord.forEach(i => ENG.place(r, i)); afterMove(); return; } }
+  const k = r.slots.indexOf(-1); if(k < 0) return; const i = r.bank.findIndex(b => b.ch === r.p.word[k] && b.used < 0 && !b.gone);
+  if(i >= 0) tapBank(i); else useHint('letter');
+}
+function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
+function speak(word){ try{ if(!window.speechSynthesis || (UISound.isOn && !UISound.isOn())) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(word).toLowerCase()); u.rate = 0.95; speechSynthesis.speak(u); }catch(e){} }
+function hud(){
+  if(!G) return; const run = G.run; BAR.count('words', '🧩', Math.min(run.i + 1, run.list.length) + '/' + run.list.length, 'Word');
+  if(G.L.timer) BAR.time(Math.ceil(G.left), G.left < 10); if(run.streak >= 2) BAR.count('streak', '🔥', run.streak, 'No-hint streak'); else BAR.count('streak', '🔥', 0, 'No-hint streak');
+}
+function puff(x, y, n, gold){ for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2 + Math.random() * 0.3, s = (gold ? 60 : 35) + Math.random() * 50; G.fx.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, t: 0, col: gold ? (i % 3 ? '#FFE27A' : '#FFFFFF') : '#C9D3FF', r: gold ? 3 : 4}); } }
+
+/* ---------- 🖌️ the lab scene: backdrop · picture cards · ➕ · avatar · the merge ---------- */
+function bgCanvas(){
+  if(V.bg) return V.bg; const c = document.createElement('canvas'); c.width = Math.round(V.w * V.dpr); c.height = Math.round(V.h * V.dpr); const b = c.getContext('2d'); b.scale(V.dpr, V.dpr);
+  const W = V.w, H = V.h, gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1E2A55'); gr.addColorStop(0.75, '#2C3C78'); gr.addColorStop(1, '#3A3F86'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+  b.fillStyle = 'rgba(255,214,140,.07)'; for(let i = 0; i < 7; i++){ b.beginPath(); b.arc(W * (0.1 + i * 0.14), H * 0.5 + (i % 2) * 12, 60 + (i % 3) * 20, 0, 7); b.fill(); }   // warm lab glow spots
+  const shelf = H * 0.14; b.fillStyle = 'rgba(0,0,0,.18)'; b.fillRect(0, shelf + 4, W, 6); b.fillStyle = '#5B4A86'; b.fillRect(0, shelf, W, 5);
+  // 🧪 bubbling flasks + jars on the shelf (painted once)
+  const fl = [['#7BE0FF', 0.06], ['#FF8AC2', 0.13], ['#9BFF8A', 0.87], ['#FFD45E', 0.94]];
+  fl.forEach(([c2, fx]) => { const x = W * fx, s = Math.min(24, H * 0.07); b.fillStyle = 'rgba(255,255,255,.22)'; b.beginPath(); b.moveTo(x - s * 0.18, shelf - s * 1.3); b.lineTo(x + s * 0.18, shelf - s * 1.3); b.lineTo(x + s * 0.18, shelf - s * 0.7); b.lineTo(x + s * 0.55, shelf); b.lineTo(x - s * 0.55, shelf); b.lineTo(x - s * 0.18, shelf - s * 0.7); b.closePath(); b.fill();
+    b.fillStyle = c2; b.beginPath(); b.moveTo(x - s * 0.36, shelf - s * 0.35); b.lineTo(x + s * 0.36, shelf - s * 0.35); b.lineTo(x + s * 0.55, shelf); b.lineTo(x - s * 0.55, shelf); b.closePath(); b.fill(); });
+  b.fillStyle = 'rgba(0,0,0,.16)'; b.fillRect(0, V.feet, W, H - V.feet); b.fillStyle = 'rgba(255,214,140,.25)'; b.fillRect(0, V.feet, W, 2);   // the bench line
+  return (V.bg = c);
+}
+// 🎯 iw-r2: IwArt.pic centres a picture by its PIXELS (Aowu's iPhone: ☀️ 🖌️ sat off-centre with emo()); emo() stays the fallback
+const picAt = (c, ch, x, y, size) => { if(window.IwArt) IwArt.pic(c, ch, x, y, size); else if(typeof emo === 'function') emo(c, ch, x, y, size); };
+function picPaint(ch){ return (c, r) => picAt(c, ch, 0, r * 0.06, r * 2.25); }
+function mergePaint(p){ return (c, r) => { if(p.merge){ picAt(c, p.merge, 0, r * 0.06, r * 2.35); return; }
+  picAt(c, p.parts[0].pic, -r * 0.5, -r * 0.28, r * 1.55); picAt(c, p.parts[1].pic, r * 0.5, r * 0.32, r * 1.55);   // fused: the two pictures squeezed into one card
+  if(window.IwLogo) IwLogo.art.sparkle(c, r * 0.85, -r * 0.85, r * 0.3); }; }
+function label(text, x, y, size){ g.save(); g.font = '700 ' + Math.round(size) + 'px Fredoka, Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = Math.max(3, size * 0.28); g.strokeStyle = '#1D2A5C'; g.strokeText(text, x, y); g.fillStyle = '#FFF4D6'; g.fillText(text, x, y); g.restore(); }
+function card(x, y, s, rot, paint, edge, glow, sx, sy){ if(!window.IwLogo) return; g.save(); g.translate(x, y); g.scale(sx || 1, sy || 1); IwLogo.art.card(g, 0, 0, s, rot, edge, paint, glow); g.restore(); }
+const lerp = (a, b, q) => a + (b - a) * q, ease = q => 1 - Math.pow(1 - q, 3);
+function draw(tt){
+  if(!G) return; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); g.drawImage(bgCanvas(), 0, 0, V.w, V.h);
+  const r = G.r, cs = V.cs, A = G.me.act, ph = A ? actPhase(G.me) : null, P = ph && ph.pose, H = handsAt(P);
+  // 💡 bubbles rising from the flasks (cheap: 6 dots)
+  g.fillStyle = 'rgba(255,255,255,.35)'; for(let i = 0; i < 6; i++){ const fx = [0.06, 0.13, 0.87, 0.94, 0.1, 0.9][i], y = V.h * 0.14 - ((tt * 18 + i * 13) % 34); g.beginPath(); g.arc(V.w * fx + Math.sin(tt * 3 + i) * 3, y - 10, 2 + (i % 2), 0, 7); g.fill(); }
+  if(r){
+    const p = r.p, born = stClamp((G.t - (G.born || 0)) / 0.3, 0, 1), pop = born < 1 ? 0.6 + 0.4 * ease(born) + Math.sin(born * Math.PI) * 0.12 : 1;
+    const clap = A && (A.kind === 'clap' || A.kind === 'fumble'), merged = G.merged && !clap;
+    // the 2 picture cards: at their spots → fly into the hands (ready) → ride the hands (anticipation) → clap (gone at a ✔ · bounce home at a fumble)
+    [[V.A, H[0], -0.1, 0], [V.B, H[1], 0.1, 1]].forEach(([spot, hand, rot, j]) => {
+      if(merged) return; let x = spot[0], y = spot[1], s = cs * pop, sx = 1;
+      if(clap){ const q = ph.contact ? 0 : ease(ph.pre);
+        if(!ph.contact){ x = lerp(spot[0], hand[0], q); y = lerp(spot[1], hand[1] - cs * 0.15, q); s = lerp(cs, cs * 0.55, q); if(ph.held){ x = hand[0]; y = hand[1] - cs * 0.15; s = cs * 0.55; } }
+        else if(A.kind === 'clap') return;   // ✔ squashed into the new picture
+        else { const b = ease(Math.min(1, ph.after * 2.2)); x = lerp(hand[0], spot[0], b); y = lerp(hand[1], spot[1], b) - Math.sin(b * Math.PI) * cs * 0.5; s = lerp(cs * 0.55, cs, b); sx = 1 + Math.sin(b * Math.PI * 3) * 0.08 * (1 - b); } }
+      card(x, y, s, rot, picPaint(p.parts[j].pic), j ? ['#7BE06A', '#3FB8E0'] : null, null, sx, 2 - sx);
+      if(labelsOn() && !clap) label(p.parts[j].w, x, y + s * 0.62, Math.max(12, cs * 0.17));
+      if(j === 0 && G.first && !labelsOn() && !clap) label(p.parts[0].w, x, y + s * 0.62, Math.max(12, cs * 0.17));   // 🔤 hint: the first picture's word
+    });
+    // ➕ between them (= ? before the clap)
+    if(!merged && !(clap && ph.contact && A.kind === 'clap')){ const bob = Math.sin(tt * 3) * 3; if(window.IwLogo) IwLogo.art.plus(g, V.plus[0], V.plus[1] + bob, Math.max(18, cs * 0.3) * pop, '#1D2A5C'); }
+  }
+  // 🤖 Mixo (left) cranks while the avatar thinks or winds up a clap · 🦝 Jumbles (right) in his crate
+  if(window.IwArt){ const think = A && A.kind === 'think' && ph && !ph.contact, wind = A && A.kind === 'clap' && ph && !ph.contact;
+    try { IwArt.mixo(g, V.mx, V.feet, V.mk, {t: G.t, work: !!(think || wind), pop: G.mixPop != null ? G.t - G.mixPop : null, cheer: G.mixCheer != null ? G.t - G.mixCheer : null});
+      IwArt.jumbles(g, V.jx, V.feet, V.mk, Object.assign({t: G.t}, jbPose())); } catch(e){} }
+  // the avatar (its act frame, else breathing idle)
+  const F = A && A.run && A.run.last, k = V.k;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(V.ax, V.feet - 1, 18 * k, 4 * k, 0, 0, 7); g.fill();
+  try { if(F && !F.done) Acting.draw(g, G.me.who, V.ax, V.feet, k, F, {t: G.t, keep: true}); else drawAvatar(g, G.me.who, V.ax, V.feet, k, {t: G.t}); } catch(e){ try{ drawAvatar(g, G.me.who, V.ax, V.feet, k, {t: G.t}); }catch(x){} }
+  // ✨ the NEW picture in FRONT of the avatar (it rises out of the clapped hands)
+  if(r){ const p = r.p, clap = A && (A.kind === 'clap' || A.kind === 'fumble');
+    // the NEW picture: rises out of the hands with squash-stretch (follow-through), then floats up to the middle (settle) and stays
+    if(G.merge){ const k = clap ? ph.after : 1, rise = ease(stClamp(k * 1.6, 0, 1)), st = 1 + Math.sin(stClamp(k * 2, 0, 1) * Math.PI) * 0.22, m0 = clap ? handsMid() : [V.w / 2, V.plus[1] + cs * 0.4];
+      const x = clap ? lerp(m0[0], V.w / 2, rise) : V.w / 2, y = clap ? lerp(m0[1], V.plus[1] - cs * 0.08, rise) : V.plus[1] - cs * 0.08 + Math.sin(tt * 2) * 3, s = cs * (clap ? lerp(0.5, 1.1, rise) : 1.1);
+      card(x, y, s, 0, mergePaint(p), ['#FFD45E', '#FF9A2E', '#FF6E5A'], 'rgba(255,214,110,.8)', 1 / Math.sqrt(st), st);
+      label(wordOf(p), x, y + s * 0.64, Math.max(13, cs * 0.2)); }
+    }
+  // sparkles + score pops
+  G.fx = G.fx.filter(q => (q.t += 1 / 60) < 0.8); G.fx.forEach(q => { q.x += q.vx / 60; q.y += q.vy / 60; q.vy += 90 / 60; g.globalAlpha = 1 - q.t / 0.8; g.fillStyle = q.col; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  G.pops = G.pops.filter(q => G.t - q.t < 1.1); G.pops.forEach(q => { const a = (G.t - q.t) / 1.1; g.globalAlpha = 1 - a * a; label(q.text, q.x, q.y - a * 40, Math.max(16, V.cs * 0.24)); g.globalAlpha = 1; });
+  // 💀 the clock ring on the hardcore timer
+  if(G.L.timer && r && r.state === 'play'){ const q = G.left / G.L.timer, R2 = Math.max(14, V.cs * 0.18); g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(V.w - R2 - 10, R2 + 10, R2, 0, 7); g.stroke();
+    g.strokeStyle = q < 0.25 ? '#FF5A5A' : '#FFD45E'; g.beginPath(); g.arc(V.w - R2 - 10, R2 + 10, R2, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); g.stroke(); }
+}
+// 🎵 mood: tension = how far into the run (24u rules)
+function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+function moodTick(){ if(!G.mood || !G.mood.tension) return; G.mood.tension(G.run.i / Math.max(1, G.run.list.length)); }
+function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
+// 💬 words during play go through UI.callout: keep the avatar + the cards clear, words beside them
+function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup) || !G) return; const box = () => cv.getBoundingClientRect();
+  UI.callout.setup({keep: () => { const r = box(); return [{l: r.left + V.ax - 30 * V.k, t: r.top + V.feet - 80 * V.k, r: r.left + V.ax + 30 * V.k, b: r.top + V.feet}, {l: r.left + V.A[0] - V.cs * 0.6, t: r.top + V.A[1] - V.cs * 0.6, r: r.left + V.B[0] + V.cs * 0.6, b: r.top + V.A[1] + V.cs * 0.8}]; },
+    inside: (x, y) => { const r = box(); return x > r.left && x < r.right && y > r.top && y < r.bottom; },
+    at: () => { const r = box(); return {x: r.left + V.ax, y: r.top + V.feet - 84 * V.k}; }, side: () => 0, crowd: () => null, me: S.player}); }catch(e){} }
+
+/* ================= ⑦ END + SAVE — the shared 🏁 card, saveLevelResult (+ pending queue) ================= */
+function leavePlay(){
+  if(!G || G.run.over){ backToMenu(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '◀', title: 'Leave this game?', body: 'The words you made so far will be saved.', okText: 'Leave', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
+}
+function backToMenu(){ closeBook(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; $('guide-hand').classList.add('hidden'); hideResult(); renderSetup(); showScreen('menu'); }
+function pauseGame(){ setPaused(true, 'lock'); }
+function finishGame(quiet){
+  if(!G || G.done) return; G.done = true; const thisGame = G, run = G.run, L = G.L, cleared = run.cleared, stars = ENG.runStars(run);
+  const words = run.res.filter(x => !x.skipped && !x.timeout), secs = Math.max(1, Math.round(G.t));
+  const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} $('guide-hand').classList.add('hidden');
+  const byId = new Map(run.list.map(p => [p.id, p])), rows = words.map(x => ENG.journalRow(byId.get(x.id))); thisGame.newWords = words.map(x => x.word);
+  saveJournal(S.player, words.map(x => x.id), rows); bookCount();
+  if(words.length) saveWin(G.lvl, {timeSec: secs, stars, score: run.score, theme: PACKS.find(p => p.k === PICK.pack).name, cleared, stats: {words: words.length, streak: run.best, hints: run.hints, games: 1}});
+  if(quiet) return;
+  const hasNext = cleared && G.lvl < LEVELS.length - 1, byW = new Map(run.list.map(p => [p.word, p])), list = run.res.map(x => (x.skipped ? '⏭ ' : x.timeout ? '⏱ ' : '') + wordOf(byW.get(x.word) || {word: x.word})).join(' · ');
+  const rew = words.length ? [{icon: '📖', text: words.length + (words.length === 1 ? ' word' : ' words') + ' in your journal'}].concat(words.slice(0, 5).map(x => ({icon: ENG.picOf(byW.get(x.word)), text: wordOf(byW.get(x.word))}))) : [];
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🏆' : GAME_ICON,
+      title: cleared ? words.length + ' words made!' : 'Out of time!',
+      sub: list, stars: cleared ? stars : null, steps: GAME_STEPS, misses: run.wrong, first: firstClear,
+      score: run.score, stats: [['🧩', words.length + ' words'], ['💡', run.hints + ' hints'], ['🔥', 'best streak ' + run.best], ['⏱', secs + ' s']], rewards: rew,
+      extra: words.length ? [{text: '📖 My words', fn: () => openBook(), id: 'btn-res-book'}] : [],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => startGame(G.lvl),
+      next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
+      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+  }, 200);
+}
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvlIdx, extra, tries){
+  tries = tries || 0; const name = S.player;
+  const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
+  google.script.run.withSuccessHandler(res => {
+      const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).withFailureHandler(err => {
+      if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function hideResult(){ $('result').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+
+/* ================= ⑧ BOOT — one server call, then the cover ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  if(!ENG || !PUZZLES.length){ UI.loaded(); UI.toast('🖼️ ImaWord could not load its puzzles — reopen the game', 'err'); return; }
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.lsk = d.letterSkins || {}; readServerDone();
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
+      flushPending();
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+boot();
