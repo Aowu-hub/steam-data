@@ -1,0 +1,632 @@
+
+/* ================= ① CONFIG ================= */
+const GAME_ID = 'closecret';
+const GAME_NAME = 'Closecret';
+const GAME_ICON = '🌡️';
+const GAME_VERSION = '0.3';
+const GAME_GOAL = 'Guess any word — get warmer, find the secret!';
+const GAME_STEPS = ['learn', 'understand', 'explore', 'plan'];
+const MOOD_FAMILY = 'detective';
+const DEMO = false;
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting Closecret ready', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Find the secret word. Every word you guess gets a 🌡️ — how close its MEANING is to the secret.',
+  'Type ANY word and press Guess (or ↵). The warmer it is, the closer you walk to the hidden box. #1 = the secret! 💡 Hint shows a closer word. 🖼️ Peek (🌱 Basic) shows the secret\'s picture, a bit clearer each time.',
+  'Look at your warmest words — what do they have in common? An animal? Something in the kitchen? Guess more words like them.'];
+
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+const MODE_LINK = SP_TV[3];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[4]) || null;
+const DURATION_MIN = Number(SP_TV[5]) || null;
+const $ = id => document.getElementById(id);
+const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
+let G = null, rafId = 0, lockHandle = null;
+['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
+
+/* ================= ② LEVELS + PACKS + MODES ================= */
+// 6 levels: the secret's word level + help. 🌱 Basic = guided first hunt, thermometer, category chip, 5 hints, no way to lose (Give up shows the answer).
+const LEVELS = [
+  {name: 'Basic', emoji: '🌱', hints: 5, cat: true, pic: true, nums: false, guided: true, blurb: 'Picture words · 5 hints · 🖼️ peeks'},
+  {name: 'Junior', emoji: '🐣', hints: 3, cat: true, nums: false, blurb: 'Common words · 3 hints'},
+  {name: 'Intermediate', emoji: '🔦', hints: 2, nums: true, blurb: 'Everyday words · numbers'},
+  {name: 'Hard', emoji: '⚡', hints: 1, nums: true, blurb: 'Ideas + actions · 1 hint'},
+  {name: 'Extreme', emoji: '🌋', hints: 0, nums: true, blurb: 'Any word · no hints'},
+  {name: 'Hardcore', emoji: '💀', hints: 0, nums: true, max: 30, hardcore: true, mult: 3, blurb: '30 guesses · points ×3'}
+];
+// 🗺️ the "map" of a word game = the word pack, picked apart from the level (P3e rule)
+const PACKS = [
+  {k: 'animals', icon: '🐾', name: 'Animals', is: 'an animal'}, {k: 'food', icon: '🍔', name: 'Food', is: 'a food'},
+  {k: 'home', icon: '🏠', name: 'Home', is: 'a home thing'}, {k: 'nature', icon: '🌦️', name: 'Nature', is: 'in nature'},
+  {k: 'go', icon: '🚗', name: 'Things that go', is: 'a thing that goes'}, {k: 'everything', icon: '🎉', name: 'Everything', is: 'anything'}];
+const PACK_OF = k => PACKS.find(p => p.k === k) || PACKS[5];
+const MODE_GROUPS = [{k: 'classic', icon: '🌡️', en: 'Classic', th: 'คลาสสิก', c: '#3A8FD9'}];
+const MODES = [
+  {k: 'classic', g: 'classic', icon: '🔢', name: 'Classic Closecret', type: 'A word hunt', sub: 'Rank numbers + the thermometer'},
+  {k: 'warm', g: 'classic', icon: '🌡️', name: 'Warm & Cold', type: 'A word hunt', sub: 'Thermometer only · category + 🖼️ picture'}
+];
+window.MODE_TYPE = {classic: 'A word hunt', warm: 'A word hunt'};
+const PART_OF = mode => null;   // modes have no part of their own — the word data parts load in ③
+function levelFor(i, pack){ const L = Object.assign({}, LEVELS[i]); L.pack = pack; L.theme = PACK_OF(pack).name; return L; }
+
+/* ================= ③ DATA — the word parts (GameParts: site → backup copy; inline in the 📲 offline app + tests) ================= */
+function needPart(name){ return new Promise(res => {
+  if(typeof GameParts === 'undefined' || !GameParts.need) return res(name === 'Closecret_words' ? !!window.CC_DATA : !!window.CC_RANKS);
+  GameParts.need(name, ok => res(!!ok)); }); }
+let DATA_OK = false;
+function wordsReady(){ if(DATA_OK) return Promise.resolve(true); return needPart('Closecret_words').then(ok => { DATA_OK = ok && CCE.init(window.CC_DATA); return DATA_OK; }); }
+const doneKey = () => 'cc_done:' + (S.player || '');
+function doneSet(){ try{ return new Set(JSON.parse(localStorage.getItem(doneKey()) || '[]')); }catch(e){ return new Set(); } }
+function markDone(w){ const d = doneSet(); d.add(w); try{ localStorage.setItem(doneKey(), JSON.stringify([...d].slice(-600))); }catch(e){} }
+
+/* ================= ④ SETUP PAGE — cover first, then ONE page ================= */
+var NAV_INNER = {menu: ['◀ ' + GAME_NAME, () => openCover()]};
+UI.navBar($('back-btn'), {onclick: false});
+const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
+const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
+const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const PICK = {mode: 'classic', pack: 'everything', lvl: 0, nums: 'auto'};   // cc-r1 (Aowu): 🎉 Everything is the default pack
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){
+  ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
+  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+}
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
+function canPlay(i){ const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic'; PICK.pack = PACKS.some(m => m.k === ls.get('pack')) ? ls.get('pack') : 'everything';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.nums = ['auto', 'on', 'off'].includes(ls.get('nums')) ? ls.get('nums') : 'auto';
+  if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)) PICK.mode = MODE_LINK;
+  $('who-name').textContent = name; renderSetup(); showScreen('menu'); wordsReady();   // the word data starts loading while the kid picks
+  if(MODE_LINK) startSetup(); else openCover();
+  if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
+}
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+let Cover = null;
+function openCover(){
+  if(!window.GF){ showScreen('menu'); return; }
+  if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.catch', GAME_ID + '.leap', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
+  Cover.show();
+}
+function showNums(L, mode){ return mode !== 'warm' && (PICK.nums === 'on' || (PICK.nums === 'auto' && L.nums)); }
+function renderSetup(){
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
+  const mb = $('map-list'); mb.innerHTML = '';
+  PACKS.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop');
+    b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'everything' ? 'Any secret word' : 'Secrets: ' + m.name.toLowerCase()) + '</div>';
+    b.onclick = () => { PICK.pack = m.k; ls.set('pack', m.k); markPicks(); }; mb.appendChild(b); });
+  const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
+  LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
+    b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">' + (L.max ? '🎯 ' + L.max + ' guesses' : '💡 ' + L.hints + ' hint' + (L.hints === 1 ? '' : 's')) + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Find a secret on the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
+    lb.appendChild(b); });
+  const ob = $('opt-list'); ob.innerHTML = '';
+  const nb = document.createElement('button'); nb.className = 'sp-btn sp-secondary chip'; nb.id = 'opt-nums'; nb.setAttribute('data-sound', 'pop');
+  nb.onclick = () => { PICK.nums = {auto: 'on', on: 'off', off: 'auto'}[PICK.nums]; ls.set('nums', PICK.nums); markPicks(); }; ob.appendChild(nb);
+  markPicks();
+}
+function markPicks(){
+  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, b.dataset.k === PICK.pack));
+  document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
+  const nb = $('opt-nums'); if(nb) nb.textContent = '🔢 Rank numbers: ' + {auto: 'Auto', on: 'On', off: 'Off'}[PICK.nums];
+  const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode), P = PACK_OF(PICK.pack);
+  $('btn-start').textContent = '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + P.icon + ' ' + P.name + ' · ' + L.emoji + ' ' + L.name;
+}
+function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+
+/* ================= ⑤ PLAY SCREEN — the shared bar, the trail canvas, the guess list, the letter pad ================= */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leavePlay(), playing: () => !!(G && !G.R.over), onLeave: () => stopMood(),
+  pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
+const cv = $('cv'), g = cv.getContext('2d');
+const V = {w: 0, h: 0, dpr: 1, short: false};
+const HEAT = {found: '#3BB273', boil: '#E8452C', hot: '#F2772E', warm: '#F2B33D', cold: '#7CC8F2', freeze: '#5AA9F0'};
+function layout(){
+  const wrap = $('cc-wrap'), pr = $('scr-play').getBoundingClientRect(), wide = pr.width > pr.height * 1.15, short = wide && pr.height < 560;
+  wrap.classList.toggle('wide', wide); wrap.classList.toggle('short', short); V.short = short;
+  const pad = $('cc-pad'), home = short ? $('cc-left') : $('cc-side'); if(pad.parentNode !== home) home.appendChild(pad);   // 📱 sideways phone: the pad goes under the trail
+  const keyH = short ? Math.max(30, Math.min(44, Math.floor(pr.height * 0.095))) : Math.max(34, Math.min(52, Math.floor(pr.height * (wide ? 0.085 : 0.058))));
+  document.documentElement.style.setProperty('--cc-key', keyH + 'px');
+  const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.w = Math.max(1, Math.round(r.width)); V.h = Math.max(1, Math.round(r.height)); V.dpr = dpr; cv.width = Math.round(V.w * dpr); cv.height = Math.round(V.h * dpr);
+  if(G) renderList();
+}
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+// ⌨️ the letter pad (touch screens) — the input stays read-only there so the phone keyboard never pops up over the game
+const PAD_ROWS = ['qwertyuiop', 'asdfghjkl', '⌫zxcvbnm↵'];
+(function buildPad(){
+  const pad = $('cc-pad'); pad.innerHTML = '';
+  PAD_ROWS.forEach(row => { const r = document.createElement('div'); r.className = 'row';
+    [...row].forEach(ch => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-key' + (ch === '⌫' || ch === '↵' ? ' wide' : ''); b.textContent = ch === '↵' ? 'Guess' : ch;
+      b.setAttribute('data-sound', 'none'); b.dataset.k = ch; b.setAttribute('aria-label', ch === '⌫' ? 'Delete' : ch === '↵' ? 'Guess' : ch);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('pz-down'); padKey(ch); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('pz-down')));
+      r.appendChild(b); });
+    pad.appendChild(r); });
+})();
+function padKey(ch){
+  if(!G || G.R.over || G.paused) return; const inp = $('cc-in');
+  if(ch === '↵'){ doGuess(); return; }
+  if(ch === '⌫') inp.value = inp.value.slice(0, -1); else if(inp.value.length < 16) inp.value += ch;
+  UISound.play('tap'); onTyping();
+}
+function setTouchy(){ if(document.body.classList.contains('touchy')) return; document.body.classList.add('touchy'); const inp = $('cc-in'); inp.readOnly = true; inp.setAttribute('inputmode', 'none'); layout(); }
+addEventListener('touchstart', setTouchy, {passive: true});
+if(window.matchMedia && matchMedia('(pointer: coarse)').matches) setTouchy();
+$('cc-in').addEventListener('input', onTyping);
+function onTyping(){ const inp = $('cc-in'); if(G && G.guide && inp.value) inp.classList.remove('cc-glow'); }
+addEventListener('keydown', e => { if(!G || G.R.over || G.paused || !$('result').classList.contains('hidden')) return;
+  const inp = $('cc-in'); if(document.activeElement === inp) return;
+  if(/^[a-zA-Z]$/.test(e.key) && !e.ctrlKey && !e.metaKey){ inp.focus(); }   // typing anywhere lands in the box
+});
+if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('scr-play')); addEventListener('resize', () => { if(G) layout(); });
+
+function showMsg(html){ $('cc-msg').innerHTML = html; }
+function rankText(gs){ if(gs.rank === 1) return '🎉 #1'; const b = CCE.band(gs.rank); if(!G.nums) return V.short ? b.icon : b.icon + ' ' + b.name.toLowerCase(); return isFinite(gs.rank) ? '#' + gs.rank : b.icon + ' 400+'; }
+// 🏅 cc-r1 ranked list (Aowu: "more design"): a heat-coloured stripe + tint per row, a gradient heat bar, a rank chip in the band colour
+// (number, or icon + name when numbers are off), 🥇🥈🥉 on the three warmest words, NEW on the last guess, a glow on the warmest row.
+function rowHtml(gs, last, place){
+  const b = CCE.band(gs.rank), pct = Math.round(Math.max(0.04, CCE.trail(gs.rank)) * 100), medal = place && isFinite(gs.rank) ? ['🥇', '🥈', '🥉'][place - 1] || '' : '';
+  return '<div class="cc-row b-' + b.k + (last ? ' last' : '') + (place === 1 && isFinite(gs.rank) ? ' top' : '') + (gs.how === 'hint' ? ' hint' : '') + '" style="--hc:' + HEAT[b.k] + '" data-word="' + UI.esc(gs.word) + '" data-rank="' + (isFinite(gs.rank) ? gs.rank : 9999) + '">' +
+    '<span class="w">' + (medal ? '<i class="md">' + medal + '</i>' : '') + UI.esc(gs.word) + (last ? '<em class="nw">NEW</em>' : '') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="r">' + rankText(gs) + '</span></div>';
+}
+function renderList(){
+  if(!G) return; const box = $('cc-list'), R = G.R, last = R.guesses[R.guesses.length - 1];
+  const pitch = V.short ? 31 : 38, fit = Math.max(1, Math.floor((box.clientHeight + 4) / pitch));
+  const sorted = R.guesses.slice().sort((a, b) => a.rank - b.rank || a.n - b.n);
+  const place = new Map(sorted.map((x, i) => [x, i + 1]));
+  let html = ''; if(last) html += rowHtml(last, true, place.get(last));
+  const rest = sorted.filter(x => x !== last), fitM = Math.max(1, Math.floor((box.clientHeight - 18) / pitch)), room = rest.length > fit - (last ? 1 : 0) ? Math.max(0, fitM - (last ? 1 : 0)) : rest.length;
+  rest.slice(0, room).forEach(x => { html += rowHtml(x, false, place.get(x)); });
+  if(rest.length > room) html += '<div class="cc-more">+ ' + (rest.length - room) + ' more (colder) words</div>';
+  if(!R.guesses.length) html = '<div class="cc-more" style="margin-top:8px">' + (G.L.guided ? '👆 Type any word you like — the thermometer tells you how warm it is!' : 'Your guesses show here, warmest first') + '</div>';
+  box.innerHTML = html;
+  $('btn-hint').textContent = (V.short ? '💡 ' : '💡 Hint ') + (R.hints - R.hintsUsed) + '/' + R.hints; $('btn-hint').disabled = R.over || R.hintsUsed >= R.hints;
+  const tools = document.querySelector('.cc-tools'), tight = V.short || ($('cc-side').clientWidth < 430 && R.pics);   // 🖼️ 4 tools on a narrow phone → icons + counts
+  tools.classList.toggle('tight', tight); if(tight) $('btn-hint').textContent = '💡 ' + (R.hints - R.hintsUsed) + '/' + R.hints;
+  if(R.pics){ const left = R.pics - R.peeks; $('btn-pic').textContent = (tight ? '🖼️ ' : '🖼️ Peek ') + left; $('btn-pic').disabled = R.over || !left; if(!left) $('btn-pic').classList.remove('cc-glow'); }
+  $('btn-giveup').textContent = V.short || tight ? '🏳️' : '🏳️ Give up';
+  const slim = V.short && R.pics; $('btn-guess').textContent = slim ? '↵' : 'Guess ↵'; $('btn-guess').classList.toggle('slim', slim); $('cc-in').placeholder = slim ? 'Type a word…' : 'Type any word…';   // 📱 sideways + 4 tools: room for the word box $('btn-giveup').setAttribute('aria-label', 'Give up'); $('btn-giveup').disabled = R.over;
+}
+
+/* ================= ⑥ BEATS + TRAIL ART — the avatar walks the trail with Sniffy; every action = beats on the shared timeline ================= */
+// closeness = distance: the avatar walks to the spot of the BEST rank so far (gate = cold, the hidden box = #1).
+// leap = a new best (contact = the hop lands on the new spot) · oops = a freezing guess (contact = the shiver) · cheer = found (contact = the lid pops)
+const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
+const SCB_ACTS = {catch: GAME_ID + '.catch', leap: GAME_ID + '.leap', oops: GAME_ID + '.oops', cheer: GAME_ID + '.cheer'};
+window.SCB_LOG = [];
+function scStart(A, kind, atT){
+  if(!SCB_HAS || !A || !Acting.act(SCB_ACTS[kind])) return false;
+  const t = G.t, prev = A.act && A.act.run.last;
+  const run = Acting.play(A.who, SCB_ACTS[kind], {t0: t, contactAt: atT, from: prev || undefined, speed: 1,
+    onContact: r => { window.SCB_LOG.push({who: A.key, kind, t: G.t, at: r.contactT}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); if(A.onContact) A.onContact(kind); }});
+  A.act = {kind, run}; run.at(t); return true;
+}
+function scTick(A){ if(!A || !A.act) return; const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
+// the winding trail: a cubic curve from the garden gate (low left) to the half-buried box (upper right)
+function trailPt(t, W, H){
+  const P = [[W * 0.1, H * 0.86], [W * 0.62, H * 0.98], [W * 0.18, H * 0.42], [W * 0.8, H * 0.47]], u = 1 - t;
+  const x = u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0];
+  const y = u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1]; return {x, y};
+}
+function drawSniffy(x, y, s, st, t){   // 🐶 Sniffy — cream puppy, brown ears, from the logo (code-drawn, one piece: body · head · ears · tail · legs)
+  g.save(); g.translate(x, y); const dir = st.dir || 1; g.scale(dir * s, s);
+  const wag = st.mood === 'hot' || st.mood === 'boil' || st.mood === 'found' ? Math.sin(t * 22) * 0.6 : st.mood === 'warm' ? Math.sin(t * 9) * 0.4 : 0.1;
+  const sit = st.mood === 'freeze' || st.mood === 'cold', dig = st.dig > 0, bob = dig ? Math.abs(Math.sin(t * 18)) * 2 : Math.sin(t * 4) * 0.8;
+  g.lineWidth = 2.2; g.strokeStyle = '#5A3B22';
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 1, 22, 5, 0, 0, 7); g.fill();
+  // tail
+  g.save(); g.translate(-17, sit ? -10 : -20); g.rotate(-0.8 + wag); g.fillStyle = '#F2E3C6'; g.beginPath(); g.ellipse(0, -8, 4, 10, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  // legs
+  g.fillStyle = '#F2E3C6'; [-12, -5, 6, 13].forEach((lx, i) => { const ly = sit && i < 2 ? -6 : 0, kick = dig && i >= 2 ? Math.sin(t * 18 + i) * 3 : 0; g.beginPath(); g.roundRect ? g.roundRect(lx - 3 + kick, -12 + ly, 6, 12 - ly, 3) : g.rect(lx - 3 + kick, -12 + ly, 6, 12 - ly); g.fill(); g.stroke(); });
+  // body
+  g.save(); g.translate(0, -18 + bob); g.rotate(sit ? -0.35 : dig ? 0.25 : 0); g.fillStyle = '#F2E3C6'; g.beginPath(); g.ellipse(0, 0, 19, 11, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#C98A4E'; g.beginPath(); g.ellipse(-4, -4, 7, 5, 0.3, 0, 7); g.fill(); g.restore();
+  // head
+  const hy = (sit ? -38 : dig ? -16 : -32) + bob, hx = 16;
+  g.save(); g.translate(hx, hy); g.rotate(dig ? 0.6 : st.sneeze > 0 ? -0.3 : 0);
+  g.fillStyle = '#F2E3C6'; g.beginPath(); g.arc(0, 0, 12, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#B07A45'; g.beginPath(); g.ellipse(-9, 2, 5, 10, 0.35 + wag * 0.15, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(8, 2, 5, 10, -0.35 - wag * 0.15, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#FFF6E6'; g.beginPath(); g.ellipse(4, 5, 8, 6, 0, 0, 7); g.fill();
+  g.fillStyle = '#2A1A10'; g.beginPath(); g.arc(-2, -2, 2.1, 0, 7); g.arc(6, -2, 2.1, 0, 7); g.fill(); g.beginPath(); g.ellipse(6, 3, 3.2, 2.3, 0, 0, 7); g.fill();
+  if(st.mood !== 'freeze'){ g.fillStyle = '#F07A8A'; g.beginPath(); g.ellipse(5, 9, 2.4, 3, 0, 0, 7); g.fill(); }
+  g.restore(); g.restore();
+}
+function drawHush(x, y, s, found, t){   // 🐱 Hush — the sneaky cat who hid the box, peeking from a bush ("shhh!"), sulks when it's found
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = '#3F8F4A'; [[-18, 0, 16], [0, -6, 19], [18, 0, 16]].forEach(([bx, by, r]) => { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); });
+  const peek = found ? -6 : -14 - Math.max(0, Math.sin(t * 0.9)) * 10;
+  g.fillStyle = '#6F6A7E'; g.strokeStyle = '#3A3546'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-10, peek - 6); g.lineTo(-7, peek - 18); g.lineTo(-1, peek - 9); g.lineTo(5, peek - 18); g.lineTo(8, peek - 6); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(-1, peek, 11, 9, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = found ? '#3A3546' : '#C8F06A';
+  if(found){ g.lineWidth = 2; g.beginPath(); g.moveTo(-7, peek - 1); g.lineTo(-3, peek); g.moveTo(1, peek); g.lineTo(5, peek - 1); g.stroke(); }
+  else { g.beginPath(); g.ellipse(-5, peek - 1, 2.2, 2.8, 0, 0, 7); g.ellipse(3, peek - 1, 2.2, 2.8, 0, 0, 7); g.fill(); g.fillStyle = '#111'; g.fillRect(-5.5, peek - 3, 1, 4); g.fillRect(2.5, peek - 3, 1, 4); }
+  g.fillStyle = '#3F8F4A'; g.beginPath(); g.arc(-1, peek + 10, 13, 0, 7); g.fill();
+  g.restore();
+}
+// 🌡️ cc-r1 thermometer (Aowu: redesign) — a small wooden plaque in the top-left corner, never bigger than ~200 px: glass tube, 5 heat zones with
+// their icons, mercury that eases to the warmest guess (bubbles when hot, steam at 🌋), a bulb face that shivers cold / sweats hot / grins at the find,
+// and the warmest band's name on a tag. Returns its box so the test can prove it stays inside the trail picture.
+const THERMO_ZONES = [['freeze', 0.08, '🥶'], ['cold', 0.3, '❄️'], ['warm', 0.55, '🙂'], ['hot', 0.75, '🔥'], ['boil', 0.92, '🌋']];
+function drawThermo(W, H, heat, t, bandK){
+  const h = Math.max(64, Math.min(200, Math.min(H * 0.5, W * 0.42))), tw = Math.max(8, Math.min(18, h * 0.11)), br = tw * 1.05;
+  const x = 12 + br + tw * 0.9, top = Math.max(10, H * 0.05), bot = top + h, by = bot + br * 0.55;   // tube x · tube top / bottom · bulb centre
+  G.therm = G.therm == null ? 0.05 : G.therm + (heat - G.therm) * 0.06;   // mercury eases up (and down)
+  const lv = Math.max(0.03, Math.min(1, G.therm)), col = lv > 0.85 ? '#E8452C' : lv > 0.66 ? '#F2772E' : lv > 0.45 ? '#F2B33D' : lv > 0.2 ? '#7CC8F2' : '#5AA9F0';
+  const cold = bandK === 'freeze' || bandK === 'cold', shake = cold ? Math.sin(t * 40) * 0.9 : 0;
+  g.save(); g.translate(shake, 0);
+  // wooden plaque + nail
+  const px = x - tw * 1.9, pw = tw * 4.6, py = top - tw * 0.9, ph = by + br * 1.25 - py;
+  g.fillStyle = 'rgba(0,0,0,.18)'; rr(px + 3, py + 4, pw, ph, tw); g.fill();
+  const wood = g.createLinearGradient(px, 0, px + pw, 0); wood.addColorStop(0, '#E3B47A'); wood.addColorStop(1, '#C98E55');
+  g.fillStyle = wood; g.strokeStyle = '#7A4A1E'; g.lineWidth = 2; rr(px, py, pw, ph, tw); g.fill(); g.stroke();
+  g.fillStyle = '#7A4A1E'; g.beginPath(); g.arc(x, py + tw * 0.45, 2.2, 0, 7); g.fill();
+  // zone stripes on the right of the tube (cold blue → boiling red) + their icons
+  const zy = k => bot - (h - tw) * k;
+  THERMO_ZONES.forEach(([k, at, ic], i) => { const y0 = zy(i ? (THERMO_ZONES[i - 1][1] + at) / 2 : 0), y1 = zy(i < 4 ? (at + THERMO_ZONES[i + 1][1]) / 2 : 1.02);
+    g.fillStyle = HEAT[k]; g.globalAlpha = bandK === k ? 1 : 0.55; rr(x + tw * 0.75, y1, tw * 0.42, y0 - y1 - 1, 2); g.fill(); g.globalAlpha = 1;
+    if(typeof emo === 'function' && h > 90) emo(g, ic, x + tw * 1.55, zy(at), Math.max(9, tw * 0.9), bandK === k ? 1 : 0.55); });
+  // glass tube + bulb
+  g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = '#5A3B22'; g.lineWidth = 2;
+  rr(x - tw / 2, top, tw, h + br * 0.2, tw / 2); g.fill(); g.stroke();
+  g.beginPath(); g.arc(x, by, br, 0, 7); g.fill(); g.stroke();
+  // mercury (+ bubbles when hot)
+  const my = bot - (h - tw) * lv; g.fillStyle = col;
+  rr(x - tw * 0.26, my, tw * 0.52, by - my, tw * 0.26); g.fill();
+  g.beginPath(); g.arc(x, by, br * 0.76, 0, 7); g.fill();
+  if(lv > 0.6) for(let i = 0; i < 3; i++){ const q = (t * 0.7 + i / 3) % 1; g.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - q)) + ')'; g.beginPath(); g.arc(x + Math.sin(t * 6 + i) * tw * 0.1, by - (by - my) * q, tw * 0.09, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.55)'; rr(x - tw * 0.36, top + tw * 0.4, tw * 0.14, h * 0.8, 2); g.fill();   // glass shine
+  // bulb face
+  const ey = by - br * 0.15, mood = G && G.found ? 'found' : bandK;
+  g.fillStyle = '#2A1A10'; g.beginPath(); g.arc(x - br * 0.32, ey, Math.max(1.4, br * 0.1), 0, 7); g.arc(x + br * 0.32, ey, Math.max(1.4, br * 0.1), 0, 7); g.fill();
+  g.strokeStyle = '#2A1A10'; g.lineWidth = Math.max(1.4, br * 0.09); g.beginPath();
+  if(cold){ for(let i = 0; i <= 4; i++){ const mx = x - br * 0.34 + i * br * 0.17, my2 = by + br * 0.32 + (i % 2 ? -br * 0.07 : br * 0.07); i ? g.lineTo(mx, my2) : g.moveTo(mx, my2); } }   // teeth chatter
+  else g.arc(x, by + br * 0.12, br * (mood === 'found' || mood === 'boil' ? 0.36 : 0.26), 0.15, Math.PI - 0.15);
+  g.stroke();
+  if(cold){ g.fillStyle = 'rgba(120,190,255,.55)'; g.beginPath(); g.arc(x - br * 0.55, by + br * 0.1, br * 0.15, 0, 7); g.arc(x + br * 0.55, by + br * 0.1, br * 0.15, 0, 7); g.fill(); }
+  if(mood === 'hot' || mood === 'boil'){ const dq = (t * 1.3) % 1; g.fillStyle = '#7CC8F2'; g.beginPath(); g.ellipse(x + br * 0.78, by - br * 0.6 + dq * br * 0.6, br * 0.12, br * 0.18, 0, 0, 7); g.fill(); }
+  if(mood === 'boil') for(let i = 0; i < 3; i++){ const q = (t * 0.8 + i / 3) % 1; g.fillStyle = 'rgba(255,255,255,' + (0.6 * (1 - q)) + ')'; g.beginPath(); g.arc(x + Math.sin(t * 3 + i * 2) * tw, top - q * tw * 2.4, tw * (0.25 + q * 0.3), 0, 7); g.fill(); }
+  g.restore();
+  // the warmest band's name tag (under the plaque)
+  const bd = CCE.BANDS.find(z => z.k === (G && G.found ? 'found' : bandK)) || CCE.BANDS[5], fs = Math.max(10, Math.min(15, tw * 0.95));
+  if(G && G.R.guesses.length){ g.font = '800 ' + fs + 'px Fredoka, sans-serif'; const txt = bd.name, tw2 = g.measureText(txt).width + fs * 1.1, tx = Math.max(4, x - tw2 / 2), ty = py + ph + 5;
+    if(ty + fs * 1.5 < H){ g.fillStyle = HEAT[bd.k]; rr(tx, ty, tw2, fs * 1.45, fs * 0.7); g.fill(); g.fillStyle = '#FFFFFF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, tx + tw2 / 2, ty + fs * 0.75); g.textBaseline = 'alphabetic'; } }
+  return {x0: px + shake, y0: py, x1: px + pw + shake, y1: py + ph};
+}
+function rr(x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else g.rect(x, y, w, h); }
+// 🪧 cc-r1 word signposts (Aowu: "make the name more") — every NEW warmest word plants a little sign with its NAME on the trail spot it reached,
+// so the walk tells the story of the hunt: cold words near the gate, warm ones near the box. The newest sign pops up; the avatar walks to it.
+function drawSigns(W, H, t, headY){   // headY given = draw ONLY the newest sign, floating above the avatar's head (drawn after the avatar)
+  const k = Math.max(0.6, Math.min(1.25, Math.min(W, H) / 260)), fs = Math.round(11 * k + 1);
+  const all = G.signs.filter((sg, i, a) => !a.slice(i + 1).some(nx => Math.abs(nx.p - sg.p) < 0.09)).slice(-6);   // a newer sign close by wins (no pile-ups at the gate)
+  const list = headY == null ? all.slice(0, -1) : all.slice(-1);
+  g.font = '800 ' + fs + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  list.forEach((sg, i) => {
+    const p = trailPt(sg.p, W, H), age = t - sg.t0, pop = Math.min(1, Math.max(0, age * 4)), sc = pop < 1 ? 0.4 + 0.6 * pop + Math.sin(pop * Math.PI) * 0.18 : 1, newest = headY != null;
+    const up = (i % 2 ? 1 : 1.55) * 26 * k, tx = sg.word.length > 10 ? sg.word.slice(0, 9) + '…' : sg.word, w = g.measureText(tx).width + 12 * k, hh = fs + 8 * k;
+    const ax = newest ? headY.x : p.x - 14 * k, sx = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, ax)), sy = Math.max(hh / 2 + 2, newest ? headY.y - hh * 0.9 : p.y - up);
+    g.save(); g.translate(sx, sy); g.scale(sc, sc); g.globalAlpha = newest ? 1 : 0.85;
+    if(!newest){ g.strokeStyle = '#7A4A1E'; g.lineWidth = 2.4 * k; g.beginPath(); g.moveTo(ax - sx, hh / 2); g.lineTo(ax - sx, p.y - sy); g.stroke(); }   // the post
+    else { g.fillStyle = HEAT[sg.band]; g.beginPath(); g.moveTo(ax - sx - 6 * k, hh / 2 - 1); g.lineTo(ax - sx + 6 * k, hh / 2 - 1); g.lineTo(ax - sx, hh / 2 + 8 * k); g.fill(); }   // the newest: a pointer down to the avatar
+    g.fillStyle = 'rgba(0,0,0,.2)'; rr(-w / 2 + 2, -hh / 2 + 3, w, hh, 6 * k); g.fill();
+    g.fillStyle = '#FFF4DC'; g.strokeStyle = HEAT[sg.band]; g.lineWidth = (newest ? 3.2 : 2.2) * k; rr(-w / 2, -hh / 2, w, hh, 6 * k); g.fill(); g.stroke();
+    g.fillStyle = '#3A2A1A'; g.fillText(tx, 0, 1); g.restore();
+  });
+  g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
+}
+function drawField(now){
+  if(!G) return; const W = V.w, H = V.h, t = now, R = G.R; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  // golden-hour sky + garden
+  let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#FFD9A0'); gr.addColorStop(0.35, '#FFE9C2'); gr.addColorStop(0.36, '#8CCB72'); gr.addColorStop(1, '#4E9A4E');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if(!G.peek){ g.fillStyle = 'rgba(255,240,190,.9)'; g.beginPath(); g.arc(W * 0.86, H * 0.16, Math.min(W, H) * 0.09, 0, 7); g.fill(); }
+  // fence
+  g.strokeStyle = '#C9935B'; g.lineWidth = Math.max(2, H * 0.012); for(let x = W * 0.02; x < W; x += Math.max(18, W * 0.045)){ g.beginPath(); g.moveTo(x, H * 0.36); g.lineTo(x, H * 0.24); g.stroke(); }
+  g.beginPath(); g.moveTo(0, H * 0.28); g.lineTo(W, H * 0.28); g.moveTo(0, H * 0.33); g.lineTo(W, H * 0.33); g.stroke();
+  // the trail
+  g.strokeStyle = '#E8C98E'; g.lineCap = 'round'; g.lineWidth = Math.max(10, H * 0.07); g.beginPath();
+  for(let i = 0; i <= 40; i++){ const p = trailPt(i / 40, W, H); if(i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); } g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(2, H * 0.012); g.setLineDash([6, 10]); g.stroke(); g.setLineDash([]);
+  // the garden gate (start)
+  const gp = trailPt(0, W, H), gs = Math.min(W, H) / 260;
+  g.fillStyle = '#8B5A2B'; g.fillRect(gp.x - 26 * gs, gp.y - 46 * gs, 6 * gs, 46 * gs); g.fillRect(gp.x + 20 * gs, gp.y - 46 * gs, 6 * gs, 46 * gs);
+  g.strokeStyle = '#8B5A2B'; g.lineWidth = 4 * gs; g.beginPath(); g.arc(gp.x, gp.y - 44 * gs, 23 * gs, Math.PI, 0); g.stroke();
+  // the hidden box (end) — glows warmer as you get closer, the lid pops when found
+  const bp = trailPt(1, W, H), bs = Math.min(Math.min(W, H) / 220, W * 0.2 / 58), heat = isFinite(R.best) ? CCE.band(R.best).heat : 0.05;
+  const glow = g.createRadialGradient(bp.x, bp.y - 6 * bs, 0, bp.x, bp.y - 6 * bs, 50 * bs); glow.addColorStop(0, 'rgba(255,220,110,' + (0.15 + heat * 0.6 * (0.8 + 0.2 * Math.sin(t * 5))) + ')'); glow.addColorStop(1, 'rgba(255,220,110,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(bp.x, bp.y - 6 * bs, 50 * bs, 0, 7); g.fill();
+  drawHush(Math.min(W - 26 * bs, bp.x + 32 * bs), bp.y - 14 * bs, bs * 0.75, !!G.found, t);   // 🐱 Hush peeks from a bush BEHIND the box (drawn first)
+  g.fillStyle = '#7A4A1E'; g.fillRect(bp.x - 18 * bs, bp.y - 16 * bs, 36 * bs, 18 * bs); g.fillStyle = '#E0A93A'; g.fillRect(bp.x - 3 * bs, bp.y - 14 * bs, 6 * bs, 8 * bs);
+  const lid = G.found ? Math.min(1, (t - G.found) * 3) : 0;
+  g.save(); g.translate(bp.x - 18 * bs, bp.y - 16 * bs); g.rotate(-lid * 1.9); g.fillStyle = '#8F5A25'; g.fillRect(0, -7 * bs, 36 * bs, 8 * bs); g.restore();
+  g.fillStyle = '#6E4A2A'; g.beginPath(); g.ellipse(bp.x, bp.y + 2 * bs, 26 * bs, 6 * bs, 0, 0, 7); g.fill();   // the dirt mound (half-buried)
+  G.th = drawThermo(W, H, heat, t, isFinite(R.best) ? CCE.band(R.best).k : 'freeze');
+  drawSigns(W, H, t);   // the older signs stand on the trail behind the walkers
+  // walk the avatar towards the best spot (closeness = distance)
+  const want = R.found ? 1 : CCE.trail(R.best); G.pos += (want - G.pos) * Math.min(1, 0.045); const walking = Math.abs(want - G.pos) > 0.004;
+  const ap = trailPt(Math.min(0.94, G.pos), W, H), k = Math.max(0.35, Math.min(1.3, H * 0.4 / 105));
+  const dp = trailPt(Math.min(0.97, G.pos + 0.06), W, H), dir = dp.x >= ap.x ? 1 : -1;
+  // the lead (avatar's hand → Sniffy's collar)
+  const ds = k * 0.9, sn = G.sniff; sn.dir = dir; sn.mood = R.found ? 'found' : R.guesses.length ? G.lastBand : 'warm';
+  const handX = ap.x + 18 * k * dir, handY = ap.y - 52 * k, colX = dp.x + 14 * ds * dir, colY = dp.y - 30 * ds;
+  g.strokeStyle = '#D9363E'; g.lineWidth = Math.max(1.5, 2.4 * k); g.beginPath(); g.moveTo(handX, handY); g.quadraticCurveTo((handX + colX) / 2, Math.max(handY, colY) + 14 * k * (sn.mood === 'hot' || sn.mood === 'boil' ? 0.2 : 1), colX, colY); g.stroke();
+  drawSniffy(dp.x, dp.y, ds, sn, t);
+  // the avatar (its act on the shared timeline, else idle / walking bob)
+  const A = G.me, F = A.act && A.act.run.last, feet = ap.y - (walking ? Math.abs(Math.sin(t * 10)) * 4 * k : 0);
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(ap.x, ap.y, 22 * k, 5 * k, 0, 0, 7); g.fill();
+  try{ if(F && !F.done) Acting.draw(g, A.who, ap.x, feet, k, F, {t, keep: true}); else drawAvatar(g, A.who, ap.x, feet, k, {t}); }
+  catch(e){ try{ drawAvatar(g, A.who, ap.x, feet, k, {t}); }catch(x){} }
+  drawSigns(W, H, t, {x: ap.x, y: feet - 112 * k});   // 🪧 the warmest word floats above the avatar's head
+  drawPeek(W, H, t);   // 🖼️ cc-r2 the picture-hint polaroid (top-right, on the fence)
+  // particles: dirt when digging, a sneeze puff when freezing, sparkles at the find
+  if(sn.dig > 0){ sn.dig -= 1 / 60; if(Math.random() < 0.5) G.fx.push({x: dp.x + 20 * ds * dir, y: dp.y - 4, vx: -dir * (1 + Math.random() * 2), vy: -2 - Math.random() * 2, t: 0, col: '#7A5230', r: 2.5}); }
+  if(sn.sneeze > 0){ sn.sneeze -= 1 / 60; }
+  G.fx = G.fx.filter(p => (p.t += 1 / 60) < (p.life || 0.8)); G.fx.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.15; g.globalAlpha = Math.max(0, 1 - p.t / (p.life || 0.8)); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r || 2, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  // the found word bursts out of the box
+  if(G.found){ const q = Math.min(1, (t - G.found) * 1.6), fs = Math.max(16, Math.min(W * 0.08, H * 0.14));
+    g.font = '700 ' + Math.round(fs * (0.6 + 0.4 * q)) + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#5A3B22'; g.fillStyle = '#FFF4C2';
+    const wy = bp.y - 30 * bs - q * H * 0.18; g.strokeText(R.secret.toUpperCase(), Math.min(W - fs * 2, bp.x - W * 0.08), wy); g.fillText(R.secret.toUpperCase(), Math.min(W - fs * 2, bp.x - W * 0.08), wy); }
+  // 👆 Basic guide: before the first guess a hand points at the box ("that's where the secret is hiding")
+  if(G.guide && !R.guesses.length && typeof emo === 'function') emo(g, '👆', bp.x - 4, bp.y + 26 * bs + Math.abs(Math.sin(t * 4)) * 6, Math.round(22 * bs));
+}
+
+/* ================= the game loop ================= */
+function startGame(lvl){
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
+  const L = levelFor(lvl, PICK.pack), mode = PICK.mode;
+  UI.loading(GAME_ID);
+  wordsReady().then(ok => {
+    if(!ok){ UI.loaded(); UI.toast('📡 The word list did not load — check the internet, then tap ▶ Start again', 'err'); return; }
+    const sec = CCE.pick(CCE.pool({pack: L.pack, level: lvl}), doneSet());
+    return needPart(sec.part).then(ok2 => {
+      UI.loaded();
+      if(!ok2 || !window.CC_RANKS || !CC_RANKS[sec.word]){ UI.toast('📡 This secret did not load — check the internet, then tap ▶ Start again', 'err'); return; }
+      begin(lvl, L, mode, sec);
+    });
+  });
+}
+function begin(lvl, L, mode, sec){
+  const R = CCE.round({secret: sec.word, ranks: CC_RANKS[sec.word], hints: L.hints, maxGuesses: L.max || 0, pics: !!(L.pic || mode === 'warm')});
+  G = {lvl, L, mode, R, sec, t: 0, last: performance.now(), pz: {}, paused: false, fx: [], ended: false, pos: 0.02, found: 0, guide: !!L.guided && !lsSeen(),
+    nums: showNums(L, mode), lastBand: 'warm', sniff: {dig: 0, sneeze: 0}, signs: [], therm: null, th: null, peek: null, peekImg: null, pk: null,
+    me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}};
+  const P = PACK_OF(sec.pack), cat = $('cc-cat'), showCat = (L.cat || mode === 'warm') && PICK.pack === 'everything';
+  cat.innerHTML = '<span class="ct">It\'s </span>' + P.icon + '<span class="ct"> ' + UI.esc(P.is) + '</span>'; cat.title = 'It\'s ' + P.is; cat.classList.toggle('hidden', !showCat);
+  $('btn-pic').classList.toggle('hidden', !R.pics); $('btn-pic').classList.remove('cc-glow'); if(R.pics) G.peekImg = peekPictures(sec.pic);
+  BAR.level(L.emoji + ' ' + L.name + ' · ' + PACK_OF(L.pack).icon + ' ' + PACK_OF(L.pack).name, L.hardcore ? 'hc' : ''); BAR.score(0); hud();
+  $('cc-in').value = ''; $('cc-in').classList.toggle('cc-glow', G.guide); showMsg('');
+  showScreen('play'); BAR.fit(); layout(); renderList();
+  G.mood = startMood(); calloutSetup();
+  UI.banner && UI.banner(G.guide ? '👆 Guess ANY word — get warmer and walk to the box!' : 'Find the secret word! ' + GAME_ICON, {icon: GAME_ICON});
+  if(!document.body.classList.contains('touchy')) setTimeout(() => { try{ $('cc-in').focus(); }catch(e){} }, 300);
+  G.last = performance.now(); rafId = requestAnimationFrame(loop);
+}
+function lsSeen(){ try{ return localStorage.getItem('cc_guided:' + S.player) === '1'; }catch(e){ return false; } }
+function loop(now){
+  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G.paused) G.t += dt;
+  scTick(G.me); drawField(G.t); hud(); moodTick();
+  rafId = requestAnimationFrame(loop);
+}
+function doGuess(){
+  if(!G || G.R.over || G.paused) return; const inp = $('cc-in'), text = inp.value.trim(); if(!text) { UISound.play('error'); showMsg('Type a word first ✏️'); return; }
+  const r = CCE.guess(G.R, text);
+  if(!r.ok){
+    if(r.why === 'unknown'){ UISound.play('error'); showMsg('🐶 Sniffy doesn\'t know “' + UI.esc(r.word) + '”.' + (r.suggest ? ' Did you mean <button type="button" onclick="useSuggest(\'' + r.suggest + '\')">' + UI.esc(r.suggest) + '</button>?' : ' Try a simpler word.')); }
+    else if(r.why === 'dup'){ UISound.play('error'); showMsg('You already tried “' + UI.esc(r.word) + '” — ' + rankText(r)); flashRow(r.word); inp.value = ''; }
+    return;
+  }
+  inp.value = ''; onResult(r);
+}
+function useSuggest(w){ $('cc-in').value = w; doGuess(); }
+function doHint(){
+  if(!G || G.R.over || G.paused) return; const r = CCE.hint(G.R);
+  if(!r.ok){ UISound.play('error'); showMsg(r.why === 'none' ? 'No hints left on this level 💡' : ''); return; }
+  UISound.play('pop'); onResult(r);
+}
+// 🖼️ cc-r2 picture hint: Sniffy sniffs the box, the polaroid by the box flips to a clearer picture (beats: squash → edge-on swap → overshoot → settle)
+const PEEK_SAY = ['🖼️ Sniffy sniffs the box… a shape! What could it be?', '🖼️ Fuzzy… it is getting clearer!', '🖼️ There it is! Now — what is it called?'];
+function doPeek(){
+  if(!G || G.R.over || G.paused) return; const r = CCE.peek(G.R);
+  if(!r.ok){ UISound.play('error'); showMsg(r.why === 'none' ? 'No more peeks — you saw the whole picture 🖼️' : ''); return; }
+  const prev = G.peek ? G.peek.step : 0; G.peek = {step: r.step, prev, t0: G.t}; $('btn-pic').classList.remove('cc-glow');
+  G.sniff.dig = 0.5; UISound.play('pop'); setTimeout(() => { if(G && G.peek && G.peek.step === r.step) UISound.play(r.last ? 'success' : 'tap'); }, 230);
+  showMsg(PEEK_SAY[r.step - 1]); say(r.last ? 'There it is!' : 'Peek!', 'small'); renderList(); hud();
+}
+// the 3 pictures of a peek, made ONCE a round from the shared emoji cache (🐢 emoji lag rule): 🌫️ a dark shape · 🔍 a mosaic · 🖼️ the picture
+function peekPictures(pic){
+  if(!pic || typeof emoSprite !== 'function') return null; const sp = emoSprite(pic, 120), n = sp.width;
+  const shape = document.createElement('canvas'); shape.width = shape.height = n; const a = shape.getContext('2d');
+  a.drawImage(sp, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#2A1B48'; a.fillRect(0, 0, n, n);
+  const fuzzy = document.createElement('canvas'), m = 13; fuzzy.width = fuzzy.height = m; fuzzy.getContext('2d').drawImage(sp, 0, 0, m, m);
+  return [shape, fuzzy, sp];
+}
+function drawPeek(W, H, t){   // the polaroid hangs on the fence, top-right (thermometer = top-left), above the box it peeks into
+  const P = G.peek; if(!P || !G.peekImg) { G.pk = null; return; }
+  const out = G.found ? Math.min(1, (t - G.found) * 2.5) : 0; if(out >= 1){ G.pk = null; return; }
+  const cw = Math.round(Math.max(54, Math.min(132, Math.min(W * 0.2, H * 0.34)))), chh = Math.round(cw * 1.2), cx = W - cw / 2 - Math.max(8, W * 0.02), cy = Math.max(8, H * 0.04) + chh / 2;
+  const a = t - P.t0, swap = 0.2;   // beats: 0–0.12 squash (anticipation) · 0.2 edge-on = the picture swaps (contact) · → 0.45 overshoot (follow-through) · → 0.6 settle
+  let sx = 1, sy = 1, st = P.step;
+  if(a < 0.12){ const q = a / 0.12; sx = 1 - 0.08 * q; sy = 1 + 0.06 * q; st = P.prev; }
+  else if(a < swap){ const q = (a - 0.12) / (swap - 0.12); sx = 0.92 * (1 - q); st = P.prev; }
+  else if(a < 0.45){ const q = (a - swap) / (0.45 - swap); sx = Math.sin(q * Math.PI / 2) * 1.12; sy = 1 + 0.06 * Math.sin(q * Math.PI); }
+  else if(a < 0.6){ const q = (a - 0.45) / 0.15; sx = 1.12 - 0.12 * q; }
+  const swing = Math.sin(t * 1.7) * 0.035 * (a < 0.6 ? 0.3 : 1);
+  g.save(); g.globalAlpha = 1 - out; g.translate(cx, cy - chh / 2); g.rotate(-0.05 + swing); g.translate(0, chh / 2); g.scale(Math.max(0.02, sx), sy);
+  g.fillStyle = 'rgba(0,0,0,.22)'; rr(-cw / 2 + 3, -chh / 2 + 4, cw, chh, 6); g.fill();
+  g.fillStyle = '#FFFDF6'; g.strokeStyle = '#C9B48A'; g.lineWidth = 1.5; rr(-cw / 2, -chh / 2, cw, chh, 6); g.fill(); g.stroke();
+  const ip = cw * 0.09, iw = cw - ip * 2, ix = -iw / 2, iy = -chh / 2 + ip;
+  const bg = g.createLinearGradient(0, iy, 0, iy + iw); bg.addColorStop(0, st >= 3 ? '#FFF1C9' : '#EDE6FF'); bg.addColorStop(1, st >= 3 ? '#FFD98A' : '#C3B3F0');
+  g.fillStyle = bg; rr(ix, iy, iw, iw, 4); g.fill();
+  g.save(); rr(ix, iy, iw, iw, 4); g.clip();
+  const im = G.peekImg[Math.max(0, st - 1)], d = iw * 1.25;
+  if(st <= 0){ g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '800 ' + Math.round(iw * 0.5) + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, iy + iw / 2 + 2); }
+  else { g.imageSmoothingEnabled = st !== 2; g.drawImage(im, -d / 2, iy + iw / 2 - d / 2, d, d); g.imageSmoothingEnabled = true; }
+  if(st === 1) for(let i = 0; i < 3; i++){ const q = (t * 0.35 + i / 3) % 1; g.fillStyle = 'rgba(255,255,255,' + (0.22 * Math.sin(q * Math.PI)) + ')'; g.beginPath(); g.ellipse(ix + iw * (0.1 + 0.3 * i) + q * iw * 0.3, iy + iw * (0.22 + 0.28 * i), iw * 0.22, iw * 0.07, 0, 0, 7); g.fill(); }   // 🌫️ a thin drifting mist (the shape stays readable)
+  g.restore();
+  const fs = Math.max(9, Math.round(cw * 0.12)), lab = st >= 3 ? 'What is it?' : st === 2 ? 'fuzzy…' : st === 1 ? 'a shape…' : '';
+  g.fillStyle = '#5A4A7A'; g.font = '800 ' + fs + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, 0, iy + iw + (chh / 2 - (iy + iw)) / 2 + 1);
+  g.textBaseline = 'alphabetic'; g.restore();
+  // the red pin + 3 peek dots on the pin's tape
+  const px = cx - Math.sin(0.05) * chh / 2, py = cy - chh / 2 + 2;
+  g.save(); g.globalAlpha = 1 - out; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(px + 1.5, py + 2, cw * 0.055, 0, 7); g.fill();
+  g.fillStyle = '#D9363E'; g.beginPath(); g.arc(px, py, cw * 0.055, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(px - cw * 0.015, py - cw * 0.018, cw * 0.018, 0, 7); g.fill();
+  if(a >= swap && a < 0.7) for(let i = 0; i < 6; i++){ const ang = i / 6 * 6.28 + P.step, rr2 = cw * (0.55 + (a - swap) * 1.4); g.fillStyle = 'rgba(255,214,90,' + (1 - (a - swap) / 0.5) + ')'; g.beginPath(); g.arc(cx + Math.cos(ang) * rr2, cy + Math.sin(ang) * rr2 * 0.9, Math.max(1.5, cw * 0.03), 0, 7); g.fill(); }   // ✨ sparkles at the swap
+  g.restore();
+  G.pk = {x0: cx - cw / 2 - 4, y0: cy - chh / 2 - 6, x1: cx + cw / 2 + 4, y1: cy + chh / 2 + 6, step: P.step, shown: a >= swap ? P.step : P.prev};
+}
+function doGiveUp(){
+  if(!G || G.R.over) return; setPaused(true, 'ask');
+  UI.confirm({icon: '🏳️', title: 'Give up?', body: 'You will see the secret word and its closest words.', okText: 'Show me', cancelText: 'Keep looking'}).then(ok => {
+    if(!G) return; setPaused(false, 'ask'); if(!ok) return; CCE.giveUp(G.R); renderList(); endRound(); });
+}
+function onResult(r){
+  const R = G.R, b = CCE.band(r.rank); G.lastBand = b.k;
+  if(r.better && !r.found) G.signs.push({word: r.word, p: Math.min(0.94, CCE.trail(r.rank)), band: b.k, t0: G.t});   // 🪧 a sign with the word's name
+  if(G.guide){ G.guide = false; $('cc-in').classList.remove('cc-glow'); try{ localStorage.setItem('cc_guided:' + S.player, '1'); }catch(e){} }
+  if(r.found){ G.found = G.t; G.sniff.dig = 1.2; scStart(G.me, 'cheer', G.t + 0.25); UISound.play('success'); showMsg('🎉 You found it: <b>' + UI.esc(R.secret) + '</b>!'); markDone(R.secret); renderList(); endRound(); return; }
+  const say1 = (r.hint ? '💡 Hint: ' : '') + '“' + UI.esc(r.word) + '” is ' + b.icon + ' ' + b.name.toLowerCase() + (G.nums && isFinite(r.rank) ? ' (#' + r.rank + ')' : '') + (r.from ? ' · ' + UI.esc(r.from) + ' = ' + UI.esc(r.word) : '');
+  showMsg(say1 + (r.better && R.guesses.length > 1 ? ' — your warmest yet! 🔥' : ''));
+  if(b.k === 'freeze' || b.k === 'cold'){ G.sniff.sneeze = 0.6; if(b.k === 'freeze') scStart(G.me, 'oops', G.t + 0.12); UISound.play(b.k === 'freeze' ? 'error' : 'tap'); }
+  else { if(b.k === 'hot' || b.k === 'boil') G.sniff.dig = 0.9; if(r.better) scStart(G.me, 'leap', G.t + 0.22); UISound.play(r.better ? 'success' : 'pop'); if(r.better && G.mood && G.mood.lift) G.mood.lift(); }
+  if(G.R.pics && !G.R.peeks && G.L.guided && R.guesses.length >= 4 && CCE.band(R.best).heat < 0.3 && !G.peekNudged){ G.peekNudged = true; $('btn-pic').classList.add('cc-glow'); showMsg(say1 + ' · Stuck? Tap 🖼️ to peek at the box!'); }   // 🌱 guide
+  if(r.better && (b.k === 'boil')) say('So close!', 'big'); else if(r.better && b.k === 'hot') say('Getting hot!', 'good');
+  renderList();
+  if(R.over) endRound();
+}
+function flashRow(w){ const el = [...document.querySelectorAll('.cc-row')].find(x => x.dataset.word === w); if(el && el.animate) el.animate([{transform: 'scale(1)'}, {transform: 'scale(1.04)'}, {transform: 'scale(1)'}], {duration: 380}); }
+function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
+function hud(){
+  if(!G) return; const R = G.R, n = CCE.guessCount(R);
+  BAR.score(CCE.score(R, G.lvl, G.L.mult) || 0);
+  BAR.count('guesses', '🔤', G.L.max ? n + '/' + G.L.max : n, 'Words guessed');
+  const bw = isFinite(R.best) ? R.guesses.find(x => x.rank === R.best) : null, bn = bw ? (bw.word.length > 9 ? bw.word.slice(0, 8) + '…' : bw.word) : '';
+  BAR.count('best', '🌡️', bw ? bn + ' ' + (G.nums ? '#' + R.best : CCE.band(R.best).icon) : '—', 'Warmest so far');   // cc-r1: the warmest word by name
+}
+function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+function moodTick(){ if(!G || !G.mood || !G.mood.tension) return; G.mood.tension(isFinite(G.R.best) ? CCE.band(G.R.best).heat : 0.05); }   // 🎵 warmer = brighter
+function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
+function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; const box = () => cv.getBoundingClientRect();
+  UI.callout.setup({keep: () => { const r = box(), p = trailPt(Math.min(0.94, G.pos), V.w, V.h), k = Math.max(0.35, Math.min(1.3, V.h * 0.4 / 105)); return [{l: r.left + p.x - 30 * k, t: r.top + p.y - 110 * k, r: r.left + p.x + 30 * k, b: r.top + p.y}]; },
+    inside: (x, y) => { const r = box(); return x > r.left && x < r.right && y > r.top && y < r.bottom; },
+    at: () => { const r = box(), p = trailPt(Math.min(0.94, G.pos), V.w, V.h); return {x: r.left + p.x, y: r.top + p.y - V.h * 0.45}; }, side: () => 0, crowd: () => null, me: S.player}); }catch(e){} }
+
+/* ================= ⑦ END + SAVE ================= */
+function leavePlay(){
+  if(!G || G.R.over){ backToMenu(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '◀', title: 'Leave this hunt?', body: 'The secret stays hidden — you can hunt a new one later.', okText: 'Leave', cancelText: 'Keep looking'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToMenu(); });
+}
+function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function pauseGame(){ setPaused(true, 'lock'); }
+function endRound(){ if(!G || G.ended) return; G.ended = true; setTimeout(() => finishGame(), G.R.found ? 1700 : 500); }
+function finishGame(){
+  if(!G || G.done) return; G.done = true; const thisGame = G, R = G.R, L = G.L, found = R.found, secs = Math.max(1, Math.round(G.t)), n = CCE.guessCount(R);
+  const stars = CCE.stars(R), score = CCE.score(R, G.lvl, L.mult);
+  const firstClear = found && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
+  saveWin(G.lvl, {timeSec: secs, stars, score, theme: L.theme, cleared: found, stats: {found: found ? 1 : 0, fewest: found ? R.guesses.length : 0, guesses: n, hints: R.hintsUsed + (R.peeks || 0), games: 1}});
+  const hasNext = found && G.lvl < LEVELS.length - 1, info = R.info || {};
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: found, icon: found ? '🏆' : GAME_ICON,
+      title: found ? 'You found the secret!' : (R.gaveUp ? 'The secret was…' : 'Out of guesses!'),
+      sub: '🌡️ ' + (info.pic ? info.pic + ' ' : '') + R.secret.toUpperCase() + (found ? ' · found in ' + R.guesses.length + ' words' : ''), stars: found ? stars : null,
+      steps: GAME_STEPS, misses: R.hintsUsed, first: firstClear,
+      score, stats: [['🔤', R.guesses.length + (R.guesses.length === 1 ? ' word' : ' words')], ['💡', R.hintsUsed + (R.hintsUsed === 1 ? ' hint' : ' hints')]].concat(R.peeks ? [['🖼️', R.peeks + (R.peeks === 1 ? ' peek' : ' peeks')]] : []).concat([['⏱', secs + ' s']]),
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => startGame(G.lvl),
+      next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
+      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+    addFamily(R, found);
+  }, 200);
+}
+// 📖 cc-r1 the word-family map (the secret + its 8 closest words, nearer = closer meaning, ✔ = you guessed it) + the 📖 word journal (after a find)
+function familyLayout(fam){
+  const n = fam.length, lr = fam.map(x => Math.log(x.rank)), lo = Math.min(...lr), hi = Math.max(...lr) + 1e-6;
+  return fam.map((x, i) => { const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / n, k = 0.55 + 0.45 * (lr[i] - lo) / (hi - lo);
+    return {x: 160 + Math.cos(a) * 128 * k, y: 85 + Math.sin(a) * 66 * k}; });
+}
+function addFamily(R, found){
+  const card = $('result-card'), row = card && card.querySelector('.gf-r-btns'); if(!row || card.querySelector('.cc-fam')) return;
+  const fam = CCE.family(R, 8), pos = familyLayout(fam), info = R.info || {}, el = document.createElement('div');
+  el.className = 'cc-fam'; el.id = 'cc-fam';
+  el.setAttribute('aria-label', 'Word family of ' + R.secret + ': ' + fam.map(x => x.word).join(', '));
+  el.innerHTML = '<h3>🗺️ Its word family</h3><div class="map"><svg viewBox="0 0 320 170" preserveAspectRatio="none" aria-hidden="true">' +
+    pos.map((p, i) => '<line x1="160" y1="85" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '" style="animation-delay:' + (0.1 + i * 0.07).toFixed(2) + 's"/>').join('') + '</svg>' +
+    '<span class="b mid" style="left:50%;top:50%">' + (info.pic ? '<span class="pic">' + info.pic + '</span>' : '') + UI.esc(R.secret) + '</span>' +
+    fam.map((x, i) => '<span class="b' + (x.guessed ? ' got' : '') + '" data-word="' + UI.esc(x.word) + '" style="left:' + (pos[i].x / 3.2).toFixed(1) + '%;top:' + (pos[i].y / 1.7).toFixed(1) + '%;animation-delay:' + (0.25 + i * 0.07).toFixed(2) + 's">' + UI.esc(x.word) + '</span>').join('') + '</div>' +
+    (info.mean ? '<div class="mean">📖 <b>' + UI.esc(R.secret) + '</b> — ' + UI.esc(info.mean) + '</div>' : '') +
+    (found ? '<div class="jr" id="cc-journal">📖 Adding it to your word journal…</div>' : '<div class="mean">🔎 Next time, try words like these!</div>');
+  row.parentNode.insertBefore(el, row);
+  fitFamily(el);
+  if(found) saveJournal(R.secret, info);
+}
+function fitFamily(el){   // a long word near the edge: nudge it back inside the map (never clipped)
+  const map = el.querySelector('.map'), mr = map.getBoundingClientRect(); if(!mr.width) return;
+  el.querySelectorAll('.b:not(.mid)').forEach(b => { const half = b.offsetWidth / 2 + 2, cx = parseFloat(b.style.left) / 100 * mr.width;
+    const nx = Math.max(half, Math.min(mr.width - half, cx)); if(Math.abs(nx - cx) > 0.5) b.style.left = (nx / mr.width * 100).toFixed(1) + '%'; });
+}
+function saveJournal(word, info){
+  const note = t => { const n = $('cc-journal'); if(n) n.textContent = t; }, name = S.player;
+  try{ google.script.run.withSuccessHandler(r => note(r && r.ok ? '📖 Added to your word journal' + (r.count ? ' (' + r.count + (r.count === 1 ? ' word)' : ' words)') : '') + ' ✔' : '📖 Word journal: not saved'))
+    .withFailureHandler(() => note('📖 Could not reach the word journal — it is fine, play on!'))
+    .saveWordJournal(name, [{w: word, m: info.mean || '', e: info.pic || ''}]); }catch(e){ note('📖 Word journal: not saved'); }
+}
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvlIdx, extra, tries){
+  tries = tries || 0; const name = S.player;
+  const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
+  google.script.run.withSuccessHandler(res => {
+      const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).withFailureHandler(err => {
+      if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function hideResult(){ $('result').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+
+/* ================= ⑧ BOOT ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
+      flushPending();
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+boot();
