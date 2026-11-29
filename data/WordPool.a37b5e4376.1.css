@@ -1,0 +1,37 @@
+
+  /* 📖 the meaning card (moved from 🌀 SpellSpin ss-r1b into the kit, wp-1) — a bright card that pins its own ink, so it reads in ANY look */
+  .wp-dict{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;background:rgba(20,8,46,.6);padding:12px 12px calc(12px + var(--pad-safe-b,0px));}
+  .wp-dict.hidden{display:none;}
+  .wpd-card{position:relative;width:min(430px,94vw);max-height:92vh;max-height:92dvh;overflow-y:auto;overflow-x:hidden;background:linear-gradient(#FFF8E8,#FFEFCF);color:#2A1450;border-radius:24px;border:3px solid #C9A774;
+    box-shadow:0 7px 0 rgba(42,20,80,.35),0 18px 44px rgba(0,0,0,.4);padding:18px 16px 14px;font-family:'Nunito',sans-serif;text-align:center;animation:wpdIn .22s ease-out;}
+  @keyframes wpdIn{from{transform:translateY(14px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+  .wpd-x{position:absolute;right:10px;top:10px;width:40px;height:40px;min-width:0 !important;min-height:0 !important;padding:0 !important;border-radius:50%;border:2px solid #C9A774;background:#fff;color:#2A1450;font:800 1.1rem/1 'Nunito',sans-serif;cursor:pointer;}
+  .wpd-tag{display:inline-block;font:800 .74rem/1 'Nunito',sans-serif;letter-spacing:.08em;color:#7C5CFF;background:#EFE6FF;border-radius:10px;padding:5px 9px;margin-bottom:4px;}
+  .wpd-pic{font-size:3.1rem;line-height:1.15;min-height:1.15em;}
+  .wpd-word{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0 2px;}
+  .wpd-word b{display:inline-flex;align-items:center;justify-content:center;width:var(--t,40px);height:var(--t,40px);border-radius:calc(var(--t,40px) * .2);background:linear-gradient(#FFF4DC,#F3DDB2);border:2px solid #C9A774;
+    box-shadow:0 3px 0 #B8925A;font:900 calc(var(--t,40px) * .5)/1 'Fredoka','Nunito',sans-serif;color:#3B2466;box-sizing:border-box;}
+  .wpd-word.long{gap:3px;}
+  .wpd-syl{font:800 .95rem/1.3 'Nunito',sans-serif;color:#7C5CFF;letter-spacing:.08em;min-height:1.3em;}
+  .wpd-m{font:700 1.1rem/1.4 'Nunito',sans-serif;margin:10px 2px 6px;}
+  .wpd-m.wait{color:#7C5CFF;}
+  .wpd-m.wait::before{content:'📖';display:inline-block;margin-right:6px;animation:wpdSpin 1s linear infinite;}
+  @keyframes wpdSpin{to{transform:rotateY(360deg)}}
+  .wpd-grown{display:inline-block;vertical-align:middle;margin-left:6px;font:800 .68rem/1 'Nunito',sans-serif;letter-spacing:.04em;color:#8A5A12;background:#FFE7B0;border:1.5px solid #E0B65C;border-radius:9px;padding:4px 7px;white-space:nowrap;}
+  .wpd-ex{font:600 .98rem/1.4 'Nunito',sans-serif;color:#5A4A78;font-style:italic;margin:0 4px 8px;}
+  .wpd-base{font:700 .85rem/1.3 'Nunito',sans-serif;color:#8A6A3A;margin-bottom:6px;}
+  .wpd-fix{font:700 .78rem/1.3 'Nunito',sans-serif;color:#8A6A3A;background:#FFF1C9;border-radius:10px;padding:6px 8px;margin:4px 0 8px;}
+  .wpd-row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px;}
+  .wpd-b{min-height:46px;min-width:46px;border-radius:23px;border:2px solid #7C5CFF;background:#fff;color:#2A1450;font:800 1rem/1 'Nunito',sans-serif;padding:0 14px;cursor:pointer;box-shadow:0 3px 0 #5B3FB8;}
+  .wpd-b.main{background:#8A4FFF;color:#fff;border-color:#6A35D8;}
+  .wpd-b:active{transform:translateY(3px);box-shadow:none;}
+  .wpd-b[disabled]{opacity:.35;}
+  #wpd-prev,#wpd-next{font-size:1.7rem;line-height:.9;padding:0 12px 4px;}
+  .wpd-n{font:800 .85rem/1 'Nunito',sans-serif;color:#7C5CFF;min-width:3.2em;}
+  .wpd-h{font:900 1.25rem/1.2 'Fredoka','Nunito',sans-serif;margin:2px 0 8px;}
+  .wpd-sec{font:800 .8rem/1 'Nunito',sans-serif;color:#7C5CFF;letter-spacing:.08em;text-align:left;margin:10px 2px 6px;}
+  .wpd-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;}
+  .wpd-chip{display:inline-flex;align-items:center;gap:6px;min-height:42px;border-radius:21px;border:2px solid #C9A774;background:#fff;color:#2A1450;font:800 .98rem/1 'Nunito',sans-serif;padding:0 12px;cursor:pointer;box-shadow:0 3px 0 #D8BC8A;}
+  .wpd-chip.bonus{border-color:#E0B23A;background:#FFF7D6;}
+  .wpd-chip:active{transform:translateY(3px);box-shadow:none;}
+  @media (max-height:420px){ .wpd-pic{font-size:2.2rem;} .wpd-m{margin:6px 2px 4px;font-size:1rem;} .wpd-card{padding:12px 14px 10px;} }

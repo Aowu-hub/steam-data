@@ -1,0 +1,601 @@
+
+/* ================= ① CONFIG ================= */
+const GAME_ID = 'spellspin';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
+const GAME_NAME = 'SpellSpin';
+const GAME_ICON = '🌀';
+const GAME_VERSION = '0.2';           // shown on the cover footer — bump with each round
+const GAME_GOAL = 'Swipe the letters to fill the words!';
+const GAME_STEPS = ['learn', 'explore', 'rules', 'create'];   // 🌟 b6b: the Steps of Creation SpellSpin trains
+const MOOD_FAMILY = 'think';          // 🎵 dreamy, relaxed magic until the 🎵 lane gives SpellSpin its own recipe
+const DEMO = false;
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Spinning up the letters', 'a-spin'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Swipe the letters on the wheel to spell words — they fly into the crossword.',
+  'Slide your finger from letter to letter, then let go. Each letter once a word, 3 letters or more. Real words that are not in the grid fill the ✨ jar.',
+  'Stuck? 🔀 spins the wheel into a new order, 💡 opens one square.'];
+
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+const MODE_LINK = SP_TV[3];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[4]) || null;
+const DURATION_MIN = Number(SP_TV[5]) || null;
+const $ = id => document.getElementById(id);
+const ssClamp = (v, a, b) => Math.max(a, Math.min(b, v));   // (AvatarKit already owns clamp, rnd, emo, shade … — never redeclare them)
+const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
+let G = null, rafId = 0, lockHandle = null;
+['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
+try{ document.fonts && document.fonts.load('700 100px Fredoka'); }catch(e){}
+
+/* ================= ② LEVELS + LETTERS + MODES ================= */
+// 6 levels (Basic · Junior · Intermediate · Hard · Extreme · 💀 Hardcore). 🌱 Basic = guided, easy words, free 💡, no timer, no way to lose.
+// words = [min, max] crossword words · baseRank / gridRank = how common the words are (rank in the 🔤 word list, most common first) · starInGrid = the ⭐ star
+// word (all the letters) is one of the grid words (Basic + Junior) — from Intermediate it hides as a bonus word to find for ⭐⭐⭐.
+// ss-r1: pics = 🖼️ picture clues show after that many seconds (null = never) · jar = ✨ bonus words that fill the jar for one free 💡 (0 = no jar)
+const LEVELS = [
+  {name: 'Basic', emoji: '🌱', letters: 4, words: [3, 4], baseRank: 1500, gridRank: 2500, starInGrid: true, hints: 99, free: true, guided: true, pics: 0, jar: 0, blurb: 'Easy words · free 💡'},
+  {name: 'Junior', emoji: '🐣', letters: 5, words: [4, 5], baseRank: 3000, gridRank: 5000, starInGrid: true, hints: 99, free: true, pics: 30, jar: 0, blurb: 'Everyday words · free 💡'},
+  {name: 'Intermediate', emoji: '🔦', letters: 6, words: [5, 7], baseRank: 6000, gridRank: 9000, hints: 3, pics: 60, jar: 4, blurb: 'Find the hidden ⭐ star word too'},
+  {name: 'Hard', emoji: '⚡', letters: 6, words: [6, 8], baseRank: 12000, gridRank: 15000, hints: 2, pics: null, jar: 4, blurb: 'Harder words · 2 💡'},
+  {name: 'Extreme', emoji: '🌋', letters: 7, words: [8, 11], baseRank: 20000, gridRank: 25000, hints: 1, pics: null, jar: 5, blurb: 'A big crossword · 1 💡'},
+  {name: 'Hardcore', emoji: '💀', letters: 7, words: [8, 11], baseRank: 20000, gridRank: 25000, hints: 0, pics: null, jar: 0, timer: 240, hardcore: true, mult: 3, blurb: '4 minutes, no 💡, points ×3'}
+];
+// 🔤 letters on the wheel = the "map" (P3e rule): size cards FIRST, "Level size" keeps old records comparable; points × size
+const MAP_SIZES = [
+  {k: 'std', icon: '🎚️', name: 'Level size', sub: 'The level\'s own wheel'},
+  {k: '4', n: 4, name: '4 letters', mult: 1}, {k: '5', n: 5, name: '5 letters', mult: 1.25}, {k: '6', n: 6, name: '6 letters', mult: 1.5},
+  {k: '7', n: 7, name: '7 letters', mult: 1.75}, {k: '8', n: 8, name: '8 letters', mult: 2}
+];
+const MULT_OF_N = {4: 1, 5: 1.25, 6: 1.5, 7: 1.75, 8: 2};
+const WORD_CAP = {4: [3, 4], 5: [4, 6], 6: [5, 8], 7: [6, 11], 8: [7, 12]};   // how many crossword words a wheel of n letters can hold
+function levelFor(i, sizeKey){
+  const L = Object.assign({}, LEVELS[i]), M = MAP_SIZES.find(m => m.k === sizeKey) || MAP_SIZES[0], std = M.k === 'std';
+  L.letters = std ? L.letters : M.n; L.size = std ? 'std' : M.k; L.std = std; L.sizeMult = MULT_OF_N[L.letters] || 1;
+  const cap = WORD_CAP[L.letters], lo = ssClamp(L.words[0], cap[0], cap[1]); L.words = [lo, ssClamp(L.words[1], lo, cap[1])];
+  L.theme = L.letters + ' letters'; return L;   // the letter count goes in the Archive Theme column → no server change
+}
+const MODE_GROUPS = [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', c: '#8A4FFF'}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', c: '#FF8A3D'}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', c: '#13A89E'}];
+const MODES = [
+  {k: 'journey', g: 'classic', icon: '🗺️', name: 'Journey', type: 'Endless', sub: 'Stop after stop through the lands — it never ends and keeps getting harder'},
+  {k: 'free', g: 'classic', icon: '🌀', name: 'Free Spin', type: 'A word puzzle', sub: 'A fresh wheel every time'},
+  {k: 'daily', g: 'daily', icon: '🌟', name: 'Daily Spell', type: 'One a day', sub: 'Today\'s puzzle — the same for the whole family'},
+  {k: 'set', g: 'make', icon: '✏️', name: 'Set a Spell', type: 'Make a puzzle', sub: 'Type a secret word — the family spells it'}
+];
+window.MODE_TYPE = {journey: 'Endless', free: 'A word puzzle', daily: 'One a day', set: 'Make a puzzle'};
+// 🗺️ ENDLESS JOURNEY (ss-r1j, Aowu 2026-11-29 02:34 "endless and keep getting harder"): stop n → its own settings, seed = the stop → stop 12 is the same puzzle for
+// the whole family. Letters 4 (1–10) → 5 (–30) → 6 (–60) → 7 (–100) → 8; rarer words + bigger crosswords inside each band; 💡 free → 3 → 2 → 1; 🖼️ pictures fade out by 70;
+// from stop 151 a gentle timer (6 → 3 min). 25 stops a land: 🌾 → 🌴 → 🌸 → 🏜️ → ❄️ → 🪸, then the lands come round again (II, III …). Saved per player (GF.saves, server).
+const LANDS = [{k: 'farm', icon: '🌾', name: 'Farm'}, {k: 'jungle', icon: '🌴', name: 'Jungle'}, {k: 'cherry', icon: '🌸', name: 'Cherry Hills'}, {k: 'desert', icon: '🏜️', name: 'Desert'},
+  {k: 'snow', icon: '❄️', name: 'Snow Peaks'}, {k: 'coral', icon: '🪸', name: 'Coral Coast'}];
+const STOPS_A_LAND = 25, ROMAN = ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+function landOf(n){ const i = Math.floor((Math.max(1, n) - 1) / STOPS_A_LAND), L = LANDS[i % LANDS.length], lap = Math.floor(i / LANDS.length) + 1;
+  return Object.assign({lap, at: (n - 1) % STOPS_A_LAND + 1, index: i % LANDS.length, label: L.icon + ' ' + L.name + (lap > 1 ? ' ' + (ROMAN[lap] || lap) : '')}, L); }
+function journeyLevel(n){
+  n = Math.max(1, Math.floor(n) || 1); const land = landOf(n);
+  const letters = n <= 10 ? 4 : n <= 30 ? 5 : n <= 60 ? 6 : n <= 100 ? 7 : 8, band = {4: [1, 10], 5: [11, 30], 6: [31, 60], 7: [61, 100], 8: [101, 160]}[letters];
+  const q = Math.min(1, (n - band[0]) / Math.max(1, band[1] - band[0])), cap = WORD_CAP[letters];
+  const lo = Math.min(cap[1], Math.round(cap[0] + (cap[1] - cap[0]) * 0.5 * q)), hi = Math.min(cap[1], lo + 1 + Math.round(q * 2));
+  const k = n <= 200 ? n : 200 + (n - 200) * 0.5;   // words keep getting rarer, slower after stop 200
+  const hints = n <= 20 ? 99 : n <= 60 ? 3 : n <= 100 ? 2 : 1, tier = n <= 10 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : n <= 100 ? 3 : 4;
+  return {name: 'Stop ' + n, emoji: land.icon, letters, words: [lo, Math.max(lo, hi)], baseRank: Math.round(Math.min(30000, 1500 + k * 110)), gridRank: Math.round(Math.min(40000, 2500 + k * 140)),
+    starInGrid: n <= 20, hints, free: hints >= 99, guided: n <= 2, pics: n <= 15 ? 0 : n <= 40 ? 30 : n <= 70 ? 60 : null, jar: hints >= 99 ? 0 : n <= 100 ? 4 : 5,
+    timer: n > 150 ? Math.max(180, 360 - (n - 151) * 2) : 0, mult: 1 + Math.floor((n - 1) / 50) * 0.25, size: 'std', std: true, sizeMult: MULT_OF_N[letters],
+    theme: 'Journey', journey: n, tier, land};
+}
+const J = {stop: 1, ready: false, file: null};
+const jKey = () => 'sp_spellspin_journey:' + S.player;
+function loadJourney(){
+  J.stop = Math.max(1, Number((() => { try{ return localStorage.getItem(jKey()); }catch(e){ return 1; } })()) || 1); J.ready = true;
+  try{ J.file = window.GF && GF.saves ? GF.saves({game: GAME_ID, me: S.player, slots: 1}) : null; }catch(e){ J.file = null; }
+  const who = S.player;
+  if(J.file) J.file.load(1).then(f => { const n = f && f.data && Number(f.data.stop); if(who === S.player && n > J.stop){ J.stop = n; try{ localStorage.setItem(jKey(), n); }catch(e){} if(!G) renderSetup(); } }).catch(() => {});
+}
+function saveJourney(n){ J.stop = Math.max(J.stop, n); try{ localStorage.setItem(jKey(), J.stop); }catch(e){}
+  const L = landOf(J.stop); try{ if(J.file) J.file.save(1, {stop: J.stop}, {title: '🗺️ Journey', chapter: L.label, level: 'Stop ' + J.stop, av: myAvatar()}, {server: true}).catch(() => {}); }catch(e){} }
+// 🌱 BORN SPLIT: SpellspinEngine + SpellspinArt are plain includes after the main script (gs2-g4 rule); a NEW big piece (🗺️ Journey batches, R3) is born as a part.
+const PART_OF = mode => null;
+function partReady(mode){ const f = PART_OF(mode); return !f || (typeof GameParts !== 'undefined' && GameParts.has(f)); }
+function partPrefetch(mode){ const f = PART_OF(mode); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f); }
+function partNeed(mode, go){ const f = PART_OF(mode); if(!f) return go();
+  if(typeof GameParts === 'undefined' || !GameParts.need){ UI.toast('📡 This way to play is missing its part file', 'err'); return; }
+  if(GameParts.has(f)) return go();
+  UI.loading(GAME_ID); GameParts.need(f, ok => { UI.loaded(); if(ok) return go(); UI.toast('📡 This way to play did not load — check the internet, then tap ▶ Start again', 'err'); });
+}
+
+/* ================= ③ ENGINE — SpellspinEngine.html (window.SpellEngine: words, puzzle maker, rules; node-tested by spellspin.js) ================= */
+const ENG = () => window.SpellEngine;
+function wordsReady(){ const E = ENG(); if(!E) return false; if(!E.ready() && window.LC_WORDS_RAW) E.load(window.LC_WORDS_RAW); return E.ready() && E.size > 1000; }
+const todayKey = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+function recentBases(){ try{ return JSON.parse(localStorage.getItem('sp_spellspin_recent:' + S.player) || '[]'); }catch(e){ return []; } }
+function rememberBase(b){ try{ const r = recentBases().filter(x => x !== b); r.unshift(b); localStorage.setItem('sp_spellspin_recent:' + S.player, JSON.stringify(r.slice(0, 400)));   /* 🌀 ss-r1b: 400 wheels, checked by letter set */ }catch(e){} }
+
+/* ================= ④ SETUP PAGE — cover first, then ONE page; a tap PICKS, ▶ Start names the picks ================= */
+var NAV_INNER = {menu: ['◀ ' + GAME_NAME, () => openCover()]};
+UI.navBar($('back-btn'), {onclick: false});
+const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
+const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
+const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const PICK = {mode: 'journey', size: 'std', lvl: 0, sounds: true, say: 'auto', tap: 'auto', pics: true, spell: ''};
+// 'auto' = on for 🌱 Basic + 🐣 Junior (the pre-reader levels), off above
+const AUTO3 = ['auto', 'on', 'off'], next3 = v => AUTO3[(AUTO3.indexOf(v) + 1) % 3];
+const onFor = (v, lvl) => v === 'on' || (v === 'auto' && lvl <= 1);
+const tapOn = () => !!G && onFor(PICK.tap, G.lvl), sayOn = () => !!G && onFor(PICK.say, G.lvl);
+// ✏️ Set a Spell: the made words live on this device for the whole family (newest first, 12 max); the word itself is never shown
+const SPELLS_KEY = 'sp_spellspin_spells';
+function spellList(){ try{ return (JSON.parse(localStorage.getItem(SPELLS_KEY) || '[]') || []).filter(s => s && /^[A-Z]{4,8}$/.test(s.w)); }catch(e){ return []; } }
+function saveSpells(a){ try{ localStorage.setItem(SPELLS_KEY, JSON.stringify(a.slice(0, 12))); }catch(e){} }
+const curSpell = () => spellList().find(s => s.w === PICK.spell) || null;
+const curSize = () => PICK.mode === 'set' ? (curSpell() ? String(curSpell().w.length) : 'std') : PICK.size;
+// 🔤 the tile look: the player's own 🔤 LetterSkins pick (shared with GeoRead + Lettercraft); 'auto' / nothing = 🌀 Spell tile
+const skinsOwned = () => (S.letterSkins || {})[S.player] || 0;
+function skinNow(){ if(!window.LetterSkins) return 'spell'; const v = LetterSkins.get(S.player); return !v || v === 'auto' || !LetterSkins.SKINS[v] || !LetterSkins.canUse(v, skinsOwned()) ? 'spell' : v; }
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){
+  ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
+  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+}
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
+function canPlay(i){ const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function setupLogo(){   // the code logo on the setup page title (the emoji until SpellArt is there)
+  const box = $('m-logo'); if(!box || box.dataset.done || !window.SpellArt) return; box.dataset.done = 1;
+  try{ const c = SpellArt.logo(680); c.className = 'ss-logo'; box.replaceWith(c); c.id = 'm-logo'; $('m-name').style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);'; }catch(e){}
+}
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'journey'; loadJourney(); PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.sounds = ls.get('sounds') !== '0';
+  PICK.say = AUTO3.includes(ls.get('say')) ? ls.get('say') : 'auto'; PICK.tap = AUTO3.includes(ls.get('tap')) ? ls.get('tap') : 'auto'; PICK.pics = ls.get('pics') !== '0';
+  PICK.spell = ls.get('spell') || ''; if(!curSpell()) PICK.spell = (spellList()[0] || {}).w || '';
+  if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)) PICK.mode = MODE_LINK;   // ✨ ?mode= deep link
+  $('who-name').textContent = name; setupLogo(); renderSetup(); showScreen('menu');
+  if(MODE_LINK) startSetup(); else openCover();
+  if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
+}
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+// 🎬 the cover (GameFrame) with the game's OWN code logo (logoSrc) until the 🏷️ logo chat moves it into GameLogos
+const SS_LOGO_SRC = {has: () => !!window.SpellArt, box: (id, kind) => kind === 'main' ? [760, 420] : null, pic: () => SpellArt.logo(760)};
+let Cover = null;
+function openCover(){
+  if(!window.GF){ showScreen('menu'); return; }
+  if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.cast', GAME_ID + '.bonus', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      logoSrc: SS_LOGO_SRC, logo: {kind: 'main'},
+      onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
+  Cover.show();
+}
+function renderSetup(){
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); partPrefetch(k); renderSetup(); return false; }});
+  const setMode = PICK.mode === 'set', jr = PICK.mode === 'journey';
+  $('map-head').classList.toggle('hidden', setMode || jr); $('map-list').classList.toggle('hidden', setMode || jr); $('spell-sec').classList.toggle('hidden', !setMode);
+  $('journey-sec').classList.toggle('hidden', !jr); $('level-head').classList.toggle('hidden', jr); $('level-list').classList.toggle('hidden', jr);
+  if(setMode) renderSpells(); if(jr) renderJourney();
+  // 🔤 2. letters on the wheel
+  const mb = $('map-list'); mb.innerHTML = '';
+  MAP_SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop');
+    const L = levelFor(PICK.lvl, m.k), n = L.letters, tiles = '<div class="tiles">' + '<i></i>'.repeat(n) + '</div>';
+    b.innerHTML = (m.k === 'std' ? '<div class="big">' + m.icon + '</div>' : tiles) + '<div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'std' ? n + ' letters · ×' + L.sizeMult : L.words[0] + '–' + L.words[1] + ' words · ×' + m.mult) + '</div>';
+    b.onclick = () => { PICK.size = m.k; ls.set('size', m.k); renderSetup(); }; mb.appendChild(b); });
+  // 🎚️ 3. levels
+  const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
+  LEVELS.forEach((L0, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, L = levelFor(i, curSize()), b = document.createElement('button');
+    b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">📖 ' + L.words[0] + '–' + L.words[1] + ' words · ' + (L.hints >= 99 ? '💡 free' : L.hints ? '💡 ×' + L.hints : 'no 💡') + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Clear the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
+    lb.appendChild(b); });
+  // ⚙️ 5. options (one tap = the next choice; 🔤 tiles opens the look list)
+  const ob = $('opt-list'); ob.innerHTML = '';
+  const chip = (id, fn) => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; b.id = id; b.setAttribute('data-sound', 'pop'); b.onclick = fn; ob.appendChild(b); return b; };
+  chip('opt-tap', () => { PICK.tap = next3(PICK.tap); ls.set('tap', PICK.tap); markPicks(); });
+  chip('opt-pics', () => { PICK.pics = !PICK.pics; ls.set('pics', PICK.pics ? 1 : 0); markPicks(); });
+  chip('opt-say', () => { PICK.say = next3(PICK.say); ls.set('say', PICK.say); markPicks(); if(PICK.say !== 'off') speak('ah… apple', 0.9); });
+  chip('opt-sounds', () => { PICK.sounds = !PICK.sounds; ls.set('sounds', PICK.sounds ? 1 : 0); markPicks(); });
+  if(window.LetterSkins) chip('opt-skin', () => { const bx = $('skin-box'), show = bx.classList.contains('hidden'); bx.classList.toggle('hidden', !show); if(show) renderSkins(); markPicks(); });
+  if(!$('skin-box').classList.contains('hidden')) renderSkins();
+  markPicks();
+}
+function renderJourney(){
+  const n = J.stop, L = journeyLevel(n), ld = landOf(n), box = $('journey-box');
+  const hint = L.hints >= 99 ? '💡 free' : '💡 ×' + L.hints, pic = L.pics === 0 ? ' · 🖼️ pictures' : L.pics ? ' · 🖼️ after ' + L.pics + ' s' : '', tm = L.timer ? ' · ⏱ ' + Math.round(L.timer / 60) + ' min' : '';
+  box.innerHTML = '<div class="jr-card" id="jr-card"><div class="big">' + ld.icon + '</div><div style="flex:1;min-width:0"><div class="nm">Stop ' + n + ' · ' + UI.esc(ld.label) + '</div>' +
+    '<div class="jr-bar"><i style="width:' + Math.round((ld.at - 1) / STOPS_A_LAND * 100) + '%"></i></div><div class="sub">' + ld.at + ' of ' + STOPS_A_LAND + ' in this land · ' + L.letters + ' letters · ' + L.words[0] + '–' + L.words[1] + ' words · ' + hint + pic + tm + '</div></div></div>' +
+    '<div class="jr-lands">' + LANDS.map((x, i) => '<span class="jr-land ' + (i === ld.index ? 'now' : (ld.lap > 1 || i < ld.index) ? 'done' : 'later') + '">' + x.icon + ' ' + x.name + (i < ld.index || ld.lap > 1 ? (i === ld.index ? '' : ' ✅') : '') + '</span>').join('') + '</div>';
+}
+function renderSkins(){ LetterSkins.chips($('skin-box'), skinNow(), k => { LetterSkins.set(S.player, k); markPicks(); },
+  {noAuto: true, noCraft: true, owned: skinsOwned(), lockText: '🔒 Win it in 🔤 GeoRead / Lettercraft (🎨 Letter looks item line)'}); }
+// ✏️ Set a Spell: type → check → saved hidden; cards show ●●●● + who made it
+function renderSpells(){
+  const box = $('spell-list'); box.innerHTML = ''; const a = spellList();
+  if(!a.length){ box.innerHTML = '<div class="empty">No spells yet — type a word above ✨</div>'; return; }
+  a.forEach(s => { const b = document.createElement('button'); b.className = 'pick card spell'; b.dataset.w = s.w; b.setAttribute('data-sound', 'pop');
+    b.innerHTML = '<div class="dots">' + '●'.repeat(s.w.length) + '</div><div class="nm">' + (s.by === S.player ? 'My spell' : UI.esc(s.by || 'Family') + '\'s spell') + '</div><div class="sub">' + s.w.length + ' letters · ×' + MULT_OF_N[s.w.length] + '</div><span class="del" role="button" aria-label="Delete this spell">✕</span>';
+    b.onclick = e => { if(e.target.classList.contains('del')){ e.stopPropagation(); UI.confirm({icon: '✏️', title: 'Delete this spell?', body: 'It is gone for the whole family on this device.', okText: 'Delete', cancelText: 'Keep it'}).then(ok => { if(!ok) return; saveSpells(spellList().filter(x => x.w !== s.w)); if(PICK.spell === s.w){ PICK.spell = (spellList()[0] || {}).w || ''; ls.set('spell', PICK.spell); } renderSetup(); }); return; }
+      PICK.spell = s.w; ls.set('spell', s.w); renderSetup(); };
+    box.appendChild(b); });
+}
+function addSpell(){
+  const inp = $('spell-in'), msg = $('spell-msg'), r = wordsReady() ? ENG().spellCheck(inp.value) : {ok: false, text: 'The word list is still loading — try again in a moment'};
+  if(!r.ok){ msg.textContent = '❌ ' + r.text; msg.classList.add('bad'); UISound.play('error'); inp.focus(); return; }
+  const a = spellList().filter(s => s.w !== r.word); a.unshift({w: r.word, by: S.player, at: Date.now()}); saveSpells(a); PICK.spell = r.word; ls.set('spell', r.word); inp.value = '';
+  msg.classList.remove('bad'); msg.textContent = '✅ Made! ' + r.inside + ' words hide inside it. It stays secret — pick a level and pass the device on.'; UISound.play('success'); renderSetup();
+}
+$('spell-add').onclick = () => addSpell();
+$('spell-in').addEventListener('input', e => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8); if(v !== e.target.value) e.target.value = v; });
+$('spell-in').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addSpell(); } });
+function markPicks(){
+  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, b.dataset.k === PICK.size));
+  document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
+  document.querySelectorAll('#spell-list .spell').forEach(b => gfPick(b, b.dataset.w === PICK.spell));
+  const A3 = v => v === 'auto' ? 'Auto (🌱🐣)' : v === 'on' ? 'On' : 'Off', txt = (id, s) => { const b = $(id); if(b) b.textContent = s; };
+  txt('opt-tap', '👆 Tap letters: ' + A3(PICK.tap)); txt('opt-pics', '🖼️ Picture clues: ' + (PICK.pics ? 'On' : 'Off')); txt('opt-say', '🗣️ Letter sounds: ' + A3(PICK.say));
+  txt('opt-sounds', '🔊 Letter chimes: ' + (PICK.sounds ? 'On' : 'Off'));
+  if(window.LetterSkins){ const k = skinNow(); txt('opt-skin', '🔤 Tiles: ' + (LetterSkins.SKINS[k] || {name: 'Spell tile'}).name + ($('skin-box').classList.contains('hidden') ? ' ▾' : ' ▴')); }
+  const L = levelFor(PICK.lvl, curSize()), M = MODES.find(m => m.k === PICK.mode);
+  const JL = PICK.mode === 'journey' ? journeyLevel(J.stop) : null;
+  $('btn-start').textContent = JL ? (J.stop > 1 ? '▶ Continue' : '▶ Start') + ' · 🗺️ Stop ' + J.stop + ' · ' + JL.emoji + ' ' + JL.land.name + ' · ' + JL.letters + ' letters'
+    : PICK.mode === 'set' && !curSpell() ? '▶ Start · ✏️ make a spell first' : '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + L.emoji + ' ' + L.name + ' · ' + L.letters + ' letters';
+}
+function startSetup(){ if(PICK.mode === 'journey') return startGame(journeyLevel(J.stop).tier); if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
+  if(PICK.mode === 'set' && !curSpell()){ UISound.play('error'); UI.toast('✏️ Type a word and tap ✨ Make it first'); try{ $('spell-in').focus(); }catch(e){} return; }
+  startGame(PICK.lvl); }
+
+/* ================= ⑤ PLAY SCREEN — the shared bar, one canvas (islet · crossword · wheel), 🔀 💡, swipe input, layout ================= */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leavePlay(), playing: () => !!(G && !G.M.over), onLeave: () => stopMood(),
+  pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
+const cv = $('cv'), g = cv.getContext('2d');
+const V = {w: 0, h: 0, dpr: 1, up: true, scene: null, grid: null, wheel: null, F: null, spots: [], ts: 40};
+function layout(){
+  if(!G) return; const st = $('stage'), r = st.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.w = Math.max(1, Math.round(r.width)); V.h = Math.max(1, Math.round(r.height)); V.dpr = dpr; cv.width = Math.round(V.w * dpr); cv.height = Math.round(V.h * dpr);
+  const W = V.w, H = V.h, up = H > W * 1.05, css = getComputedStyle(document.documentElement), padB = parseFloat(css.getPropertyValue('--pad-safe-b')) || 0;
+  const bs = Math.round(ssClamp(Math.min(W, H) * 0.12, 48, 64)); st.style.setProperty('--ss-b', bs + 'px'); V.up = up;
+  const gb = $('gbar').getBoundingClientRect(), topIn = Math.max(0, Math.round(gb.bottom - r.top)) + 6;   // the shared bar may float over the stage (phones): keep the crossword + wheel below it
+  if(up){   // 📱 upright: islet strip on top · crossword · word preview · wheel at the bottom with 🔀 💡 beside it
+    const sceneH = Math.round(ssClamp(H * 0.24, 100, 240)), R = Math.round(Math.min(W * 0.3, H * 0.17, 170)), wy = H - R - 14 - padB;
+    const sy = Math.max(0, topIn - 24);
+    V.scene = {x: 0, y: sy, w: W, h: sceneH}; V.wheel = {cx: W / 2, cy: wy, R};
+    V.grid = {x: 10, y: sy + sceneH + 6, w: W - 20, h: Math.max(40, wy - R - 40 - sy - sceneH - 10)};
+    place('btn-shuffle', W / 2 - R - bs * 0.95, wy + R * 0.35, bs); place('btn-hint', W / 2 + R + bs * 0.95, wy + R * 0.35, bs);
+    if(W / 2 - R - bs * 1.5 < 4){ place('btn-shuffle', bs * 0.6 + 4, wy - R + bs * 0.1, bs); place('btn-hint', W - bs * 0.6 - 4, wy - R + bs * 0.1, bs); }
+  } else {  // 🖥️ sideways: islet column on the left · crossword in the middle · 🔀 💡 in a column left of the wheel · wheel on the right
+    const colW = Math.round(ssClamp(W * 0.24, 150, 380)), R = Math.round(Math.min((H - topIn) * 0.42, W * 0.16, 200)), wx = W - R - 18, wy = Math.max(topIn + R + 6, H / 2 + Math.min(20, H * 0.03)), bx = wx - R - bs * 0.75;
+    V.scene = {x: 0, y: 0, w: colW, h: H}; V.wheel = {cx: wx, cy: wy, R};
+    V.grid = {x: colW + 10, y: topIn + 4, w: Math.max(40, bx - bs * 0.75 - 12 - colW - 10), h: H - topIn - 18};
+    place('btn-shuffle', bx, wy + bs * 0.7, bs); place('btn-hint', bx, wy - bs * 0.7, bs);
+  }
+  // 👆 tap mode: ✔ casts from the middle of the wheel, ⌫ sits above 🔀 (upright) / under it (sideways)
+  const tap = tapOn(), cs = Math.round(ssClamp(V.wheel.R * 0.46, 40, 60)); st.style.setProperty('--ss-c', cs + 'px'); $('btn-cast').classList.toggle('hidden', !tap); $('btn-undo').classList.toggle('hidden', !tap);
+  if(tap){ place('btn-cast', V.wheel.cx, V.wheel.cy, cs); const R = V.wheel.R, sb = $('btn-shuffle'), sx = parseFloat(sb.style.left) + bs / 2, sy = parseFloat(sb.style.top) + bs / 2;
+    if(up) place('btn-undo', sx, sy < V.wheel.cy ? sy + bs * 1.25 : sy - Math.max(bs * 1.25, R * 0.9), bs); else place('btn-undo', sx, sy + bs * 1.4 + bs / 2 < H ? sy + bs * 1.4 : sy - bs * 2.8, bs); }
+  V.F = SpellArt.gridFit(G.M.P, V.grid); V.spots = SpellArt.wheelSpots(V.wheel.cx, V.wheel.cy, V.wheel.R, G.M.P.letters.length);
+  V.ts = Math.min(V.wheel.R * 0.42, V.wheel.R * 2.6 / G.M.P.letters.length + V.wheel.R * 0.08);
+}
+function place(id, x, y, s){ const b = $(id); x = ssClamp(x, s / 2 + 2, V.w - s / 2 - 2); y = ssClamp(y, s / 2 + 2, V.h - s / 2 - 2); b.style.left = Math.round(x - s / 2) + 'px'; b.style.top = Math.round(y - s / 2) + 'px'; }
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); if(G.paused) dropSwipe(); }
+// 👆 swipe: down on a letter starts a word, sliding onto the next letter adds it, sliding back onto the one before takes the last one off, lift = cast
+let swipeId = null, gest = null;
+const spotAt = (x, y, k) => { let best = -1, bd = 1e9; V.spots.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if(d < bd){ bd = d; best = i; } }); return bd <= V.ts * (k || 0.62) ? best : -1; };
+function stageXY(e){ const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+cv.addEventListener('pointerdown', e => { if(!G || G.M.over || G.paused) return; const p = stageXY(e), i = spotAt(p.x, p.y); if(i < 0){ if(!clueTap(p)) wordTap(p); return; }
+  swipeId = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(x){}
+  if(tapOn() && G.sel.length){ if(i === G.sel[G.sel.length - 1]){ G.sel.pop(); gest = 'undo'; UISound.play('tap'); } else { gest = 'add'; if(!G.sel.includes(i)){ G.sel.push(i); letterNoise(G.sel.length - 1, i); } } }
+  else { gest = 'fresh'; G.sel = [i]; letterNoise(0, i); }
+  G.finger = p; markCast(); e.preventDefault(); });
+cv.addEventListener('pointermove', e => { if(swipeId !== e.pointerId || !G || gest === 'undo') return; const p = stageXY(e); G.finger = p; const i = spotAt(p.x, p.y, 0.5); if(i < 0) return;
+  if(G.sel.length > 1 && i === G.sel[G.sel.length - 2]){ G.sel.pop(); markCast(); return; }
+  if(!G.sel.includes(i)){ G.sel.push(i); letterNoise(G.sel.length - 1, i); markCast(); } });
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if(swipeId !== e.pointerId) return; swipeId = null; const g0 = gest; gest = null; if(!G) return; G.finger = null;
+  if(t === 'pointercancel'){ if(!tapOn()) G.sel = []; markCast(); return; }
+  if(g0 === 'fresh' && (G.sel.length > 1 || !tapOn())) releaseSwipe(false);   // a swipe casts on lift · one tapped letter waits for the next tap (tap mode)
+  markCast(); }));
+function markCast(){ if(!G) return; $('btn-cast').classList.toggle('dim', G.sel.length < 3); $('btn-undo').classList.toggle('off', !G.sel.length); }
+function castTapped(){ if(!G || G.M.over || G.paused) return; if(G.sel.length < 3){ UISound.play('error'); say('3 letters or more!', 'small'); return; } releaseSwipe(false); markCast(); }
+function undoLetter(){ if(!G || G.M.over || G.paused || !G.sel.length) return; G.sel.pop(); UISound.play('tap'); markCast(); }
+function releaseSwipe(cancel){ const sel = G.sel || []; G.sel = []; G.finger = null; if(cancel || !sel.length) return; const w = sel.map(i => G.M.P.letters[i]).join('');
+  if(w.length < 3){ if(w.length > 1) say('3 letters or more!', 'small'); return; } castWord(w); }
+function dropSwipe(){ if(G){ G.sel = []; G.finger = null; } swipeId = null; }
+// ⌨️ keys: letters spell (each wheel letter once), Backspace takes one off, Enter casts, Space shuffles
+addEventListener('keydown', e => { if(!G || G.M.over || G.paused) return; const k = e.key;
+  if(/^[a-z]$/i.test(k)){ const ch = k.toUpperCase(), i = G.M.P.letters.findIndex((c, j) => c === ch && !G.sel.includes(j)); if(i >= 0){ G.sel.push(i); letterNoise(G.sel.length - 1, i); } else UISound.play('error'); e.preventDefault(); }
+  else if(k === 'Backspace'){ G.sel.pop(); e.preventDefault(); } else if(k === 'Enter'){ releaseSwipe(false); e.preventDefault(); } else if(k === ' '){ doShuffle(); e.preventDefault(); }
+  markCast(); });
+// 🗣️ letter SOUNDS through the speech voice (GeoRead gr-4 rule: one short syllable a voice reads as a sound, never a repeated letter — one table, one-line fixes)
+const SAY = {A: 'ah', B: 'buh', C: 'kuh', D: 'duh', E: 'eh', F: 'fuh', G: 'guh', H: 'huh', I: 'ih', J: 'juh', K: 'kuh', L: 'luh', M: 'muh', N: 'nuh', O: 'aw', P: 'puh', Q: 'kwuh', R: 'ruh',
+  S: 'suh', T: 'tuh', U: 'uh', V: 'vuh', W: 'wuh', X: 'ecks', Y: 'yuh', Z: 'zuh'};
+window.SS_SAY_LOG = [];
+function speak(text, rate){
+  if(!text) return; window.SS_SAY_LOG.push(text); if(window.SS_SAY_LOG.length > 200) window.SS_SAY_LOG.shift();
+  try{ if(UISound.get && !UISound.get().enabled) return; }catch(e){}
+  try{ const VP = UI.voicePack; if(VP && VP.has && VP.has(text)){ if(VP.stop) VP.stop(); VP.play(text, {rate: rate || 1}); return; } }catch(e){}   // 🎧 a recorded natural voice when the pack has it
+  try{ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = rate || 1; u.pitch = 1.08; speechSynthesis.speak(u); }catch(e){}
+}
+function letterNoise(n, i){ chime(n); if(sayOn() && G) speak(SAY[G.M.P.letters[i]], 0.8); }
+// 🖼️ tap a picture clue = hear the word (pre-readers play by sound)
+function clueTap(p){ const F = V.F, cl = G && G.clues; if(!F || !cl) return; const c = Math.round((p.x - F.ox) / F.step), r = Math.round((p.y - F.oy) / F.step), k = r + ',' + c, q = cl[k];
+  if(!q || Math.abs(p.x - (F.ox + c * F.step)) > F.s / 2 || Math.abs(p.y - (F.oy + r * F.step)) > F.s / 2) return;
+  if(PICK.say !== 'off') speak(q.w.toLowerCase(), 0.85); q.a = Math.min(q.a, 0.3); G.clueTaps = (G.clueTaps || 0) + 1; UISound.play('tap'); return true; }
+function chime(n){ if(!PICK.sounds) return; try{ const STEP = [0, 2, 4, 7, 9, 12, 14, 16, 19]; UISound.tone ? UISound.tone(523.25 * Math.pow(2, STEP[Math.min(n, 8)] / 12), 0.16, {type: 'sine', gain: 0.16}) : UISound.play('tap'); }catch(e){} }   // a rising music-box chime a letter
+function press(id, fn){ const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('ss-down'); fn(); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('ss-down'))); }
+press('btn-shuffle', () => doShuffle()); press('btn-hint', () => doHint()); press('btn-cast', () => castTapped()); press('btn-undo', () => undoLetter());
+function doShuffle(){ if(!G || G.M.over || G.paused) return; const a = G.M.P.letters, old = a.join(''); for(let k = 0; k < 6 && a.join('') === old; k++) for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  dropSwipe(); G.spinT = G.t; G.whirlyT = G.t; UISound.play('whoosh'); }
+function hintsLeft(){ return G.L.hints >= 99 ? Infinity : Math.max(0, G.L.hints - G.M.hints); }
+function doHint(){ if(!G || G.M.over || G.paused) return; const free = G.M.jarHints > 0;
+  if(!free && hintsLeft() <= 0){ UISound.play('error'); say(G.L.hints ? 'No 💡 left!' + (G.M.jarSize ? ' Fill the ✨ jar with bonus words' : '') : 'No 💡 on this level', 'small'); return; }
+  const ev = ENG().hint(G.M, G.t, free); if(ev){ UISound.play('pop'); ENG().takeEvents(G.M).forEach(onEvent); } hud(); }
+addEventListener('touchstart', () => { document.body.classList.add('touchy'); }, {passive: true});
+if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('stage')); addEventListener('resize', () => { if(G) layout(); });
+
+/* ================= ⑥ BEATS — every cast = 3–5 beats on the shared timeline; the word lands in the grid on CONTACT ================= */
+// A word is CHECKED at once (to pick the act) but APPLIED only at the act's contact: cast / bigcast (grid word) · bonus (a real word not in the grid) ·
+// fizzle (not a word here / found already). Clock = G.t (seconds, stops with ⏸). Acts = AvatarActs 🎭 BLOCK `spellspin`.
+const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
+const SCB_ACTS = {cast: GAME_ID + '.cast', bigcast: GAME_ID + '.bigcast', bonus: GAME_ID + '.bonus', fizzle: GAME_ID + '.fizzle', cheer: GAME_ID + '.cheer'};
+window.SCB_LOG = [];
+function castWord(word){
+  if(!G || G.M.over) return; const r = ENG().check(G.M, word);
+  const kind = r.kind === 'grid' ? (word.length >= 6 ? 'bigcast' : 'cast') : r.kind === 'bonus' ? 'bonus' : 'fizzle';
+  flushCast();   // a cast still in the air lands first
+  const go = () => { window.SCB_LOG.push({kind, t: G.t, word}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); landWord(word, kind, r); };
+  if(!SCB_HAS || !Acting.act(SCB_ACTS[kind])){ go(); return; }
+  const prev = G.me.act && G.me.act.run.last, run = Acting.play(G.me.who, SCB_ACTS[kind], {t0: G.t, from: prev || undefined, speed: G.L.guided ? 1.1 : 1, onContact: () => { G.me.act && (G.me.act.fired = true); go(); }});
+  G.me.act = {kind, run, word, fired: false}; G.flying = {word, kind, from: G.t}; run.at(G.t);
+}
+function flushCast(){ const A = G && G.me.act; if(A && !A.fired && A.run.contactT != null) A.run.at(A.run.contactT + 1e-6); }
+function landWord(word, kind, r){
+  if(r.kind === 'again'){ say('Found it already!', 'small'); G.flying = null; return; }
+  ENG().apply(G.M, word, G.t); ENG().takeEvents(G.M).forEach(onEvent); G.flying = null; hud(); dictTip();
+}
+function cheerNow(){ if(!SCB_HAS || !Acting.act(SCB_ACTS.cheer)) return; const run = Acting.play(G.me.who, SCB_ACTS.cheer, {t0: G.t, from: G.me.act && G.me.act.run.last || undefined}); G.me.act = {kind: 'cheer', run, fired: false}; run.at(G.t); }
+function scTick(){ const A = G.me.act; if(!A) return; const f = A.run.at(G.t + 1e-7); if(f.done) G.me.act = null; }   /* + a float crumb: a contact planned for this frame fires in this frame */
+
+/* ================= the game loop ================= */
+// 🌀 ss-r1b: 🗺️ Journey walks an endless DECK of wheels per letter band (one wheel per letter set — MATE · TEAM · MEAT is ONE wheel; Aowu 03:41 "MEAT 3
+// in a row" + 03:49 "a continuous game shouldn't have the same letters as before"): common words first, NO wheel ever comes back (the 8-letter band walks
+// every 8-letter set in the word list; only after all of them would it start a new shuffle). Same for the whole family (seeded by the band).
+const J_BANDS = {4: [1, 10], 5: [11, 30], 6: [31, 60], 7: [61, 100], 8: [101, Infinity]};
+function journeyPuzzle(L){
+  const E = ENG(), n = L.journey, b = J_BANDS[L.letters], lo = journeyLevel(b[0]), idx = n - b[0], gr = lo.gridRank, pf = lo.pics != null;   // one deck per band (picFirst by the band, never per stop)
+  let D = E.deck(L.letters, gr, lo.words[0], E.hash('jdeck|' + L.letters), pf, idx + 8), len = Math.max(1, D.length), lap = Math.floor(idx / len);
+  if(lap) D = E.deck(L.letters, gr, lo.words[0], E.hash('jdeck|' + L.letters + '|' + lap), false, len);
+  const i = idx % len, o = {letters: L.letters, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('journey|' + n), onlyBase: true};
+  for(let k = 0; k < 8 && D.length; k++){ const base = D[k ? (i + Math.floor(len / 2) + k) % len : i]; const P = E.makePuzzle(Object.assign({}, o, {base})); if(P && P.grid.words.length >= Math.min(2, L.words[0])) return P; }
+  return E.makePuzzle({letters: L.letters, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('journey|' + n), picBoost: pf ? 1.5 : 0});
+}
+function newPuzzle(L, mode){
+  const E = ENG(); if(mode === 'journey') return journeyPuzzle(L);
+  if(mode === 'set'){ const s = curSpell(); return s ? E.makePuzzle({letters: s.w.length, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('set|' + s.w + '|' + L.name), base: s.w, onlyBase: true}) : null; }
+  const seed = mode === 'daily' ? E.dailySeed(todayKey(), L.letters + ':' + L.name) : ((Date.now() >>> 0) ^ 0x5eed) >>> 0;
+  return E.makePuzzle({letters: L.letters, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed, avoid: mode === 'daily' ? null : new Set(recentBases()),
+    picBoost: L.pics != null ? 1.5 : 0});   // 🖼️ picture levels lean to wheels with words a picture can show (by level only → 🌟 Daily is the same for everyone)
+}
+function startGame(lvl, jStop){
+  if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl, jStop));
+  if(!wordsReady()){ UI.toast('📡 The word list did not load — check the internet, then tap ▶ Start again', 'err'); return; }
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
+  const mode = PICK.mode, L = mode === 'journey' ? journeyLevel(jStop || J.stop) : levelFor(lvl, curSize()); if(L.journey) lvl = L.tier; const P = newPuzzle(L, mode);
+  if(!P){ UI.toast(mode === 'set' ? 'That spell did not make a puzzle — try another word' : 'Could not make a puzzle — try another letter count', 'err'); return; }
+  if(mode === 'free') rememberBase(P.base);
+  if(window.SpellArt) SpellArt.S.skin = skinNow();
+  const M = ENG().newRound(P, {mult: L.mult || 1, sizeMult: L.sizeMult, jar: L.jar});
+  G = {lvl, M, L, mode, t: 0, last: performance.now(), pz: {}, paused: false, fx: [], pop: {}, grow: {}, bloom: 0, sel: [], finger: null, ended: false, spinT: -9, whirlyT: -9,
+    me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}};
+  BAR.level(L.journey ? '🗺️ Stop ' + L.journey + ' · ' + L.land.icon + ' ' + L.letters + ' letters' : L.emoji + ' ' + L.name + ' · ' + L.letters + ' letters', L.hardcore ? 'hc' : ''); BAR.score(0); hud();
+  showScreen('play'); BAR.fit(); layout();
+  G.mood = startMood(); calloutSetup();
+  markCast(); $('jar').classList.toggle('hidden', !M.jarSize);
+  UI.banner && UI.banner(L.guided ? (tapOn() ? '👆 Tap the letters, then ✔ — or swipe!' : '👆 Swipe the letters to make a word!') : mode === 'set' ? '✏️ A family spell — find all ' + P.grid.words.length + ' words!' : L.journey ? '🗺️ Stop ' + L.journey + ' · ' + L.land.label + ' — ' + P.grid.words.length + ' words' + (L.timer ? ' · ⏱ ' + Math.round(L.timer / 60) + ' min' : '') : mode === 'daily' ? '🌟 Today\'s Daily Spell — ' + P.grid.words.length + ' words' : 'Find all ' + P.grid.words.length + ' words! 📖', {icon: GAME_ICON});
+  G.last = performance.now(); rafId = requestAnimationFrame(loop);
+}
+function loop(now){
+  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G.paused && !G.M.over){
+    G.t += dt; G.M.t = G.t; if(window.SS_AUTO) autoStep();
+    if(G.L.timer && G.t >= G.L.timer){ flushCast(); if(!G.M.over){ G.M.over = true; G.M.cleared = false; onEvent({type: 'timeout', t: G.t}); } }
+    hud(); moodTick();
+  } else if(G.M.over) G.t += dt;
+  scTick();
+  if(G.M.over && !G.ended){ G.ended = true; setTimeout(() => finishGame(), G.M.cleared ? 1500 : 900); }
+  Object.keys(G.pop).forEach(k => { G.pop[k] += dt / 0.45; if(G.pop[k] >= 1) delete G.pop[k]; });
+  Object.keys(G.grow).forEach(k => { G.grow[k] += dt / 0.7; if(G.grow[k] >= 1) delete G.grow[k]; });
+  draw(now / 1000); rafId = requestAnimationFrame(loop);
+}
+function onEvent(e){
+  if(e.type === 'word' && e.kind === 'grid'){
+    const p = G.M.P.grid.words[e.id]; ENG().cellsOf(p).forEach((q, i) => { const k = q.r + ',' + q.c; G.pop[k] = -i * 0.18; flyLetter(q, i); });
+    G.grow[G.bloom] = 0; G.bloom++;
+    if(!e.byHint && sayOn()) speak(e.word.toLowerCase(), 0.9);
+    if(!e.byHint){ UISound.play(e.word.length >= 6 ? 'success' : 'pop'); if(G.mood && G.mood.lift && e.word.length >= 5) G.mood.lift();
+      if(e.word.length >= 6) say(['Wonderful!', 'What a spell!', 'Amazing!'][Math.floor(Math.random() * 3)], 'big'); else if(Math.random() < 0.25) say(['Nice!', 'Great word!', 'Yes!'][Math.floor(Math.random() * 3)], 'small'); }
+  }
+  if(e.type === 'word' && e.kind === 'bonus'){ UISound.play('unlock'); fxBurst(jarSpot(), '#FFE680', 12); if(sayOn()) speak(e.word.toLowerCase(), 0.9);
+    if(e.jarFull){ const j = $('jar'); j.classList.remove('full'); void j.offsetWidth; j.classList.add('full'); fxBurst(jarSpot(), '#FFFFFF', 18); say('✨ Jar full — a free 💡!', 'good'); }
+    else say(e.star ? '⭐ The star word!' : '✨ Bonus word!', e.star ? 'big' : 'small'); }
+  if(e.type === 'word' && e.kind === 'bad'){ UISound.play('error'); const c = V.wheel; fxBurst({x: c.cx, y: c.cy}, '#B9B3D9', 8); if(Math.random() < 0.5) say('Not a word here', 'small'); }
+  if(e.type === 'hint'){ G.pop[e.r + ',' + e.c] = 0; }
+  if(e.type === 'clear'){ UISound.play('success'); setTimeout(() => { if(G && G.M.over) cheerNow(); }, 450); }
+  if(e.type === 'timeout'){ UISound.play('error'); say('Time is up!', 'good'); }
+}
+function cellXY(q){ const F = V.F; return {x: F.ox + q.c * F.step, y: F.oy + q.r * F.step}; }
+function flyLetter(q, i){ const to = cellXY(q), from = {x: V.wheel.cx, y: V.wheel.cy}; G.fx.push({kind: 'fly', ch: q.ch, from, to, t: -i * 0.06, d: 0.42}); }
+function jarSpot(){ const b = $('btn-hint').getBoundingClientRect(), r = cv.getBoundingClientRect(); return {x: b.left - r.left + b.width / 2, y: b.top - r.top}; }
+function fxBurst(p, col, n){ for(let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 90; G.fx.push({kind: 'dot', x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, t: 0, col}); } }
+function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
+function hud(){
+  const M = G.M, P = M.P; BAR.score(M.score);
+  BAR.count('words', '📖', M.found.size + '/' + P.grid.words.length, 'Words found'); BAR.count('bonus', '✨', M.bonus.size, 'Bonus words');
+  if(G.L.timer) BAR.left(Math.max(0, (G.L.timer - G.t) * 1000), G.L.timer - G.t < 30);
+  const hl = hintsLeft(), jh = M.jarHints, n = $('hint-n'); n.textContent = hl === Infinity ? '∞' : String(hl + jh); n.classList.toggle('free', jh > 0); $('btn-hint').classList.toggle('off', hl + jh <= 0);
+  if(M.jarSize) $('jar-fill').style.width = Math.round(M.jar / M.jarSize * 100) + '%';
+}
+// 🖌️ one frame: sky → islet (+ the wizard) → crossword → word preview → wheel + trail → flying letters + sparkles → 🌱 guide hand
+function draw(t){
+  if(!G || !V.F) return; const M = G.M, W = V.w, H = V.h; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  SpellArt.sky(g, W, H, t);
+  const sc = V.scene, up = V.up, iw = up ? Math.min(sc.w * 0.72, sc.h * 2.2) : sc.w * 0.88, ih = up ? sc.h * 0.6 : Math.min(sc.h * 0.42, iw * 0.62);
+  const ix = sc.x + (sc.w - iw) / 2, iy = up ? sc.y + sc.h * 0.38 : sc.y + sc.h * 0.56 - ih * 0.42;
+  const tot = M.P.grid.words.length, isl = SpellArt.islet(g, ix, iy, iw, ih, t, Math.min(12, Math.round(G.bloom * 12 / Math.max(1, tot))), growMap(tot), 1 - M.found.size / Math.max(1, tot));
+  // the young word wizard stands on the islet (left), casting toward the crossword (≈ 105 px tall at k = 1)
+  const k = ssClamp((up ? sc.h * 0.56 : Math.min(sc.h * 0.3, iw * 0.55)) / 105, 0.35, 1.7), ax = isl.cx - isl.rx * 0.5, ay = isl.top + isl.ry * 0.15;
+  const F = G.me.act && G.me.act.run.last; try{ if(F && !F.done) Acting.draw(g, G.me.who, ax, ay, k, F, {t: G.t, keep: true}); else drawAvatar(g, G.me.who, ax, ay, k, {t: G.t}); }catch(e){ try{ drawAvatar(g, G.me.who, ax, ay, k, {t: G.t}); }catch(x){} }
+  if(G.t - G.whirlyT < 1.6){ const q = (G.t - G.whirlyT) / 1.6, wx = V.wheel.cx + Math.cos(q * 9) * V.wheel.R * 1.05, wy = V.wheel.cy + Math.sin(q * 9) * V.wheel.R * 1.05; SpellArt.whirly(g, wx, wy, V.ts * 0.7, t); }
+  const gw = guideWord(); G.clues = clueMap();
+  SpellArt.grid(g, M.P, M, V.F, t, {pop: G.pop, guideWord: gw ? gw.id : null, clues: G.clues});
+  // the word being spelled, over the wheel
+  const sel = G.sel.map(i => M.P.letters[i]).join('');
+  if(sel){ const fs = Math.round(ssClamp(V.ts * 0.6, 18, 34)), y = V.wheel.cy - V.wheel.R - fs * 0.85; g.font = '700 ' + fs + 'px ' + SpellArt.FONT; const tw = g.measureText(sel).width + fs;
+    g.fillStyle = 'rgba(255,255,255,.92)'; SpellArt.rr(g, V.wheel.cx - tw / 2, y - fs * 0.72, tw, fs * 1.44, fs * 0.6); g.fill(); g.fillStyle = '#3B2466'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sel, V.wheel.cx, y + 1); }
+  const spin = G.t - G.spinT < 0.5 ? (1 - (G.t - G.spinT) / 0.5) * 3 : 0;
+  const gp = gw && !G.sel.length ? ENG().pathFor(M.P.letters, gw.word) : null, gStep = gp ? Math.floor(t * 1.6) % (gp.length + 1) : 0;
+  SpellArt.wheel(g, V.wheel.cx, V.wheel.cy, V.wheel.R, M.P.letters, G.sel, t, {finger: G.finger, spin, guide: gp && gStep < gp.length ? gp[gStep] : null});
+  // flying letters + sparkles
+  const dt = 1 / 60; G.fx = G.fx.filter(p => (p.t += dt) < (p.kind === 'fly' ? p.d : 0.8));
+  G.fx.forEach(p => { if(p.kind === 'fly'){ if(p.t < 0) return; const q = p.t / p.d, e = 1 - Math.pow(1 - q, 3), x = p.from.x + (p.to.x - p.from.x) * e, y = p.from.y + (p.to.y - p.from.y) * e - Math.sin(q * Math.PI) * V.F.s * 1.2;
+      SpellArt.sparkle(g, x, y, V.F.s * 0.35, 1 - q, '#FFE680'); SpellArt.tile(g, x, y, V.F.s * (0.8 + 0.2 * q), p.ch, 'on'); return; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; g.globalAlpha = 1 - p.t / 0.8; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 2.5, 0, 7); g.fill(); g.globalAlpha = 1; });
+  // 👆 🌱 Basic guide: before the first word, a hand slides along the letters of the shortest word
+  if(gp && typeof emo === 'function'){ const i = Math.min(gp.length - 1, Math.floor((t * 1.6) % (gp.length + 1))), p = V.spots[gp[i]]; emo(g, '👆', p.x + V.ts * 0.25, p.y + V.ts * 0.55, Math.round(V.ts * 0.7)); }
+}
+// 🖼️ picture clues: from the level's second (🌱 at once · 🐣 30 s · 🔦 60 s · none above), on each word's first hidden square; key 'r,c' → {e, w, a}
+function clueMap(){ const L = G.L; if(!PICK.pics || L.pics == null || G.t < L.pics || G.M.over) return null; const E = ENG(), out = G.clueMemo || (G.clueMemo = {}), now = {};
+  if(!G.cluesShown){ G.cluesShown = true; if(L.pics > 0) say('🖼️ Picture clues!', 'small'); }
+  G.M.P.grid.words.forEach(p => { const q = E.clueCell(G.M, p); if(!q) return; const k = q.r + ',' + q.c; if(now[k]) return; const o = out[k] && out[k].w === p.word ? out[k] : {e: E.pic(p.word), w: p.word, a: 0};
+    o.a = Math.min(1, o.a + 1 / 30); now[k] = o; });
+  G.clueMemo = now; return now; }
+function guideWord(){ const M = G.M; if(!G.L.guided || M.found.size || M.over) return null; return M.P.grid.words.slice().sort((a, b) => a.word.length - b.word.length)[0]; }
+function growMap(tot){ const m = {}, per = 12 / Math.max(1, tot); Object.keys(G.grow).forEach(k => { const i0 = Math.round(Number(k) * per), i1 = Math.round((Number(k) + 1) * per); for(let i = i0; i < i1; i++) m[i] = G.grow[k]; }); return m; }
+// 🧪 the careful auto-player (tests + balance): casts the grid words one by one through the SAME swipe → cast path, a bonus word and a wrong word too
+window.SS_AUTO = false;
+function autoStep(){ if(!G || G.M.over || (G.me.act && !G.me.act.fired)) return; if(G.autoNext && G.t < G.autoNext) return; G.autoNext = G.t + 0.35;
+  const M = G.M, E = ENG(); let w = null;
+  if(!G.autoBad){ G.autoBad = 1; const a = M.P.letters; for(let i = 0; i < a.length && !w; i++) for(let j = 0; j < a.length && !w; j++) for(let k = 0; k < a.length && !w; k++){ if(i === j || j === k || i === k) continue; const x = a[i] + a[j] + a[k]; if(E.check(M, x).kind === 'bad') w = x; } }
+  if(!w && !G.autoBonus && M.P.bonus.length){ G.autoBonus = 1; w = M.P.bonus.find(x => !M.bonus.has(x)) || null; }
+  if(!w){ const p = M.P.grid.words.find(p => !M.found.has(p.word)); if(p) w = p.word; }
+  if(!w) return; G.sel = E.pathFor(M.P.letters, w) || []; releaseSwipe(false);
+}
+// 🎵 mood: tension = how much of the grid is found; lift on a long word; stop on the result card / leaving
+function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+function moodTick(){ if(!G.mood || !G.mood.tension) return; G.mood.tension(G.L.timer ? G.t / G.L.timer : G.M.found.size / Math.max(1, G.M.P.grid.words.length)); }
+function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
+// 💬 words during play through UI.callout, kept off the wizard and the wheel
+function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; const box = () => cv.getBoundingClientRect();
+  UI.callout.setup({keep: () => { const r = box(), w = V.wheel; return [{l: r.left + w.cx - w.R * 1.1, t: r.top + w.cy - w.R * 1.25, r: r.left + w.cx + w.R * 1.1, b: r.top + w.cy + w.R * 1.1}]; },
+    inside: (x, y) => { const r = box(), q = V.grid; return x > r.left + q.x && x < r.left + q.x + q.w && y > r.top + q.y && y < r.top + q.y + q.h; },
+    at: () => { const r = box(), s = V.scene; return {x: r.left + s.x + s.w * 0.5, y: r.top + s.y + s.h * 0.25}; }, side: () => 0, crowd: () => null, me: S.player}); }catch(e){} }
+
+/* ================= ⑦ END + SAVE — the shared 🏁 card, saveLevelResult (+ pending queue) ================= */
+function leavePlay(){
+  if(!G || G.M.over){ backToMenu(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '◀', title: 'Leave this puzzle?', body: 'Your words so far will be saved.', okText: 'Leave', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
+}
+function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function pauseGame(){ setPaused(true, 'lock'); }
+function finishGame(quiet){
+  if(!G || G.done) return; G.done = true; const thisGame = G, M = G.M, L = G.L, secs = Math.max(1, Math.round(G.t)), cleared = M.cleared;
+  const stars = ENG().stars(M, L), firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
+  const words = [...M.found].filter(w => M.P.grid.words.some(p => p.word === w)).length;
+  if(words + M.bonus.size > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared,
+    stats: Object.assign({words, bonus: M.bonus.size, longest: M.longest, starword: M.starFound ? 1 : 0, hints: M.hints, games: 1}, L.journey && cleared ? {stops: L.journey} : {})});
+  journalSave(M);   // 📖 ss-r1b: every word found → the player's word journal (Collection cards)
+  if(quiet) return;
+  const jn = L.journey; if(jn && cleared) saveJourney(jn + 1);
+  const hasNext = jn ? cleared : cleared && G.lvl < LEVELS.length - 1;
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🌸' : GAME_ICON,
+      title: cleared ? (jn ? 'Stop ' + jn + ' is in bloom!' : 'The land is in bloom!') : 'Time is up!',
+      sub: cleared ? 'You found all ' + M.P.grid.words.length + ' words' + (M.starFound && !M.P.starInGrid ? ' and the ⭐ star word ' + M.P.star + '!' : M.P.starInGrid ? ' — even ' + M.P.star + ', the word with every letter!' : '!') : 'You found ' + words + ' of ' + M.P.grid.words.length + ' words — try again!',
+      stars: cleared ? stars : null, steps: GAME_STEPS, misses: M.hints, first: firstClear,
+      score: M.score, stats: [['📖', words + ' words'], ['✨', M.bonus.size + ' bonus'], ['🔤', 'longest ' + M.longest], ['💡', M.hints + ' hints' + (M.freeHints ? ' + ' + M.freeHints + ' ✨' : '')], ['⏱', secs + ' s']],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, extra: [{text: '📖 Word book', fn: () => openBook(thisGame), id: 'ss-book'}],
+      levels: () => backToMenu(), again: () => jn ? startGame(G.lvl, jn) : startGame(G.lvl),
+      next: hasNext ? () => { hideResult(); if(jn){ startGame(journeyLevel(jn + 1).tier, jn + 1); return; } if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
+      nextText: jn ? (landOf(jn + 1).at === 1 ? 'On to ' + landOf(jn + 1).label + ' ▶' : 'Next stop ▶') : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+  }, 200);
+}
+/* ================= 📖 WORD BOOK + MEANINGS (ss-r1b → 📚 wp-1: the shared WordPool kit) =================
+   Tap a FOUND word's tile on the crossword (or 📖 Word book on the result card) → the shared 📖 meaning card (WordPool.card: picture · the word in
+   tiles · SYL·LA·BLES · kid meaning (or 🧑 grown-up words) · example · 🔊 Hear it · ‹ ›). Meanings = the 📚 Word Pool (WordPool.get: grown-up fixes →
+   pool → dictionary). Play pauses while the card is open. Every word found → the shared 📖 word journal (WordPool.journal, game 'spellspin'). */
+const DICT = {game: null};
+window.SS_DICT_LOG = WordPool.log;
+function meaningOf(w, cb){ WordPool.get(w, cb); }
+function dictOpts(from){ return {game: GAME_ID, from, pic: w => (ENG().pic ? ENG().pic(w) : ''), speak: (t, r) => speak(t, r),
+  onOpen: () => { if(G && !G.M.over) setPaused(true, 'dict'); try{ dropSwipe(); }catch(e){} }, onClose: () => { if(G) setPaused(false, 'dict'); }}; }
+function wordTap(p){
+  const F = V.F; if(!F || !G) return false; const c = Math.round((p.x - F.ox) / F.step), r = Math.round((p.y - F.oy) / F.step);
+  if(Math.abs(p.x - (F.ox + c * F.step)) > F.s / 2 || Math.abs(p.y - (F.oy + r * F.step)) > F.s / 2 || !G.M.shown.has(r + ',' + c)) return false;
+  const here = G.M.P.grid.words.filter(pw => G.M.found.has(pw.word) && ENG().cellsOf(pw).some(q => q.r === r && q.c === c)).map(pw => pw.word);
+  if(!here.length) return false; UISound.play('tap'); openDict(here, 0, 'grid'); return true;
+}
+function openDict(list, at, from){ WordPool.card(list, at, dictOpts(from)); }
+function closeDict(){ WordPool.close(); }
+function dictOpen(){ return WordPool.isOpen(); }
+// 📖 the word book of one round: puzzle words (crossword order) + ✨ bonus words — tap a chip = its meaning card (✕ goes back to the book)
+function openBook(game){
+  const g = game || G; if(!g) return; DICT.game = g; const M = g.M, grid = M.P.grid.words.map(p => p.word).filter(w => M.found.has(w)), bonus = [...M.bonus];
+  WordPool.book([{title: 'IN THE PUZZLE', words: grid}, {title: '✨ BONUS WORDS', words: bonus, bonus: true}], Object.assign(dictOpts('book'), {onOpen: null, onClose: null}));
+}
+// 🌱 once a player: after the first word lands, tell them a tile can be tapped
+function dictTip(){ if(!G || G.M.found.size !== 1) return; const k = 'sp_spellspin_dicttip:' + S.player; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){}
+  setTimeout(() => { if(G && !G.M.over) say('📖 Tap a word to see what it means!', 'small'); }, 1400); }
+// 📖 the shared word journal (Settings Words_<Name>, Collection cards): every word found this round, with its kid meaning + picture + 'spellspin'
+function journalSave(M){
+  if(!S.player) return;
+  const words = M.P.grid.words.map(p => p.word).filter(w => M.found.has(w)).concat([...M.bonus]).slice(0, 40).map(w => ({w, e: ENG().pic(w) || ''}));
+  if(words.length) WordPool.journal(S.player, words, GAME_ID);
+}
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvlIdx, extra, tries){
+  tries = tries || 0; const name = S.player;
+  const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
+  google.script.run.withSuccessHandler(res => {
+      const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).withFailureHandler(err => {
+      if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function hideResult(){ $('result').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+
+/* ================= ⑧ BOOT — one server call, then the cover ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.letterSkins = d.letterSkins || {};
+      try{ if(UI.voicePack && UI.voicePack.load) UI.voicePack.load(); }catch(e){}
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
+      flushPending(); wordsReady();
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+if(document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();   // after SpellspinEngine + SpellspinArt (plain includes below) have run
