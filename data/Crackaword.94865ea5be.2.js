@@ -1,0 +1,586 @@
+
+/* ================= ① CONFIG ================= */
+const GAME_ID = 'crackaword';
+const GAME_NAME = 'Crackaword';
+const GAME_ICON = '🔐';
+const GAME_VERSION = '0.1';
+const GAME_GOAL = 'Find the secret word and open the vault!';
+const GAME_STEPS = ['learn', 'rules', 'plan'];
+const MOOD_FAMILY = 'detective';
+const DEMO = false;
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting Crackaword ready', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Find the secret word and open the vault! Every guess turns the dial.',
+  'Type a word (or tap the vault keys) and press ⏎. Each tile turns 🟩 right spot · 🟨 in the word, other spot · ⬛ not in the word.',
+  'Start with a word that has lots of different letters. Keep the 🟩 letters where they are, move the 🟨 ones, skip the ⬛ ones.'];
+
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+const MODE_LINK = SP_TV[3];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[4]) || null;
+const DURATION_MIN = Number(SP_TV[5]) || null;
+const $ = id => document.getElementById(id);
+const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: '', lsk: {}, cw: {}};   // cw-r1: lsk = extra letter looks owned · cw = Crackaword_<Name> rows {skin, done, won}
+let G = null, rafId = 0, lockHandle = null;
+['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
+
+/* ================= ② LEVELS + SIZES + MODES ================= */
+// 6 levels: tries, help and how well-known the secret word is (🏭 WordMaker bands: 1 = known by age ~4 … 5 = harder).
+// 🌱 Basic = guided first vault (the row glows, 👆 on the keys, one-line goal), the 🖼️ picture shows at the start, 2 peeks.
+const LEVELS = [
+  {name: 'Basic', emoji: '🌱', tries: 8, pic: 'start', peeks: 2, size: 3, guided: true, always: true, blurb: 'Picture clue · Keyko always helps'},   // 🌱 cw-r1: always winnable (CWE.keyko)
+  {name: 'Junior', emoji: '🐣', tries: 7, pic: 'after3', peeks: 1, size: 4, blurb: 'Picture after 3 tries · 7 tries'},
+  {name: 'Intermediate', emoji: '🔦', tries: 6, pic: '', peeks: 1, size: 5, blurb: 'Everyday words · 1 peek'},
+  {name: 'Hard', emoji: '⚡', tries: 6, pic: '', peeks: 0, size: 5, hard: true, blurb: 'Hard rule on · no picture'},
+  {name: 'Extreme', emoji: '🌋', tries: 5, pic: '', peeks: 0, size: 6, hard: true, blurb: 'Harder words · 5 tries'},
+  {name: 'Hardcore', emoji: '💀', tries: 5, pic: '', peeks: 0, size: 7, hard: true, timer: 60, hardcore: true, mult: 3, blurb: '60 s a guess · points ×3'}
+];
+// 🗺️ the "map" of this game = the word length, picked apart from the level (P3e rule): 🎚️ Level size first, then 3 · 4 · 5 · 6 · 7
+const SIZES = [{k: 'lvl', icon: '🎚️', name: 'Level size', sub: 'The level picks'}, {k: '3', n: 3, name: '3 letters', sub: '×0.6 points'}, {k: '4', n: 4, name: '4 letters', sub: '×0.8 points'},
+  {k: '5', n: 5, name: '5 letters', sub: 'Classic · ×1'}, {k: '6', n: 6, name: '6 letters', sub: '×1.25 points'}, {k: '7', n: 7, name: '7 letters', sub: '×1.5 points'}];
+const MODE_GROUPS = [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', c: '#2F3A5C'}];
+const MODES = [
+  {k: 'classic', g: 'classic', icon: '🔐', name: 'Classic Crack', type: 'A word puzzle', sub: '5 letters · 6 tries · real rules'},
+  {k: 'any', g: 'classic', icon: '📏', name: 'Any Size', type: 'A word puzzle', sub: '3 to 7 letters · tries by level'}
+];
+window.MODE_TYPE = {classic: 'A word puzzle', any: 'A word puzzle'};
+const PART_OF = mode => null;   // modes have no part of their own — the word parts (one per length) load in ③
+function levelFor(i, mode, sizeKey){
+  const L = Object.assign({}, LEVELS[i]);
+  if(mode === 'classic'){ L.len = 5; L.tries = L.hardcore ? 5 : 6; }
+  else { L.len = sizeKey === 'lvl' || !sizeKey ? L.size : Number(sizeKey); }
+  L.theme = L.len + ' letters'; return L;
+}
+
+/* ================= ③ DATA — the word parts (GameParts: site → backup copy; inline in the 📲 offline app + tests) ================= */
+function needPart(name){ return new Promise(res => {
+  if(typeof GameParts === 'undefined' || !GameParts.need) return res(name === 'Crackaword_daily' ? !!window.CW_DAILY : !!(window.CW_DATA && CW_DATA[name.slice(-1)]));
+  GameParts.need(name, ok => res(!!ok)); }); }
+function lenReady(n){ if(CWE.ready(n)) return Promise.resolve(true); return needPart('Crackaword_w' + n).then(ok => ok && !!(window.CW_DATA && CW_DATA[n]) && CWE.init(n, CW_DATA[n])); }
+// 💾 cw-r1: the words met + the tile look follow the PLAYER (Settings Crackaword_<Name> = {skin, done, won} via saveCrackaword) — the device keeps
+// only the words not sent yet; every finished vault's word also goes into the shared 📖 word journal (📚 WordPool.journal → Words_<Name>, game 'crackaword')
+const doneKey = () => 'cw_done:' + (S.player || '');
+function devDone(){ try{ return JSON.parse(localStorage.getItem(doneKey()) || '[]') || []; }catch(e){ return []; } }
+function cwRow(name){ name = name || S.player; return S.cw[name] || (S.cw[name] = {}); }
+function doneSet(){ return new Set((cwRow().done || []).concat(devDone())); }
+function markDone(w, won, info){
+  const name = S.player, row = cwRow(name), dev = devDone().filter(x => x !== w).concat([w]);
+  row.done = (row.done || []).filter(x => x !== w).concat([w]); if(won) row.won = (row.won || []).filter(x => x !== w).concat([w]);
+  try{ localStorage.setItem(doneKey(), JSON.stringify(dev.slice(-900))); }catch(e){}
+  sendCw(name, {done: dev.slice(-400), won: won ? [w] : []}); bookCount();
+  if(typeof WordPool !== 'undefined') WordPool.journal(name, [{w, e: (info && info.p) || ''}], GAME_ID);
+}
+function sendCw(name, d){
+  if(!(window.google && google.script && google.script.run)) return;
+  google.script.run.withSuccessHandler(res => { window.CW_SAVED = res; const sent = new Set(d.done || []); if(!sent.size) return;
+      const k = 'cw_done:' + name; try{ const left = (JSON.parse(localStorage.getItem(k) || '[]') || []).filter(x => !sent.has(x)); if(left.length) localStorage.setItem(k, JSON.stringify(left)); else localStorage.removeItem(k); }catch(e){} })
+    .withFailureHandler(() => {}).saveCrackaword(name, d);
+}
+function readRows(){ S.players.forEach(p => { let d = {}; try{ d = JSON.parse(S.settings['Crackaword_' + p.Name] || '{}') || {}; }catch(e){ d = {}; } S.cw[p.Name] = d && typeof d === 'object' ? d : {}; }); }
+// 🔤 cw-r1 tile look: 'wordle' = Crackaword's own colour tiles · else a LetterSkins key (🔐 'vault' = default). Player-based (server row) + a device copy.
+const HAS_LSK = typeof LetterSkins !== 'undefined';
+function skinOwned(){ return (S.lsk || {})[S.player] || 0; }
+function skinOk(k){ return k === 'wordle' || (HAS_LSK && !!k && !!LetterSkins.SKINS[k] && LetterSkins.canUse(k, skinOwned())); }
+function loadSkin(){ const r = cwRow().skin, dev = ls.get('skin'); PICK.skin = skinOk(r) ? r : skinOk(dev) ? dev : (HAS_LSK ? 'vault' : 'wordle'); }
+function setSkin(k){ if(!skinOk(k)) return; PICK.skin = k; ls.set('skin', k); cwRow().skin = k; sendCw(S.player, {skin: k}); window.CW_LOG && CW_LOG.push({ev: 'skin', k}); }
+const SK = () => HAS_LSK && PICK.skin !== 'wordle';
+const SKU = new Map();   // one short blob: URL per skin + letter (a data: URL in every tile would re-parse ~10 KB a tile on every key press)
+function skUrl(ch){ const k = PICK.skin + ':' + ch; let u = SKU.get(k); if(u) return u; const d = LetterSkins.url(PICK.skin, ch, 96, {upper: true, flat: true});
+  try{ const b = atob(d.split(',')[1]), a = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); u = URL.createObjectURL(new Blob([a], {type: 'image/png'})); }catch(e){ u = d; }
+  SKU.set(k, u); return u; }
+const streakKey = () => 'cw_streak:' + (S.player || '');
+function streakGet(){ try{ return Number(localStorage.getItem(streakKey())) || 0; }catch(e){ return 0; } }
+function streakSet(n){ try{ localStorage.setItem(streakKey(), String(n)); }catch(e){} }
+
+/* ================= ④ SETUP PAGE — cover first, then ONE page ================= */
+var NAV_INNER = {menu: ['◀ ' + GAME_NAME, () => openCover()]};
+UI.navBar($('back-btn'), {onclick: false});
+const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
+const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
+const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const PICK = {mode: 'classic', size: 'lvl', lvl: 0, shapes: 'on', pic: 'auto', skin: 'vault'};
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){
+  ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
+  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+}
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
+function canPlay(i){ const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic'; PICK.size = SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'lvl';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0;
+  PICK.shapes = ls.get('shapes') === 'off' ? 'off' : 'on'; PICK.pic = ls.get('pic') === 'off' ? 'off' : 'auto';
+  if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)) PICK.mode = MODE_LINK;
+  loadSkin(); $('who-name').textContent = name; bookCount(); renderSetup(); showScreen('menu');
+  lenReady(levelFor(PICK.lvl, PICK.mode, PICK.size).len);   // the word part starts loading while the kid picks
+  if(MODE_LINK) startSetup(); else openCover();
+  if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
+}
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+let Cover = null;
+function openCover(){
+  if(!window.GF){ showScreen('menu'); return; }
+  if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.dial', GAME_ID + '.wheel', GAME_ID + '.peek'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
+  Cover.show();
+}
+function renderSetup(){
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
+  const mb = $('map-list'), classic = PICK.mode === 'classic'; mb.innerHTML = '';
+  $('map-note').classList.toggle('hidden', !classic); $('map-note').textContent = '🔐 Classic Crack is always 5 letters + 6 tries — pick 📏 Any Size for 3 to 7 letters.';
+  SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop'); b.disabled = classic && m.k !== '5';
+    const tiles = m.n ? '<div class="tiles">' + '<i></i>'.repeat(m.n) + '</div>' : '<div class="big">' + m.icon + '</div>';
+    b.innerHTML = tiles + '<div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'lvl' ? LEVELS[PICK.lvl].emoji + ' ' + LEVELS[PICK.lvl].size + ' letters' : m.sub) + '</div>';
+    if(classic && m.k !== '5'){ b.style.opacity = '.45'; b.style.cursor = 'default'; }
+    b.onclick = () => { if(classic) return; PICK.size = m.k; ls.set('size', m.k); markPicks(); lenReady(levelFor(PICK.lvl, PICK.mode, PICK.size).len); }; mb.appendChild(b); });
+  const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
+  LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button'), Lx = levelFor(i, PICK.mode, PICK.size);
+    b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🔐 ' + Lx.tries + ' tries</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Crack a vault on the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); lenReady(levelFor(i, PICK.mode, PICK.size).len); };
+    lb.appendChild(b); });
+  const ob = $('opt-list'); ob.innerHTML = '';
+  const sb = document.createElement('button'); sb.className = 'sp-btn sp-secondary chip'; sb.id = 'opt-shapes'; sb.setAttribute('data-sound', 'pop');
+  sb.onclick = () => { PICK.shapes = PICK.shapes === 'on' ? 'off' : 'on'; ls.set('shapes', PICK.shapes); markPicks(); }; ob.appendChild(sb);
+  const pb = document.createElement('button'); pb.className = 'sp-btn sp-secondary chip'; pb.id = 'opt-pic'; pb.setAttribute('data-sound', 'pop');
+  pb.onclick = () => { PICK.pic = PICK.pic === 'auto' ? 'off' : 'auto'; ls.set('pic', PICK.pic); markPicks(); }; ob.appendChild(pb);
+  if(HAS_LSK){   // 🔤 cw-r1 tile look: 🟩 Colour tiles · 🔐 Brass vault · 💎 Gems first, then every shared letter look (extras unlock in 🎨 Letter looks)
+    const sub = document.createElement('div'); sub.className = 'opt-sub'; sub.textContent = '🔤 Tile look — the 🟩 🟨 ⬛ frame + ✔ ● ✖ always tell you the clue'; ob.appendChild(sub);
+    const row = document.createElement('div'); row.className = 'opts lsk-row'; row.id = 'skin-list'; row.style.width = '100%'; ob.appendChild(row);
+    LetterSkins.chips(row, PICK.skin, k => setSkin(k), {noAuto: true, noCraft: true, owned: skinOwned(), lockText: '🔒 Win it in 🔤 GeoRead / Lettercraft (🎨 Letter looks)'});
+    const w = document.createElement('button'); w.className = 'chip lsk-chip cw-lsk-wordle' + (PICK.skin === 'wordle' ? ' on' : ''); w.dataset.skin = 'wordle'; w.setAttribute('data-sound', 'pop');
+    w.innerHTML = '<span class="cw-mini"><i style="background:#3BB273"></i><i style="background:#F2C230"></i><i style="background:#59607A"></i></span><span>Colour tiles</span>';
+    w.onclick = () => { row.querySelectorAll('.lsk-chip').forEach(x => x.classList.toggle('on', x === w)); setSkin('wordle'); };
+    row.prepend(w); ['gem', 'vault'].forEach(k => { const c = row.querySelector('[data-skin="' + k + '"]'); if(c) w.after(c); }); }
+  markPicks();
+}
+function markPicks(){
+  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, PICK.mode === 'classic' ? b.dataset.k === '5' : b.dataset.k === PICK.size));
+  document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
+  const sb = $('opt-shapes'); if(sb) sb.textContent = '✔ ● ✖ Shapes: ' + (PICK.shapes === 'on' ? 'On' : 'Off');
+  const pb = $('opt-pic'); if(pb) pb.textContent = '🖼️ Picture clue: ' + (PICK.pic === 'auto' ? 'By level' : 'Off');
+  const L = levelFor(PICK.lvl, PICK.mode, PICK.size), M = MODES.find(m => m.k === PICK.mode);
+  $('btn-start').textContent = '▶ Open the vault · ' + M.icon + ' ' + M.name + ' · ' + L.len + ' letters · ' + L.emoji + ' ' + L.name;
+}
+function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+
+/* ================= ⑤ PLAY SCREEN — the shared bar, the vault canvas, the tile board, the vault keypad ================= */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leavePlay(), playing: () => !!(G && !G.R.over), onLeave: () => stopMood(),
+  pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
+const cv = $('cv'), g = cv.getContext('2d');
+const V = {w: 0, h: 0, dpr: 1};
+const SHAPE = {g: '✔', y: '●', b: '✖'};
+function layout(){
+  const wrap = $('cw-wrap'), pr = $('scr-play').getBoundingClientRect(), wide = pr.width > pr.height * 1.15;
+  wrap.classList.toggle('wide', wide);
+  const keyH = Math.max(30, Math.min(52, Math.floor(pr.height * (wide ? 0.1 : 0.058))));
+  document.documentElement.style.setProperty('--cw-key', keyH + 'px');
+  if(G){ const bd = $('cw-board'), br = bd.getBoundingClientRect(), n = G.R.len, rows = G.R.tries, gap = Math.max(3, Math.min(6, Math.round(br.width / 90)));
+    const t = Math.floor(Math.min((br.width - (n - 1) * gap - 4) / n, (br.height - (rows - 1) * gap - 4) / rows, 66));
+    document.documentElement.style.setProperty('--cw-tile', Math.max(18, t) + 'px'); document.documentElement.style.setProperty('--cw-gap', gap + 'px'); }
+  const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.w = Math.max(1, Math.round(r.width)); V.h = Math.max(1, Math.round(r.height)); V.dpr = dpr; cv.width = Math.round(V.w * dpr); cv.height = Math.round(V.h * dpr);
+}
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+// ⌨️ the vault keypad (every screen — it IS the control; a computer can type too)
+const PAD_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', '⏎ZXCVBNM⌫'];
+(function buildPad(){
+  const pad = $('cw-pad'); pad.innerHTML = '';
+  PAD_ROWS.forEach(row => { const r = document.createElement('div'); r.className = 'row';
+    [...row].forEach(ch => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cw-key' + (ch === '⌫' || ch === '⏎' ? ' wide' : ''); b.textContent = ch;
+      b.setAttribute('data-sound', 'none'); b.dataset.k = ch; b.setAttribute('aria-label', ch === '⌫' ? 'Delete' : ch === '⏎' ? 'Enter' : ch);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('pz-down'); padKey(ch); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('pz-down')));
+      r.appendChild(b); });
+    pad.appendChild(r); });
+})();
+function padKey(ch){
+  if(!G || G.R.over || G.paused || G.busy) return;
+  if(ch === '⏎'){ doGuess(); return; }
+  if(ch === '⌫'){ if(G.typed.length){ G.typed = G.typed.slice(0, -1); UISound.play('tap'); renderBoard(); } return; }
+  if(G.typed.length >= G.R.len){ UISound.play('error'); return; }
+  G.typed += ch; UISound.play('tap'); renderBoard(true);
+}
+addEventListener('keydown', e => { if(!G || G.R.over || G.paused || !$('result').classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '') || (typeof WordPool !== 'undefined' && WordPool.isOpen())) return;
+  if(e.key === 'Enter'){ e.preventDefault(); padKey('⏎'); } else if(e.key === 'Backspace'){ e.preventDefault(); padKey('⌫'); } else if(/^[a-zA-Z]$/.test(e.key)) padKey(e.key.toUpperCase()); });
+if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('scr-play')); addEventListener('resize', () => { if(G) layout(); });
+
+function showMsg(html){ $('cw-msg').innerHTML = html; }
+// 📖 tap a guessed row → what that word means (never a hint: only words already typed)
+$('cw-board').addEventListener('click', e => { const row = e.target.closest('.cw-row.done'); if(row && row.dataset.w && G) openDict(row.dataset.w); });
+// one tile: m = 'g' | 'y' | 'b' | '' · skin tiles = the LetterSkins picture + the clue frame / glow / badge (CSS .cw-tile.sk.g …)
+function tileHtml(ch, m, cls){
+  if(!SK()) return '<div class="cw-tile' + (m ? ' ' + m : '') + (cls ? ' ' + cls : '') + '">' + (ch || '') + (m ? '<span class="sh">' + SHAPE[m] + '</span>' : '') + '</div>';
+  const c = String(ch || '').trim().toUpperCase(), img = c ? '<img alt="' + c + '" draggable="false" src="' + skUrl(c) + '">' : '';
+  return '<div class="cw-tile sk' + (m ? ' ' + m : img ? '' : ' empty') + (cls ? ' ' + cls : '') + '">' + img + (m ? '<span class="sh">' + SHAPE[m] + '</span>' : '') + '</div>';
+}
+// the board: done rows (coloured once the dial CONTACT lands, a tile every 0.12 s) · the row being typed · empty rows
+function renderBoard(popLast){
+  if(!G) return; const R = G.R, box = $('cw-board'); let h = '';
+  for(let r = 0; r < R.tries; r++){
+    const gs = R.guesses[r], now = r === R.guesses.length && !R.over, done = gs && !gs.timeout && (G.shown[r] || 0) >= R.len, cls = 'cw-row' + (now ? ' now' : '') + (now && G.guide ? ' glow' : '') + (done ? ' done' : '');
+    h += '<div class="' + cls + '" data-r="' + r + '"' + (done ? ' data-w="' + gs.w + '" title="📖 What does ' + gs.w + ' mean?"' : '') + '>';
+    for(let i = 0; i < R.len; i++){
+      if(gs){ const shown = G.shown[r] || 0, m = gs.marks[i], ch = gs.w[i] || ''; h += i < shown ? tileHtml(ch, m, (G.newFlip && G.newFlip.r === r && G.newFlip.i === i ? 'flip' : '') + (gs.timeout ? ' timeout' : '')) : tileHtml(ch, '', 'typed'); }
+      else if(now){ const ch = G.typed[i] || '', fr = (R.free || []).includes(i), pk = (R.reveals.includes(i) || fr) && !ch;
+        h += ch ? tileHtml(ch, '', 'typed') : pk ? tileHtml(SK() ? R.answer[i] : R.answer[i].toLowerCase(), '', 'peek' + (fr ? ' free' : '')) : tileHtml('', '', ''); }
+      else h += tileHtml('', '', '');
+    }
+    h += '</div>';
+  }
+  box.innerHTML = h; if(!popLast) box.querySelectorAll('.cw-tile.typed').forEach(t => { t.style.animation = 'none'; });
+  paintKeys(); tools();
+}
+function paintKeys(){
+  if(!G) return; const k = CWE.keys({guesses: G.R.guesses.filter((x, r) => (G.shown[r] || 0) >= G.R.len), reveals: G.R.reveals, free: G.R.free, answer: G.R.answer});
+  const R = G.R, hint = R.always && !R.over && R.tries - R.guesses.length === 1 ? R.answer[G.typed.length] || '' : '', sk = SK();   // 🌱 last Basic try: the next key glows
+  document.querySelectorAll('.cw-key').forEach(b => { const ch = b.dataset.k; if(ch.length !== 1 || !/[A-Z]/.test(ch)) return; const m = k[ch] || '', cls = 'cw-key' + (sk ? ' sk' : '') + (m ? ' ' + m : '') + (ch === hint ? ' hint' : '');
+    const html = (sk ? '<img alt="' + ch + '" draggable="false" src="' + skUrl(ch) + '">' : ch) + (m ? '<span class="sh">' + SHAPE[m] + '</span>' : '');
+    if(b.className !== cls) b.className = cls; if(b.dataset.h !== html){ b.dataset.h = html; b.innerHTML = html; } });
+}
+function tools(){
+  if(!G) return; const R = G.R, L = G.L;
+  const picOk = G.picAllowed && !!(R.info && R.info.p), picOpen = picOk && (L.pic === 'start' || (L.pic === 'after3' && R.guesses.length >= 3));
+  const pb = $('btn-pic'); pb.disabled = R.over || !picOpen; pb.textContent = !G.picAllowed || !L.pic ? '🖼️ —' : !picOk ? '🖼️ No picture' : picOpen ? (G.pic ? '🖼️ Hide' : '🖼️ Picture') : '🖼️ After 3';
+  const left = L.peeks - R.reveals.length, kb = $('btn-peek'); kb.disabled = R.over || left <= 0 || G.busy; kb.textContent = '💡 Peek ' + Math.max(0, left) + '/' + L.peeks;
+  $('btn-giveup').disabled = R.over;
+}
+
+/* ================= ⑥ BEATS + VAULT ART — the avatar at the vault door; every action = beats on the shared timeline ================= */
+// dial = every guess (contact = the dial clicks = the row's FIRST tile flips) · wheel = cracked (contact = the bolts slide, the door swings)
+// slump = out of tries (contact = the answer card shows) · peek = 💡 (contact = the letter lights gold). The guess is checked at once, APPLIED on contact.
+const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
+const SCB_ACTS = {dial: GAME_ID + '.dial', wheel: GAME_ID + '.wheel', slump: GAME_ID + '.slump', peek: GAME_ID + '.peek'};
+window.SCB_LOG = []; window.CW_LOG = [];
+function scStart(A, kind, atT, onContact){
+  const fire = () => { window.SCB_LOG.push({who: A.key, kind, t: G.t}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); if(onContact) onContact(); };
+  if(!SCB_HAS || !A || !Acting.act(SCB_ACTS[kind])){ A.act = null; A.later = {at: atT, fire}; return false; }
+  const t = G.t, prev = A.act && A.act.run.last;
+  const run = Acting.play(A.who, SCB_ACTS[kind], {t0: t, contactAt: atT, from: prev || undefined, speed: 1, onContact: () => fire()});
+  A.act = {kind, run}; A.later = null; run.at(t); return true;
+}
+function scTick(A){
+  if(!A) return; if(A.later && G.t >= A.later.at){ const f = A.later.fire; A.later = null; f(); }
+  if(A.act){ const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
+}
+function vaultGeo(W, H){ const wide = W > H * 1.3, r = Math.min(H * 0.4, W * (wide ? 0.22 : 0.34)); return {cx: W * (wide ? 0.64 : 0.66), cy: H * 0.5, r, ax: W * (wide ? 0.24 : 0.22), ay: H * 0.93}; }
+function drawLockjaw(x, y, s, t, chomp, faint){   // 🔒 Lockjaw — the grumpy padlock with teeth (chomps on ⬛, faints when the door opens)
+  g.save(); g.translate(x, y); g.rotate(faint ? 1.2 * Math.min(1, faint) : Math.sin(t * 1.3) * 0.06); g.scale(s, s);
+  g.strokeStyle = '#8E9BB8'; g.lineWidth = 7; g.beginPath(); g.arc(0, -16, 14, Math.PI, 0); g.stroke();
+  const bg = g.createLinearGradient(0, -18, 0, 22); bg.addColorStop(0, '#FFD45E'); bg.addColorStop(1, '#C98A12'); g.fillStyle = bg; g.strokeStyle = '#6B4A0E'; g.lineWidth = 2.4;
+  g.beginPath(); g.roundRect ? g.roundRect(-22, -18, 44, 40, 9) : g.rect(-22, -18, 44, 40); g.fill(); g.stroke();
+  g.fillStyle = '#2A1A10';
+  if(faint){ g.lineWidth = 2; g.strokeStyle = '#2A1A10'; [[-9, -5], [9, -5]].forEach(([ex, ey]) => { g.beginPath(); g.moveTo(ex - 3, ey - 3); g.lineTo(ex + 3, ey + 3); g.moveTo(ex + 3, ey - 3); g.lineTo(ex - 3, ey + 3); g.stroke(); }); }
+  else { g.beginPath(); g.moveTo(-14, -8); g.lineTo(-5, -4); g.lineTo(-14, -2); g.fill(); g.beginPath(); g.moveTo(14, -8); g.lineTo(5, -4); g.lineTo(14, -2); g.fill(); }
+  const o = Math.max(0, Math.min(1, chomp)); g.fillStyle = '#5A1A12'; g.beginPath(); g.ellipse(0, 9, 14, 3 + o * 7, 0, 0, 7); g.fill();
+  g.fillStyle = '#FFFFFF'; for(let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(i * 5.6 - 2.6, 8 - o * 7); g.lineTo(i * 5.6 + 2.6, 8 - o * 7); g.lineTo(i * 5.6, 12 - o * 3); g.fill(); }
+  g.restore();
+}
+function drawKeyko(x, y, s, t, hop){   // 🗝️ Keyko — the little living golden key (hops on every 🟩)
+  g.save(); g.translate(x, y + Math.sin(t * 3) * s * 6 - Math.max(0, hop) * s * 26); g.rotate(-0.5 + Math.sin(t * 2.4) * 0.15 + Math.max(0, hop) * 0.8); g.scale(s, s);
+  const kg = g.createLinearGradient(-10, -20, 10, 30); kg.addColorStop(0, '#FFF0A0'); kg.addColorStop(1, '#E0A21E'); g.fillStyle = kg; g.strokeStyle = '#8A5A08'; g.lineWidth = 2.2;
+  g.beginPath(); g.arc(0, -10, 13, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2F3A5C'; g.beginPath(); g.arc(0, -10, 4.5, 0, 7); g.fill();
+  g.fillStyle = kg; g.beginPath(); g.rect(-3.5, 2, 7, 30); g.fill(); g.stroke(); g.beginPath(); g.rect(3.5, 20, 8, 4); g.rect(3.5, 27, 6, 4); g.fill(); g.stroke();
+  g.fillStyle = '#2A1A10'; g.beginPath(); g.arc(-5, -12, 2, 0, 7); g.arc(5, -12, 2, 0, 7); g.fill(); g.strokeStyle = '#2A1A10'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -7, 4, 0.2, Math.PI - 0.2); g.stroke();
+  g.restore();
+}
+function drawField(t){
+  if(!G) return; const W = V.w, H = V.h, R = G.R; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  const vg = vaultGeo(W, H), {cx, cy, r} = vg, last = G.lastTry && R.tries - R.guesses.length === 1 && !R.over;
+  // the vault room: stone wall, warm floor (lights dim on the last try)
+  let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#141A30'); gr.addColorStop(0.8, '#2F3A5C'); gr.addColorStop(0.8, '#4E3C2A'); gr.addColorStop(1, '#2E2216');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const bw = Math.max(28, W / 12), bh = bw * 0.5; g.fillStyle = 'rgba(255,255,255,.05)';
+  for(let row = 0, y = 0; y < H * 0.8; row++, y += bh) for(let x = -(row % 2) * bw / 2; x < W; x += bw) g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+  // the door: frame, gold light when it opens, the round steel door (swings on its left hinge), dial, bolts = one per letter
+  const open = G.open ? Math.min(1, (t - G.open) * 1.4) : 0;
+  g.fillStyle = '#20263C'; g.beginPath(); g.arc(cx, cy, r * 1.1, 0, 7); g.fill();
+  if(open > 0){ const lg = g.createRadialGradient(cx, cy, 0, cx, cy, r); lg.addColorStop(0, '#FFF3B8'); lg.addColorStop(0.55, '#FFC84A'); lg.addColorStop(1, '#C27A12'); g.fillStyle = lg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    if(R.info && R.info.p && typeof emo === 'function') emo(g, R.info.p, cx, cy, Math.round(r * 0.8)); }
+  const sx = Math.max(0.12, 1 - open * 0.88);
+  g.save(); g.translate(cx - r * (1 - sx), cy); g.scale(sx, 1);
+  const dg = g.createLinearGradient(-r, -r, r, r); dg.addColorStop(0, '#8E9BB8'); dg.addColorStop(0.45, '#5A6688'); dg.addColorStop(1, '#2F3A5C'); g.fillStyle = dg;
+  g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.strokeStyle = '#1E2540'; g.lineWidth = r * 0.04; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = r * 0.025; g.beginPath(); g.arc(0, 0, r * 0.8, 0, 7); g.stroke();
+  // bolts round the edge: one per letter — gold once that spot is found 🟩
+  const greens = G.greens, n = R.len;
+  for(let i = 0; i < n; i++){ const a = -Math.PI / 2 + (i - (n - 1) / 2) * (Math.PI * 1.2 / Math.max(1, n - 1)) * (n > 1 ? 1 : 0); const bx = Math.cos(a) * r * 0.9, by = Math.sin(a) * r * 0.9 + r * 0.0;
+    g.fillStyle = greens[i] ? '#FFC84A' : '#3A4466'; g.strokeStyle = greens[i] ? '#FFF3B8' : '#1E2540'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, r * 0.075, 0, 7); g.fill(); g.stroke();
+    if(greens[i]){ g.fillStyle = 'rgba(255,220,110,' + (0.25 + 0.15 * Math.sin(t * 5 + i)) + ')'; g.beginPath(); g.arc(bx, by, r * 0.13, 0, 7); g.fill(); } }
+  // the dial: eases to its angle (each guess turns it)
+  G.dialA += (G.dialTo - G.dialA) * 0.12;
+  g.save(); g.rotate(G.dialA); g.fillStyle = '#2F3A5C'; g.beginPath(); g.arc(0, 0, r * 0.36, 0, 7); g.fill(); g.strokeStyle = '#FFC84A'; g.lineWidth = r * 0.035; g.stroke();
+  for(let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2; g.strokeStyle = i % 6 ? 'rgba(255,200,74,.5)' : '#FFE9A8'; g.lineWidth = Math.max(1, r * 0.014); g.beginPath(); g.moveTo(Math.cos(a) * r * 0.27, Math.sin(a) * r * 0.27); g.lineTo(Math.cos(a) * r * 0.33, Math.sin(a) * r * 0.33); g.stroke(); }
+  for(let i = 0; i < 3; i++){ const a = i / 3 * Math.PI * 2; g.strokeStyle = '#C9D2E8'; g.lineWidth = r * 0.07; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); g.stroke(); }
+  g.restore(); g.restore();
+  // a 🟩 click = a gold ring flash on the dial · 🟨 = a jiggle
+  if(G.flash && t - G.flash.t < 0.5){ const q = (t - G.flash.t) / 0.5; g.strokeStyle = G.flash.k === 'g' ? 'rgba(255,220,110,' + (1 - q) + ')' : 'rgba(242,194,48,' + (0.7 - q * 0.7) + ')'; g.lineWidth = r * 0.06 * (1 - q); g.beginPath(); g.arc(cx, cy, r * (0.4 + q * 0.5), 0, 7); g.stroke(); }
+  // Lockjaw on the door, Keyko floating by it
+  const chomp = G.chomp > 0 ? Math.abs(Math.sin((0.6 - G.chomp) * 18)) : 0.25 + 0.25 * Math.sin(t * 3); if(G.chomp > 0) G.chomp -= 1 / 60;
+  drawLockjaw(cx - r * 0.98 * sx - r * 0.1, cy - r * 0.6, r / 120, t, chomp, open > 0 ? open : 0);
+  if(G.hop > 0) G.hop -= 1 / 40; drawKeyko(cx + r * 1.22, cy - r * 0.62, r / 120, t, G.hop);
+  // 🖼️ the picture clue: a framed card on the wall
+  // cw-r1 polish: a polaroid clue card hanging from a brass pin — pops in on beats (squash 0–120 ms = contact + sparkles · overshoot 1.12 · settle by 420 ms), then sways
+  if(G.pic && R.info && R.info.p && typeof emo === 'function'){ const ps = Math.min(W, H) * 0.21, px = vg.ax, pinY = Math.max(ps * 0.12, H * 0.27 - ps * 0.95), a = Math.max(0, t - (G.picT || 0));
+    const sc = a < 0.12 ? 0.3 + a / 0.12 * 0.7 : a < 0.24 ? 1 + (a - 0.12) / 0.12 * 0.12 : a < 0.42 ? 1.12 - (a - 0.24) / 0.18 * 0.12 : 1, sw = Math.sin(t * 1.7) * 0.06 * Math.min(1, a / 0.6);
+    if(!G.picFx && a >= 0.12){ G.picFx = true; for(let i = 0; i < 14; i++){ const an = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 2.2; G.fx.push({x: px, y: pinY + ps * 0.8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 1.4, t: 0, col: i % 2 ? '#FFE9A8' : '#FFFFFF', r: 1.6 + Math.random() * 1.6, life: 0.7}); } }
+    const cw = ps * 1.3, ch = ps * 1.55, top = ps * 0.34;
+    g.save(); g.translate(px, pinY); g.rotate(sw); g.scale(sc, sc);
+    g.strokeStyle = 'rgba(255,233,168,.8)'; g.lineWidth = Math.max(1, ps * 0.025); g.beginPath(); g.moveTo(-cw * 0.36, top); g.lineTo(0, 0); g.lineTo(cw * 0.36, top); g.stroke();
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.roundRect ? g.roundRect(-cw / 2 + ps * 0.05, top + ps * 0.07, cw, ch, ps * 0.07) : g.rect(-cw / 2 + ps * 0.05, top + ps * 0.07, cw, ch); g.fill();
+    g.fillStyle = '#FFFDF6'; g.beginPath(); g.roundRect ? g.roundRect(-cw / 2, top, cw, ch, ps * 0.07) : g.rect(-cw / 2, top, cw, ch); g.fill();
+    const iw = cw * 0.84, ih = ch * 0.64, ix = -iw / 2, iy = top + cw * 0.08; let ig = g.createLinearGradient(0, iy, 0, iy + ih); ig.addColorStop(0, '#FFF1C9'); ig.addColorStop(1, '#FFD98A'); g.fillStyle = ig; g.fillRect(ix, iy, iw, ih);
+    emo(g, R.info.p, 0, iy + ih * 0.52, Math.round(ih * 0.78));
+    g.fillStyle = '#8A5A20'; g.font = '700 ' + Math.max(8, Math.round(ch * 0.14)) + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CLUE', 0, top + ch * 0.86);
+    const pg = g.createRadialGradient(-ps * 0.03, -ps * 0.03, 0, 0, 0, ps * 0.09); pg.addColorStop(0, '#FFF3B8'); pg.addColorStop(1, '#B8862E'); g.fillStyle = pg; g.beginPath(); g.arc(0, 0, ps * 0.08, 0, 7); g.fill();
+    g.restore(); }
+  // the avatar (its act on the shared timeline, else idle)
+  const A = G.me, F = A.act && A.act.run.last, k = Math.max(0.3, Math.min(2.1, H * 0.46 / 105)), ax = Math.min(vg.ax, cx - r * 1.35), ay = vg.ay;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(ax, ay, 22 * k, 5 * k, 0, 0, 7); g.fill();
+  try{ if(F && !F.done) Acting.draw(g, A.who, ax, ay, k, F, {t, keep: true}); else drawAvatar(g, A.who, ax, ay, k, {t}); }
+  catch(e){ try{ drawAvatar(g, A.who, ax, ay, k, {t}); }catch(x){} }
+  // last try: lights dim, a soft heartbeat glow (suspense, never scary)
+  if(last){ g.fillStyle = 'rgba(10,12,30,' + (0.22 + 0.06 * Math.sin(t * 6.3)) + ')'; g.fillRect(0, 0, W, H); }
+  // sparkles + coins
+  G.fx = G.fx.filter(p => (p.t += 1 / 60) < (p.life || 0.9)); G.fx.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.12; g.globalAlpha = Math.max(0, 1 - p.t / (p.life || 0.9)); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r || 2.4, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  // 👆 Basic guide: a hand bobs on the first key row until the first guess
+  if(G.guide && !R.guesses.length && !G.typed && typeof emo === 'function') emo(g, '👆', cx, cy + r * 0.2 + Math.abs(Math.sin(t * 4)) * 6, Math.round(r * 0.4));
+}
+function coins(n){ const vg = vaultGeo(V.w, V.h); for(let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 3; G.fx.push({x: vg.cx, y: vg.cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, t: 0, col: i % 3 ? '#FFC84A' : '#FFF3B8', r: 2.5 + Math.random() * 2}); } }
+
+/* ================= the game loop ================= */
+function startGame(lvl){
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
+  const L = levelFor(lvl, PICK.mode, PICK.size), mode = PICK.mode;
+  UI.loading(GAME_ID);
+  lenReady(L.len).then(ok => {
+    UI.loaded();
+    if(!ok){ UI.toast('📡 The word list did not load — check the internet, then tap ▶ Open the vault again', 'err'); return; }
+    let pool = CWE.pool(L.len, lvl); if(L.pic === 'start' && PICK.pic !== 'off'){ const withPic = pool.filter(a => a.p); if(withPic.length >= 10) pool = withPic; }
+    const ans = CWE.pick(pool, doneSet()); begin(lvl, L, mode, ans);
+  });
+}
+function begin(lvl, L, mode, ans){
+  const R = CWE.round({answer: ans.w, tries: L.tries, hard: !!L.hard, always: !!L.always, info: ans});
+  G = {lvl, L, mode, R, t: 0, last: performance.now(), pz: {}, paused: false, fx: [], ended: false, busy: false, typed: '', shown: {}, greens: {},
+    dialA: 0, dialTo: 0, open: 0, chomp: 0, hop: 0, flash: null, lastTry: true, guide: !!L.guided && !lsSeen(), picAllowed: PICK.pic !== 'off', pic: false, clock: L.timer || 0,
+    me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null, later: null}};
+  G.pic = G.picAllowed && L.pic === 'start' && !!ans.p; G.picT = 0.35; G.picFx = false;
+  if(typeof WordPool !== 'undefined') WordPool.prefetch([ans.w]);   // 📚 the secret's pool file is here before the result card   // 🖼️ the clue card pops in just after the start
+  document.body.classList.toggle('no-shapes', PICK.shapes === 'off');
+  BAR.level(L.emoji + ' ' + L.name + ' · ' + L.len + ' letters', L.hardcore ? 'hc' : ''); BAR.score(0); hud();
+  showMsg(''); showScreen('play'); BAR.fit(); layout(); renderBoard(); layout();
+  G.mood = startMood(); calloutSetup();
+  UI.banner && UI.banner(G.guide ? '👆 Type a ' + L.len + '-letter word, then press ⏎ to turn the dial!' : 'Find the secret word! ' + GAME_ICON, {icon: GAME_ICON});
+  G.last = performance.now(); rafId = requestAnimationFrame(loop);
+}
+function lsSeen(){ try{ return localStorage.getItem('cw_guided:' + S.player) === '1'; }catch(e){ return false; } }
+function loop(now){
+  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G.paused){ G.t += dt; if(G.L.timer && !G.R.over && !G.busy){ G.clock -= dt; if(G.clock <= 0) onTimeout(); } }
+  scTick(G.me); flipTick(); drawField(G.t); hud(); moodTick();
+  rafId = requestAnimationFrame(loop);
+}
+function shakeRow(){ const el = document.querySelector('.cw-row.now'); if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }
+function doGuess(){
+  if(!G || G.R.over || G.paused || G.busy) return; const R = G.R;
+  const r = CWE.guess(R, G.typed);
+  if(r.ok && typeof WordPool !== 'undefined') WordPool.prefetch([r.word || G.typed]);   // 📖 tap-a-row opens at once
+  if(!r.ok){ UISound.play('error'); shakeRow(); window.CW_LOG.push({t: G.t, ev: 'refused', why: r.why});
+    if(r.why === 'keyko'){ G.typed = ''; G.hop = 1; showMsg('🗝️ Type Keyko\'s gold letters — they spell the secret word! (no try lost)'); renderBoard(); return; }
+    showMsg(r.why === 'unknown' ? '🔒 Lockjaw doesn\'t know “' + UI.esc(r.word) + '” — try a real word (no try lost)' : UI.esc(r.msg)); return; }
+  if(G.guide){ G.guide = false; try{ localStorage.setItem('cw_guided:' + S.player, '1'); }catch(e){} }
+  G.busy = true; G.typed = ''; showMsg(''); renderBoard();
+  const row = R.guesses.length - 1; G.dialTo += Math.PI * (0.55 + Math.random() * 0.5) * (row % 2 ? -1 : 1);
+  scStart(G.me, 'dial', G.t + 0.25, () => { G.flipRow = {row, at: G.t}; window.CW_LOG.push({t: G.t, ev: 'flip', row}); });
+  UISound.play('tap');
+}
+// the tiles of the guessed row flip one by one after the dial contact; then the keys + the win / lose
+function flipTick(){
+  if(!G || !G.flipRow) return; const {row, at} = G.flipRow, R = G.R, gs = R.guesses[row], n = Math.min(R.len, 1 + Math.floor((G.t - at) / 0.12));
+  if(n > (G.shown[row] || 0)){
+    for(let i = G.shown[row] || 0; i < n; i++){ const m = gs.marks[i]; if(m === 'g' && !G.greens[i]){ G.greens[i] = 1; G.hop = 1; } G.flash = {t: G.t, k: m}; UISound.play(m === 'g' ? 'success' : m === 'y' ? 'pop' : 'tap'); }
+    G.shown[row] = n; G.newFlip = {r: row, i: n - 1}; renderBoard(); G.newFlip = null;
+  }
+  if(n >= R.len && G.t - at >= R.len * 0.12 + 0.15){ G.flipRow = null; afterRow(row); }
+}
+function afterRow(row){
+  const R = G.R, gs = R.guesses[row]; G.busy = false; G.clock = G.L.timer || 0;
+  const gN = gs.marks.filter(m => m === 'g').length, yN = gs.marks.filter(m => m === 'y').length;
+  if(!gN && !yN){ G.chomp = 0.6; say('Chomp!', 'small'); }
+  if(R.won){ crackIt(); return; }
+  if(R.over){ lostIt(); return; }
+  const left = R.tries - R.guesses.length;
+  showMsg(gN ? '🟩 ' + gN + ' in the right spot' + (yN ? ' · 🟨 ' + yN + ' to move' : '') : yN ? '🟨 ' + yN + ' letter' + (yN > 1 ? 's are' : ' is') + ' in the word — move ' + (yN > 1 ? 'them' : 'it') : '⬛ None of those — try new letters');
+  // 🖼️ 🐣 Junior: after 3 tries Keyko brings the picture clue by itself (the button glows a moment)
+  if(R.guesses.length === 1 && !dictTipSeen()){ dictTipSeen(true); setTimeout(() => { if(G && !G.R.over) showMsg('📖 Tip: tap a row to see what that word means'); }, 1600); }
+  if(G.L.pic === 'after3' && R.guesses.length === 3 && G.picAllowed && R.info && R.info.p && !G.pic){ G.pic = true; G.picT = G.t; G.picFx = false; G.hop = 1; say('Keyko found a clue! 🖼️', 'good'); const pb = $('btn-pic'); pb.classList.add('glow'); setTimeout(() => pb.classList.remove('glow'), 2600); }
+  // 🌱 Basic: Keyko's free gold letters (CWE.keyko) — one from try 5 when a row found nothing new · every spot before the last try
+  const got = CWE.keyko(R);
+  if(got.length){ G.hop = 1; G.flash = {t: G.t, k: 'g'}; UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'keyko', n: got.length});
+    showMsg(left === 1 ? '🗝️ Last try — Keyko lit every spot gold: type the gold letters!' : '🗝️ Keyko found a letter: spot ' + (got[0].i + 1) + ' is <b>' + got[0].ch + '</b>'); }   // no pop-up word here: it landed on the tiles (words never cover play)
+  else if(left === 1){ say('Last try…', 'big'); if(G.mood && G.mood.lift) G.mood.lift(); }
+  else if(gN >= R.len - 1) say('So close!', 'good');
+  renderBoard();
+}
+function crackIt(){
+  const R = G.R; G.busy = true;
+  scStart(G.me, 'wheel', G.t + 0.3, () => { G.open = G.t; coins(40); UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'open'}); });
+  streakSet(streakGet() + 1);
+  showMsg('🎉 Cracked it: <b>' + UI.esc(R.answer) + '</b>!'); if(R.guesses.length <= 2) say('One-shot wonder!', 'big'); else say('Cracked it!', 'big');
+  renderBoard(); endRound();
+}
+function lostIt(){
+  const R = G.R; G.busy = true; streakSet(0);
+  scStart(G.me, 'slump', G.t + 0.3, () => { G.chomp = 1; window.CW_LOG.push({t: G.t, ev: 'slump'}); });
+  showMsg('🔒 The word was <b>' + UI.esc(R.answer) + '</b> — next vault!'); UISound.play('error'); renderBoard(); endRound();
+}
+function onTimeout(){   // 💀 Hardcore: 60 s a guess — the clock runs out = that try is used up
+  if(!G || G.R.over) return; const R = G.R; R.guesses.push({w: ' '.repeat(R.len), marks: new Array(R.len).fill('b'), timeout: true}); R.over = R.guesses.length >= R.tries;
+  G.shown[R.guesses.length - 1] = R.len; G.typed = ''; G.clock = G.L.timer; UISound.play('error'); showMsg('⏱ Time ran out — that try is gone'); shakeRow();
+  if(R.over){ lostIt(); return; } renderBoard();
+}
+function doPicture(){ if(!G || G.R.over) return; G.pic = !G.pic; if(G.pic){ G.picT = G.t; G.picFx = false; } UISound.play('pop'); tools(); }
+function doPeek(){
+  if(!G || G.R.over || G.paused || G.busy) return; if(G.R.reveals.length >= G.L.peeks){ UISound.play('error'); showMsg('No peeks left on this level 💡'); return; }
+  G.busy = true;
+  scStart(G.me, 'peek', G.t + 0.22, () => { G.busy = false; const rv = CWE.reveal(G.R); if(!rv){ showMsg('Every spot is already found 🟩'); tools(); return; } G.flash = {t: G.t, k: 'g'}; UISound.play('success'); showMsg('💡 Spot ' + (rv.i + 1) + ' is <b>' + rv.ch + '</b>'); window.CW_LOG.push({t: G.t, ev: 'peek', i: rv.i}); renderBoard(); });
+}
+function doGiveUp(){
+  if(!G || G.R.over) return; setPaused(true, 'ask');
+  UI.confirm({icon: '🏳️', title: 'Give up?', body: 'You will see the secret word and what it means.', okText: 'Show me', cancelText: 'Keep cracking'}).then(ok => {
+    if(!G) return; setPaused(false, 'ask'); if(!ok) return; CWE.giveUp(G.R); lostIt(); });
+}
+function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
+function hud(){
+  if(!G) return; const R = G.R, used = R.guesses.length;
+  BAR.score(CWE.score(R, G.lvl, G.L.mult) || 0);
+  BAR.count('tries', '🔐', (R.tries - used) + '/' + R.tries, 'Tries left');
+  BAR.count('greens', '🟩', Object.keys(G.greens).length + '/' + R.len, 'Spots found');
+  if(G.L.timer) BAR.count('clock', '⏱', Math.max(0, Math.ceil(G.clock)) + 's', 'Time for this guess');
+}
+function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+function moodTick(){ if(!G || !G.mood || !G.mood.tension) return; G.mood.tension(Math.min(1, G.R.guesses.length / G.R.tries + Object.keys(G.greens).length / G.R.len * 0.3)); }
+function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
+function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; const box = () => cv.getBoundingClientRect();
+  UI.callout.setup({keep: () => { const r = box(), vg = vaultGeo(V.w, V.h), k = Math.max(0.3, Math.min(2.1, V.h * 0.46 / 105)); return [{l: r.left + vg.ax - 30 * k, t: r.top + vg.ay - 110 * k, r: r.left + vg.ax + 30 * k, b: r.top + vg.ay}]; },
+    inside: (x, y) => { const r = box(); return x > r.left && x < r.right && y > r.top && y < r.bottom; },
+    at: () => { const r = box(), vg = vaultGeo(V.w, V.h); return {x: r.left + vg.cx, y: r.top + V.h * 0.12}; }, side: () => 0, crowd: () => null, me: S.player}); }catch(e){} }
+
+/* ================= ⑦ END + SAVE ================= */
+function leavePlay(){
+  if(!G || G.R.over){ backToMenu(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '◀', title: 'Leave this vault?', body: 'The secret word stays locked — you can crack a new one later.', okText: 'Leave', cancelText: 'Keep cracking'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToMenu(); });
+}
+function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function pauseGame(){ setPaused(true, 'lock'); }
+function endRound(){ if(!G || G.ended) return; G.ended = true; setTimeout(() => finishGame(), G.R.won ? 2000 : 1200); }
+function speak(w){ try{ if(UI.speak){ UI.speak(w); return; } const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
+window.cwSpeak = () => { if(window.CW_LAST) speak(CW_LAST.w + '. ' + (CW_LAST.m || '')); };
+function finishGame(){
+  if(!G || G.done) return; G.done = true; const thisGame = G, R = G.R, L = G.L, won = R.won, secs = Math.max(1, Math.round(G.t));
+  const stars = CWE.stars(R), score = CWE.score(R, G.lvl, L.mult), used = R.guesses.length, streak = streakGet();
+  const firstClear = won && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
+  saveWin(G.lvl, {timeSec: secs, stars, score, theme: L.theme, cleared: won, stats: {cracked: won ? 1 : 0, bestStreak: won ? streak : 0, fewest: won ? used : 0, reveals: R.reveals.length, games: 1}});
+  const inf = R.info || {}, hasNext = won && G.lvl < LEVELS.length - 1; window.CW_LAST = {w: R.answer, m: inf.m || ''};
+  markDone(R.answer, won, inf);   // 📖 the word (cracked or shown) → the player's row + the word journal
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: won, icon: won ? '🏆' : GAME_ICON,
+      title: won ? 'You cracked the vault!' : (R.gaveUp ? 'The secret word was…' : 'Out of tries — Lockjaw kept it!'),
+      sub: null,
+      stars: won ? stars : null, steps: GAME_STEPS, misses: R.reveals.length, first: firstClear,
+      score, stats: [['🔐', used + '/' + R.tries + ' tries'], ['💡', R.reveals.length + ' peeks'], ['🔥', streak + ' in a row'], ['⏱', secs + ' s']],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => startGame(G.lvl),
+      next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
+      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next vault ▶', extra: [{text: '📖 My words', fn: () => openBook(), id: 'btn-res-book'}]});
+      meaningCard($('result-card'), R.answer, inf);
+    try{ if(window.speechSynthesis && speechSynthesis.getVoices().length) speak(R.answer); }catch(e){}   // read aloud where the device has a voice (no toast over the card)
+  }, 200);
+}
+// 📖 cw-r1 the meaning card (under the result title): the word in the player's tiles (all 🟩) · its picture · kid meaning + example · 🔊 hear it
+function meaningCard(card, w, inf){   // the result's summary — meaning from the 📚 Word Pool (kid words win), tap = the shared 📖 card (SYL·LA·BLES · ‹ › …)
+  const top = card.querySelector('.gf-r-top'); if(!top) return; const old = card.querySelector('.cw-mean'); if(old) old.remove();
+  const wp = (typeof WordPool !== 'undefined' && WordPool.peek(w)) || {}, m = wp.m || inf.m || '', x = wp.m ? (wp.x || '') : (inf.x || '');
+  const mc = document.createElement('div'); mc.className = 'cw-mean'; mc.id = 'cw-mean'; mc.title = '📖 More about ' + w;
+  const tiles = w.split('').map(c => SK() ? '<span class="mt sk"><img alt="' + c + '" draggable="false" src="' + skUrl(c) + '"></span>' : '<span class="mt">' + c + '</span>').join('');
+  mc.innerHTML = '<div class="pic">' + UI.esc(inf.p || wp.e || '🔐') + '</div><div class="wtiles" aria-label="' + w + '">' + tiles + '</div>' +
+    '<div class="m"><b>' + UI.esc(w) + '</b>' + (m ? ' — ' + UI.esc(m) : '') + '</div>' + (x ? '<div class="x">“' + UI.esc(x) + '”</div>' : '') +
+    '<div class="acts"><button class="btn sp-btn sp-secondary" id="btn-hear" type="button" data-sound="none">🔊 Hear it</button><button class="btn sp-btn sp-secondary" id="btn-mean" type="button" data-sound="pop">📖 More</button><span class="saved">In your words now</span></div>';
+  top.after(mc); mc.querySelector('#btn-hear').onclick = () => window.cwSpeak();
+  mc.querySelector('#btn-mean').onclick = () => WordPool.card([w], 0, Object.assign(dictOpts('result'), {onOpen: null, onClose: null}));
+}
+// 📖 My words = the 📚 WordPool.book of every vault word this player met (🔓 cracked · 🔒 met)
+function bookCount(){ const b = $('btn-book'); if(b && S.player) b.textContent = '📖 My words · ' + doneSet().size; }
+function openBook(){   // 📚 WordPool.book: 🔓 cracked + 🔒 met (newest first) → a chip = its meaning card (✕ goes back to the book)
+  if(!S.player) return; const won = new Set(cwRow().won || []), done = [...doneSet()].reverse();
+  WordPool.book([{title: '🔓 VAULTS YOU CRACKED', words: done.filter(w => won.has(w)).slice(0, 200)}, {title: '🔒 WORDS YOU MET', words: done.filter(w => !won.has(w)).slice(0, 200), bonus: true}], Object.assign(dictOpts('book'), {onOpen: null, onClose: null}));
+  window.CW_LOG && CW_LOG.push({ev: 'book', n: done.length});
+}
+function closeBook(){ WordPool.close(); }
+// 📖 cw-r1b dictionary (Aowu 2026-11-29 "add dictionary on what a word means") = the shared 📚 Word Pool card (model: Spellspin's 📖 block):
+// tap any guessed row → WordPool.card(every word typed this vault, that row) · ‹ › through them · only words already typed, so never a hint · play pauses
+function cwPic(w){ const a = CWE.info(w.length, w); return (a && a.p) || ''; }
+function dictOpts(from){ return {game: GAME_ID, from, pic: cwPic, speak: (t, r) => speak(t, r), onOpen: () => { if(G && !G.R.over) setPaused(true, 'dict'); }, onClose: () => { if(G) setPaused(false, 'dict'); }}; }
+function dictTipSeen(set){ const k = 'cw_dicttip:' + S.player; try{ if(set){ localStorage.setItem(k, '1'); return true; } return localStorage.getItem(k) === '1'; }catch(e){ return true; } }
+function openDict(w){ const list = G ? [...new Set(G.R.guesses.filter(g => !g.timeout).map(g => g.w))] : []; if(!list.includes(w)) list.push(w);
+  WordPool.card(list, list.indexOf(w), dictOpts('row')); window.CW_LOG && CW_LOG.push({ev: 'dict', w}); }
+function closeDict(){ WordPool.close(); }
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvlIdx, extra, tries){
+  tries = tries || 0; const name = S.player;
+  const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
+  google.script.run.withSuccessHandler(res => {
+      const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).withFailureHandler(err => {
+      if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function hideResult(){ $('result').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+
+/* ================= ⑧ BOOT ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.lsk = d.letterSkins || {}; readRows();
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
+      flushPending();
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+boot();
