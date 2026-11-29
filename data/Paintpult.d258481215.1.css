@@ -1,0 +1,82 @@
+
+  :root{
+    --bg:#5EB8EE; --card:#FFFFFF; --panel:#E7F4FF; --ink:#173A5C; --ink-soft:#4F6E8C;
+    --gold:#F5B731; --sky:#2B8FD6; --grass:#4CB963; --danger:#E5484D;
+    --terracotta:#2B8FD6; --mustard:#F5B731; --dusty-blue:#4F6E8C; /* used by UiKit + the shared bar (--game-a / --game-b) */
+    --game-a:#2B8FD6; --game-b:#F5B731;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;background:#EAF6FF;}
+  body{margin:0;min-height:100%;min-height:100dvh;background:#EAF6FF;color:var(--ink);font-family:'Nunito',sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
+  .hidden{display:none !important;}
+  h1,h2,h3{font-family:'Fredoka',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:none;border-radius:14px;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;padding:8px 12px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:0.82rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+  .screen{max-width:920px;margin:0 auto;padding:62px 16px 24px;}
+  @media (max-height:500px) and (orientation:landscape){ .screen{padding-top:50px;} .title{gap:0;margin-bottom:4px;} .title p{display:none;} .who{margin-top:2px;padding:3px 10px;} .section-head{margin:8px 4px 5px;} }   /* 📱 sideways phones: every way-to-play box on the first screen (pp-r1) */
+  .title{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;}
+  .title .logo{font-size:2.6rem;animation:pp-bob 1.6s ease-in-out infinite;}
+  @keyframes pp-bob{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-8px) rotate(-6deg);}}
+  .title h1{font-size:1.9rem;} .title p{margin:0;color:var(--ink-soft);font-weight:700;}
+  .who{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:var(--card);border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.85rem;}
+  .who button{border:none;background:none;color:var(--terracotta);font-weight:800;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .pick{background:var(--card);border:3px solid transparent;border-radius:20px;padding:12px 10px;cursor:pointer;position:relative;display:flex;flex-direction:column;
+    align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,0.07);color:inherit;}
+  .pick:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,0.07);}
+  .pick .big{font-size:2rem;line-height:1;} .pick .nm{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1rem;} .pick .sub{font-size:0.75rem;color:var(--ink-soft);font-weight:700;}
+  .pick canvas{width:72px;height:84px;}
+  .section-head{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.12rem;margin:18px 4px 8px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  @media (max-width:560px){ .cards{grid-template-columns:1fr 1fr;} }
+  .card{min-height:76px;}
+  .lvl .num{position:absolute;top:8px;left:10px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:0.75rem;color:var(--ink-soft);}
+  .lvl .badge{position:absolute;top:6px;right:8px;font-size:1rem;}
+  .lvl .goal{font-size:0.7rem;font-weight:800;color:var(--terracotta);}
+  .lvl.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6);}
+  .lvl.hardcore{background:linear-gradient(160deg,#6B0F1A,#1A0507) !important;border-color:#C0283A !important;color:#FFE9E9 !important;}
+  .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
+  .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .b3-start{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
+  .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
+  #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  /* 🏝️ / 🌫️ island tabs (upright phones: the view flies between the two islands) + the hide-your-pieces bar */
+  .pp-tabs{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5;}
+  .pp-tabs button{border:none;border-radius:14px;padding:6px 12px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:0.86rem;background:rgba(255,255,255,.82);color:#173A5C;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;}
+  .pp-tabs button.on{background:#F5B731;color:#3A2400;}
+  .pp-tabs button.out{opacity:.6;}
+  /* 🎇 the dock (pp-r1): power balls in battle · 🎨 / 💧 tools in a puzzle — layout() puts it on a free spot near you */
+  .pp-dock{position:absolute;z-index:5;display:flex;gap:6px;align-items:center;}
+  .pp-ball{width:44px;height:44px;border-radius:50%;border:3px solid #fff;font-size:1.35rem;line-height:1;cursor:pointer;position:relative;padding:0;
+    background:conic-gradient(#FF5A5F,#F5B731,#4CB963,#2B8FD6,#9B5DE5,#FF5A5F);box-shadow:0 3px 0 rgba(0,0,0,.2);}
+  .pp-ball.on{transform:scale(1.15);border-color:#FFD447;box-shadow:0 0 0 4px rgba(255,212,71,.6),0 3px 0 rgba(0,0,0,.2);}
+  .pp-ball small{position:absolute;right:-6px;bottom:-6px;background:#173A5C;color:#fff;border-radius:10px;font-size:.7rem;padding:1px 5px;font-weight:800;}
+  .pp-ball-tip{font-family:'Fredoka',sans-serif;font-weight:700;font-size:.8rem;color:#0F2E4A;background:rgba(255,255,255,.8);border-radius:12px;padding:5px 10px;}
+  .pp-tool{border:none;border-radius:14px;padding:8px 12px;min-height:44px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:.92rem;background:rgba(255,255,255,.88);color:#173A5C;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;}
+  .pp-tool.on{background:#F5B731;color:#3A2400;}
+  #pads button.pp-on{filter:drop-shadow(0 0 6px #FFD447) drop-shadow(0 0 2px #FFD447);}
+  .pp-hide{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));display:flex;gap:10px;z-index:6;flex-wrap:wrap;justify-content:center;width:min(560px,94%);}
+  .pp-hide .sp-btn{flex:1 1 150px;min-height:52px;font-size:1.02rem;}
+  .pp-hide .pp-tip{flex:1 1 100%;text-align:center;font-weight:800;color:#0F2E4A;background:rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;font-size:0.88rem;}
+  /* 🕹️ pads (pad rule §11c): a tap game — the field is the main control; 👉 the 🌸 ring = 🎯 Throw (main) + 🏝️ Switch island */
+  .pads{display:none;} body.touchy .pads{display:block;}
+  #pad-r{position:absolute;right:0;bottom:0;z-index:4;}
+  .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(10,40,70,.55);padding:16px;overflow:auto;}
+  .result::after{content:'';flex:0 0 var(--safe-b,18px);}
+  .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);position:relative;}
+  .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
+  /* 🏷️ PP LOGO (paintpult-r0): the code-drawn wordmark on the title rows + the 🏁 corner badge (sizes in PP_LOGO_CFG) */
+  .title.has-logo .logo{display:none;}
+  .title.has-logo h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  .title .ppl-word{display:none;height:var(--ppl-h,80px);width:auto;max-width:min(var(--ppl-maxw,520px),94vw);object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;}
+  .title.has-logo .ppl-word{display:block;}
+  .ppl-badge{position:absolute;top:-14px;left:-10px;width:var(--ppl-badge,56px);height:auto;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));}
+  #gbar .gb-ic img.ppl-ic{width:100%;height:100%;object-fit:contain;}
