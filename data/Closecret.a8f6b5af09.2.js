@@ -180,9 +180,11 @@ function showMsg(html){ $('cc-msg').innerHTML = html; }
 function rankText(gs){ if(gs.rank === 1) return '🎉 #1'; const b = CCE.band(gs.rank); if(!G.nums) return V.short ? b.icon : b.icon + ' ' + b.name.toLowerCase(); return isFinite(gs.rank) ? '#' + gs.rank : b.icon + ' 400+'; }
 // 🏅 cc-r1 ranked list (Aowu: "more design"): a heat-coloured stripe + tint per row, a gradient heat bar, a rank chip in the band colour
 // (number, or icon + name when numbers are off), 🥇🥈🥉 on the three warmest words, NEW on the last guess, a glow on the warmest row.
+// 📨 wp-2c (cc-r2b): the secret's meaning = the 📚 Word Pool's TRUE everyday meaning (grown-up fixes land there), Closecret's own line only as a fallback
+function secretMean(info, w){ let o = null; try{ o = WordPool.peek(w); }catch(e){} return (o && o.m) || (info && info.mean) || ''; }
 function rowHtml(gs, last, place){
   const b = CCE.band(gs.rank), pct = Math.round(Math.max(0.04, CCE.trail(gs.rank)) * 100), medal = place && isFinite(gs.rank) ? ['🥇', '🥈', '🥉'][place - 1] || '' : '';
-  return '<div class="cc-row b-' + b.k + (last ? ' last' : '') + (place === 1 && isFinite(gs.rank) ? ' top' : '') + (gs.how === 'hint' ? ' hint' : '') + '" style="--hc:' + HEAT[b.k] + '" data-word="' + UI.esc(gs.word) + '" data-rank="' + (isFinite(gs.rank) ? gs.rank : 9999) + '">' +
+  return '<div class="cc-row b-' + b.k + (last ? ' last' : '') + (place === 1 && isFinite(gs.rank) ? ' top' : '') + (gs.how === 'hint' ? ' hint' : '') + '" style="--hc:' + HEAT[b.k] + '" role="button" aria-label="' + UI.esc(gs.word) + ' — tap to see what it means" data-word="' + UI.esc(gs.word) + '" data-rank="' + (isFinite(gs.rank) ? gs.rank : 9999) + '">' +
     '<span class="w">' + (medal ? '<i class="md">' + medal + '</i>' : '') + UI.esc(gs.word) + (last ? '<em class="nw">NEW</em>' : '') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="r">' + rankText(gs) + '</span></div>';
 }
 function renderList(){
@@ -498,6 +500,7 @@ function doGiveUp(){
 }
 function onResult(r){
   const R = G.R, b = CCE.band(r.rank); G.lastBand = b.k;
+  try{ WordPool.prefetch([r.word]); }catch(e){} dictTip();   // 📖 cc-r2c: the guess's meaning is ready when it is tapped
   if(r.better && !r.found) G.signs.push({word: r.word, p: Math.min(0.94, CCE.trail(r.rank)), band: b.k, t0: G.t});   // 🪧 a sign with the word's name
   if(G.guide){ G.guide = false; $('cc-in').classList.remove('cc-glow'); try{ localStorage.setItem('cc_guided:' + S.player, '1'); }catch(e){} }
   if(r.found){ G.found = G.t; G.sniff.dig = 1.2; scStart(G.me, 'cheer', G.t + 0.25); UISound.play('success'); showMsg('🎉 You found it: <b>' + UI.esc(R.secret) + '</b>!'); markDone(R.secret); renderList(); endRound(); return; }
@@ -551,7 +554,7 @@ function finishGame(){
       sub: '🌡️ ' + (info.pic ? info.pic + ' ' : '') + R.secret.toUpperCase() + (found ? ' · found in ' + R.guesses.length + ' words' : ''), stars: found ? stars : null,
       steps: GAME_STEPS, misses: R.hintsUsed, first: firstClear,
       score, stats: [['🔤', R.guesses.length + (R.guesses.length === 1 ? ' word' : ' words')], ['💡', R.hintsUsed + (R.hintsUsed === 1 ? ' hint' : ' hints')]].concat(R.peeks ? [['🖼️', R.peeks + (R.peeks === 1 ? ' peek' : ' peeks')]] : []).concat([['⏱', secs + ' s']]),
-      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, extra: [{text: '📖 Word book', fn: () => openBook(thisGame), id: 'cc-book'}],
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
@@ -571,11 +574,12 @@ function addFamily(R, found){
   el.setAttribute('aria-label', 'Word family of ' + R.secret + ': ' + fam.map(x => x.word).join(', '));
   el.innerHTML = '<h3>🗺️ Its word family</h3><div class="map"><svg viewBox="0 0 320 170" preserveAspectRatio="none" aria-hidden="true">' +
     pos.map((p, i) => '<line x1="160" y1="85" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '" style="animation-delay:' + (0.1 + i * 0.07).toFixed(2) + 's"/>').join('') + '</svg>' +
-    '<span class="b mid" style="left:50%;top:50%">' + (info.pic ? '<span class="pic">' + info.pic + '</span>' : '') + UI.esc(R.secret) + '</span>' +
+    '<span class="b mid" data-word="' + UI.esc(R.secret) + '" style="left:50%;top:50%">' + (info.pic ? '<span class="pic">' + info.pic + '</span>' : '') + UI.esc(R.secret) + '</span>' +
     fam.map((x, i) => '<span class="b' + (x.guessed ? ' got' : '') + '" data-word="' + UI.esc(x.word) + '" style="left:' + (pos[i].x / 3.2).toFixed(1) + '%;top:' + (pos[i].y / 1.7).toFixed(1) + '%;animation-delay:' + (0.25 + i * 0.07).toFixed(2) + 's">' + UI.esc(x.word) + '</span>').join('') + '</div>' +
-    (info.mean ? '<div class="mean">📖 <b>' + UI.esc(R.secret) + '</b> — ' + UI.esc(info.mean) + '</div>' : '') +
+    '<div class="mean" id="cc-mean"' + (secretMean(info, R.secret) ? '' : ' hidden') + '>📖 <b>' + UI.esc(R.secret) + '</b> — <span>' + UI.esc(secretMean(info, R.secret)) + '</span></div>' + '<div class="mean tap">👆 Tap a word to see what it means</div>' +
     (found ? '<div class="jr" id="cc-journal">📖 Adding it to your word journal…</div>' : '<div class="mean">🔎 Next time, try words like these!</div>');
-  row.parentNode.insertBefore(el, row);
+  row.parentNode.insertBefore(el, row); el.addEventListener('click', familyTap);   // 📖 cc-r2c tap a word = its meaning card
+  try{ WordPool.prefetch([R.secret].concat(fam.map(x => x.word))).then(() => { const m = secretMean(info, R.secret), d = $('cc-mean'); if(d && m){ d.lastElementChild.textContent = m; d.hidden = false; } }, () => {}); }catch(e){}
   fitFamily(el);
   if(found) saveJournal(R.secret, info);
 }
@@ -584,12 +588,32 @@ function fitFamily(el){   // a long word near the edge: nudge it back inside the
   el.querySelectorAll('.b:not(.mid)').forEach(b => { const half = b.offsetWidth / 2 + 2, cx = parseFloat(b.style.left) / 100 * mr.width;
     const nx = Math.max(half, Math.min(mr.width - half, cx)); if(Math.abs(nx - cx) > 0.5) b.style.left = (nx / mr.width * 100).toFixed(1) + '%'; });
 }
-function saveJournal(word, info){
+function saveJournal(word, info){   // 📚 cc-r2c: the shared journal (Settings Words_<Name>, Collection cards) — kid meaning from the 📚 Word Pool + which game
   const note = t => { const n = $('cc-journal'); if(n) n.textContent = t; }, name = S.player;
-  try{ google.script.run.withSuccessHandler(r => note(r && r.ok ? '📖 Added to your word journal' + (r.count ? ' (' + r.count + (r.count === 1 ? ' word)' : ' words)') : '') + ' ✔' : '📖 Word journal: not saved'))
-    .withFailureHandler(() => note('📖 Could not reach the word journal — it is fine, play on!'))
-    .saveWordJournal(name, [{w: word, m: info.mean || '', e: info.pic || ''}]); }catch(e){ note('📖 Word journal: not saved'); }
+  try{ WordPool.journal(name, [{w: word, e: info.pic || ''}], GAME_ID).then(r => note(r ? '📖 Added to your word journal' + (r.count ? ' (' + r.count + (r.count === 1 ? ' word)' : ' words)') : '') + ' ✔' : '📖 Could not reach the word journal — it is fine, play on!')); }
+  catch(e){ note('📖 Word journal: not saved'); }
 }
+/* ================= 📖 MEANINGS (cc-r2c → the shared 📚 WordPool kit) =================
+   Tap a guess in the list → its 📖 meaning card (‹ › through the words in the list, in the order shown) · tap a word on the result's 🗺️ word-family map
+   → the same card for the secret + its family · 📖 Word book on the result = 🔑 the secret · 🌡️ your warmest words · 🗺️ its family. Play pauses while
+   a card is open. The secret's letter file is NOT fetched during a hunt (a network peek must not give away its first letter) — only guesses are. */
+function ccPic(w){ const x = CCE.data.bySecret.get(String(w || '').toLowerCase()); return (x && x.pic) || ''; }
+// onOpen also clears a top UI.banner — the banner lane sits above the card (📨 Word Pool chat)
+function dictOpts(from){ return {game: GAME_ID, from, pic: ccPic,
+  onOpen: () => { if(G && !G.R.over) setPaused(true, 'dict'); try{ $('cc-in').blur(); document.querySelectorAll('#ui-lane .ui-ban').forEach(b => b.remove()); }catch(e){} }, onClose: () => { if(G) setPaused(false, 'dict'); }}; }
+function openDict(list, at, from){ WordPool.card(list, at, dictOpts(from)); }
+$('cc-list').addEventListener('click', e => { const row = e.target.closest('.cc-row'); if(!row || !G || WordPool.isOpen()) return;
+  const words = [...$('cc-list').querySelectorAll('.cc-row')].map(x => x.dataset.word); UISound.play('tap'); openDict(words, words.indexOf(row.dataset.word), 'list'); });
+function familyTap(e){ const b = e.target.closest('.cc-fam .b'); if(!b || !G) return; const R = G.R, fam = CCE.family(R, 8).map(x => x.word), list = [R.secret].concat(fam);
+  UISound.play('tap'); openDict(list, b.classList.contains('mid') ? 0 : list.indexOf(b.dataset.word), 'family'); }
+function openBook(game){
+  const g = game || G; if(!g) return; const R = g.R, fam = CCE.family(R, 8).map(x => x.word);
+  const warm = R.guesses.filter(x => isFinite(x.rank) && x.word !== R.secret).sort((a, b) => a.rank - b.rank).slice(0, 10).map(x => x.word);
+  WordPool.book([{title: '🔑 THE SECRET', words: [R.secret]}, {title: '🌡️ YOUR WARMEST WORDS', words: warm}, {title: '🗺️ ITS WORD FAMILY', words: fam, bonus: true}],
+    Object.assign(dictOpts('book'), {onOpen: null, onClose: null, title: 'Words from this hunt'}));
+}
+function dictTip(){ if(!G || G.R.guesses.length !== 2) return; const k = 'sp_closecret_dicttip:' + S.player; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){}
+  setTimeout(() => { if(G && !G.R.over && !G.R.found) say('📖 Tap a word to see what it means!', 'small'); }, 1300); }   // 🌱 once a player
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
 function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
