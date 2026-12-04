@@ -21,8 +21,10 @@ const LEVELS = [
   {name: 'Hardcore', emoji: '💀', will: 3.9, spd: 1.14, hearts: 5, seeds: 8, cards: 3, glow: 0, mult: 3, bot: 1, hardcore: true, brk: 10, blurb: '5 pumpkins, no hints, ×3 points'},
 ];
 /* ---------- ⚖️ win-rate tuning (wr-1, Aowu 2026-11-18) — collector Will × this, per chapter × level; made by Test Harness/rounds/wr-1/tune.js so the auto-player wins 🌱 90–100 · 🐣 70–90 · 🌳 60–80 · 🔥 30–50 · ⚡ 10–20 · 💀 5–15 % ---------- */
-const WR = {1: [1, 3.93, 1.96, 1.14, 0.86, 0.59], 2: [1, 2.66, 1.52, 0.78, 0.57, 0.37], 3: [1, 2.68, 1.52, 0.8, 0.59, 0.38], 4: [1, 2.75, 1.6, 0.88, 0.65, 0.4], 5: [1, 2.66, 1.55, 0.81, 0.61, 0.39]};   // ⚖️ fd-3a: 🐣 column retuned for 10 hearts + ch 5
+const WR = {1: [1, 3.93, 1.96, 1.14, 0.86, 0.59], 2: [1, 2.66, 1.52, 0.78, 0.57, 0.37], 3: [1, 2.68, 1.52, 0.8, 0.59, 0.38], 4: [1, 2.75, 1.6, 0.88, 0.65, 0.4], 5: [1, 2.66, 1.55, 0.81, 0.61, 0.39], 6: [1, 3.45, 1.78, 0.95, 0.61, 0.49]};   // ⚖️ fd-3a: 🐣 column retuned for 10 hearts + ch 5
 const wrOf = (C, lv) => ((WR[C.n] || [])[lv]) || 1;
+const cnOf = C => (C && (C.lv || C.n)) || 1;   // 🎃 fd-3c: the loss chapter 'P' plays as chapter 3 (its plants, no tools)
+WR.P = [1, 1.5, 0.92, 0.56, 0.45, 0.36];   // ⚖️ fd-3c 🎃 Pay with Pumpkins (rounds/wr-1/tune.js CH=P → kid 100 / 85 / 77 / 38 / 17 / 8 %, 60 runs)
 const TIRE = 0.005;   // 😩 every tile walked drains 0.75 % of a collector's Will — a long maze helps even with no attacks
 
 /* ---------- 📋 collectors (Will = how long they keep trying; nobody gets hurt — they QUIT and run home) ---------- */
@@ -37,6 +39,8 @@ const FOES = {
   boss4: {name: 'Speedy Bike Bill', icon: '🚴', will: 700, spd: 0.5, seeds: 30, pts: 650, take: 6, boss: true, size: 1.7, bike: true, bell: true, skill: '🔔 Rings his bell — the sheep in front jump aside · fast on dry ground, stuck in mud'},   // ✦ fd-2b
   pa: {name: 'Paper Clerk', icon: '📚', will: 40, spd: 0.9, seeds: 2, pts: 20, take: 1, papers: true, skill: '📚 Boring Papers — your animals near him nap 4 s'},   // ✦ fd-3a
   boss5: {name: 'Lawyer Long-Words', icon: '⚖️', will: 820, spd: 0.48, seeds: 32, pts: 700, take: 6, boss: true, size: 1.7, words: true, skill: '📜 Reads a LONG word — pits, mud + traps near him stop working 3 s · at half Will: the small print (2 Paper Clerks)'},   // ✦ fd-3a
+  boss6: {name: 'Lord Loanington', icon: '🎩', will: 1100, spd: 0.4, seeds: 40, pts: 900, take: 7, boss: true, size: 1.8, tractor: true, skill: '🚜 Golden Tractor — every 10 s flattens the plant in his way (it pops back 1 stage lower) · squashes hay + wool walls · at half Will he hops off and walks'},   // ✦ fd-3b
+  ms: {name: 'Mr. Scales', icon: '⚖️', will: 600, spd: 0.5, seeds: 24, pts: 500, take: 3, boss: true, size: 1.7, weigh: true, skill: '⚖️ Weigh-in! — every 8 s pulls the nearest clerk 2 tiles closer to his scale'},   // ✦ fd-3c 🎃
   boss3: {name: 'Mrs. Treats', icon: '👜', will: 760, spd: 0.46, seeds: 30, pts: 650, take: 6, boss: true, size: 1.7, treats: true, bag: true, skill: '👜 Empties her treat bag — every animal near her eats · at half Will she calls 2 Treats Ladies'},   // ✦ fd-2a
 };
 
@@ -64,7 +68,9 @@ const KINDS = ['mush', 'corn', 'sun', 'pepper', 'pump'];
 const TOOLS = {canal: {name: 'Canal', icon: '🌊', cost: 2, ch: 4, does: 'dig water — a wall nobody walks through, nothing grows on it · plants beside water cost less'},
   bridge: {name: 'Bridge', icon: '🌉', cost: 3, ch: 4, does: 'goes on a canal · tap it to lift (blocked) or lower (they cross) — even mid-wave'},
   pit: {name: 'Pit', icon: '🕳️', cost: 2, ch: 5, does: 'dig it ON the walk — whoever steps in is stuck 2 s and loses 8 % Will · then 6 s to dig it out again'}};   // ✦ fd-3a
-const PIT = {stuck: 2, will: 0.08, dig: 6, pause: 3, wordR: 3};   // 🕳️ fd-3a: stuck seconds · Will taken · dig-out seconds · the Lawyer's pause + its reach in tiles
+const PIT = {stuck: 2, will: 0.08, dig: 6, pause: 3, wordR: 3};
+const WEIGH = {every: 8, pull: 2, reach: 5};   // ⚖️ fd-3c: Mr. Scales' Weigh-in! every N s · pulls N tiles · the nearest clerk within N tiles
+const FLAT = {every: 10, flat: 6, reach: 2.2, walk: 0.6};   // 🚜 fd-3b: flatten every N s · lies flat N s · how far ahead (tiles) · his walking speed after he hops off (× his base)   // 🕳️ fd-3a: stuck seconds · Will taken · dig-out seconds · the Lawyer's pause + its reach in tiles
 // 📜 the Lawyer's long words — each with its TRUE meaning (📏 rule: real meanings)
 const WORDS = [['notwithstanding', 'even so'], ['aforementioned', 'said before'], ['hereinafter', 'from now on in this paper'], ['heretofore', 'until now'], ['whereas', 'because / since (in a rule paper)'], ['pursuant to', 'following (the rule)']];
 const TOOL_KEYS = ['canal', 'bridge', 'pit'], WATER_OFF = 0.75, BRIDGE_REST = 4, LEVER_REST = 2;
@@ -139,8 +145,30 @@ const BOOKS = {farmer: {id: 'farmer', board: 'td-farmer', title: 'Farmer Delusio
     [['pa', 8, -1, 1.2, 0], ['c', 12, -1, 0.75, 2], ['u', 3, -1, 2.5, 5]],
     [['c', 18, -1, 0.6, 0], ['pa', 7, -1, 1.4, 2], ['bk', 5, -1, 1.8, 5]],
     [['boss5', 1, 2, 0, 0], ['pa', 6, -1, 1.6, 3], ['c', 10, -1, 1, 6]],
-  ]}, {n: 6, title: 'The Lender Himself', boss: 'boss1', gates: [], soon: true},
-]}};
+  ]},
+  {n: 6, title: 'The Lender Himself', boss: 'boss6', gates: ['left', 'right', 'back'], newGate: {after: 5, gate: 'front', who: 'Lord Loanington', road: true}, scene: 'farm', rocks: 8, mud: 4,   // ✦ fd-3b: 🚜 the Golden Tractor · every collector comes back
+    waves: [
+    [['c', 6, -1, 1.4, 0], ['k', 2, -1, 2.5, 3]],
+    [['tr', 3, -1, 2.2, 0], ['c', 6, -1, 1.2, 1]],
+    [['u', 4, -1, 2, 0], ['pa', 3, -1, 2.4, 2]],
+    [['bk', 4, -1, 1.8, 0], ['c', 10, -1, 0.9, 1]],
+    [['pa', 4, -1, 1.8, 0], ['tr', 3, -1, 2.2, 2], ['k', 4, -1, 2, 4]],
+    [['c', 14, -1, 0.7, 0], ['bk', 4, -1, 2, 3]],
+    [['u', 6, -1, 1.5, 0], ['pa', 5, -1, 1.8, 2], ['tr', 3, -1, 2.4, 5]],
+    [['k', 8, -1, 1.2, 0], ['bk', 5, -1, 1.6, 2], ['c', 10, -1, 0.8, 4]],
+    [['c', 16, -1, 0.6, 0], ['pa', 6, -1, 1.4, 2], ['u', 4, -1, 2, 5], ['tr', 3, -1, 2.4, 6]],
+    [['boss6', 1, 0, 0, 0], ['pa', 5, -1, 1.6, 3], ['bk', 4, -1, 2, 5], ['c', 10, -1, 1, 7]],
+  ]},
+],
+  // 🎃 ✦ fd-3c Pay with Pumpkins — the funny loss chapter: "Pay up!" → "I'll pay… in PUMPKINS!" → Chewy hides in the pile on the 🚛 truck → the 🌙 night town road
+  //   (Farmer ALONE, 2 picks a wave, 5 waves) · the door = Mr. Scales' ⚖️ town scale (each clerk who gets there weighs 1 🎃) · plays as chapter 3 (its plants, no tools)
+  jail: {n: 'P', lv: 3, rim: 9, title: 'Pay with Pumpkins', boss: 'ms', gates: ['left', 'right'], scene: 'town', jail: true, pumpkin: true, rocks: 6, waves: [
+    [['c', 4, -1, 2.2, 0]],
+    [['c', 5, -1, 1.8, 0], ['k', 2, -1, 2.4, 3]],
+    [['bk', 3, -1, 2.0, 0], ['c', 5, -1, 1.5, 2]],
+    [['u', 3, -1, 2.0, 0], ['k', 2, -1, 2.2, 2], ['c', 5, -1, 1.4, 4]],
+    [['ms', 1, 0, 0, 0], ['c', 6, -1, 1.4, 2], ['bk', 2, -1, 2.2, 4]],
+  ]}}};
 BOOKS.farmer.chapters.forEach(C => { if(C.soon) C.waves = []; });
 
 /* ---------- 🧬 hero packs (SkillKit engines, our names — plan §16c) ---------- */
@@ -199,10 +227,10 @@ function rimOf(n){ const R = rngOf(n * 13 + 1), ph1 = R() * 6, ph2 = R() * 6, ph
 const HOUSE = [[12, 12], [13, 12], [12, 13], [13, 13]], DOOR = {i: 13, j: 14}, PILE = {i: 12, j: 14};   // 🏡 farmhouse 2 × 2 on world (7–9, 7–9), door on its front (+y) side · 🎃 fd-1b: the pumpkin pile (= your hearts) left of the door
 const inPond = (C, i, j) => !!C.pond && Math.hypot((wx(i) - C.pond.x) / C.pond.rx, (wx(j) - C.pond.y) / C.pond.ry) < 1;   // 🌊 fd-2b
 function buildIsland(C, rng){
-  const rim = rimOf(C.n), solid = new Uint8Array(N * N), fade = new Float32Array(N * N), pond = new Uint8Array(N * N);
+  const rim = rimOf(C.rim || C.n), solid = new Uint8Array(N * N), fade = new Float32Array(N * N), pond = new Uint8Array(N * N);
   for(let j = 0; j < N; j++) for(let i = 0; i < N; i++){ const x = wx(i), y = wx(j), dc = dist(x, y, CX, CY), out = dc - rim(Math.atan2(y - CY, x - CX)), k = j * N + i;
     fade[k] = out > 1.0 ? 0 : out > 0.7 ? 0.2 : out > 0.1 ? 0.48 : out > -0.7 ? 0.8 : 1; solid[k] = fade[k] === 1 ? 1 : 0; if(solid[k] && inPond(C, i, j)){ pond[k] = 1; solid[k] = 0; } }
-  const map = ISO.map({w: N, h: N, theme: 'td-farm', seed: C.n * 7, base: 1.4, cell: (i, j) => { const k = j * N + i; if(!fade[k]) return {t: 'void'};
+  const map = ISO.map({w: N, h: N, theme: 'td-farm', seed: (C.rim || C.n) * 7, base: 1.4, cell: (i, j) => { const k = j * N + i; if(!fade[k]) return {t: 'void'};
     if(pond[k]) return {t: 'water', h: 0, fade: fade[k], block: 1};
     return {t: (i * 7 + j * 3) % 5 === 0 ? 'flower' : 'grass', h: 0, fade: fade[k], block: solid[k] ? 0 : 1}; }});
   HOUSE.forEach(([i, j]) => map.setBlock(i, j, 1)); map.setBlock(PILE.i, PILE.j, 1);
@@ -214,7 +242,7 @@ function gateCell(isl, ang){ // the farthest solid cell along that angle from th
 
 /* ---------- a new match ---------- */
 function newMatch(o){
-  o = o || {}; const B = BOOKS.farmer, C = B.chapters[(o.chapter || 1) - 1], lvl = clamp(o.level | 0, 0, 5), L = LEVELS[lvl];
+  o = o || {}; const B = BOOKS.farmer, C = o.jail ? B.jail : B.chapters[(o.chapter || 1) - 1], lvl = clamp(o.level | 0, 0, 5), L = LEVELS[lvl];   // 🎃 fd-3c: o.jail = Pay with Pumpkins
   const rng = rngOf(o.seed != null ? o.seed : (Date.now() & 0xffffff));
   const isl = buildIsland(C, rng);
   const M = {fd: true, book: 'farmer', B, C, L, lvl, rng, t: 0, wt: 0, wave: -1, state: 'pick', queue: [], paused: false, speed: 1, map: isl.map, isl,
@@ -224,7 +252,7 @@ function newMatch(o){
     cd: {farmer: {}, goat: {}}, readyT: {farmer: {}, goat: {}}, jam: {farmer: {}, goat: {}}, auto: {farmer: !!o.auto, goat: !!o.auto}, enCd: {}, mods: {},
     heroes: {farmer: {x: CX - 0.2, y: CY - 0.2, z: 1.6, atk: 0.6}, goat: {x: CX + 1.2, y: CY + 1.7, atk: 0.9, tx: CX + 1.2, ty: CY + 1.7}},
     stats: {quits: 0, waves: 0, perfect: 0, evolves: 0, ultimates: 0, combos: 0, casts: 0, plants: 0, grows: 0, steps: 0, lost: 0}, lostThisWave: 0, instant: !!o.instant,
-    water: new Uint8Array(N * N), noBuild: new Uint8Array(N * N), canals: [], ditches: [], bridges: [], sw: [], hedge: [], mud: new Set(), unflip: [], pits: [], mudP: new Map()};   // 🕳️ fd-3a: pits + mud paused by a long word   // 🌊 ✦ fd-2b
+    water: new Uint8Array(N * N), noBuild: new Uint8Array(N * N), canals: [], ditches: [], bridges: [], sw: [], hedge: [], mud: new Set(), unflip: [], pits: [], mudP: new Map(), jail: !!C.jail, from: o.from || null, pend: {farmer: [], goat: []}, windup: !!o.windup && !o.instant};   // 🎃 fd-3c: the loss chapter · 🎬 act-2 wind-ups (the page asks for them)   // 🕳️ fd-3a: pits + mud paused by a long word   // 🌊 ✦ fd-2b
   isl.pond.forEach((v, k) => { if(v) M.water[k] = 1; });
   C.gates.forEach(g => addGate(M, g));
   if(C.hedge) buildHedge(M, C.hedge);
@@ -232,7 +260,7 @@ function newMatch(o){
   if(C.mud) placeMud(M, C.mud);
   M.baseSteps = Math.max.apply(null, M.gates.map(g => flowOf(M).at(g.i, g.j)));
   M.trees = {
-    farmer: SK.tree({pack: C.n >= 4 ? PACKS.farmerPond : PACKS.farmer, hero: 'farmer', forms: HEROES.farmer.forms, cards: L.cards, glow: L.glow > 0, rng, combos: COMBOS}),
+    farmer: SK.tree({pack: cnOf(C) >= 4 ? PACKS.farmerPond : PACKS.farmer, hero: 'farmer', forms: HEROES.farmer.forms, cards: L.cards, glow: L.glow > 0, rng, combos: COMBOS}),
     goat: SK.tree({pack: PACKS.goat, hero: 'goat', forms: HEROES.goat.forms, cards: L.cards, glow: L.glow > 0, rng, combos: COMBOS}),
     foes: SK.tree({pack: PACKS.foes, hero: 'foes', forms: ['Collectors', 'Office Team', 'The Whole Bank'], cards: 3, rng, bot: true}),
   };
@@ -241,11 +269,15 @@ function newMatch(o){
   return M;
 }
 function addGate(M, name){ const g = gateCell(M.isl, GATE_A[name]); if(!g) return null; const a = GATE_A[name], G = {name, i: g.i, j: g.j, ang: a, ox: wx(g.i) + Math.cos(a) * 1.6, oy: wx(g.j) + Math.sin(a) * 1.6}; M.gates.push(G); M.flow = null; return G; }
-function placeRocks(M, n){ const R = rngOf(M.C.n * 31 + 7); let tries = 0;
+// 🚜 fd-3b: the tractor's new road — rocks within 1.6 tiles of the straight line gate → farm door are smashed (never seals: it only opens cells)
+function clearRoad(M, g){ const ax = wx(g.i), ay = wx(g.j), bx = wx(M.door.i), by = wx(M.door.j), L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1; let n = 0;
+  M.rocks = (M.rocks || []).filter(R => { const u = clamp(((R.x - ax) * (bx - ax) + (R.y - ay) * (by - ay)) / L2, 0, 1), d = dist(R.x, R.y, ax + (bx - ax) * u, ay + (by - ay) * u);
+    if(d > 1.6) return true; M.map.setBlock(R.i, R.j, 0); n++; ev(M, 'smash', {x: R.x, y: R.y}); return false; }); M.flow = null; return n; }
+function placeRocks(M, n){ const R = rngOf((M.C.rim || M.C.n) * 31 + 7); let tries = 0;
   while(n > 0 && tries++ < 400){ const i = 3 + Math.floor(R() * (N - 6)), j = 3 + Math.floor(R() * (N - 6)); if(!buildable(M, i, j, true) || Math.hypot(wx(i) - CX, wx(j) - CY) < 3.2) continue;
     if(M.gates.some(g => Math.abs(g.i - i) + Math.abs(g.j - j) < 3)) continue; if(ISO.wouldSeal(M.map, {i, j}, M.gates, M.door)) continue;
     M.map.setBlock(i, j, 1); (M.rocks || (M.rocks = [])).push({i, j, x: wx(i), y: wx(j), v: Math.floor(R() * 3)}); M.flow = null; n--; } }
-function pickQueue(M){ return ['farmer', 'goat'].filter(h => M.trees[h].tier < 10); }
+function pickQueue(M){ return (M.jail ? ['farmer', 'farmer'] : ['farmer', 'goat']).filter(h => M.trees[h].tier < 10); }   // 🎃 fd-3c: the Farmer alone, 2 picks a wave
 function refreshMods(M){ ['farmer', 'goat', 'foes'].forEach(h => { M.mods[h] = M.trees[h].mods(); }); }
 function ev(M, k, o){ M.ev.push(Object.assign({k, t: M.t}, o || {})); }
 function fx(M, k, o){ M.fx.push(Object.assign({k, t: 0, dur: 0.5}, M._src ? {sk: M._src} : null, o)); }
@@ -257,13 +289,13 @@ function stepsOf(M){ const F = flowOf(M); return M.gates.map(g => F.at(g.i, g.j)
 function pathOf(M, g){ return flowOf(M).path(g.i, g.j); }
 const isGate = (M, i, j) => M.gates.some(g => g.i === i && g.j === j);
 function buildable(M, i, j, quiet){ if(i < 0 || j < 0 || i >= N || j >= N) return false; const k = j * N + i; if(!M.isl.solid[k] || M.map.block[k] || M.water[k] || M.noBuild[k]) return false;
-  if(i === M.door.i && j === M.door.j) return false; if(isGate(M, i, j)) return false; if(Math.abs(i - M.door.i) + Math.abs(j - M.door.j) < 1) return false; if(M.pits && pitAt(M, i, j)) return false; return true; }
+  if(i === M.door.i && j === M.door.j) return false; if(isGate(M, i, j)) return false; if(Math.abs(i - M.door.i) + Math.abs(j - M.door.j) < 1) return false; if(M.pits && pitAt(M, i, j)) return false; if(flatAt(M, i, j)) return false; return true; }
 function occupied(M, i, j){ return M.enemies.some(e => !e.gone && ((e.ci === i && e.cj === j) || (e.ti === i && e.tj === j))); }
 // can a plant go here? → {ok, why}  (why: 'no' · 'seal' · 'busy' · 'seeds' · 'locked')
 function costOf(M, kind, i, j){ const K = kindOf(kind); if(!K) return 0; return PLANTS[kind] && i != null && nearWater(M, i, j) ? Math.max(1, Math.round(K.cost * WATER_OFF)) : K.cost; }   // 💧 fd-2b
 function canPlant(M, i, j, kind){
   if(kind === 'bridge') return canBridge(M, i, j);
-  if(kind && kindOf(kind).ch > M.C.n) return {ok: false, why: 'locked'};
+  if(kind && kindOf(kind).ch > cnOf(M.C)) return {ok: false, why: 'locked'};
   if(!buildable(M, i, j)) return {ok: false, why: 'no'};
   if(occupied(M, i, j)) return {ok: false, why: 'busy'};
   if(kind === 'pit'){ if(flowOf(M).at(i, j) < 0) return {ok: false, why: 'no'}; if(M.seeds < TOOLS.pit.cost) return {ok: false, why: 'seeds'}; return {ok: true}; }   // 🕳️ fd-3a: dug ON the walk, never a wall
@@ -317,7 +349,7 @@ function dig(M, i, j){
   M.stats.canals = (M.stats.canals || 0) + 1; ev(M, 'dig', {id: C2.id, i, j, x: C2.x, y: C2.y}); retarget(M); return C2; }
 function fill(M, i, j){ const C2 = canalAt(M, i, j); if(!C2) return 0; const B = bridgeAt(M, i, j); let back = 1; if(B){ M.bridges = M.bridges.filter(q => q !== B); back += 1; }
   M.canals = M.canals.filter(q => q !== C2); M.water[j * N + i] = 0; M.map.setBlock(i, j, 0); M.flow = null; M.seeds += back; ev(M, 'fill', {i, j, x: C2.x, y: C2.y, back}); retarget(M); return back; }
-function canBridge(M, i, j){ if(TOOLS.bridge.ch > M.C.n) return {ok: false, why: 'locked'}; if(!canalAt(M, i, j)) return {ok: false, why: 'nocanal'}; if(bridgeAt(M, i, j)) return {ok: false, why: 'no'};
+function canBridge(M, i, j){ if(TOOLS.bridge.ch > cnOf(M.C)) return {ok: false, why: 'locked'}; if(!canalAt(M, i, j)) return {ok: false, why: 'nocanal'}; if(bridgeAt(M, i, j)) return {ok: false, why: 'no'};
   if(M.seeds < TOOLS.bridge.cost) return {ok: false, why: 'seeds'}; return {ok: true}; }
 function buildBridge(M, i, j){ const c = canBridge(M, i, j); if(!c.ok){ ev(M, 'noPlant', {i, j, why: c.why, kind: 'bridge'}); return null; }
   const along = isWater(M, i - 1, j) || isWater(M, i + 1, j);   // the canal runs along x → the planks span across it (walk along y)
@@ -360,10 +392,42 @@ function longWord(M, e){ const W = WORDS[(e.wN = (e.wN || 0) + 1, (e.wN - 1) % W
   M.pits.forEach(Pt => { if(near(Pt.x, Pt.y)){ Pt.pauseT = Math.max(Pt.pauseT, PIT.pause); n++; } });
   M.traps.forEach(T => { if(near(T.x, T.y)){ T.pauseT = Math.max(T.pauseT || 0, PIT.pause); n++; } });
   M.mud.forEach(key => { const [i, j] = key.split(',').map(Number); if(near(wx(i), wx(j))){ M.mudP.set(key, PIT.pause); n++; } });
-  e.word = W; e.wordT = M.t; fx(M, 'word', {x: e.x, y: e.y, r, dur: PIT.pause}); ev(M, 'foeSkill', {skill: 'word', word: W[0], mean: W[1], x: e.x, y: e.y, n}); }
+  e.word = W; e.wordT = M.t; fx(M, 'word', {x: e.x, y: e.y, r, dur: PIT.pause}); ev(M, 'foeSkill', {skill: 'word', id: e.id, word: W[0], mean: W[1], x: e.x, y: e.y, n}); }
+/* ---------- ⚖️ ✦ fd-3c Mr. Scales: "Weigh-in!" pulls the nearest clerk 2 tiles on along his walk (never onto the scale itself) ---------- */
+function weighIn(M, e){ const F = flowOf(M), C = live(M).filter(o => o !== e && !o.boss && !(o.pitT > 0) && dist(o.x, o.y, e.x, e.y) <= WEIGH.reach).sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];
+  e.weighT = M.t; if(!C){ ev(M, 'foeSkill', {skill: 'weigh', id: e.id, x: e.x, y: e.y, n: 0}); return null; }
+  const x0 = C.x, y0 = C.y; let c = {i: C.ti, j: C.tj}, n = 0;
+  for(let q = 0; q < WEIGH.pull; q++){ const nx = F.next(c.i, c.j); if(!nx || (nx.i === M.door.i && nx.j === M.door.j)) break; c = nx; n++; }
+  const nx = F.next(c.i, c.j); C.ci = c.i; C.cj = c.j; C.ti = nx ? nx.i : c.i; C.tj = nx ? nx.j : c.j; C.prog = 0; C.x = wx(c.i); C.y = wx(c.j); C.steps += n; C.pulledT = M.t;
+  fx(M, 'weigh', {x: C.x, y: C.y, x0, y0, dur: 0.6}); ev(M, 'foeSkill', {skill: 'weigh', id: e.id, to: C.id, x: e.x, y: e.y, x0, y0, x1: C.x, y1: C.y, n}); return C; }
+/* ---------- 🎬 ✦ fd-3c act-2: a skill winds up, then lands at CONTACT (book 1's TD.cast way) — newMatch({windup: true}) = the page; tests / simulate cast at once ---------- */
+const WIND = {farmer: 0.34, goat: 0.3};
+function pendTick(M){ ['farmer', 'goat'].forEach(h => { const Q = M.pend[h]; if(!Q.length) return;
+  M.pend[h] = Q.filter(p => { if(M.t < p.at - 1e-9) return true; M.cd[h][p.key] = 0; if(!castNow(M, h, p.key)) ev(M, 'fizzle', {hero: h, key: p.key}); return false; }); }); }
+function pendClear(M){ ['farmer', 'goat'].forEach(h => { (M.pend[h] || []).forEach(p => { M.cd[h][p.key] = 0; }); M.pend[h] = []; }); }
+function cast(M, h, key){
+  if(!M.windup || !M.pend) return castNow(M, h, key);
+  if(!ready(M, h, key) || !canAim(M, h, key) || M.pend[h].some(p => p.key === key)) return false;
+  const w = WIND[h] || 0.3, at = M.t + w; M.pend[h].push({key, at}); M.cd[h][key] = 1e6; ev(M, 'windup', {hero: h, key, at, w}); return true; }
+/* ---------- 🚜 ✦ fd-3b the Golden Tractor ---------- */
+function flatAt(M, i, j){ return M.plants.find(P => P.flatT > 0 && P.i === i && P.j === j) || null; }
+const riding = e => !!(e.S.tractor && !e.half && !e.gone);
+// the plant that blocks his shortest way: of the plants ≤ 2.2 tiles from him, the one whose cell (opened) shortens his walk the most
+function flatPick(M, e){ const F = flowOf(M), d0 = F.at(e.ci, e.cj); if(d0 < 0) return null; let best = null, bg = 0, bd = 1e9;
+  M.plants.forEach(P => { if(P.flatT > 0) return; const dd = dist(P.x, P.y, e.x, e.y); if(dd > FLAT.reach) return; const k = P.j * N + P.i; M.map.block[k] = 0;
+    const g = d0 - ISO.flow(M.map, M.door).at(e.ci, e.cj); M.map.block[k] = 1; if(g > bg || (g === bg && g > 0 && dd < bd)){ best = P; bg = g; bd = dd; } });
+  return best ? {P: best, gain: bg} : null; }
+function flatten(M, e, P, gain){ P.flatT = FLAT.flat; P.flatSt = P.st; P.flatN = (P.flatN || 0) + 1; M.map.setBlock(P.i, P.j, 0); M.flow = null; retarget(M); M.stats.flats = (M.stats.flats || 0) + 1;
+  fx(M, 'flatten', {x: P.x, y: P.y, x0: e.x, y0: e.y, dur: 0.6}); ev(M, 'flatten', {by: e.id, id: P.id, kind: P.kind, st: P.st, x: P.x, y: P.y, gain: gain | 0}); return P; }
+function flattenAhead(M, e){ const c = flatPick(M, e); if(!c){ ev(M, 'foeSkill', {skill: 'honk', x: e.x, y: e.y}); return null; } return flatten(M, e, c.P, c.gain); }
+// lies flat 6 s (walkable) → back up ONE stage lower (stage 1 stays 1, its branch kept) — never on someone, never if it would seal the farm (it waits)
+function popUp(M, P){ if(occupied(M, P.i, P.j) || sealsIf(M, P.i, P.j)){ P.flatT = 0.3; return false; }
+  P.flatT = 0; P.st = Math.max(1, P.st - 1); M.map.setBlock(P.i, P.j, 1); M.flow = null; retarget(M); ev(M, 'popUp', {id: P.id, kind: P.kind, st: P.st, br: P.br, x: P.x, y: P.y}); return true; }
+function flatTimers(M, dt){ M.plants.forEach(P => { if(!(P.flatT > 0)) return; P.flatT = Math.max(0, P.flatT - dt); if(!P.flatT) popUp(M, P); }); }
 function inMud(M, e){ return (muddy(M, e.ci, e.cj) && mudOk(M, e.ci, e.cj)) || e.wetT > 0 || nearWater(M, e.ci, e.cj) || M.traps.some(T => T.kind === 'lava' && dist(T.x, T.y, e.x, e.y) <= T.r); }
 // 🔁 timers that run in the break too: bridge / lever rests, skill flips that go back, ditches that dry up
 function pondTimers(M, dt){
+  flatTimers(M, dt);   // 🚜 fd-3b
   M.pits.forEach(Pt => { if(Pt.digT > 0){ Pt.digT = Math.max(0, Pt.digT - dt); if(!Pt.digT) ev(M, 'pitReady', {id: Pt.id, x: Pt.x, y: Pt.y}); } if(Pt.pauseT > 0) Pt.pauseT = Math.max(0, Pt.pauseT - dt); });   // 🕳️ fd-3a
   M.mudP.forEach((v, k) => { if(v - dt <= 0) M.mudP.delete(k); else M.mudP.set(k, v - dt); }); M.traps.forEach(T => { if(T.pauseT > 0) T.pauseT = Math.max(0, T.pauseT - dt); });
   M.bridges.forEach(B => { if(B.rest > 0) B.rest = Math.max(0, B.rest - dt); }); M.sw.forEach(S => { if(S.rest > 0) S.rest = Math.max(0, S.rest - dt); });
@@ -371,16 +435,16 @@ function pondTimers(M, dt){
   M.ditches = M.ditches.filter(D => { D.t -= dt; if(D.t > 0) return true; M.water[D.j * N + D.i] = 0; M.map.setBlock(D.i, D.j, 0); M.flow = null; ev(M, 'dry', {x: D.x, y: D.y}); return false; }); }
 function plantAt(M, i, j){ return M.plants.find(P => P.i === i && P.j === j) || null; }
 function grow(M, id, br){
-  const P = M.plants.find(q => q.id === id); if(!P || P.st >= 5) return false; const cost = growCost(P, M);
+  const P = M.plants.find(q => q.id === id); if(!P || P.st >= 5) return false; if(P.flatT > 0){ ev(M, 'noPlant', {i: P.i, j: P.j, why: 'flat', kind: P.kind}); return false; } const cost = growCost(P, M);   // 🚜 fd-3b
   if(M.seeds < cost){ ev(M, 'noPlant', {i: P.i, j: P.j, why: 'seeds', kind: P.kind}); return false; }
-  if(P.st === 3){ if(br !== 0 && br !== 1) return false; P.br = br; }
+  if(P.st === 3){ if(P.br === 0 || P.br === 1) br = P.br; if(br !== 0 && br !== 1) return false; P.br = br; }   // 🚜 fd-3b: a flattened ① / ② keeps its branch
   M.seeds -= cost; P.spent += cost; P.st++; M.stats.grows++; ev(M, 'grow', {id: P.id, kind: P.kind, st: P.st, br: P.br, x: P.x, y: P.y}); return true;
 }
-function pull(M, id){ const P = M.plants.find(q => q.id === id); if(!P) return 0; const back = Math.floor(P.spent / 2); M.seeds += back; M.map.setBlock(P.i, P.j, 0); M.flow = null;
+function pull(M, id){ const P = M.plants.find(q => q.id === id); if(!P) return 0; const back = Math.floor(P.spent / 2); M.seeds += back; if(!(P.flatT > 0)) M.map.setBlock(P.i, P.j, 0); M.flow = null;
   M.plants = M.plants.filter(q => q !== P); ev(M, 'pull', {id, x: P.x, y: P.y, back}); retarget(M); return back; }
 function moveCost(M){ return M.freeMoveT > 0 ? 0 : 1; }
 function move(M, id, i, j){
-  const P = M.plants.find(q => q.id === id); if(!P) return false; const cost = moveCost(M); if(M.seeds < cost) return false;
+  const P = M.plants.find(q => q.id === id); if(!P) return false; if(P.flatT > 0){ ev(M, 'noPlant', {i: P.i, j: P.j, why: 'flat', kind: P.kind}); return false; } const cost = moveCost(M); if(M.seeds < cost) return false;   // 🚜 fd-3b
   M.map.setBlock(P.i, P.j, 0); const c = canPlant(M, i, j); if(!c.ok){ M.map.setBlock(P.i, P.j, 1); ev(M, 'noPlant', {i, j, why: c.why, kind: P.kind}); return false; }
   M.seeds -= cost; M.map.setBlock(i, j, 1); const fx0 = P.x, fy0 = P.y; P.i = i; P.j = j; P.x = wx(i); P.y = wx(j); M.flow = null; ev(M, 'move', {id, x: P.x, y: P.y, fx: fx0, fy: fy0}); retarget(M); return true;
 }
@@ -401,7 +465,8 @@ function take(M, card){
 }
 function enterBreak(M){ M.state = 'break'; M.wt = 0;
   const NG = M.C.newGate; if(NG && !M.routeDone && M.wave + 1 === NG.after && !(M.lvl === 0 && M.C.n === 1)){ M.routeDone = true; const before = stepsOf(M);
-    const g = NG.boat ? addBoatGate(M) : addGate(M, NG.gate); if(g){ const s = flowOf(M).at(g.i, g.j); M.freeMoveT = 20; ev(M, 'newRoute', {gate: g.name, who: NG.who, old: Math.max.apply(null, before), now: s, i: g.i, j: g.j, boat: !!NG.boat, loophole: !!NG.loophole}); } } }
+    const g = NG.boat ? addBoatGate(M) : addGate(M, NG.gate); if(g && NG.road) g.road = clearRoad(M, g);   // 🚜 fd-3b
+    if(g){ const s = flowOf(M).at(g.i, g.j); M.freeMoveT = 20; ev(M, 'newRoute', {gate: g.name, who: NG.who, old: Math.max.apply(null, before), now: s, i: g.i, j: g.j, boat: !!NG.boat, loophole: !!NG.loophole, road: NG.road ? (g.road || 0) : null}); } } }
 function startWave(M){
   if(M.state !== 'break') return false;
   M.wave++; M.state = 'wave'; M.wt = 0; M.lostThisWave = 0; M.spawnQ = []; M.freeMoveT = 0;
@@ -419,7 +484,7 @@ function spawn(M, type, gi){
   const will = S.will * L.will * (1 + 0.11 * wv) * (1 + (m.enHp || 0)) * wrOf(M.C, M.lvl);   // ⚖️ wr-1
   const e = {id: M.idN++, type, S, gate: gi, x: G.ox, y: G.oy, ci: G.i, cj: G.j, ti: G.i, tj: G.j, prog: 0, di: 0, dj: 0, will, willMax: will, spd: S.spd * L.spd * (1 + (m.enSpeed || 0)),
     entering: true, ex: G.ox, ey: G.oy, steps: 0, slowT: 0, slowF: 0, sleepT: 0, stunT: 0, blindT: 0, burnT: 0, burnD: 0, stopT: 0, backN: 0, confT: 0, shield: 0, umbT: 0,
-    spot: S.spot || 0, skT: 4 + M.rng() * 3, rushT: 0, boss: !!S.boss, born: M.t, gone: 0, hit: 0};
+    spot: S.spot || 0, skT: S.tractor ? 5 : 4 + M.rng() * 3, rushT: 0, boss: !!S.boss, born: M.t, gone: 0, hit: 0};
   M.enemies.push(e); if(e.boss) ev(M, 'boss', {type, name: S.name}); return e;
 }
 function live(M){ return M.enemies.filter(e => !e.gone && !e.entering); }
@@ -465,6 +530,7 @@ function sendBack(M, e){ const G = M.gates[e.gate] || M.gates[0]; e.ci = e.ti = 
 function plantsWork(M, dt){
   const F = flowOf(M), haste = (M.hasteT > 0 ? 1 + M.hasteV : 1) * (M.rain ? 1.2 : 1), L = live(M);
   M.plants.forEach(P => {
+    if(P.flatT > 0) return;   // 🚜 fd-3b: flat = no work
     P.cd -= dt * haste; P.aim = Math.max(0, P.aim - dt); if(P.cd > 0) return; const sp = plantSpec(P);
     const near = L.filter(e => dist(e.x, e.y, P.x, P.y) <= sp.range);
     if(!near.length){ P.cd = 0.25; return; }
@@ -499,7 +565,7 @@ const ALWAYS = new Set(['gold', 'haste', 'shield', 'heal', 'reflect', 'dome']);
 const byWay = M => live(M).sort((a, b) => cellDist(M, a) - cellDist(M, b));
 function canAim(M, h, key){ const E = SK.get(key); if(!E) return false; if(ALWAYS.has(E.shape)) return true; return live(M).length > 0; }
 function ready(M, h, key){ return M.state === 'wave' && !M.paused && (M.cd[h][key] || 0) <= 0; }
-function cast(M, h, key){
+function castNow(M, h, key){
   if(!ready(M, h, key) || !canAim(M, h, key)) return false;
   const s = skillOf(M, h, key), E = s.E, n = s.n, m = M.mods[h], dmgMul = 1 + (m.dmgMul || 0), durMul = 1 + (m.durMul || 0), tgt = front(M);
   M._src = {hero: h, key};
@@ -538,7 +604,7 @@ function cast(M, h, key){
       list.forEach(e => { fx(M, 'chew', {x: e.x, y: e.y, dur: 0.8}); if(e.S.papers) e.chewT = 7.5;   /* 📚 fd-3a: his papers are eaten — no nap this turn */ if(e.boss){ const F = flowOf(M), G = M.gates[e.gate] || M.gates[0], come = Math.max(0, F.at(G.i, G.j) - Math.max(0, F.at(e.ci, e.cj))); e.backN = Math.max(e.backN, Math.round(come * (n.boss || 0.25))); }   /* 🐞 wr-1: the way it has come, not every step */ else { sendBack(M, e); e.signN = 0; e.wanderT = 0; } ev(M, 'reset', {x: e.x, y: e.y, boss: e.boss}); }); break; }
     case 'carve': { if(!tgt) break; const want = Math.max(1, Math.round(n.n || 3)), dur = T(n.dur || 20); let made = 0;   // 🌊 ✦ fd-2b: ditch cells across their walk (each one never seals)
       for(let q = 2; q <= 14 && made < want; q++){ const c = ahead(q); if(c.i === M.door.i && c.j === M.door.j) break; const k = c.j * N + c.i;
-        if(!M.isl.solid[k] || M.map.block[k] || M.water[k] || M.noBuild[k] || isGate(M, c.i, c.j) || occupied(M, c.i, c.j) || sealsIf(M, c.i, c.j)) continue;
+        if(!M.isl.solid[k] || M.map.block[k] || M.water[k] || M.noBuild[k] || isGate(M, c.i, c.j) || occupied(M, c.i, c.j) || flatAt(M, c.i, c.j) || sealsIf(M, c.i, c.j)) continue;
         M.map.setBlock(c.i, c.j, 1); M.water[k] = 3; M.ditches.push({i: c.i, j: c.j, x: wx(c.i), y: wx(c.j), t: dur, born: M.t}); M.flow = null; made++; retarget(M); }
       fx(M, 'ditch', {x: at.x, y: at.y, dur: 0.7}); ev(M, 'ditch', {n: made, x: at.x, y: at.y}); break; }
     case 'wave': { const L0 = byWay(M); if(!L0.length) break; const len = Math.max(2, Math.round(n.len || 5)), d0 = cellDist(M, L0[0]), F = flowOf(M);   // 🪣 ✦ fd-2b: a wave rolls back down the walk
@@ -582,7 +648,8 @@ function walk(M, e, dt){
   if(e.blindT > 0) v *= 0.85;
   if(e.S.bike){ e.mud = inMud(M, e); v *= e.mud ? (e.boss ? 0.3 : 0.45) : 1.7; }   // 🚲 ✦ fd-2b
   const blk = M.blockers.find(b => b.i === e.ti && b.j === e.tj && b.hp > 0 && !b.wall && !(b.eatT > 0));
-  if(blk && e.prog > 0.45){ blk.hp -= dt * (e.boss ? 18 : 6); e.prog = 0.45; return; }
+  if(blk && riding(e) && (blk.k === 'hay' || blk.k === 'wool')){ blk.hp = 0; blk.squash = 1; M.stats.squash = (M.stats.squash || 0) + 1; ev(M, 'squash', {k2: blk.k, x: blk.x, y: blk.y}); fx(M, 'flatten', {x: blk.x, y: blk.y, x0: e.x, y0: e.y, dur: 0.5}); }   // 🚜 fd-3b: gone for good
+  if(blk && blk.hp > 0 && e.prog > 0.45){ blk.hp -= dt * (e.boss ? 18 : 6); e.prog = 0.45; return; }
   e.prog += v * dt;
   while(e.prog >= 1 && !e.gone){
     e.prog -= 1; const moved = e.ci !== e.ti || e.cj !== e.tj; e.di = e.ti - e.ci; e.dj = e.tj - e.cj; e.ci = e.ti; e.cj = e.tj; e.x = wx(e.ci); e.y = wx(e.cj);
@@ -629,13 +696,14 @@ function tick(M, dt){
   // spawns
   while(M.spawnQ.length && M.spawnQ[0].at <= M.wt){ const q = M.spawnQ.shift(); spawn(M, q.type, q.gate); }
   // heroes: cooldowns, auto skills (🌱 Basic / 🐣 Junior fire a ready skill after a short wait), basic attacks
-  ['farmer', 'goat'].forEach(h => { const cd = M.cd[h]; Object.keys(cd).forEach(k => { if(cd[k] > 0) cd[k] = Math.max(0, cd[k] - dt); });
+  pendTick(M);   // 🎬 fd-3c: skills land at CONTACT
+  (M.jail ? ['farmer'] : ['farmer', 'goat']).forEach(h => { const cd = M.cd[h]; Object.keys(cd).forEach(k => { if(cd[k] > 0 && cd[k] < 1e5) cd[k] = Math.max(0, cd[k] - dt); });   // 🎃 fd-3c: Chewy hides in the pile
     const assist = M.L.assist; M.trees[h].buttons().forEach(b => { if(!ready(M, h, b.key)){ M.readyT[h][b.key] = 0; return; } M.readyT[h][b.key] = (M.readyT[h][b.key] || 0) + dt;
       if((M.auto[h] || (assist && M.readyT[h][b.key] >= assist)) && canAim(M, h, b.key) && liveAll(M).length) cast(M, h, b.key); });
     const H = M.heroes[h], HD = HEROES[h]; H.atk -= dt * (1 + ((M.mods[h].rateMul) || 0)); if(H.atk <= 0){ const L = live(M).filter(e => dist(e.x, e.y, H.x, H.y) <= HD.range).sort((a, b) => cellDist(M, a) - cellDist(M, b));
       if(L.length){ H.atk = HD.rate; hit(M, L[0], HD.dmg * (1 + (M.mods[h].dmgMul || 0)), 'hero'); H.ax = L[0].x; H.ay = L[0].y; H.atkT = M.t; fx(M, h === 'farmer' ? 'tomato' : 'butt', {x0: H.x, y0: H.y, x: L[0].x, y: L[0].y, dur: 0.35}); } else H.atk = 0.2; } });
   // 🐐 Chewy trots to the busiest spot near the farm
-  { const H = M.heroes.goat, f = front(M); if(f && dist(f.x, f.y, CX, CY) < 7){ H.tx = clamp(f.x, CX - 4, CX + 4); H.ty = clamp(f.y, CY - 4, CY + 4); } else { H.tx = CX + 1.2; H.ty = CY + 1.7; }
+  if(!M.jail){ const H = M.heroes.goat, f = front(M); if(f && dist(f.x, f.y, CX, CY) < 7){ H.tx = clamp(f.x, CX - 4, CX + 4); H.ty = clamp(f.y, CY - 4, CY + 4); } else { H.tx = CX + 1.2; H.ty = CY + 1.7; }
     const d = dist(H.x, H.y, H.tx, H.ty); if(d > 0.6){ H.x += (H.tx - H.x) / d * Math.min(d, 2.2 * dt); H.y += (H.ty - H.y) / d * Math.min(d, 2.2 * dt); H.mv = 1; } else H.mv = 0; }
   // collectors' own skills (bosses) + bot-tree actives
   M.enemies.forEach(e => { if(e.gone) return; ['slowT', 'sleepT', 'stunT', 'blindT', 'stopT', 'umbT', 'rushT', 'hit', 'wanderT', 'wetT', 'pitT', 'chewT'].forEach(k => { if(e[k] > 0) e[k] = Math.max(0, e[k] - dt); });
@@ -643,13 +711,17 @@ function tick(M, dt){
     if(e.S.treats && !e.boss && !e.entering && !(e.stunT > 0 || e.sleepT > 0)){ e.trT = (e.trT == null ? 2 + M.rng() * 2 : e.trT) - dt;   // 🦴 ✦ fd-2a: a treat for the closest animal
       if(e.trT <= 0){ const a = animals(M).filter(a => !(a.eatT > 0) && dist(a.x, a.y, e.x, e.y) <= 3).sort((p, q) => dist(p.x, p.y, e.x, e.y) - dist(q.x, q.y, e.x, e.y))[0]; if(a){ feed(M, a, 3, e); e.trT = 5; e.throwT = M.t; } else e.trT = 1; } }
     if(e.S.papers && !e.boss && !e.entering && !(e.stunT > 0 || e.sleepT > 0 || e.pitT > 0)){ e.paT = (e.paT == null ? 2.5 + M.rng() * 3 : e.paT) - dt;   // 📚 ✦ fd-3a: Boring Papers every 7 s — animals ≤ 2.5 tiles nap 4 s
-      if(e.paT <= 0){ e.paT = 7; if(e.chewT > 0) ev(M, 'foeSkill', {skill: 'chewed', x: e.x, y: e.y}); else { const near = animals(M).filter(a => dist(a.x, a.y, e.x, e.y) <= 2.5); near.forEach(a => nap(M, a, 4, e)); e.readT = M.t; fx(M, 'papers', {x: e.x, y: e.y, r: 2.5, dur: 0.9}); ev(M, 'foeSkill', {skill: 'papers', x: e.x, y: e.y, n: near.length}); } } }
+      if(e.paT <= 0){ e.paT = 7; if(e.chewT > 0) ev(M, 'foeSkill', {skill: 'chewed', x: e.x, y: e.y}); else { const near = animals(M).filter(a => dist(a.x, a.y, e.x, e.y) <= 2.5); near.forEach(a => nap(M, a, 4, e)); e.readT = M.t; fx(M, 'papers', {x: e.x, y: e.y, r: 2.5, dur: 0.9}); ev(M, 'foeSkill', {skill: 'papers', id: e.id, x: e.x, y: e.y, n: near.length}); } } }
     if(e.S.words && !e.half && e.will < e.willMax / 2){ e.half = 1; for(let q = 0; q < 2; q++) M.spawnQ.push({type: 'pa', at: M.wt + q * 0.8, gate: q % M.gates.length}); ev(M, 'foeSkill', {skill: 'print', x: e.x, y: e.y}); }   // 📜 the small print
+    if(e.S.tractor && !e.half && e.will < e.willMax / 2){ e.half = 1; e.spd = e.spd * FLAT.walk / e.S.spd; const G0 = M.gates[e.gate] || M.gates[0]; M.parked = {x: (wx(G0.i) + G0.ox) / 2, y: (wx(G0.j) + G0.oy) / 2, gate: e.gate, t: M.t, ang: G0.ang};   // 🚜 ✦ fd-3b: he hops off
+      ev(M, 'foeSkill', {skill: 'hopOff', x: e.x, y: e.y}); }
     if(e.S.bag && !e.half && e.will < e.willMax / 2){ e.half = 1; for(let q = 0; q < 2; q++) M.spawnQ.push({type: 'tr', at: M.wt + q * 0.8, gate: q % M.gates.length}); ev(M, 'foeSkill', {skill: 'call', x: e.x, y: e.y}); }
     if(e.boss){ e.skT -= dt; if(e.skT <= 0){ e.skT = 7 + M.rng() * 2;
       if(e.S.bell){ e.skT = 6; const near = M.blockers.filter(b => (b.k === 'sheep' || b.k === 'chicken') && dist(b.x, b.y, e.x, e.y) <= 2.6);   // 🔔 ✦ fd-2b: the sheep in front jump aside
         near.forEach(b => { unwall(M, b); b.eatT = Math.max(b.eatT || 0, 2.2); b.jumpT = M.t; }); fx(M, 'bell', {x: e.x, y: e.y, r: 2.6, dur: 0.8}); ev(M, 'foeSkill', {skill: 'bell', x: e.x, y: e.y, n: near.length}); }
       if(e.S.words){ e.skT = 8; longWord(M, e); }   // 📜 ✦ fd-3a
+      if(e.S.tractor){ e.skT = FLAT.every; if(riding(e) && !e.entering) flattenAhead(M, e); }   // 🚜 ✦ fd-3b
+      if(e.S.weigh){ e.skT = WEIGH.every; if(!e.entering) weighIn(M, e); }   // ⚖️ ✦ fd-3c
       if(e.S.bag){ e.skT = 9; const near = animals(M).filter(a => dist(a.x, a.y, e.x, e.y) <= 3.5); near.forEach(a => feed(M, a, 4, e)); fx(M, 'bag', {x: e.x, y: e.y, r: 3.5, dur: 0.9}); ev(M, 'foeSkill', {skill: 'bag', x: e.x, y: e.y, n: near.length}); }
       if(e.S.clip){ for(let q = 0; q < 2; q++) M.spawnQ.push({type: 'c', at: M.wt + q * 0.6, gate: q % M.gates.length}); ev(M, 'foeSkill', {skill: 'clip', x: e.x, y: e.y}); }
       if(e.S.brolly){ M.enemies.forEach(o => { if(!o.gone && dist(o.x, o.y, e.x, e.y) < 2.4) o.umbT = 4; }); for(let q = 0; q < 2; q++) M.spawnQ.push({type: 'u', at: M.wt + q * 0.9, gate: q % M.gates.length}); ev(M, 'foeSkill', {skill: 'brolly', x: e.x, y: e.y}); } } }
@@ -690,6 +762,8 @@ function waveDone(M){
   const regen = Math.round((M.mods.farmer.regen || 0) + (M.mods.goat.regen || 0)); if(regen) M.hearts = Math.min(M.heartsMax + 5, M.hearts + regen);
   M.seeds += bonus; const pts = (perfect ? 80 : 40) * M.L.mult; M.score += pts;
   M.traps = M.traps.filter(T => T.kind !== 'lava'); M.zones = []; M.blockers.forEach(b => unwall(M, b)); M.blockers = []; M.helpers = []; M.rain = false;
+  M.plants.forEach(P => { if(P.flatT > 0) P.flatT = 1e-6; }); flatTimers(M, 1); M.parked = null;   // 🚜 fd-3b
+  pendClear(M);   // 🎬 fd-3c
   M.pits.forEach(Pt => { Pt.digT = 0; Pt.pauseT = 0; }); M.mudP.clear(); M.traps.forEach(T => { T.pauseT = 0; });   // 🕳️ fd-3a
   M.unflip.forEach(u => { u.t = 0; }); pondTimers(M, 0); M.ditches.forEach(D => { D.t = 0; }); pondTimers(M, 0); M.unflip = [];   // 🌊 fd-2b
   ev(M, 'waveDone', {n: M.wave + 1, perfect, bonus, pts, regen});
@@ -701,9 +775,9 @@ function stars(M){ const f = M.hearts / Math.max(1, M.heartsMax); return M.state
 
 /* ---------- 🤖 auto-player (tests + 🤖 Auto build hint): buy the spots that make the walk longest, then grow ---------- */
 function autoBuild(M, o){
-  o = o || {}; const keep = o.keep || 0; let n = 0, guard = 40; const kind = KINDS.filter(k => PLANTS[k].ch <= M.C.n).sort((a, b) => PLANTS[a].cost - PLANTS[b].cost)[o.kindIx || 0] || 'mush';
+  o = o || {}; const keep = o.keep || 0; let n = 0, guard = 40; const kind = KINDS.filter(k => PLANTS[k].ch <= cnOf(M.C)).sort((a, b) => PLANTS[a].cost - PLANTS[b].cost)[o.kindIx || 0] || 'mush';
   while(guard-- > 0 && M.seeds - PLANTS[kind].cost >= keep){ const S = bestSpots(M, o.top || 1).filter(x => x.score > 0), s = S[o.rng ? Math.floor(o.rng() * S.length) : 0]; if(!s) break; if(plant(M, s.i, s.j, kind)) n++; else break; }   // wr-1: o.top + o.rng = a kid picks one of the good spots
-  if(TOOLS.pit.ch <= M.C.n && M.pits.length < 3 && M.seeds - TOOLS.pit.cost >= keep + 2){ const P = flowOf(M).path(M.gates[M.pits.length % M.gates.length].i, M.gates[M.pits.length % M.gates.length].j) || [], q = P[4 + M.pits.length * 3];   // 🕳️ fd-3a
+  if(TOOLS.pit.ch <= cnOf(M.C) && M.pits.length < 3 && M.seeds - TOOLS.pit.cost >= keep + 2){ const P = flowOf(M).path(M.gates[M.pits.length % M.gates.length].i, M.gates[M.pits.length % M.gates.length].j) || [], q = P[4 + M.pits.length * 3];   // 🕳️ fd-3a
     if(q){ const i = Math.floor(q.x), j = Math.floor(q.y); if(canPlant(M, i, j, 'pit').ok) digPit(M, i, j); } }
   if(o.grow !== false){ const L = M.plants.slice().sort((a, b) => a.st - b.st || a.id - b.id); for(const P of L){ if(P.st >= 5) continue; const c = growCost(P, M); if(M.seeds - c < keep) continue; if(nearPath(M, P)) grow(M, P.id, P.st === 3 ? (P.id % 2) : undefined); } }
   return n;
@@ -732,12 +806,15 @@ return {N, O, CX, CY, STEP, LEVELS, WR, wrOf, FOES, PLANTS, KINDS, STAGE_MUL, BO
   newMatch, offer, take, startWave, step, cast, ready, canAim, cdOf, skillOf, live, liveAll, front, takeEvents, flowOf, stepsOf, pathOf, canPlant, previewSteps, bestSpots,
   plant, plantAt, grow, pull, move, moveCost, cellDist, stars, autoBuild, simulate, rngOf, buildable, gateCell, animals, canWall, ANIMAL_TRAP,
   TOOLS, TOOL_KEYS, WATER_OFF, kindOf, costOf, isWater, nearWater, dig, fill, canBridge, buildBridge, toggleBridge, flip, canalAt, bridgeAt, switchAt, muddy, inMud, inPond,   // 🌊 fd-2b
-  PIT, WORDS, pitAt, digPit, fillPit, pitReady, nap, longWord, mudOk};   // 🕳️📚📜 fd-3a
+  PIT, WORDS, pitAt, digPit, fillPit, pitReady, nap, longWord, mudOk,   // 🕳️📚📜 fd-3a
+  FLAT, flatAt, flatPick, flatten, flattenAhead, popUp, clearRoad, riding,   // 🚜 fd-3b
+  cnOf, WEIGH, weighIn, WIND, castNow, pendTick, pendClear, version: 'fd-3c'};   // 🎃⚖️🎬 fd-3c   // 🚜 fd-3b   // 🕳️📚📜 fd-3a
 })();
 // FD ENGINE END
 /* 📏 s-td farmer#1 */
 // 👨‍🌾 the farmer on the porch: a real swing on each auto attack (contact 80 ms after it starts = the tomato leaves), else alive idle
 function motFarmerOpt(H, st, col, x, t){ const dir = H.ax != null && IX(H.ax, H.ay) < x ? -1 : 1;
+  { const A2 = window.FD2 && G && FD2.farmerAct(H, st, col, x, t, dir); if(A2) return A2; }   // 🎬 fd-3c: a skill's own 5-beat move
   if(!window.Motion || !Motion.idle || !window.Acting) return {dir, pose: H.atkT && G.t - H.atkT < 0.3 ? {armR: -2.2} : {}};
   const key = st + ':' + col; if(!MOT.fw || MOT.fw.key !== key) MOT.fw = {key, who: {name: 'Farmer', av: TDFarmer.av(st, col), dir: 1}};
   if(H.atkT && H.atkT !== MOT.atkT){ MOT.atkT = H.atkT; MOT.farmer = Acting.play(MOT.fw.who, 'motion.slash.light', {t0: G.t, contactAt: G.t + 0.08, side: 'player', calm: motCalm()}); }
@@ -916,13 +993,14 @@ const TDGoat = (() => {
   const COAT = {_: ['#F4EEE4', '#D9CDBC'], A: ['#F2E4DA', '#D8BFAE'], B: ['#EEF0F4', '#C8CFDA'], C: ['#D9C2A2', '#B89A74'], D: ['#FAF7F0', '#DCD4C4'], E: ['#F6EEF8', '#D8C6E0']};
   function draw(g, stage, col, x, feet, k, t, o){
     o = o || {}; const S = STAGES[stage] || STAGES[1], key = stage >= 3 ? (col || 'A') : '_', K = k * S.sc, d = o.dir || 1, gold = stage === 5, cc = gold ? ['#FFE7A8', '#E8B94A'] : COAT[key], hex = FD_HEX[key] || '#E5484D';
-    const bob = Math.sin(t * 5) * 0.8 * K, L = 12 * S.leg;
+    const bob = Math.sin(t * 5) * 0.8 * K, L = 12 * S.leg, PO = o.pose || {};   // 🎬 fd-3c: o.pose = a GMOVES beat {bx · rise · lean · sy · ha · hx · mouth · kick · shake}
     g.save(); g.translate(x, feet); g.scale(d, 1);
+    if(PO.bx || PO.rise || PO.shake) g.translate(((PO.bx || 0) + (PO.shake ? Math.sin(t * 90) * PO.shake : 0)) * K, -(PO.rise || 0) * K); if(PO.lean) g.rotate(PO.lean); if(PO.sy) g.scale(1 - PO.sy * 0.6, 1 + PO.sy);
     if(stage >= 3) fdGlow(g, 0, -20 * K, (stage === 5 ? 46 : 30) * K, gold ? '#FFF0A0' : hex + '88', stage === 5 ? 0.85 : 0.45);
     fdEll(g, 0, 0, 18 * K, 3.6 * K, 'rgba(0,0,0,.18)');
     // legs (far pair darker)
-    [[-9, 1], [7, 1], [-6, 0], [10, 0]].forEach(([lx, near], i) => { const sw = Math.sin(t * 6 + i * 1.7) * 1.5; g.strokeStyle = near ? cc[1] : fdShade(cc[1], 0.8); g.lineWidth = 3.6 * K; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx * K, -L * K - 2 * K); g.lineTo((lx + sw) * K, -1.5 * K); g.stroke();
-      fdEll(g, (lx + sw) * K, -1 * K, 2.2 * K, 1.4 * K, key === 'C' && stage >= 3 ? '#6E3F18' : '#4A3A2E'); });
+    [[-9, 1], [7, 1], [-6, 0], [10, 0]].forEach(([lx, near], i) => { const kk = lx < 0 ? (PO.kick || 0) : 0, sw = Math.sin(t * 6 + i * 1.7) * 1.5 - kk * 9; g.strokeStyle = near ? cc[1] : fdShade(cc[1], 0.8); g.lineWidth = 3.6 * K; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx * K, -L * K - 2 * K); g.lineTo((lx + sw) * K, (-1.5 - kk * 6) * K); g.stroke();
+      fdEll(g, (lx + sw) * K, (-1 - kk * 6) * K, 2.2 * K, 1.4 * K, key === 'C' && stage >= 3 ? '#6E3F18' : '#4A3A2E'); });
     const by = -L * K - 8 * K + bob;
     // tail
     g.fillStyle = cc[0]; fdEll(g, -16 * K, by - 4 * K, 3 * K, 2 * K, cc[0], FD_INK, 0.8 * K, -0.8);
@@ -937,7 +1015,7 @@ const TDGoat = (() => {
     // neck + head
     const hk = K * S.head, hx = bw * 0.8 * K, hy = by - 9 * K;
     g.beginPath(); g.moveTo(hx - 5 * K, by - 3 * K); g.lineTo(hx + 2 * K, hy + 2 * K); g.lineTo(hx + 7 * K, hy + 4 * K); g.lineTo(hx + 3 * K, by + 2 * K); g.closePath(); fdFS(g, cc[0], FD_INK, 1 * K);
-    g.save(); g.translate(hx + 5 * K, hy); g.scale(hk / K, hk / K);
+    g.save(); g.translate(hx + 5 * K + (PO.hx || 0) * K, hy + (PO.hy || 0) * K); g.scale(hk / K, hk / K); if(PO.ha) g.rotate(PO.ha);
     // horns (behind head)
     const hornCol = gold ? FD_GOLD : stage >= 4 ? '#B8A07A' : '#C9B48E';
     g.strokeStyle = FD_INK; g.lineWidth = 1 * K;
@@ -952,6 +1030,7 @@ const TDGoat = (() => {
     fdEll(g, 7.4 * K, 2.2 * K, 2.2 * K, 1.6 * K, '#F2B8B0'); g.fillStyle = FD_INK; g.beginPath(); g.arc(8.2 * K, 1.4 * K, 0.5 * K, 0, 7); g.fill();
     // eye (big + friendly, sleepy-sly at Bee Buddy)
     fdEll(g, 2 * K, -2.4 * K, 2.2 * K, 2.4 * K, '#FFFFFF', FD_INK, 0.6 * K); fdEll(g, 2.6 * K, -2 * K, 1.1 * K, 1.6 * K, FD_INK); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(3 * K, -2.6 * K, 0.45 * K, 0, 7); g.fill();
+    if(PO.mouth > 0.15) fdEll(g, 7.4 * K, 4.2 * K, 2.6 * K, (0.6 + 2 * PO.mouth) * K, '#5A2A2A', FD_INK, 0.5 * K);   // 🎬 fd-3c: bleat / chew
     // beard (from stage 2, longer later)
     if(stage >= 2){ const bl = stage === 2 ? 3 : stage === 3 ? 4.5 : stage === 4 ? 6 : 8; fdP(g, [[3, 4], [6, 4], [4.6, 4 + bl]], K); fdFS(g, gold ? '#FFF4D0' : cc[1], FD_INK, 0.6 * K); }
     // chewed paper in the mouth (stage 2 = "Nibbler")
@@ -984,6 +1063,7 @@ const FCOL = (() => {
     bk: {name: 'Bike Clerk', icon: '🚲', suit: '#6B8E6B', tie: '#FF9F1C', hat: 'cap', item: 'bike', skin: 2, hair: 6, hc: 5, skill: '🚲 fast on dry paths, slow in mud'},
     pa: {name: 'Paper Clerk', icon: '📚', suit: '#8C7A6A', tie: '#7B5FE0', hat: null, item: 'papers', skin: 1, hair: 1, hc: 3, skill: '📚 Boring Papers — animals nearby fall asleep'},
     lw: {name: 'Lawyer Long-Words', icon: '⚖️', suit: '#2B2D42', tie: '#C0392B', hat: null, item: 'scroll', skin: 0, hair: 0, hc: 4, boss: true, skill: '📜 reads a long word: every trap pauses 3 s'},
+    ms: {name: 'Mr. Scales', icon: '⚖️', suit: '#4A4A5A', tie: '#FFC93C', hat: 'bowler', item: 'clip', skin: 2, hair: 0, hc: 4, boss: true, skill: '⚖️ Weigh-in! pulls a clerk 2 tiles on'},   // ✦ fd-3c
     lord: {name: 'Lord Loanington', icon: '🎩', suit: '#3B2A5A', tie: '#FFC93C', hat: 'top', item: 'cane', skin: 0, hair: 0, hc: 4, boss: true, skill: '🚜 Golden Tractor flattens hay walls + plants'},
   };
   function suit(g, it, k){ const S = T[it.k]; fdP(g, [[-10.5, -47], [10.5, -47], [10.5, -19], [-10.5, -19]], k); fdFS(g, S.suit, FD_INK, 1 * k);
@@ -1037,6 +1117,37 @@ function fd3aPit(g, Pt, t){ const x = Pt.i - FD.O + 0.5, y = Pt.j - FD.O + 0.5, 
   if(Pt.digT > 0){ const f = Math.min(1, Pt.digT / (FD.PIT.dig + FD.PIT.stuck)); g.fillStyle = 'rgba(150,108,66,.95)'; g.beginPath(); g.ellipse(x, y + 0.02, 0.3 * f, 0.26 * f, 0, 0, 7); g.fill(); }
   g.strokeStyle = 'rgba(80,52,28,.9)'; g.lineWidth = 0.05; g.beginPath(); g.ellipse(x, y, 0.44 * born, 0.4 * born, 0, 0, 7); g.stroke();
   if(Pt.pauseT > 0){ g.fillStyle = 'rgba(150,150,160,.45)'; g.beginPath(); g.ellipse(x, y, 0.48, 0.44, 0, 0, 7); g.fill(); } }
+/* 🚜🧺 fd-3b painters (from farmer-draft/farm_fd3.js, FD3.wheel · tractor · flat · stall): the Golden Tractor · a flattened plant · a market stall */
+const fd3bR = (g, w) => { g.strokeStyle = FD_INK; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; };
+function fd3bShadow(g, x, y, rx, k){ fdEll(g, x, y, rx * k, rx * 0.36 * k, 'rgba(40,30,20,.22)'); }
+function fd3bWheel(g, x, y, r, k, t, gold){ fdEll(g, x, y, r * k, r * k, '#2B2420', FD_INK, 1.4 * k); for(let i = 0; i < 10; i++){ const a = i * 0.628 + t * 3; g.fillStyle = '#4A3E36'; g.save(); g.translate(x + Math.cos(a) * r * 0.9 * k, y + Math.sin(a) * r * 0.9 * k); g.rotate(a); g.fillRect(-1.4 * k, -2.2 * k, 2.8 * k, 4.4 * k); g.restore(); }
+  fdEll(g, x, y, r * 0.55 * k, r * 0.55 * k, gold ? FD_GOLD : '#E5484D', FD_INK, 1 * k); fdEll(g, x, y, r * 0.18 * k, r * 0.18 * k, gold ? FD_GOLD2 : '#A82830'); }
+function fd3bTractor(g, x, y, k, t, o){ o = o || {}; const d = o.dir || 1; fd3bShadow(g, x, y, 40, k); g.save(); g.translate(x, y); g.scale(d, 1);
+  fdP(g, [[-30, -18], [12, -18], [14, -34], [34, -32], [36, -14], [-30, -12]], k); fdFS(g, FD_GOLD, FD_INK, 1.4 * k);   // body + hood
+  fdP(g, [[14, -34], [34, -32], [34, -29], [14, -31]], k); fdFS(g, '#FFF0A0');   // hood shine
+  for(let i = 0; i < 4; i++){ g.fillStyle = FD_GOLD2; g.fillRect((19 + i * 3.6) * k, -27 * k, 1.6 * k, 9 * k); }   // grille
+  fdP(g, [[-26, -18], [-6, -18], [-8, -44], [-24, -44]], k); fdFS(g, 'rgba(210,240,255,.35)', FD_INK, 1.2 * k);   // cab frame
+  fdP(g, [[-28, -46], [-4, -46], [-6, -50], [-26, -50]], k); fdFS(g, FD_GOLD2, FD_INK, 1.2 * k);   // roof
+  g.strokeStyle = '#3B3B4A'; g.lineWidth = 2.6 * k; g.beginPath(); g.moveTo(26 * k, -33 * k); g.lineTo(26 * k, -46 * k); g.stroke(); fdEll(g, 26 * k, -47 * k, 2.6 * k, 1.2 * k, '#3B3B4A');
+  if(o.smoke !== false) for(let i = 0; i < 3; i++){ const p = (t * 0.8 + i / 3) % 1; fdEll(g, (26 + p * 10) * k, (-50 - p * 22) * k, (3 + p * 6) * k, (3 + p * 6) * k, 'rgba(255,255,255,' + (0.8 - p * 0.8).toFixed(2) + ')'); }
+  fdStar(g, 4 * k, -24 * k, 4 * k, '#FFFFFF'); // 💰 crest
+  if(o.rider) FCOL.draw(g, 'lord', -15 * k, -14 * k, k * 0.56, t, {dir: 1, pose: {armR: -0.6, armL: 0.3}});
+  fdP(g, [[-6, -44], [-6, -18]], k); fd3bR(g, 1.2 * k); g.stroke();
+  fd3bWheel(g, -18 * k, -14 * k, 15, k, o.roll ? t : 0, true); fd3bWheel(g, 24 * k, -8 * k, 8.5, k, o.roll ? t * 1.7 : 0, true);
+  if(o.blade){ fdP(g, [[36, -18], [46, -24], [48, 0], [38, -2]], k); fdFS(g, '#C9CED6', FD_INK, 1.2 * k); }   // 🚧 flattening roller blade
+  g.restore(); }
+function fd3bFlat(g, x, y, k, t, o){ o = o || {}; g.save(); g.translate(x, y); fdEll(g, 0, 0, 20 * k, 7 * k, '#7CB85A', FD_INK, 1 * k); for(let i = 0; i < 5; i++){ fdEll(g, (-12 + i * 6) * k, (-1 + (i % 2) * 2) * k, 5 * k, 1.6 * k, '#5CA04A', null, 0, 0.3); }
+  if(o.kind === 'corn') for(let i = 0; i < 3; i++) fdEll(g, (-8 + i * 8) * k, -1 * k, 4 * k, 1.8 * k, '#FFD23F', FD_INK, 0.5 * k, 0.2);
+  g.fillStyle = 'rgba(60,40,25,.55)'; for(let i = 0; i < 6; i++){ g.fillRect((-18 + i * 6.4) * k, -4 * k, 3 * k, 1.4 * k); g.fillRect((-18 + i * 6.4) * k, 3 * k, 3 * k, 1.4 * k); }
+  if(o.timer != null){ g.strokeStyle = '#22A867'; g.lineWidth = 2.4 * k; g.beginPath(); g.arc(0, -14 * k, 6 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.timer); g.stroke(); fdEll(g, 0, -14 * k, 3 * k, 3 * k, '#BFFFD0', FD_INK, 0.6 * k); }
+  g.restore(); }
+function fd3bStall(g, x, y, k, t, o){ o = o || {}; const col = o.col || '#E5484D'; fd3bShadow(g, x, y, 30, k); g.save(); g.translate(x, y);
+  [-24, 24].forEach(px => { g.fillStyle = '#7A5636'; g.fillRect((px - 1.5) * k, -46 * k, 3 * k, 46 * k); });
+  fdP(g, [[-28, -18], [28, -18], [28, -6], [-28, -6]], k); fdFS(g, '#B98A5A', FD_INK, 1.2 * k);
+  const veg = o.veg || ['pumpkin', 'corn', 'pepper']; veg.forEach((v, i) => { const vx = (-16 + i * 16) * k; if(v === 'pumpkin') FP.pumpkin(g, vx, -18 * k, k * 0.5, 1); else for(let n = 0; n < 3; n++) fdEll(g, vx + (n - 1) * 3.4 * k, -21 * k, 2.8 * k, v === 'corn' ? 4.6 * k : 3.2 * k, v === 'corn' ? '#FFD23F' : v === 'mush' ? '#E5484D' : '#E5484D', FD_INK, 0.6 * k, n * 0.3); });
+  for(let i = 0; i < 6; i++){ fdP(g, [[-30 + i * 10, -54], [-20 + i * 10, -54], [-20 + i * 10, -44], [-30 + i * 10, -44]], k); fdFS(g, i % 2 ? '#FFFFFF' : col, FD_INK, 0.9 * k);
+    g.beginPath(); g.arc((-25 + i * 10) * k, -44 * k, 5 * k, 0, Math.PI); fdFS(g, i % 2 ? '#FFFFFF' : col, FD_INK, 0.9 * k); }
+  g.restore(); }
 /* ======================= 😩 Will bar ======================= */
 function willBar(g, x, y, w, v, k){ // v 0..1
   const h = 6 * k, face = v > 0.75 ? '😐' : v > 0.5 ? '😕' : v > 0.25 ? '😩' : '😭';
@@ -1268,8 +1379,15 @@ DIARY.farmer = {
       outro: 'Dear Diary,\nLawyer Long-Words stepped in my pit, said "HEREINAFTER I shall be stuck", and was. 🕳️\nHe read the small print, then the smaller print, then gave up and went home to look for a shorter word.\nChewy ate the contract. 📄🐐 He says it tasted like "whereas".',
       lessons: [['📜', 'Long words, short meanings', 'Lawyers use old words like "notwithstanding" (= even so) and "heretofore" (= until now). They sound grand, but each one means something short and simple!'],
                 ['🕳️', 'Why holes trap feet', 'A hole is lower than the ground around it, so a foot that slips in has to climb UP to get out. That\'s why people fill holes in paths — and why animals dig burrows to hide.']]},
+  6: {intro: 'Dear Diary,\nHE came himself. 🎩 Lord Loanington, the man who lent us the money — on a GOLDEN TRACTOR. 🚜✨\nIt rolls over my plants like a rolling pin over dough. Flat as a pancake! They pop back up… a bit smaller. 🌱\nAnd he brought EVERYONE: clipboards, umbrellas, treats, bikes, papers. 📋☂️🦴🚲📚\nChewy says tractors can\'t climb walls. Let\'s build the longest maze ever.',   // ✦ fd-3b
+      outro: 'Dear Diary,\nThe tractor ran out of steam. 🚜💨 Lord Loanington climbed down, walked the WHOLE maze on foot… and stopped at my vegetable patch.\nHe picked a tomato. 🍅 He bit it. He went very quiet.\nThen he picked a pepper. 🌶️ And a corn. 🌽 And he said: "Who GREW these?"',
+      lessons: [['🚜', 'Why tractors have big back wheels', 'Big, wide wheels spread the tractor\'s weight over more ground, so it sinks less into soft soil. The grip pattern on the tyres is called the tread.'],
+                ['🌱', 'Plants bounce back', 'Many plants can grow again after being squashed — grass and corn grow from low down near the ground, so a flattened stem can stand up again in a few days.']],
+      ending: 'Dear Diary,\nThis is my very last page.\nLord Loanington tasted EVERYTHING and shouted "DELICIOUS! I\'ll buy it ALL!" 🎩🍅🌽\nSo the farm became the town market. 🧺 Every Saturday the stalls open, the town comes to buy, and the money pays the loan — bit by bit.\nThe collectors? They help carry the boxes now. 📋📦\nChewy runs the cheese stall. Nobody asks where the cheese comes from. 🐐🧀\nTHE END. 🎉',
+      endingLesson: ['🧺', 'What a market is', 'A market is a place where growers bring what they made and sell it straight to the people who eat it. Farmers\' markets are some of the oldest kinds of shops in the world!']},
 };
 /* 📏 s-td farmer#3 */
+const fdCn = () => FD.cnOf(G.C);   // 🎃 fd-3c: the 'P' chapter plays as chapter 3
 const FD_HK = {mush: 'A', corn: 'S', sun: 'D', pepper: 'F', pump: 'G', canal: 'H', bridge: 'J', pit: 'K'};   // 🕳️ fd-3a: + pit   // 🌊 fd-2b: + canal / bridge
 const FD_COLOR = {mush: '#E5484D', corn: '#F2B92A', sun: '#FFB020', pepper: '#E8341C', pump: '#FF8A1F', canal: '#3A86FF', bridge: '#8E5A2C', pit: '#7A4A26'};
 /* 📏 s-td farmer#4 */
@@ -1277,13 +1395,13 @@ const FD_COLOR = {mush: '#E5484D', corn: '#F2B92A', sun: '#FFB020', pepper: '#E8
 /* ---------- ▶ start a chapter ---------- */
 function fdStart(ch, lvl, opt){
   if(typeof Props !== 'undefined' && Props.need && !['farm', 'grow', 'jungle'].every(n => Props.has(n))){ Props.need(['farm', 'grow', 'jungle'], () => fdStart(ch, lvl, opt)); return; }   // ✦ fd-2a: the farm looks on demand (IsoProps ip-4a)
-  opt = opt || {}; S.chapter = ch; S.level = lvl; stopLoop(); hideResult(); S.jail = null; fdCloseCard(); fdCloseStory();
-  G = FD.newMatch({chapter: ch, level: lvl, auto: autoOn, bonusHearts: opt.bonus || 0});
+  opt = opt || {}; S.chapter = ch; S.level = lvl; stopLoop(); hideResult(); S.jail = opt.jail ? {ch, lvl} : null; fdCloseCard(); fdCloseStory();
+  G = FD.newMatch({chapter: ch, level: lvl, auto: autoOn, bonusHearts: opt.bonus || 0, jail: !!opt.jail, from: opt.jail ? {ch, lvl} : null, windup: true});   // 🎃 fd-3c: Pay with Pumpkins · 🎬 skills wind up (act-2)
   if(window.ActionFX){ act2Reset(); ActionFX.opts.shake = lvl > 0; }
   FT = []; PARTS = []; guideUsed = 0; pickOpen = false; speedOn = false; G.speed = 1; Object.assign(FDP, {sel: 'mush', pick: null, mode: 'plant', moveId: 0, hint: [], ghosts: [], bgKey: '', used: 0, toldSeal: 0, morph: {farmer: null, goat: null}, seen: {farmer: 1, goat: 1}});
-  const L = LEVELS[lvl]; BAR.level(L.emoji + ' ' + L.name + ' · Ch ' + ch, L.hardcore ? 'hc' : ''); BAR.hide('lives'); BAR.hide('foes');
+  const L = LEVELS[lvl]; BAR.level(L.emoji + ' ' + L.name + ' · ' + (G.jail ? '🎃 Pay with Pumpkins' : 'Ch ' + ch), L.hardcore ? 'hc' : ''); BAR.hide('lives'); BAR.hide('foes');
   paintAuto(); $('speed-btn').textContent = '⏩'; $('goal').style.opacity = 1;
-  $('goal').textContent = opt.bonus ? '🎃 Second try: +' + opt.bonus + ' pumpkins — make the walk LONG!' : G.C.n === 5 ? '🕳️ Dig pits ON the walk — but the Lawyer\'s long words stop them for 3 s!' : G.C.pond ? '🌊 Dig canals, lift 🌉 bridges, pull the 🌽 lever — bikes hate mud!' : '🍄 Plant a maze — make the collectors walk so far they give up!';   // 🌊 fd-2b
+  $('goal').textContent = G.jail ? '🚛 The night road to town — plant a maze before the clerks weigh your pumpkins! (the Farmer is alone)' : opt.bonus ? '🎃 Second try: +' + opt.bonus + ' pumpkins — make the walk LONG!' : G.C.n === 5 ? '🕳️ Dig pits ON the walk — but the Lawyer\'s long words stop them for 3 s!' : G.C.pond ? '🌊 Dig canals, lift 🌉 bridges, pull the 🌽 lever — bikes hate mud!' : '🍄 Plant a maze — make the collectors walk so far they give up!';   // 🌊 fd-2b
   if(!$('fd-steps')){ const d = document.createElement('div'); d.className = 'fd-steps'; d.id = 'fd-steps'; $('stage').appendChild(d); }
   $('fd-steps').classList.remove('hidden');
   FDZ.z = 1; FDZ.ox = FDZ.oy = 0; FDR.spin = null; fdSetRot(fdRotSaved() * Math.PI / 2); FDP.lmode = fdMode(); $('scr-play').classList.add('fd'); $('scr-play').classList.toggle('fd-land', fdMode() === 'land');
@@ -1297,7 +1415,7 @@ function fdStart(ch, lvl, opt){
 function fdRenderPanel(){
   if(!isFarm()) return; const P = $('panel'); P.innerHTML = ''; BTN = []; { const o = $('fd-build'); if(o) o.remove(); }
   const bb = document.createElement('div'); bb.className = 'fd-build'; bb.id = 'fd-build';
-  bb.innerHTML = '<span class="fd-seeds" id="fd-seeds" title="Seeds to plant with">🌰 ' + G.seeds + '</span>' + FD.KINDS.concat(FD.TOOL_KEYS.filter(k => G.C.n >= 4 && FD.TOOLS[k].ch <= G.C.n)).map(k => { const K = fdK2(k), lock = K.ch > G.C.n;   // 🌊 fd-2b: + 🌊 canal · 🌉 bridge in the pond chapters
+  bb.innerHTML = '<span class="fd-seeds" id="fd-seeds" title="Seeds to plant with">🌰 ' + G.seeds + '</span>' + FD.KINDS.concat(FD.TOOL_KEYS.filter(k => fdCn() >= 4 && FD.TOOLS[k].ch <= fdCn())).map(k => { const K = fdK2(k), lock = K.ch > fdCn();   // 🌊 fd-2b: + 🌊 canal · 🌉 bridge in the pond chapters
     return '<button type="button" class="fd-plant' + (FD.TOOLS[k] ? ' tool' : '') + (lock ? ' lock' : '') + (FDP.sel === k ? ' on' : '') + '" data-kind="' + k + '" data-hk="' + FD_HK[k] + '" data-sound="tap" style="--pc:' + FD_COLOR[k] + '" title="' + UI.esc(K.name + ' — ' + K.does + (lock ? ' (opens in chapter ' + K.ch + ')' : '')) + '">' + K.icon + '<span class="pr">' + (lock ? '🔒' : K.cost + '🌰') + '</span></button>'; }).join('');
   P.appendChild(bb);
   bb.querySelectorAll('.fd-plant').forEach(el => { el.onclick = () => fdSelect(el.dataset.kind); });
@@ -1313,6 +1431,7 @@ function fdRenderPanel(){
     box.querySelectorAll('.skk-btn:not(.empty)').forEach(el => { const key = el.dataset.key; el.onclick = () => fdTapSkill(h, key, el); BTN.push({el, h, key}); });
     box.querySelectorAll('.btns .skk-btn').forEach((el, i) => { el.dataset.hk = keys[i]; });
   });
+  if(G.jail){ const b = P.querySelector('.hero[data-h="goat"] .btns'); if(b) b.outerHTML = '<div class="jailmsg">🐐 Hiding in the pumpkin pile — the Farmer is ALONE tonight!</div>'; }   // 🎃 fd-3c
   const cs = $('combo-slot'); cs.innerHTML = '';
   ['farmer', 'goat'].forEach(h => { const b = G.trees[h].buttons().find(x => x.combo); if(b){ cs.innerHTML = SkillKit.buttonHtml(b, {}).replace('class="skk-btn', 'id="combo-btn" class="skk-btn'); const el = $('combo-btn'); el.onclick = () => fdTapSkill(h, b.key, el); BTN.push({el, h, key: b.key}); } });
 }
@@ -1321,7 +1440,7 @@ function fdFace(cv, h){ if(!cv) return; try{ const g = cv.getContext('2d'); g.cl
   if(h === 'farmer') TDFarmer.draw(g, st, col, 32, 74, 0.82, 0.3, {}); else TDGoat.draw(g, st, col, 32, 56, 0.9, 0.3, {});
   cv.parentNode.classList.add('pic'); }catch(e){} }
 function fdSelect(k){
-  if(!isFarm()) return; const K = fdK2(k); if(K.ch > G.C.n){ UISound.play('error'); UI.toast('🔒 ' + K.icon + ' ' + K.name + ' opens in chapter ' + K.ch); return; }
+  if(!isFarm()) return; const K = fdK2(k); if(K.ch > fdCn()){ UISound.play('error'); UI.toast('🔒 ' + K.icon + ' ' + K.name + ' opens in chapter ' + K.ch); return; }
   FDP.sel = k; FDP.mode = 'plant'; FDP.moveId = 0; FDP.pick = null; document.querySelectorAll('#fd-build .fd-plant').forEach(el => el.classList.toggle('on', el.dataset.kind === k));
   banner(K.icon + ' ' + K.name + ' · ' + K.cost + ' 🌰 — ' + K.does + (k === 'bridge' ? ' · tap a 🌊 canal' : k === 'pit' ? ' · tap a cell on the walk twice' : ''));
 }
@@ -1336,7 +1455,7 @@ function fdPanelTick(){
   BTN.forEach(B => { const cd = FD.cdOf(G, B.h, B.key) || 1, left = Math.max(0, G.cd[B.h][B.key] || 0), rd = left <= 0 && G.state === 'wave';
     const f = Math.min(1, left / cd).toFixed(3); if(B.el.style.getPropertyValue('--cd') !== f) B.el.style.setProperty('--cd', f); if(B.el.classList.contains('ready') !== rd) B.el.classList.toggle('ready', rd); });
   const sd = $('fd-seeds'); if(sd){ const t = '🌰 ' + G.seeds; if(sd.textContent !== t) sd.textContent = t; }
-  document.querySelectorAll('#fd-build .fd-plant').forEach(el => { const K = fdK2(el.dataset.kind), poor = K.ch <= G.C.n && G.seeds < K.cost; if(el.classList.contains('poor') !== poor) el.classList.toggle('poor', poor); });
+  document.querySelectorAll('#fd-build .fd-plant').forEach(el => { const K = fdK2(el.dataset.kind), poor = K.ch <= fdCn() && G.seeds < K.cost; if(el.classList.contains('poor') !== poor) el.classList.toggle('poor', poor); });
 }
 function fdHud(force){
   if(!isFarm()) return; BAR.count('pump', '🎃', Math.max(0, G.hearts), 'Pumpkins left — lose them all and the bank takes the farm', G.hearts <= Math.max(2, G.heartsMax * 0.25));
@@ -1397,15 +1516,16 @@ function fdLoop(now){
 let fdLastSnd = 0;
 function fdEvents(list){
   list.forEach(e => {
+    if(window.FD2) FD2.event(e);   // 🎬🎃 fd-3c: moves start on 'windup' · tricks · weigh-in
     if(e.k === 'plant'){ burst(e.x, e.y, 0.3, ['🌱', '✨'], 4); }
     if(e.k === 'grow'){ FDPM.set(e.id, {t0: performance.now(), dur: G.lvl === 0 ? 600 : 1200, flash: G.lvl !== 0, from: {st: e.st - 1, br: e.st - 1 >= 4 ? e.br : -1}}); burst(e.x, e.y, 0.8, ['✨', '🌱', '⭐'], e.st >= 4 ? 10 : 5); floatText(e.x, e.y - 0.8, e.st === 5 ? '⭐ Giant!' : '🌱 Stage ' + e.st, '#22A867', 1.1); FDP.pics.clear(); }
     if(e.k === 'pull'){ floatText(e.x, e.y - 0.6, '♻️ +' + e.back + '🌰', '#8A6A48', 1); }
     if(e.k === 'move'){ burst(e.x, e.y, 0.3, ['🚚', '✨'], 3); }
-    if(e.k === 'noPlant') fdWhy(e.why, e);
+    if(e.k === 'noPlant' && e.why !== 'flat') fdWhy(e.why, e);
     if(e.k === 'quit'){ burst(e.x, e.y, 0.8, e.tired ? ['😩', '💦', '📄'] : ['📄', '💫', '📄'], e.boss ? 16 : 6); floatText(e.x, e.y - 0.7, (e.tired ? '😩 Too far! ' : '😭 I QUIT! ') + '+' + e.seeds + '🌰', '#B07A12', 1.2);
       if(performance.now() - fdLastSnd > 120){ fdLastSnd = performance.now(); UISound.play('pop'); }
       if(e.boss){ banner('📄 ' + FD.FOES[e.type].name + ' drops his papers and runs home!', 'gold'); UISound.play('success'); if(FX) confetti(['📄', '🍄', '🎃', '⭐']); SHAKE = 0.45; } }
-    if(e.k === 'pay'){ SHAKE = Math.max(SHAKE, 0.25); burst(FD.wx(FD.DOOR.i), FD.wx(FD.DOOR.j), 1, ['🎃', '💸'], 3); UISound.play('bump'); floatText(FD.wx(FD.DOOR.i), FD.wx(FD.DOOR.j) - 1.2, '📋 Pay up! −' + e.n + ' 🎃', '#E5484D', 1.3);
+    if(e.k === 'pay'){ SHAKE = Math.max(SHAKE, 0.25); burst(FD.wx(FD.DOOR.i), FD.wx(FD.DOOR.j), 1, ['🎃', '💸'], 3); UISound.play('bump'); floatText(FD.wx(FD.DOOR.i), FD.wx(FD.DOOR.j) - 1.2, (G.jail ? '⚖️ Weighed! −' : '📋 Pay up! −') + e.n + ' 🎃', '#E5484D', 1.3);
       if(G.lvl === 0 && !G.toldPay){ G.toldPay = 1; banner('🎃 A collector reached the door — plant more to make the walk longer!', 'bad'); } }
     if(e.k === 'shielded' || e.k === 'reflect') floatText(e.x, e.y - 1, e.k === 'reflect' ? '🔁 Back you go!' : '🛡️ Safe!', '#22A867', 1);
     if(e.k === 'spotted') floatText(e.x, e.y - 1, '🔍 Spotted it!', '#3A86FF', 1);
@@ -1422,9 +1542,18 @@ function fdEvents(list){
     if(e.k === 'pitted'){ burst(e.x, e.y, 0.5, ['🕳️', '💫', '🟫'], e.boss ? 10 : 4); if(e.boss || Math.random() < 0.5) floatText(e.x, e.y - 1, e.boss ? '🕳️ HEREINAFTER… stuck!' : '🕳️ Oops! Stuck!', '#7A4A26', 1.1); if(performance.now() - fdLastSnd > 150){ fdLastSnd = performance.now(); UISound.play('bump'); }
       if(G.lvl <= 1 && !G.toldPitted){ G.toldPitted = 1; banner('🕳️ Stuck for 2 s and −8 % Will! The pit needs 6 s to dig out again', ''); } }
     if(e.k === 'pitReady' && Math.random() < 0.4) burst(e.x, e.y, 0.2, ['🕳️'], 2);
+    // 🚜 ✦ fd-3b
+    if(e.k === 'flatten'){ SHAKE = Math.max(SHAKE, 0.2); burst(e.x, e.y, 0.5, ['💨', '🌿', '🚜'], 8); floatText(e.x, e.y - 1, '🚜 FLATTENED!' + (e.gain > 0 ? ' (−' + e.gain + ' steps)' : ''), '#B07A12', 1.3); UISound.play('bump');
+      if(G.lvl <= 2 && !G.toldFlat){ G.toldFlat = 1; banner('🚜 The Golden Tractor flattens a plant in his way — it pops back up in 6 s, one stage smaller', ''); } }
+    if(e.k === 'popUp'){ burst(e.x, e.y, 0.3, ['🌱', '✨'], 5); floatText(e.x, e.y - 0.9, '🌱 Back up! (stage ' + e.st + ')', '#22A867', 1); }
+    if(e.k === 'squash'){ burst(e.x, e.y, 0.4, e.k2 === 'wool' ? ['☁️', '💨'] : ['🌾', '💨'], 6); floatText(e.x, e.y - 0.9, e.k2 === 'wool' ? '🐑 Wool wall squashed for good!' : '🌾 Squashed for good!', '#B07A12', 1); }
+    if(e.k === 'smash') burst(e.x, e.y, 0.5, ['🪨', '💥'], 5);
+    if(e.k === 'foeSkill' && e.skill === 'honk'){ e.k = 'honk'; if(Math.random() < 0.4) floatText(e.x, e.y - 1.2, '🚜 Honk honk!', '#B07A12', 1); }   /* nothing in his way: a honk now and then */
+    if(e.k === 'noPlant' && e.why === 'flat') banner('🚜 It lies flat — it pops back up in a moment');
     if(e.k === 'nap'){ if(Math.random() < 0.4) floatText(e.x, e.y - 0.9, '😴 zzz…', '#7B5FE0', 0.9); if(G.lvl <= 1 && !G.toldNap){ G.toldNap = 1; banner('📚 Boring Papers! Your animals nap 4 s — 🐐 Paper Chew eats his papers', ''); } }
+    if(e.k === 'foeSkill' && e.skill === 'hopOff'){ banner('🎩 Lord Loanington hops off — the tractor parks at the gate! He walks now', 'gold'); burst(e.x, e.y, 0.6, ['🎩', '💨'], 6); }
     if(e.k === 'foeSkill' && e.skill === 'word'){ banner('📜 "' + e.word + '" means: ' + e.mean + (e.n ? ' · ⏸️ ' + e.n + ' stop 3 s' : ''), ''); UISound.play('nav'); }
-    else if(e.k === 'foeSkill'){ floatText(e.x, e.y - 1.2, {papers: '📚 Boring Papers…', chewed: '📄 My papers?! (Chewy ate them)', print: '📜 The small print! Clerks, help!', clip: '📋 More paperwork!', brolly: '☔ Umbrella Spin!', bag: '👜 Treat Bag! Snack time!', call: '🦴 Ladies, help me!', bell: '🔔 Ring ring! Out of my way!'}[e.skill] || '!', '#E5487F', 1.3); if(e.skill === 'bag'){ SHAKE = Math.max(SHAKE, 0.15); burst(e.x, e.y, 1.2, ['🦴', '🍪', '✨'], 10); } if(e.skill === 'bell' && e.n) burst(e.x, e.y, 1, ['🔔', '🐑'], 6); }
+    else if(e.k === 'foeSkill'){ floatText(e.x, e.y - 1.2, {papers: '📚 Boring Papers…', chewed: '📄 My papers?! (Chewy ate them)', print: '📜 The small print! Clerks, help!', clip: '📋 More paperwork!', brolly: '☔ Umbrella Spin!', bag: '👜 Treat Bag! Snack time!', call: '🦴 Ladies, help me!', bell: '🔔 Ring ring! Out of my way!', hopOff: '🎩 Hmph! I shall WALK.'}[e.skill] || '!', '#E5487F', 1.3); if(e.skill === 'bag'){ SHAKE = Math.max(SHAKE, 0.15); burst(e.x, e.y, 1.2, ['🦴', '🍪', '✨'], 10); } if(e.skill === 'bell' && e.n) burst(e.x, e.y, 1, ['🔔', '🐑'], 6); }
     // ✦ fd-2a: 🐑 animals + 🦴 treats + the new skills
     if(e.k === 'treat'){ if(Math.random() < 0.5) floatText(e.x, e.y - 0.9, {sheep: '🐑 yum!', chicken: '🐔 peck peck', dog: '🐕 woof! yum', pig: '🐷 oink!', duck: '🦆 quack!', cow: '🐮 moo!'}[e.who] || '😋 yum!', '#C2410C', 0.9); if(G.lvl <= 1 && !G.toldTreat){ G.toldTreat = 1; banner('🦴 Treats Lady! Your animals stop to eat — then get back to work', ''); } }
     if(e.k === 'sheepWall'){ burst(e.x, e.y, 0.4, ['🐑', '✨'], 4); if(!G.toldWall){ G.toldWall = 1; floatText(e.x, e.y - 1, '🐑 Baa! Walk round us!', '#22A867', 1.3); } }
@@ -1436,7 +1565,7 @@ function fdEvents(list){
     if(e.k === 'heal') floatText(FD.CX, FD.CY - 2, '+' + e.n + ' 🎃', '#22A867', 1.2);
     if(e.k === 'boss') UISound.play('nav');
     if(e.k === 'lastStand') banner('🍀 Three pumpkins left in the cellar!', 'gold');
-    if(e.k === 'newRoute'){ fdHints(); fdStory('<div class="big">' + (e.boat ? '⛵' : e.loophole ? '📜🚧' : '🚧') + '</div><h3>' + (e.boat ? 'A boat crosses the pond!' : e.loophole ? 'He found a LOOPHOLE!' : UI.esc(e.who) + ' found a back gate!') + '</h3>' + (e.loophole ? '<p>"A loophole" = a sneaky way round a rule. Now they come in the back gate too!</p>' : '') + '<p>Old way <b>' + e.old + '</b> steps · new way <b style="color:#E5484D">' + e.now + '</b> steps 😱</p><p>🚚 Moving plants is <b>FREE</b> for a little while — they keep their stage.' + (G.lvl <= 1 ? '<br>👻 Ghost plants show good spots.' : '') + '</p>', '🚚 Fix my maze ▶'); }
+    if(e.k === 'newRoute'){ fdHints(); fdStory('<div class="big">' + (e.boat ? '⛵' : e.loophole ? '📜🚧' : e.road != null ? '🚜🚧' : '🚧') + '</div><h3>' + (e.boat ? 'A boat crosses the pond!' : e.loophole ? 'He found a LOOPHOLE!' : e.road != null ? 'The tractor smashed a NEW ROAD!' : UI.esc(e.who) + ' found a back gate!') + '</h3>' + (e.loophole ? '<p>"A loophole" = a sneaky way round a rule. Now they come in the back gate too!</p>' : '') + (e.road != null ? '<p>🪨 ' + (e.road ? e.road + ' rock' + (e.road > 1 ? 's' : '') + ' smashed — a' : 'A') + ' 4th gate opens at the front!</p>' : '') + '<p>Old way <b>' + e.old + '</b> steps · new way <b style="color:#E5484D">' + e.now + '</b> steps 😱</p><p>🚚 Moving plants is <b>FREE</b> for a little while — they keep their stage.' + (G.lvl <= 1 ? '<br>👻 Ghost plants show good spots.' : '') + '</p>', '🚚 Fix my maze ▶'); }
     // 🌊 ✦ fd-2b: canals · bridges · the corn switch · ditches · the flood · Bill's bell
     if(e.k === 'dig'){ burst(e.x, e.y, 0.2, ['💧', '🌊'], 5); if(!G.toldDig){ G.toldDig = 1; floatText(e.x, e.y - 0.8, '🌊 Splash! A water wall', '#3A86FF', 1.2); } }
     if(e.k === 'fill'){ burst(e.x, e.y, 0.2, ['🟫', '✨'], 4); floatText(e.x, e.y - 0.6, '♻️ +' + e.back + '🌰', '#8A6A48', 1); }
@@ -1446,7 +1575,7 @@ function fdEvents(list){
     if(e.k === 'switched' && !e.n) floatText(FD.CX, FD.CY - 2.2, '🌽 Nothing to switch…', '#8A6A48', 1);
     if(e.k === 'ditch'){ floatText(e.x, e.y - 1, '🌊 ' + (e.n ? 'Ditch! Go round!' : 'No room to dig…'), '#3A86FF', 1.1); }
     if(e.k === 'dry') burst(e.x, e.y, 0.2, ['💨'], 2);
-    if(e.k === 'won'){ banner('🏆 Chapter ' + G.C.n + ' done!', 'gold'); UISound.play('success'); if(FX) confetti(['🎃', '🍄', '🌽', '⭐', '🐐'], 40); }
+    if(e.k === 'won'){ banner(G.jail ? '💥 CRACK! The giant pumpkin broke the scale!' : '🏆 Chapter ' + G.C.n + ' done!', 'gold'); UISound.play('success'); if(FX) confetti(['🎃', '🍄', '🌽', '⭐', '🐐'], 40); }
     if(e.k === 'lost'){ banner('🎃 Oh no — the last pumpkin!', 'bad'); UISound.play('error'); }
   });
 }
@@ -1457,7 +1586,7 @@ const fdTo = (x, y) => ({x: IX(x, y), y: IY(x, y, 0)});
 //   (per view step, with the matrix it was baked with) · 🌳 the misty edge ring (drawn live while spinning) · tint / dusk / vignette on top
 function fdSky(tod){ FDP.sky = FDP.sky || {}; const key = FDP.bgKey.replace(/:r\d$/, '') + ':' + tod; if(FDP.sky[tod] && FDP.sky[tod].key === key) return FDP.sky[tod];
   const cv = $('cv'), c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'), W = VIEW.px, H = VIEW.ph, d = VIEW.dpr;
-  const base = scenePal(), P = Object.assign({}, base, tod && !base.night ? TOD_SKY[tod] : {}), R = FD.rngOf(G.C.n * 97 + 3), M = G.map;
+  const base = scenePal(), P = Object.assign({}, base, tod && !base.night ? TOD_SKY[tod] : {}), R = FD.rngOf((G.C.rim || G.C.n) * 97 + 3), M = G.map;
   g.setTransform(d, 0, 0, d, 0, 0); drawSky(g, P, W, H, R);
   // 🌳 a ring of trees + hay on the misty edge (not part of the farm grid) — the same seed = the same ring
   const stand = []; for(let j = 0; j < FD.N; j++) for(let i = 0; i < FD.N; i++){ const k = j * FD.N + i; if(G.isl.solid[k] || M.isVoid(i, j) || M.al[k] < 150 || (G.isl.pond && G.isl.pond[k])) continue;   /* 🌊 fd-2b: not on the pond */ if(R() > 0.35) continue;
@@ -1515,7 +1644,7 @@ function fdRotItem(it, o, kf){ o = o || {}; const k = kf != null ? kf : fdK(); l
 // the turned map for view step k (cells rotated round the island centre: turned cell (i', j') = old (j', N − 1 − i'), k times), cached per chapter
 function fdMapK(k){ return k ? Iso.turnMap(G.map, k) : G.map; }   // 🔄 iso-turn: IsoKit's turned map (cached on G.map, edits reach it, each cell keeps its own tufts)
 const fdPileN = () => Math.max(0, Math.min(12, Math.ceil(G.hearts || 0)));
-function fdHouseIt(){ return fdItem('house', 'farmhouse', FD.HOUSE[0][0], FD.HOUSE[0][1], {v: (G.C.n - 1) % 4}); }
+function fdHouseIt(){ return fdItem('house', 'farmhouse', FD.HOUSE[0][0], FD.HOUSE[0][1], {v: (fdCn() - 1) % 4}); }
 function fdGateIt(Gt){ const a = Gt.ang || 0, along = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a));   // the gate spans ACROSS the walk
   return fdItem('gate', 'farmgate', Gt.i, Gt.j, {turn: along ? 1 : 0, state: G.C.newGate && G.C.newGate.gate === Gt.name ? 'new' : 'open'}); }
 /* 📏 s-td farmer#13 */
@@ -1552,7 +1681,7 @@ function fdPaint(t){
   const F = FD.flowOf(G), toW = P => (P || []).map(q => ({x: q.x - FD.O, y: q.y - FD.O})), paths = G.gates.map(Gt => toW(F.path(Gt.i, Gt.j)));
   groundTf(g, sx, sy); g.fillStyle = 'rgba(190,140,80,.42)'; const seen = new Set();
   paths.forEach(P => P.forEach(p => { const k = Math.floor(p.x) + ',' + Math.floor(p.y); if(seen.has(k)) return; seen.add(k); g.fillRect(Math.floor(p.x) + 0.04, Math.floor(p.y) + 0.04, 0.92, 0.92); }));
-  if(G.C.pond || G.C.n >= 4) fdPondGround(g, t);   // 🌊 fd-2b (+ ch 5 mud, fd-3a)
+  if(G.C.pond || fdCn() >= 4) fdPondGround(g, t);   // 🌊 fd-2b (+ ch 5 mud, fd-3a)
   G.pits.forEach(Pt => fd3aPit(g, Pt, t));   // 🕳️ fd-3a
   G.plants.forEach(P => { g.fillStyle = 'rgba(110,72,40,.55)'; g.fillRect(P.i - FD.O + 0.06, P.j - FD.O + 0.06, 0.88, 0.88); g.fillStyle = 'rgba(80,50,25,.35)'; g.fillRect(P.i - FD.O + 0.06, P.j - FD.O + 0.7, 0.88, 0.24); });
   G.zones.forEach(Z => { g.fillStyle = Z.k === 'storm' ? 'rgba(255,140,60,.22)' : 'rgba(58,134,255,.18)'; g.beginPath(); g.arc(Z.x, Z.y, Z.r, 0, 7); g.fill(); });
@@ -1573,10 +1702,11 @@ function fdPaint(t){
   const items = [];
   const PR = fdHasProps();
   if(PR){ G.gates.forEach(Gt => { if(Gt.boat) return; const it = fdGateIt(Gt); items.push({y: fdDep(FD.wx(Gt.i), FD.wx(Gt.j)) - 0.05, d: () => fdProp(g, it, {sx, sy})}); });   // 🚪 fd-1b
-    const n = fdPileN(); if(n > 0){ const it = fdItem('pile', 'pumpkinpile', FD.PILE.i, FD.PILE.j, {state: n}); items.push({y: fdDep(FD.wx(FD.PILE.i), FD.wx(FD.PILE.j)), d: () => fdProp(g, it, {sx, sy})}); } }   // 🎃 = your hearts
-  (G.rocks || []).forEach(r => items.push({y: fdDep(r.x, r.y), d: () => { if(PR && fdProp(g, fdItem('rock', 'rock', r.i, r.j, {v: r.v}), {sx, sy})) return; shadow(g, r.x, r.y, 0.42); g.fillStyle = ['#B9B3A8', '#A9A397', '#C4BEB2'][r.v]; g.strokeStyle = '#2A1C14'; g.lineWidth = Math.max(1, s * 0.03); g.beginPath(); g.ellipse(IX(r.x, r.y), IY(r.x, r.y, 0) - s * 0.18, s * 0.42, s * 0.3, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(IX(r.x, r.y) - s * 0.12, IY(r.x, r.y, 0) - s * 0.3, s * 0.14, s * 0.07, -0.3, 0, 7); g.fill(); }}));
+    const n = G.jail ? 0 : fdPileN(); if(n > 0){ const it = fdItem('pile', 'pumpkinpile', FD.PILE.i, FD.PILE.j, {state: n}); items.push({y: fdDep(FD.wx(FD.PILE.i), FD.wx(FD.PILE.j)), d: () => fdProp(g, it, {sx, sy})}); } }   // 🎃 = your hearts
+  (G.rocks || []).forEach(r => items.push({y: fdDep(r.x, r.y), d: () => { if(G.jail && window.FD2){ FD2.lamp(g, r, t); return; } if(PR && fdProp(g, fdItem('rock', 'rock', r.i, r.j, {v: r.v}), {sx, sy})) return; shadow(g, r.x, r.y, 0.42); g.fillStyle = ['#B9B3A8', '#A9A397', '#C4BEB2'][r.v]; g.strokeStyle = '#2A1C14'; g.lineWidth = Math.max(1, s * 0.03); g.beginPath(); g.ellipse(IX(r.x, r.y), IY(r.x, r.y, 0) - s * 0.18, s * 0.42, s * 0.3, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(IX(r.x, r.y) - s * 0.12, IY(r.x, r.y, 0) - s * 0.3, s * 0.14, s * 0.07, -0.3, 0, 7); g.fill(); }}));
   G.traps.forEach(T => { if(T.kind === 'lava') return; items.push({y: fdDep(T.x, T.y) - 0.1, d: () => { const ic = T.kind === 'pop' ? '🌶️' : T.kind === 'mine' ? '💩' : T.kind === 'push' ? '🪣' : T.kind === 'root' ? '🧶' : T.kind === 'stun' ? '🕳️' : '🌵'; emo(g, ic, IX(T.x, T.y), IY(T.x, T.y, 0.18), s * 0.5, T.seen || T.pauseT > 0 ? 0.5 : 1); if(T.pauseT > 0) emo(g, '⏸️', IX(T.x, T.y), IY(T.x, T.y, 0.7), s * 0.3); }}); });
   G.plants.forEach(P => items.push({y: fdDep(P.x, P.y), d: () => { const born = Math.min(1, (G.t - P.born) / 0.35), sw = 1 + Math.sin(t * 2 + P.id) * 0.02 + (P.aim > 0.3 ? 0.06 : 0);
+    if(P.flatT > 0){ fd3bFlat(g, IX(P.x, P.y), IY(P.x, P.y, 0), s / 40, t, {kind: P.kind, timer: 1 - P.flatT / FD.FLAT.flat}); return; }   // 🚜 fd-3b
     if(PR && fdPlantNow(g, P, born, sw, sx, sy)){} else { const pic = plantPic(P); fdDrawPic(g, pic, IX(P.x, P.y), IY(P.x, P.y, 0), born, sw * born, FDP.selP === P.id ? 0.8 : 1); } if(FDP.selP === P.id){ g.strokeStyle = '#FFC93C'; g.lineWidth = 2; g.beginPath(); g.ellipse(IX(P.x, P.y), IY(P.x, P.y, 0), s * 0.6, s * 0.3, 0, 0, 7); g.stroke(); } }}));
   G.blockers.forEach(b => items.push({y: fdDep(b.x, b.y), d: () => { if(PR && b.k === 'hay' && fdProp(g, fdItem('hay', 'haybale', b.i, b.j, {v: b.id % 2}), {sx, sy})){ bar(g, IX(b.x, b.y), IY(b.x, b.y, 1.1), s * 0.7, b.hp / b.hpMax, '#22A867'); return; }   // 🌾 fd-1b
     if(typeof FA2 !== 'undefined' && (b.k === 'sheep' || b.k === 'chicken')){ const hop = b.jumpT != null && G.t - b.jumpT < 0.6 ? Math.sin((G.t - b.jumpT) / 0.6 * Math.PI) * 0.55 : 0; fdAnimal(g, b.k, b.x + hop * 0.5, b.y - hop * 0.5, t, b.napU > G.t ? 'nap' : b.eatT > 0 ? 'eat' : b.wall ? 'block' : 'stand', b.id % 2 ? 1 : -1, b); if(!b.wall) bar(g, IX(b.x, b.y), IY(b.x, b.y, 1.1), s * 0.7, b.hp / b.hpMax, '#22A867'); return; }   // ✦ fd-2a
@@ -1586,10 +1716,11 @@ function fdPaint(t){
   G.zones.forEach(Z => { if(Z.k !== 'sign') return; items.push({y: fdDep(Z.x, Z.y) - 0.05, d: () => { if(PR && fdProp(g, fdItem('sign', 'farmsign', 0, 0, {text: 'OFFICE →', v: 1}), {sx, sy, dx: Z.x + FD.O - 0.5, dy: Z.y + FD.O - 0.5})) return; emo(g, '🪧', IX(Z.x, Z.y), IY(Z.x, Z.y, 0.5), s * 0.8); }}); });   // 🪧 ✦ fd-2a
   G.helpers.forEach(H => { if(H.k === 'dog') items.push({y: fdDep(H.x, H.y), d: () => fdAnimal(g, 'dog', H.x, H.y, t, H.napU > G.t ? 'nap' : H.eatT > 0 ? 'eat' : H.mv ? 'run' : 'stand', H.face || 1, H)}); });   // 🐕 ✦ fd-2a
   G.helpers.forEach(H => H.k === 'dog' || items.push({y: fdDep(H.x, H.y), d: () => { if(PR && fdProp(g, fdItem('crow', 'scarecrow', 0, 0, {v: H.id % 3}), {sx, sy, dx: H.x + FD.O - 0.5, dy: H.y + FD.O - 0.5})) return; FP.crow(g, IX(H.x, H.y), IY(H.x, H.y, 0), s / 44, t); }}));   // 🧑‍🌾 fd-1b
-  items.push({y: fdDep(FD.CX, FD.CY) + 0.5, d: () => { if(!(PR && fdProp(g, fdHouseIt(), {sx, sy}))){ const hp = housePic(); fdDrawPic(g, hp, IX(FD.CX + 1, FD.CY + 1), IY(FD.CX + 1, FD.CY + 1, 0), 1, 1); } fdFarmer(g, t, sx, sy); }});
-  if(G.C.pond || G.C.n >= 4) fdPondItems(items, g, t, sx, sy, PR);   // 🌊 fd-2b
+  if(G.jail && window.FD2) FD2.townItems(items, g, t, sx, sy); else items.push({y: fdDep(FD.CX, FD.CY) + 0.5, d: () => { if(!(PR && fdProp(g, fdHouseIt(), {sx, sy}))){ const hp = housePic(); fdDrawPic(g, hp, IX(FD.CX + 1, FD.CY + 1), IY(FD.CX + 1, FD.CY + 1, 0), 1, 1); } fdFarmer(g, t, sx, sy); }});
+  if(G.C.pond || fdCn() >= 4) fdPondItems(items, g, t, sx, sy, PR);   // 🌊 fd-2b
+  if(G.parked) items.push({y: fdDep(G.parked.x, G.parked.y), d: () => { const k = s / 30, x = IX(G.parked.x, G.parked.y), y = IY(G.parked.x, G.parked.y, 0); fd3bTractor(g, x, y, k, 0, {dir: -1, smoke: false}); emo(g, '🅿️', x + 30 * k, y - 50 * k, s * 0.34, 0.9); }});   // 🚜 fd-3b: parked on his gate's edge
   G.pits.forEach(Pt => { if(!(Pt.pauseT > 0 || Pt.digT > 0)) return; items.push({y: fdDep(Pt.x, Pt.y) - 0.1, d: () => emo(g, Pt.pauseT > 0 ? '⏸️' : '⏳', IX(Pt.x, Pt.y), IY(Pt.x, Pt.y, 0.55), s * 0.34, 0.9)}); });   // 🕳️ fd-3a
-  { const H = G.heroes.goat; items.push({y: fdDep(H.x, H.y), d: () => fdGoat(g, t)}); }
+  if(!G.jail){ const H = G.heroes.goat; items.push({y: fdDep(H.x, H.y), d: () => fdGoat(g, t)}); }   // 🎃 fd-3c: Chewy is in the pile
   G.enemies.forEach(e => items.push({y: fdDep(e.x, e.y), d: () => fdCollector(g, e, t, s)}));
   items.sort((a, b) => a.y - b.y).forEach(it => it.d());
   if(G.rain || (G.state === 'break' && G.C.rain && G.C.rain.includes(G.wave + 1) && Math.sin(t) > 2)) fdRain(g, t);
@@ -1620,18 +1751,19 @@ function fdFarmer(g, t, sx, sy){ const H = G.heroes.farmer, hk = VIEW.s / 40, it
   const x = p ? p.x : IX(FD.CX + 1, FD.CY + 1) - 24 * hk, feet = p ? p.y : IY(FD.CX + 1, FD.CY + 1, 0) - 57 * hk, k = VIEW.s / (p ? 46 : 36);   // on the porch: collector-sized, so the house still reads as a house
   fdMorphDraw(g, 'farmer', x, feet, k, t, (st, col) => TDFarmer.draw(g, st, col, x, feet, k, t, motFarmerOpt(H, st, col, x, t))); }   // 🎬 mo-td: swing + idle
 function fdGoat(g, t){ const H = G.heroes.goat, x = IX(H.x, H.y), feet = IY(H.x, H.y, 0) + (H.mv ? -Math.abs(Math.sin(t * 12)) * VIEW.s * 0.12 : 0), k = VIEW.s / 30;
-  shadow(g, H.x, H.y, 0.38); fdMorphDraw(g, 'goat', x, feet, k, t, (st, col) => TDGoat.draw(g, st, col, x, feet, k, t, {dir: ISO.rq ? (fdFaceL(H, x) ? -1 : 1) : H.tx < H.x ? -1 : 1})); }
-const FD_COL_KEY = {c: 'co', k: 'ck', u: 'um', boss1: 'co', boss2: 'um', tr: 'tr', boss3: 'mt', bk: 'bk', boss4: 'sb', pa: 'pa', boss5: 'lw'};   // ✦ fd-3a: 📚 Paper Clerk + ⚖️ Lawyer Long-Words   // ✦ fd-2b: 🚲 Bike Clerk + 🚴 Speedy Bike Bill   // ✦ fd-2a: 🦴 Treats Lady + 👜 Mrs. Treats
+  shadow(g, H.x, H.y, 0.38); fdMorphDraw(g, 'goat', x, feet, k, t, (st, col) => TDGoat.draw(g, st, col, x, feet, k, t, Object.assign({dir: ISO.rq ? (fdFaceL(H, x) ? -1 : 1) : H.tx < H.x ? -1 : 1}, window.FD2 ? FD2.goatPose(H, x) : null))); }
+const FD_COL_KEY = {c: 'co', k: 'ck', u: 'um', boss1: 'co', boss2: 'um', tr: 'tr', boss3: 'mt', bk: 'bk', boss4: 'sb', pa: 'pa', boss5: 'lw', boss6: 'lord', ms: 'ms'};   // ✦ fd-3c: ⚖️ Mr. Scales   // ✦ fd-3b: 🎩 Lord Loanington   // ✦ fd-3a: 📚 Paper Clerk + ⚖️ Lawyer Long-Words   // ✦ fd-2b: 🚲 Bike Clerk + 🚴 Speedy Bike Bill   // ✦ fd-2a: 🦴 Treats Lady + 👜 Mrs. Treats
 function fdCollector(g, e, t, s){
   const key = FD_COL_KEY[e.type] || 'co', sz = e.S.size || 1, set = charSet('fc:' + key + (e.boss ? 'B' : ''), {name: e.S.name, av: FCOL.av(key)}, Math.round(s * 1.35 * sz), Math.round(s * 1.75 * sz));
   const quitA = e.gone ? Math.max(0, 1 - (G.t - (e.quitT || G.t)) / 1.4) : 1; if(quitA <= 0) return;
   const x = IX(e.x, e.y), y = IY(e.x, e.y, 0) - (e.gone ? (G.t - e.quitT) * s * 0.6 : 0), flip = ISO.rq ? fdFaceL(e, x) : (e.face || 1) < 0, moving = !e.gone && !(e.stunT > 0 || e.sleepT > 0 || e.stopT > 0 || e.pitT > 0), pitY = e.pitT > 0 && !e.gone ? s * 0.22 : 0;   // 🕳️ fd-3a: sunk in a pit
   shadow(g, e.x, e.y, 0.3 * sz, 0.18 * quitA);
-  const fr = moving ? set.walk[Math.floor((e.steps + e.prog) * 4) % WALK_N] : set.still, bike = e.S.bike ? fdBike(g, e, x, y, s * sz, flip, t, quitA, moving) : 0;   // 🚲 fd-2b: on the saddle
+  const fr = moving ? set.walk[Math.floor((e.steps + e.prog) * 4) % WALK_N] : set.still, bike = e.S.bike ? fdBike(g, e, x, y, s * sz, flip, t, quitA, moving) : FD.riding(e) ? fd3bRide(g, e, x, y, s, flip, t, quitA, moving) : 0;   // 🚜 fd-3b: in the tractor seat   // 🚲 fd-2b: on the saddle
   const MO = motOn(); let kn = null; if(MO && !e.gone){ motWatch(e, x, y, true); kn = motKnock(e, x, y, set.k); if(kn) Motion.drawKnockFx(g, kn.K, kn.ms, x, y, set.k, flip ? 1 : -1); }   // 🎬 mo-td
   const lf = (kn ? kn.lift : 0) - pitY, paint = gg => drawPic(gg, bike ? set.still : fr, x, y - bike - lf, set.w, set.h, flip, e.gone ? Math.sin(G.t * 20) * 0.2 : kn ? kn.rot * (flip ? 1 : -1) : e.hit > 0 && !MO ? Math.sin(t * 50) * 0.05 : 0, quitA, set);
-  if(!(MO && !e.gone && motHitDraw(g, e, paint, x, y - bike - lf, set.k, flip ? -1 : 1))) paint(g);   // 💥 hit
-  if(e.boss) emo(g, {um: '☂️', mt: '👜', sb: '🔔', lw: '📜'}[key] || '📋', x + s * 0.45 * (flip ? -1 : 1), y - set.h * 0.55, s * 0.55, quitA);
+  if(window.FD2 && FD2.collector(g, e, set, x, y - bike - lf, flip, quitA, t)){}   // 🎬 fd-3c: a trick move plays live
+  else if(!(MO && !e.gone && motHitDraw(g, e, paint, x, y - bike - lf, set.k, flip ? -1 : 1))) paint(g);   // 💥 hit
+  if(e.boss) emo(g, {um: '☂️', mt: '👜', sb: '🔔', lw: '📜', lord: '🎩', ms: '⚖️'}[key] || '📋', x + s * 0.45 * (flip ? -1 : 1), y - set.h * 0.55, s * 0.55, quitA);
   if(e.throwT && G.t - e.throwT < 0.4 && !e.gone) emo(g, '🦴', x + s * 0.4 * (flip ? -1 : 1), y - set.h * (0.6 + (G.t - e.throwT)), s * 0.3, quitA);
   if(e.gone) return;
   const top = y - set.h * 0.92, v = Math.max(0, e.will / e.willMax);
@@ -1645,6 +1777,8 @@ function fdCollector(g, e, t, s){
 // 🐑 ✦ fd-2a: one animal on the island (FA2 painters, farm_fd2.js) — eating shows the 🦴 treat at its feet + 😋
 /* 🌊 ✦ fd-2b the pond chapter's own pictures */
 // a bike under a collector (two wheels + a frame in the tie colour) — returns how high the rider sits · 💨 lines when fast · 🟫 splashes in mud
+// 🚜 fd-3b: the Golden Tractor under Lord Loanington (the rider sprite is drawn on top, lifted by the returned px) · the blade glints when it is time to flatten
+function fd3bRide(g, e, x, y, s, flip, t, a, moving){ const k = s / 30; g.save(); g.globalAlpha = a; fd3bTractor(g, x, y + 4 * k, k, moving ? t : 0, {dir: flip ? -1 : 1, roll: moving, smoke: true, blade: e.skT < 1.5}); g.restore(); return 22 * k; }
 function fdBike(g, e, x, y, s, flip, t, a, moving){ const k = s / 40, d = flip ? -1 : 1, col = (FCOL.T[FD_COL_KEY[e.type]] || {}).tie || '#FF9F1C', spin = moving ? t * (e.mud ? 4 : 14) : 0, wob = e.mud && moving ? Math.sin(t * 9) * 1.2 * k : 0;
   g.save(); g.globalAlpha = a; g.translate(x, y + wob); g.lineCap = 'round'; g.lineJoin = 'round';
   [-11, 11].forEach(dx => { g.strokeStyle = '#2A1C14'; g.lineWidth = 2.6 * k; g.beginPath(); g.arc(dx * k, -6.5 * k, 6.2 * k, 0, 7); g.stroke(); g.strokeStyle = '#9AA6B2'; g.lineWidth = 0.8 * k; for(let q = 0; q < 3; q++){ const an = spin + q * 2.09; g.beginPath(); g.moveTo(dx * k, -6.5 * k); g.lineTo(dx * k + Math.cos(an) * 5.6 * k, -6.5 * k + Math.sin(an) * 5.6 * k); g.stroke(); } });
@@ -1678,6 +1812,7 @@ function fdAnimal(g, kind, x, y, t, act, dir, who, sc){ const s = VIEW.s, k = s 
   else if(act === 'block' && Math.sin(t * 2 + (who && who.id || 0)) > 0.92) emo(g, '💬', X + s * 0.3, F - s * 1.05, s * 0.3); }
 function fdFx(g, f, s, t){
   const p = Math.min(1, f.t / f.dur), a = 1 - p;
+  if(f.k === 'flatten'){ for(let i = 0; i < 6; i++){ const an = i * 1.05 + p * 1.5, r = s * (0.25 + p * 0.6); g.save(); g.globalAlpha = a * 0.8; g.fillStyle = '#D9C8A8'; g.beginPath(); g.arc(IX(f.x, f.y) + Math.cos(an) * r, IY(f.x, f.y, 0.2) + Math.sin(an) * r * 0.45, s * (0.12 + p * 0.1), 0, 7); g.fill(); g.restore(); } return; }   // 🚜 fd-3b
   if(f.k === 'papers' || f.k === 'word'){ const w = f.k === 'word', rr = f.r * s * Math.SQRT2 * (w ? 1 : 0.5 + p * 0.5); g.save(); g.fillStyle = w ? 'rgba(120,120,135,' + 0.16 * a + ')' : 'rgba(123,95,224,' + 0.3 * a + ')'; g.strokeStyle = w ? 'rgba(90,90,105,' + 0.6 * a + ')' : 'rgba(123,95,224,' + 0.7 * a + ')'; g.lineWidth = 2; g.setLineDash(w ? [6, 5] : []);
     g.beginPath(); g.ellipse(IX(f.x, f.y), IY(f.x, f.y, 0), rr, rr * 0.5, 0, 0, 7); g.fill(); g.stroke(); g.restore(); if(!w) for(let i = 0; i < 4; i++){ const an = i * 1.57 + p * 2; emo(g, '📄', IX(f.x, f.y) + Math.cos(an) * rr * 0.8, IY(f.x, f.y, 0.6) + Math.sin(an) * rr * 0.4, s * 0.28, a); } return; }   // 📚📜 fd-3a
   if(f.k === 'puff' || f.k === 'sleep' || f.k === 'aura' || f.k === 'fear' || f.k === 'skillboom'){ const col = {puff: '200,170,255', sleep: '180,140,255', aura: '240,200,80', fear: '255,140,40', skillboom: '255,210,90'}[f.k];
@@ -1708,6 +1843,7 @@ function fdFx(g, f, s, t){
 
 /* ---------- 🏁 the end of a chapter ---------- */
 function fdFinish(){
+  if(G.jail && window.FD2) return FD2.finish();   // 🎃 fd-3c
   stopLoop(); hideHand(); fdCloseCard(); fdCloseStory(); const won = G.state === 'won', L = LEVELS[G.lvl], ch = G.C.n, lvl = G.lvl, stars = FD.stars(G);
   const stats = {games: 1, quits: G.stats.quits, waves: G.stats.waves, evolves: G.stats.evolves, ultimates: G.stats.ultimates, combos: G.stats.combos, perfect: G.stats.perfect, casts: G.stats.casts, plants: G.stats.plants, grows: G.stats.grows, steps: G.stats.steps};
   if(won) stats.chapters = ch;
@@ -1717,19 +1853,21 @@ function fdFinish(){
   row.lastForms = TDFarmer.nameOf(fS, fT.main) + ' + ' + TDGoat.nameOf(gS, gT.main); S.settings['SkillTree_td-farmer_' + S.player] = JSON.stringify(row);
   saveWin(lvl, extra); saveTree(row);
   const head = won ? '<div class="rh">🏆</div><h2>Chapter ' + ch + ' done!</h2><div class="rs">' + UI.esc(G.C.title) + ' · ' + L.emoji + ' ' + L.name + '</div><div class="stars">' + '⭐'.repeat(stars) + '☆'.repeat(3 - stars) + '</div>' :
+    window.FD2 ? '<div class="rh">🎃</div><h2>"Pay up!"</h2><div class="rs">The collectors reached the door on wave ' + (G.wave + 1) + ' and took the last pumpkin.<br>👨‍🌾 But the Farmer has a plan: <b>"I\'ll pay… in PUMPKINS!"</b> 🐐</div>' :
     '<div class="rh">🎃</div><h2>The bank took the last pumpkin!</h2><div class="rs">The collectors reached the door on wave ' + (G.wave + 1) + '.<br>👨‍🌾 But the Farmer has more pumpkins in the cellar… try again with <b>+3 🎃</b> — and make the walk LONGER!</div>';
   showResult(head + '<canvas id="res-cv" width="240" height="240"></canvas><div class="score">⭐ <span id="score-count">0</span></div>' +
     '<div class="builds"><span>👨‍🌾 ' + UI.esc(TDFarmer.nameOf(fS, fT.main)) + ' ' + SkillKit.barHtml(fT.bar(), {star: !!fT.ult}) + '</span><span>🐐 ' + UI.esc(TDGoat.nameOf(gS, gT.main)) + ' ' + SkillKit.barHtml(gT.bar(), {star: !!gT.ult}) + '</span>' +
     '<span style="color:var(--ink-soft)">😭 ' + G.stats.quits + ' gave up · 👣 ' + G.stats.steps + ' steps · 🌱 ' + G.plants.length + ' plants · 🎃 ' + G.hearts + ' left</span></div>' +
     '<div class="save-note" id="save-note"><span class="ui-spin a-pop">✅</span> Saving your score…</div>' +
     '<div class="res-btns"><button class="sp-btn sp-secondary" id="b-menu">🎚️ Levels</button><button class="sp-btn sp-secondary" id="b-again">🔁 Play again</button>' +
-    (won ? '<button class="sp-btn sp-primary" id="b-diary">📔 Read the diary ▶</button>' : '<button class="sp-btn sp-primary" id="b-retry">🎃 Again · +3 🎃 ▶</button>') + '</div>');
+    (won ? '<button class="sp-btn sp-primary" id="b-diary">📔 Read the diary ▶</button>' : (window.FD2 ? '<button class="sp-btn sp-primary" id="b-jail">🎃 Pay with Pumpkins! ▶</button>' : '<button class="sp-btn sp-primary" id="b-retry">🎃 Again · +3 🎃 ▶</button>')) + '</div>');
   countUp($('score-count'), G.score, 1100);
   try{ fdScene($('res-cv'), {won, fS, fC: fT.main || null, gS, gC: gT.main || null, kind: 'result'}); }catch(e){}
   $('b-again').onclick = () => startGame(ch, lvl);
   $('b-menu').onclick = () => { hideResult(); fdLeave(); G = null; openBook(S.book); };
   if($('b-diary')) $('b-diary').onclick = () => { hideResult(); fdLeave(); G = null; openDiary(ch, lvl, 'outro'); };
   if($('b-retry')) $('b-retry').onclick = () => startGame(ch, lvl, {bonus: 3});
+  if($('b-jail')) $('b-jail').onclick = () => { hideResult(); fdLeave(); G = null; S.jail = {ch, lvl}; openDiary('jail', lvl, 'intro'); };   // 🎃 fd-3c: like book 1's 💍 Jailbreak
 }
 
 /* ---------- 🖼️ story pictures (shelf cover · diary · result) with the SAME heroes ---------- */
@@ -1753,7 +1891,23 @@ function fdScene(c, o){
   if(o.won === false) for(let i = 0; i < 3; i++) emo(g, '🎃', cx + 70 * u + i * 12 * u, top + 32 * u - i * 4 * u, 14 * u);
   if(o.won) emo(g, '📄', cx + 80 * u, top - 10 * u, 16 * u);
 }
-function fdCover(c, row){ const r = row || {}, f = (r.last || {}).farmer || {}, gt = (r.last || {}).goat || {}; fdScene(c, {kind: 'cover', fS: FD.stageOf(Number(f.t) || 1), fC: f.m || null, gS: FD.stageOf(Number(gt.t) || 1), gC: gt.m || null, collector: 'co'}); }
-function fdDiaryPic(cv, ch, when){ fdScene(cv, {kind: 'diary', ch, fS: when === 'intro' ? (ch === 1 ? 1 : 2) : ch === 1 ? 2 : 3, gS: when === 'intro' ? (ch === 1 ? 1 : 2) : 2, collector: when === 'intro' ? ({2: 'um', 3: 'tr', 4: 'bk', 5: 'pa'}[ch] || 'co') : null, won: when === 'outro' ? true : undefined, rain: ch === 2}); }
+function fdCover(c, row){ const r = row || {}, f = (r.last || {}).farmer || {}, gt = (r.last || {}).goat || {}, done = (Number(r.ch) || 0) >= 6;   // 🧺 fd-3b: the book is done → the market look
+  if(done) return fdMarket(c, {fS: Math.max(3, FD.stageOf(Number(f.t) || 1)), fC: f.m || null, gS: Math.max(3, FD.stageOf(Number(gt.t) || 1)), gC: gt.m || null, cover: true});
+  fdScene(c, {kind: 'cover', fS: FD.stageOf(Number(f.t) || 1), fC: f.m || null, gS: FD.stageOf(Number(gt.t) || 1), gC: gt.m || null, collector: 'co'}); }
+// 🧺 fd-3b: the farm became the town market — 3 striped stalls with the farm's own vegetables, both heroes at their best, Lord Loanington with a basket, a 🎉 THE END ribbon
+function fdMarket(c, o){ if(!c) return; o = o || {}; const g = c.getContext('2d'), W = c.width, H = c.height, t = 0.4, u = Math.min(W, H) / 240;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); scSky(g, W, H, '#FFD6A0', '#FFF6E0', false, t);
+  const cx = W * 0.5, top = H * 0.6; scIsland(g, cx, top, W * 0.46, H * 0.16, '#B5E58A', '#8CCB64'); scCloud(g, W * 0.16, H * 0.18, 16 * u, 0.8); scCloud(g, W * 0.84, H * 0.13, 13 * u, 0.7);
+  if(!fdScProp(g, 'farmhouse', {v: 1}, cx + 58 * u, top + 2 * u, u * 0.5)) FP.house(g, cx + 54 * u, top - 2 * u, u * 0.5, t);
+  [['#E5484D', ['pumpkin', 'corn', 'pepper']], ['#22A867', ['corn', 'pumpkin', 'corn']], ['#3A86FF', ['pepper', 'pumpkin', 'pepper']]].forEach(([col, veg], i) => fd3bStall(g, cx - 84 * u + i * 42 * u, top + 16 * u - (i % 2) * 5 * u, u * 0.78, t, {col, veg}));
+  TDFarmer.draw(g, o.fS || 5, o.fC || null, cx - 24 * u, top + 36 * u, u * 0.62, t, {dir: 1, pose: {armR: -2.4, armL: 2.2}});
+  TDGoat.draw(g, o.gS || 5, o.gC || null, cx + 10 * u, top + 42 * u, u * 0.62, t, {dir: -1}); emo(g, '🧀', cx + 22 * u, top + 26 * u, 12 * u);
+  FCOL.draw(g, 'lord', cx + 62 * u, top + 36 * u, u * 0.55, t, {dir: -1}); emo(g, '🧺', cx + 50 * u, top + 30 * u, 14 * u);
+  if(!o.cover){ g.save(); g.font = '800 ' + 22 * u + 'px Fredoka, Nunito, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = '#FFFFFF'; g.strokeText('🎉 THE END 🎉', cx, H * 0.16); g.fillStyle = '#E5487F'; g.fillText('🎉 THE END 🎉', cx, H * 0.16); g.restore(); }
+  else emo(g, '🎉', cx - 92 * u, top - 36 * u, 16 * u); }
+function fdDiaryPic(cv, ch, when){ if(window.FD2 && FD2.diaryPic(cv, ch, when)) return;   // 📔 fd-3c: your PLAY heroes + the 🎃 pages
+  if(when === 'ending') return fdMarket(cv, {fS: 5, gS: 5});   // 🧺 fd-3b: the very last page
+  if(ch === 6 && when === 'intro'){ fdScene(cv, {kind: 'diary', ch, fS: 3, gS: 3}); const g = cv.getContext('2d'), u = Math.min(cv.width, cv.height) / 240; fd3bTractor(g, cv.width * 0.5 + 92 * u, cv.height * 0.6 + 34 * u, u * 0.62, 0.4, {dir: -1, rider: true, smoke: true}); return; }   // 🚜 he comes on the tractor
+  fdScene(cv, {kind: 'diary', ch, fS: when === 'intro' ? (ch === 1 ? 1 : 2) : ch === 1 ? 2 : 3, gS: when === 'intro' ? (ch === 1 ? 1 : 2) : 2, collector: when === 'intro' ? ({2: 'um', 3: 'tr', 4: 'bk', 5: 'pa', 6: 'lord'}[ch] || 'co') : null, won: when === 'outro' ? true : undefined, rain: ch === 2}); }
 tdBookLevels();   // 📏 s-td: this book's file is in → the 6 house levels are known
-GameParts.loaded('TDBook_farmer', 'fd-3a');
+GameParts.loaded('TDBook_farmer', 'fd-3c');
