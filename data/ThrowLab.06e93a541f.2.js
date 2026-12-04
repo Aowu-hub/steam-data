@@ -1,0 +1,117 @@
+
+const CURRENT_PLAYER = SP_TV[0]; window.SP_PAGE = SP_TV[1];
+try { UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true}); } catch(e){}
+try { UI.navBar(document.getElementById('back-btn'), {}); } catch(e){}
+(function(){
+'use strict';
+const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v, D2R = Math.PI / 180, TK = window.ThrowKit, GK = window.GaugeKit, SK = window.GaugeKitSkins;
+const LVL = {basic: {goal: 15}, beginner: {goal: 22}, intermediate: {goal: 28}, hard: {goal: 32}, hardcore: {goal: 36}};
+ThreeKit.boot({canvas: $('gl'), root: $('app'), store: 'throwlab', kind: ['🎯', 'Building the throw field', 'bob'], player: CURRENT_PLAYER, page: 'ThrowLab'}).then(K => {
+  const {T, scene, Bld, G, M} = K, CH = ThreeChibi.make(K), V = ThrowKit3D.make(K), J = GK.J;
+  const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
+  /* ---- world ---- */
+  scene.add(new Bld().add(G.box, '#7EC46A', M(0, -0.25, -40, 0, 0, 0, 160, 0.5, 160)).add(G.box, '#E9B98A', M(0, 0.005, 8, 0, 0, 0, 3.2, 0.02, 18)).add(G.box, '#FFFFFF', M(0, 0.02, 0, 0, 0, 0, 4, 0.02, 0.12)).mesh(undefined, false));
+  const st = new Bld(); for(let i = 0; i < 4; i++) st.add(G.box, ['#C9D2E6', '#B4C0DA', '#A3B1CF', '#93A3C4'][i], M(-24 - i * 1.6, 0.6 + i * 0.9, -32, 0, 0, 0, 1.6, 1.2 + i * 1.8, 76));
+  for(let k = 0; k < 26; k++) st.add(G.box, ['#FF8A3D', '#7B5FE0', '#2EC4B6', '#FFC93C'][k % 4], M(-24 - (k % 4) * 1.6, 1.95 + (k % 4) * 0.9, -68 + k * 2.8, 0, 0, 0, 1.2, 0.5, 2.2)); scene.add(st.mesh());
+  const field = V.tape({to: 60, every: 10, sector: 34.92}), SEC = field.userData.sector;
+  const PIN = {x: 24, y: 0}, golfG = new T.Group(); scene.add(golfG);
+  /* fl-c1b ground types: rough (dark) · fairway (mown stripes) · fringe + green · 2 bunkers · cart path (hard) · tee — they match surf() below */
+  const gc = new Bld().add(G.box, '#5BA548', M(0, 0.004, -16, 0, 0, 0, 26, 0.02, 44));
+  for(let i = 0; i < 10; i++) gc.add(G.box, i % 2 ? '#7CCB64' : '#72C25B', M(0, 0.007, 1 - i * 2 - 1, 0, 0, 0, 10, 0.02, 2));
+  gc.add(G.cyl8, '#86D46F', M(0, 0.009, -24, 0, 0, 0, 14.4, 0.02, 14.4)).add(G.cyl8, '#F1DDB0', M(5, 0.012, -21, 0, 0, 0, 5.2, 0.02, 5.2)).add(G.cyl8, '#F1DDB0', M(-4, 0.012, -27.5, 0, 0, 0, 4, 0.02, 4))
+    .add(G.box, '#BFC3C9', M(7.5, 0.011, -14, 0, 0, 0, 1.6, 0.02, 30)).add(G.box, '#8FD97A', M(0, 0.012, 0.3, 0, 0, 0, 2.4, 0.02, 2.4)); golfG.add(gc.mesh(undefined, false));
+  golfG.add(new Bld().add(G.cyl8, '#9BE584', M(0, 0.013, -24, 0, 0, 0, 12.5, 0.02, 12.5)).add(G.cyl8, '#2B3A2E', M(0, 0.016, -24, 0, 0, 0, 0.34, 0.02, 0.34))
+    .add(G.cyl6, '#F4F4F4', M(0, 1.1, -24, 0, 0, 0, 0.05, 2.2, 0.05)).add(G.box, '#FF5A5F', M(0.38, 1.95, -24, 0, 0, 0, 0.7, 0.42, 0.04)).add(G.box, '#FFFFFF', M(0, 0.03, 0.3, 0, 0, 0, 0.5, 0.06, 0.5)).mesh());
+  V.flag(new T.Vector3(3, 0, -2));
+  const jav = new Bld().add(G.cyl6, '#EDEFF4', M(0, 0, 0, 0, 0, 0, 0.05, 2.3, 0.05)).add(G.cone6, '#FF5A5F', M(0, 1.25, 0, 0, 0, 0, 0.07, 0.25, 0.07)).add(G.cyl6, '#7B5FE0', M(0, 0.15, 0, 0, 0, 0, 0.07, 0.3, 0.07)).mesh();
+  const ball = new Bld().add(G.ico1, '#FFFFFF', M(0, 0, 0, 0, 0, 0, 0.16, 0.16, 0.16)).mesh(); scene.add(jav, ball);
+  const recG = new T.Group(); recG.add(new Bld().add(G.box, '#FFC93C', M(0, 0.05, 0, 0, 0, 0, 1, 0.06, 0.22)).mesh(undefined, false)); scene.add(recG); let recLab = null;
+  const hero = CH.makeChibi(CH.lookOf({skin: 1, hair: 8, outfit: 0, outfitColor: 4})); scene.add(hero.root); hero.root.rotation.y = Math.PI;
+  /* ---- kit UI ---- */
+  let LANDB = null, MODE = 'jav', LEVEL = 'intermediate', SKIN = 'royal', WIND = {x: 0, y: 0}, RUN = 0, CAMM = 'ready', FLY = null, RUNT = 0, LASTOBJ = null, FLY_NEAR = false, WOB = 0, cupSlow = 0;
+  const tall = () => innerWidth < innerHeight;
+  const heroAnchor = () => { const c = V.screen(cam, hero.root.position.clone().add(new T.Vector3(0, 1.0, 0))), f = V.screen(cam, hero.root.position.clone().add(new T.Vector3(0, 0.05, 0))); return {x: c.x, y: c.y, feet: f}; };
+  const UIK = GK.mount($('app'), {skin: SKIN, level: LEVEL, anchor: heroAnchor}); UIK.onLatency = ms => { $('lat').textContent = `👆→🏷️ ${Math.round(ms)} ms`; };
+  J.onBurst = (kind, where, n) => { const p = where === 'feet' ? hero.root.position.clone().add(new T.Vector3(0, 0.1, 0)) : where; V.burst(kind, p, n); };
+  $('skin').innerHTML = SK.keys().map(k => { const S = SK.get(k); return `<option value="${k}">🎨 ${S.name} · ${S.game}</option>`; }).join(''); $('skin').value = SKIN;
+  $('skin').onchange = () => { SKIN = $('skin').value; UIK.setSkin(SKIN); };
+  $('lvls').innerHTML = Object.keys(GK.LEVELS).map(k => `<button class="chip${k === LEVEL ? ' on' : ''}" data-l="${k}">${GK.LEVELS[k].n}</button>`).join('');
+  const BEST = {get: () => { try { return +localStorage.getItem('throwlab.best.' + LEVEL) || 0; } catch(e){ return 0; } }, set: v => { try { localStorage.setItem('throwlab.best.' + LEVEL, v.toFixed(2)); } catch(e){} }};
+  function showRecord(){ const b = BEST.get(); recG.visible = MODE === 'jav' && b > 0; if(!recG.visible) return; const w = 2 * b * Math.tan(SEC) + 1; recG.position.set(0, 0, -b); recG.children[0].scale.x = w;
+    if(recLab) recG.remove(recLab); recLab = V.label('🏆 ' + b.toFixed(1), 'rgba(224,138,0,.9)', 2.6); recLab.position.set(-w / 2 - 1.8, 0.04, 0); recG.add(recLab); }
+  function setWind(){ const w = TK.wind(Object.keys(GK.LEVELS).indexOf(LEVEL) * 7 + (MODE === 'jav' ? 1 : 2), {basic: 0, beginner: 1, intermediate: 2, hard: 4, hardcore: 6}[LEVEL]); WIND = {x: w.x, y: w.y}; V.setWind(WIND);
+    const s = Math.hypot(WIND.x, WIND.y), dir = s ? ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'][Math.round(((Math.atan2(WIND.y, WIND.x) / D2R + 360) % 360) / 45) % 8] : '·';
+    $('wind').textContent = LEVEL === 'hardcore' ? '🌬️ ? (watch the flag)' : `🌬️ ${s.toFixed(1)} m/s ${dir}`; }
+  function reset(){ ++RUN; FLY = null; CAMM = 'ready'; V.arcOff(); V.ringOff(); V.gridOff(); UIK.reset(); $('res').classList.add('hidden'); $('dist').classList.remove('on'); hero.st.spd = 0;
+    field.visible = MODE === 'jav'; golfG.visible = MODE === 'golf'; jav.visible = MODE === 'jav'; ball.visible = MODE === 'golf';
+    jav.userData.flown = false; if(MODE === 'jav'){ hero.root.position.set(0, 0, 10); jav.quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), -1.25); } else { hero.root.position.set(-0.55, 0, 0.5); ball.position.set(0, 0.1, 0); }
+    setWind(); showRecord(); return RUN; }
+  function result(big, line, stars, grades, again){ $('res').innerHTML = `<div><div class="st">${[0, 1, 2].map(i => `<span>${i < stars ? '⭐' : '☆'}</span>`).join('')}</div><div class="big">${big}</div>
+    <div class="gr">${grades.map(g => `<b style="background:${GK.GR[g].c}">${SK.word(SKIN, GK.GR[g].k)}</b>`).join('')}</div><p>${line}</p><button class="chip on" id="again">🔁 Again</button></div>`;
+    $('res').classList.remove('hidden'); $('again').onclick = () => again(); $('res').querySelectorAll('.st span').forEach((e, i) => setTimeout(() => { e.classList.add('in'); if(i < stars){ GK.AU.thump(140 + i * 40, 0.18, 0.45); J.kick(0.03); GK.AU.chime(1 + i); } else GK.AU.tick(200); }, 250 + i * 280)); }
+  const fly = (obj, pts, nose, side) => new Promise(res => { FLY = {obj, pts, t: 0, nose, side, res}; obj.visible = true; CAMM = 'fly'; });
+  /* ---- 🗡️ javelin round ---- */
+  async function javRound(){ const my = reset(); UIK.pips(4); const ok = () => my === RUN;
+    const best = {x: clamp(LVL[LEVEL].goal + 4 + WIND.x * 1.5, 12, 55), y: clamp(-WIND.y * 1.2, -6, 6)}, guide = GK.arcGuide(LEVEL);
+    CAMM = 'aim'; const plan = t => { const s = TK.solve(t, 34, 'javelin', {wind: WIND}, {x: -hero.root.position.z, y: 0, z: 1.8}); return s ? TK.path(TK.launch(-hero.root.position.z, 0, 1.8, s.v0, 34, s.side, 'javelin'), {wind: WIND}) : null; };
+    const A = await UIK.aimFree({start: {x: 30, y: 0}, best, label: t => `${Math.round(Math.hypot(t.x, t.y))} m`,
+      toGround: (px, py) => { const g = V.toGround(cam, px, py); if(!g) return null; const r = clamp(Math.hypot(g.x, g.y), 8, 62), a = clamp(Math.atan2(g.y, g.x), -SEC * 0.95, SEC * 0.95); return {x: r * Math.cos(a), y: r * Math.sin(a)}; },
+      preview: t => { const P = plan(t); if(P){ V.arc(P.pts, {style: guide.style, upTo: Math.max(guide.upTo, 0.25)}); } V.grid(t, 1); }}); if(!ok()) return; UIK.pip(0, A.grade);
+    V.arcOff(); V.gridOff(); CAMM = 'ready'; await new Promise(r => setTimeout(r, 450)); if(!ok()) return;
+    await UIK.ready('🗡️ READY!'); if(!ok()) return; hero.st.spd = 0.6; RUNT = 0.6;
+    const m = await UIK.momentum({onStep: (side, good) => { if(!good) return; hero.root.position.z = Math.max(1.2, hero.root.position.z - 0.5); hero.st.spd = 1; RUNT = 0.25; J.burst('dust', 'feet', 4); }}); if(!ok()) return; UIK.pip(1, m.grade);
+    J.beat('plant'); hero.st.spd = 0;
+    const s = await UIK.gauge('power', m.M); if(!ok()) return; UIK.pip(2, s.grade); const r = await UIK.gauge('acc', m.M); if(!ok()) return; UIK.pip(3, r.grade);
+    const pw = GK.power({aim: A.grade, run: m.grade, str: s.grade, rel: r.grade}, m.M, m.beats), rel = GK.release(r.grade, r.err < 0 ? -1 : 1), hz = hero.root.position.z;
+    const sol = TK.solve(A.target, 34, 'javelin', {wind: WIND}, {x: -hz, y: 0, z: 1.8}) || {v0: 24, side: 0}, v0 = sol.v0 * pw.v / 1.08 * 1.04, ang = 34 - rel.sign * rel.ang, side = sol.side + rel.side;
+    const P = TK.path(TK.launch(-hz, 0.25, 1.8, v0, ang, side, 'javelin'), {wind: WIND});
+    J.tension = 0.25; await new Promise(res => CH.play(hero, 'slash', res)); if(!ok()) return;
+    const k = clamp(v0 / 28, 0, 1); J.beat('release', k); J.flash('#FFFFFF', 0.35); GK.AU.thump(80, 0.3, 0.6); GK.AU.whoosh(1.4, 0.3); V.burst('spark', hero.root.position.clone().add(new T.Vector3(0.3, 1.5, -0.4)), 18); J.vib(45); J.tension = 0;
+    const bestBefore = BEST.get(), landD = Math.hypot(P.land.x, P.land.y); $('dist').classList.add('on'); FLY_NEAR = bestBefore > 0 && Math.abs(landD - bestBefore) < 4;
+    jav.userData.flown = true; await fly(jav, P.pts, true, true); if(!ok()) return; J.beat('land', clamp(landD / LVL[LEVEL].goal, 0.3, 1.4)); V.stick(jav, P.pts, 1.25, 0.35);   /* fl-c1b: tip-first into the grass */
+    const foul = Math.abs(Math.atan2(P.land.y, P.land.x)) > SEC, lp = V.v(P.land.x, P.land.y, 0.1); V.ring(P.land); V.burst('dirt', lp, 22); V.burst('grass', lp, 14); WOB = 1; J.vib(60); GK.AU.thump(55, 0.4, 0.75);
+    $('dist').innerHTML = (foul ? '🚩 ' : '') + landD.toFixed(2) + '<small> m</small>'; $('dist').classList.remove('slam'); void $('dist').offsetWidth; $('dist').classList.add('slam');
+    if(!foul) GK.AU.roar(clamp(landD / LVL[LEVEL].goal, 0.2, 1.2));
+    if(!foul && landD > bestBefore){ BEST.set(landD); setTimeout(() => { if(!ok()) return; UIK.banner(bestBefore ? '🏆 NEW RECORD!' : '🏆 FIRST MARK!'); V.burst('confetti', lp.clone().setY(1), 60); J.flash('#FFE066', 0.45); GK.AU.chime(5); GK.AU.roar(1.3, 3); J.kick(0.12, 0, 4); showRecord(); }, 350); }
+    CH.play(hero, foul ? 'hurt' : landD >= LVL[LEVEL].goal ? 'cheer' : 'wave');
+    const gs = [A.grade, m.grade, s.grade, r.grade], stars = foul ? 0 : 1 + (landD >= LVL[LEVEL].goal ? 1 : 0) + (landD >= LVL[LEVEL].goal && pw.form >= 16 ? 1 : 0);
+    setTimeout(() => ok() && ($('dist').classList.remove('on'), result(foul ? '🚩 Foul' : landD.toFixed(2) + ' m', `${foul ? 'Out of the sector — aim inside the lines. ' : ''}Form ${pw.form}/20 · goal ${LVL[LEVEL].goal} m · target ${Math.round(Math.hypot(A.target.x, A.target.y))} m`, stars, gs, javRound)), 2100); }
+  /* ---- ⛳ drag round ---- */
+  const surf = (x, y) => { const dp = Math.hypot(x - PIN.x, y - PIN.y); if(Math.hypot(x - 21, y - 5) < 2.6 || Math.hypot(x - 27.5, y + 4) < 2) return 'sand'; if(dp < 6.25) return 'green'; if(dp < 7.2) return 'fringe';
+    if(Math.abs(y - 7.5) < 0.8 && x > -1 && x < 29) return 'hard'; if(Math.abs(x) < 1.2 && Math.abs(y) < 1.2) return 'tee'; if(Math.abs(y) < 5 && x > -1 && x < 19) return 'fairway'; return 'rough'; };
+  const GROUND = {green: '⛳ green', fringe: 'fringe', fairway: 'fairway', rough: '🌿 rough', sand: '🏖️ bunker', hard: '🛣️ cart path', tee: 'tee'};
+  const SPIN = {P: 0, G: 0.4, g: 0.9, M: 1.6};   /* release grade → side spin: early = hook (left) · late = slice (right) */
+  async function golfRound(){ const my = reset(), ok = () => my === RUN; UIK.pips(2); CAMM = 'golf'; const guide = GK.arcGuide(LEVEL);
+    const h = await UIK.drag({ball: () => V.screen(cam, ball.position), onMove: (p, aim) => { if(p <= 0.05){ V.arcOff(); V.gridOff(); return; } const P = TK.path(TK.launch(0, 0, 0.1, 19 * p, 26, aim, 'ball', 1), {wind: WIND});
+      V.arc(P.pts, guide); if(guide.land && P.land) V.grid(P.land, 0.6); else V.gridOff(); }}); if(!ok()) return; UIK.pip(0, h.pg); UIK.pip(1, h.grade); V.arcOff(); V.gridOff();
+    const rel = GK.release(h.grade, h.err < 0 ? -1 : 1), spin = {back: 1.4 + (h.grade === 'P' ? 0.8 : 0), side: rel.sign * SPIN[h.grade]};
+    const P = TK.path(TK.launch(0, 0, 0.1, 19 * h.pull, 26 - rel.sign * rel.ang * 0.5, h.aim, 'ball', spin, 'tee'), {wind: WIND}), R = TK.roll(P, surf, {x: PIN.x, y: PIN.y, r: 0.22, cap: 1.6});
+    await new Promise(res => CH.play(hero, 'sweep', res)); if(!ok()) return; J.beat('hit', h.pull); J.flash('#FFFFFF', 0.3); GK.AU.thump(160, 0.12, 0.5); GK.AU.clack(); GK.AU.whoosh(1, 0.2); V.burst(h.grade === 'P' ? 'spark' : 'dust', ball.position.clone(), 16); J.vib(35);
+    cupSlow = 0; LANDB = {t: P.land.t, kind: {sand: 'sand', rough: 'grass', fairway: 'grass', fringe: 'grass', green: 'grass', hard: 'dust', tee: 'grass'}[R.first] || 'dust', at: V.v(P.land.x, P.land.y, 0.05)};
+    await fly(ball, R.pts, false, false); if(!ok()) return;
+    const d = Math.hypot(R.stop.x - PIN.x, R.stop.y - PIN.y); CH.play(hero, R.inCup || d < 2 ? 'cheer' : 'look');
+    const curve = spin.side > 0.2 ? ' · curved right (slice)' : spin.side < -0.2 ? ' · curved left (hook)' : '', how = R.plugged ? '🥚 plugged in the bunker' : `landed on the ${GROUND[R.first] || R.first}${R.checked > 0.15 ? ` · spun back ${R.checked.toFixed(1)} m` : ''}`;
+    if(R.inCup){ UIK.banner('⛳ IN THE CUP!'); V.burst('confetti', V.v(PIN.x, PIN.y, 0.5), 60); J.flash('#FFE066', 0.45); GK.AU.chime(5); GK.AU.roar(1.2, 3); J.kick(0.1, 90, 4); J.vib([40, 60, 80]); } else if(d < 2){ GK.AU.chime(3); GK.AU.roar(0.5); } else GK.AU.hush();
+    const stars = R.inCup ? 3 : d < 2 ? 2 : d < 6 ? 1 : 0;
+    setTimeout(() => ok() && result(R.inCup ? '⛳ In!' : d.toFixed(1) + ' m', R.inCup ? 'Into the cup!' : `from the pin · ${how} · stopped on the ${GROUND[surf(R.stop.x, R.stop.y)]}${curve}`, stars, [h.pg, h.grade], golfRound), R.inCup ? 1900 : 1100); }
+  /* ---- chips ---- */
+  const start = () => MODE === 'jav' ? javRound() : golfRound();
+  $('top').addEventListener('click', e => { const b = e.target.closest('button'); if(!b || b.id === 'back-btn') return;
+    if(b.dataset.m){ MODE = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b)); start(); }
+    if(b.dataset.l){ LEVEL = b.dataset.l; UIK.setLevel(LEVEL); document.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === b)); start(); } });
+  /* ---- loop ---- */
+  K.resize(); K.applyLayers(K.LOOK.L); K.fogFor(cam, K.LOOK.L.fog); if(scene.fog){ scene.fog.near = 45; scene.fog.far = 170; }
+  const fit = () => { K.resize(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
+  V.warmOn(); try { K.warm([cam]); } catch(e){} V.warmOff();
+  K.loop((rdt, raw, now) => { const dt = J.update(rdt); if(RUNT > 0){ RUNT -= dt; if(RUNT <= 0) hero.st.spd = 0; } V.step(dt);
+    if(MODE === 'jav' && !FLY){ const h = hero.root.position; if(!jav.userData.flown) jav.position.set(h.x + 0.3, 1.15, h.z - 0.35); }
+    if(FLY){ FLY.t += dt; const end = FLY.pts[FLY.pts.length - 1].t, r = V.body(FLY.obj, FLY.pts, FLY.t, FLY.nose); V.arc(FLY.pts, {style: 'dots', tMax: FLY.t});
+      if(MODE === 'jav'){ $('dist').innerHTML = Math.hypot(r.p.x, r.p.y).toFixed(1) + '<small> m</small>'; if(FLY_NEAR && end - FLY.t < 0.75 && end - FLY.t > 0.1 && J.tsT <= 0){ J.slow(0.3, 0.45); FLY_NEAR = false; J.tension = 0.5; GK.AU.heart(); } }
+      else { if(LANDB && FLY.t >= LANDB.t){ V.burst(LANDB.kind, LANDB.at, LANDB.kind === 'sand' ? 22 : 10); GK.AU.thump(LANDB.kind === 'sand' ? 70 : 110, 0.15, 0.35); LANDB = null; } if(!cupSlow && Math.hypot(r.p.x - PIN.x, r.p.y - PIN.y) < 2.5){ cupSlow = 1; J.slow(0.4, 0.8); J.tension = 0.45; } }
+      if(r.done){ const f = FLY; FLY = null; CAMM = 'land'; J.tension = 0; V.arcOff(); f.res(); LASTOBJ = f.obj; } }
+    if(WOB > 0){ WOB = Math.max(0, WOB - dt * 1.2); jav.rotateX(Math.sin(now / 22) * 0.06 * WOB); }
+    CH.poseChibi(hero, dt, now / 1000);
+    V.rig(cam, CAMM, {hero: hero.root, obj: FLY ? FLY.obj : LASTOBJ, dt: rdt, tall: tall(), side: MODE === 'jav'}); J.camera(cam, 50); K.render(cam); UIK.tick(); });
+  start(); window.THROWLAB = {K, V, UIK, TK, GK, SK, cam, hero, get mode(){ return MODE; }, get flying(){ return !!FLY; }};   /* 🧪 tests */
+});
+})();

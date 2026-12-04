@@ -1,0 +1,115 @@
+
+  /* 🌀 SpellSpin colours: spell purple + glow teal (logo); menus follow the player's look (themeGameMenus), the play screen keeps the game's dusk sky */
+  :root{
+    --bg:#2B1E6B; --card:#FFFFFF; --panel:#EEF0FF; --ink:#24254A; --ink-soft:#5F628F;
+    --gold:#FFC845; --sky:#3A2D7A; --grass:#3F8F57; --danger:#E5484D;
+    --terracotta:#8A4FFF; --mustard:#22D3C5; --dusty-blue:#5F628F; /* used by UiKit + the shared bar (--game-a / --game-b) */
+    --game-a:#8A4FFF; --game-b:#22D3C5;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;background:#F1F2FF;}
+  body{margin:0;min-height:100%;min-height:100dvh;background:#F1F2FF;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
+  .hidden{display:none !important;}
+  h1,h2,h3{font-family:SPThai,'Fredoka',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:none;border-radius:14px;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;padding:8px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.82rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+  /* ---------- menus (section.screen = they wear the player's look) ---------- */
+  .screen{max-width:920px;margin:0 auto;padding:62px 16px 24px;}
+  .title{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;}
+  .title .logo{font-size:2.6rem;animation:ss-bob 1.6s ease-in-out infinite;}
+  .title canvas.ss-logo{width:min(340px,80vw);height:auto;display:block;animation:ss-bob 3.2s ease-in-out infinite;}
+  @media (max-height:520px){ .title canvas.ss-logo{width:auto;height:min(46px,12vh);animation:none;} #scr-menu .title{margin-top:0;margin-bottom:2px;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;} #scr-menu .who{margin-top:0;padding:3px 10px;} #m-goal{display:none;} }   /* ss-r2: sideways phones keep the ways to play on the first screen */
+  @keyframes ss-bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+  .title h1{font-size:1.9rem;} .title p{margin:0;color:var(--ink-soft);font-weight:700;}
+  .who{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:var(--card);border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.85rem;}
+  .who button{border:none;background:none;color:var(--terracotta);font-weight:800;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .pick{background:var(--card);border:3px solid transparent;border-radius:20px;padding:12px 10px;cursor:pointer;position:relative;display:flex;flex-direction:column;
+    align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,0.07);color:inherit;}
+  .pick:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,0.07);}
+  .pick .big{font-size:2rem;line-height:1;} .pick .nm{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1rem;} .pick .sub{font-size:0.75rem;color:var(--ink-soft);font-weight:700;}
+  .pick canvas{width:72px;height:84px;}
+  .section-head{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.12rem;margin:18px 4px 8px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  @media (max-width:560px){ .cards{grid-template-columns:1fr 1fr;} }
+  .card{min-height:76px;}
+  .map .tiles{display:flex;gap:3px;justify-content:center;}
+  .map .tiles i{display:block;width:13px;height:15px;border-radius:4px;background:linear-gradient(#FFF4DC,#F3DDB2);border:1.5px solid #C9A774;}
+  .lvl .num{position:absolute;top:8px;left:10px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.75rem;color:var(--ink-soft);}
+  .lvl .badge{position:absolute;top:6px;right:8px;font-size:1rem;}
+  .lvl .goal{font-size:0.7rem;font-weight:800;color:var(--terracotta);}
+  .lvl.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6);}
+  .lvl.hardcore{background:linear-gradient(160deg,#6B0F1A,#1A0507) !important;border-color:#C0283A !important;color:#FFE9E9 !important;}
+  .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
+  .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
+  .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
+  #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  /* 🔀 shuffle + 💡 hint: round buttons beside the wheel (placed by layout(), same size class as the pads) */
+  .ss-side{position:absolute;z-index:4;width:var(--ss-b,58px);height:var(--ss-b,58px);border-radius:50%;border:3px solid rgba(255,255,255,.92);background:rgba(255,255,255,.18);color:#fff;
+    font-size:1.45rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.28);cursor:pointer;touch-action:manipulation;transition:transform .08s,background .08s;padding:0;}
+  .ss-side:active,.ss-side.ss-down{background:rgba(255,212,71,.92);transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28);}
+  .ss-side .n{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#FFC845;color:#2A1450;font:800 .72rem/22px SPThai,'Nunito',sans-serif;padding:0 5px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25);}
+  .ss-side.off{opacity:.45;}
+  /* 👆 ss-r1 tap mode: ✔ cast in the middle of the wheel · ⌫ takes the last letter off */
+  .ss-cast{position:absolute;z-index:4;width:var(--ss-c,54px);height:var(--ss-c,54px);border-radius:50%;border:3px solid rgba(255,255,255,.95);background:linear-gradient(#63E6A6,#1FB878);color:#fff;
+    font:900 1.5rem/1 SPThai,'Nunito',sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.28);cursor:pointer;touch-action:manipulation;padding:0;transition:transform .08s,opacity .15s;}
+  .ss-cast.dim{opacity:.38;} .ss-cast.ss-down{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28);}
+  /* ✨ the bonus jar on the 💡 button: fills with bonus words, full = a free 💡 */
+  .ss-side .jar{position:absolute;left:10%;right:10%;bottom:-10px;height:8px;border-radius:5px;background:rgba(42,20,80,.6);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.9);}
+  .ss-side .jar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFE680,#FFB84D);transition:width .35s;}
+  .ss-side .jar.full{animation:ss-jar .9s ease-in-out 2;} @keyframes ss-jar{50%{box-shadow:0 0 0 2px #fff,0 0 14px 4px #FFE680;}}
+  .ss-side .n.free{background:#FFE680;}
+  /* ✏️ Set a Spell (setup) */
+  .spell-make{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border-radius:18px;padding:12px;box-shadow:0 5px 0 rgba(0,0,0,.07);}
+  .spell-make input{flex:1 1 180px;min-width:0;font:800 1.25rem SPThai,'Fredoka',sans-serif;letter-spacing:.12em;text-transform:uppercase;border:3px solid var(--panel);border-radius:14px;padding:8px 12px;background:var(--panel);color:var(--ink);}
+  .spell-make input:focus{outline:none;border-color:var(--terracotta);}
+  .spell-make .msg{flex:1 0 100%;font-size:.8rem;font-weight:800;color:var(--ink-soft);min-height:1.1em;} .spell-make .msg.bad{color:var(--danger);}
+  .spell .dots{font:800 1.1rem SPThai,'Fredoka',sans-serif;letter-spacing:.18em;color:var(--terracotta);}
+  .spell .del{position:absolute;top:4px;right:6px;border:none;background:none;font-size:.9rem;cursor:pointer;color:var(--ink-soft);padding:4px;}
+  #skin-box{margin-top:8px;}
+  /* 🗺️ endless Journey (setup) */
+  .jr-card{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 5px 0 rgba(0,0,0,.07);}
+  .jr-card .big{font-size:2.6rem;line-height:1;} .jr-card .nm{font:700 1.25rem SPThai,'Fredoka',sans-serif;} .jr-card .sub{font-size:.8rem;font-weight:800;color:var(--ink-soft);}
+  .jr-bar{height:10px;border-radius:6px;background:var(--panel);overflow:hidden;margin:6px 0 4px;} .jr-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--game-a),var(--game-b));}
+  .jr-lands{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  /* 🗺️ ss-r3c: the Journey map (canvas) + ◀ ▶ pages + one caption line */
+  .jr-map{position:relative;height:clamp(300px,58vh,560px);border-radius:22px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.08);background:#1B1230;touch-action:manipulation;}
+  .jr-map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .jr-map .jr-pg{position:absolute;bottom:10px;width:46px;height:42px;border:0;border-radius:16px;font:700 1.15rem SPThai,'Fredoka',sans-serif;color:#3B2466;background:rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer;}
+  .jr-map .jr-pg:disabled{opacity:.35;cursor:default;} .jr-map #jr-prev{left:10px;} .jr-map #jr-next{right:10px;}
+  .jr-map .jr-cap{position:absolute;left:64px;right:64px;bottom:12px;text-align:center;font:700 .9rem SPThai,'Fredoka',sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none;line-height:1.15;}
+  .jr-land{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:14px;background:var(--card);font-weight:800;font-size:.8rem;color:var(--ink-soft);box-shadow:0 3px 0 rgba(0,0,0,.06);}
+  .jr-land.now{background:var(--game-a);color:#fff;} .jr-land.done{color:var(--ink);} .jr-land.later{opacity:.55;}
+  .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(20,16,50,.55);padding:16px;overflow:auto;}
+  .result::after{content:'';flex:0 0 var(--safe-b,18px);}
+  .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
+  /* 📖 ss-r1b word book + meaning card → the 📚 WordPool kit (wp-1, its own wp- / wpd- classes) */
+  /* ⚡ ss-r3d Storm time cards · 👥 ss-r3e player chips · 🙈 pass card · 🔎 missed words · 🥇 podium */
+  .ss-pchip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;margin:3px;border-radius:16px;background:var(--pc);color:#fff;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.2);}
+  #players-box .msg{flex-basis:100%;margin:6px 2px 2px;font-size:.95rem;}
+  .ss-pass{position:fixed;inset:0;z-index:80;background:linear-gradient(#2A1650,#0E1A3A);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;overflow:hidden;}
+  .ss-pass.hidden{display:none;}
+  .ss-pass-in{width:min(420px,92vw);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.2vh,10px);padding:10px;box-sizing:border-box;}
+  .ss-pass-e{font-size:clamp(2rem,8vh,4rem);line-height:1;}
+  .ss-pass h2{margin:0;font-size:clamp(1.15rem,3.6vh,1.7rem);}
+  .ss-pass p{margin:0;opacity:.82;font-weight:600;}
+  #ss-pass-av{height:clamp(70px,24vh,220px);width:auto;}
+  .ss-pass-box{background:rgba(255,255,255,.12);border-radius:16px;padding:8px 14px;font-weight:800;}
+  .ss-pass-box span{font-weight:600;opacity:.88;}
+  .ss-pass-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+  .ss-pass-chips b{padding:4px 10px;border-radius:14px;border:2px solid var(--pc);background:rgba(255,255,255,.92);color:#3B2466;}
+  .ss-pass-chips b.on{background:var(--pc);color:#fff;}
+  #ss-pass-go{font-size:clamp(1rem,2.6vh,1.25rem);padding:clamp(8px,1.8vh,14px) 26px;}
+  .ss-miss{margin:6px 0 2px;}
+  .ss-miss-h{font-weight:800;font-size:.85rem;margin-bottom:4px;}
+  .ss-miss-row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;}
+  .ss-mchip{border:2px solid #F0C060;background:#FFF1C8;color:#6A3A00;border-radius:12px;padding:3px 9px;font:800 .85rem SPThai,'Nunito',sans-serif;cursor:pointer;}
+  .ss-podium{display:block;margin:2px auto 0;width:min(320px,80vw);height:auto;}
