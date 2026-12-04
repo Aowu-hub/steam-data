@@ -14,7 +14,7 @@ function makeLock(l, parent){
     b.add(GE.box, WOOD.cream, MX(0, r * 0.08, 0.21, 0, 0, 0, 0.04, r * 0.22, 0.02)); const h = mk('knob', b); h.position.x = x; h.visible = false; return h; };   // ✊ / ✌️ the pin that pops out (pull · turn · push it after)
   const base = new Bld(), mk = (name, b, outline) => { const m = b.mesh(K.TOON, outline); m.userData.part = name; m.userData.lockId = l.id; const h = new T.Group(); h.add(m); h.userData.part = name; h.userData.lockId = l.id; P.parts[name] = h; P.rise.add(h); return h; };
   P.rise = new T.Group(); g.add(P.rise);
-  const gemRow = (ks, y) => ks.forEach((k, i) => base.add(GE.ico1, ENG.GEMS[k], MX((i - (ks.length - 1) / 2) * 0.13, y, 0.05, 0, 0, 0, 0.1, 0.1, 0.06)));
+  const gemRow = (ks, y) => ks.forEach((k, i) => base.add(GE.ico1, k < 0 ? '#F6E7C8' : ENG.GEMS[k], MX((i - (ks.length - 1) / 2) * 0.13, y, 0.05, 0, 0, 0, 0.1, 0.1, 0.06)));
   const turns = l.steps.filter(s => s.v === 'turn' && s.k !== undefined).map(s => s.k);
   const colRow = (cols, y) => cols.forEach((c, i) => base.add(GE.ico1, c, MX((i - (cols.length - 1) / 2) * 0.13, y, 0.05, 0, 0, 0, 0.1, 0.1, 0.06)));   // ⚙️ the order of the gear's gems
   if(l.mod === 'button'){ base.add(GE.cyl8, WOOD.brassD, MX(0, 0, 0.02, Math.PI / 2, 0, 0, r * 1.15, 0.05, r * 1.15));
@@ -122,8 +122,11 @@ function makeLock(l, parent){
     const e = Lt.eye, ex = X(e[0]) + e[2] * (c * 0.5 + 0.1), ey = X(e[1]) + e[3] * (c * 0.5 + 0.1), eb = new Bld(); eb.add(GE.cyl8, WOOD.brassD, MX(0, 0, 0.04, Math.PI / 2, 0, 0, 0.2, 0.05, 0.2));
     const eh = mk('button', eb); eh.position.set(ex, ey, 0); P.eye = new T.Mesh(GE.oct, new T.MeshBasicMaterial({color: 0x24525A})); P.eye.userData.keepGeo = true; P.eye.scale.set(0.13, 0.17, 0.1); P.eye.position.z = 0.11; eh.add(P.eye); P.eyeAt = [ex, ey]; P.btnZ = 0;
     P.ray = K.instanced(GE.box, new T.MeshBasicMaterial({color: 0xFFE680, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending}), 12, false); P.ray.userData.keepGeo = true; P.ray.count = 0; P.rise.add(P.ray); }
-  else if(SIGHT[l.mod]) buildSight(P, base, mk);   // 🔬 pb-r1d-a: 🟣 uv · 🔴 laser · 🌡️ thermo (below)
-  if(turns.length) gemRow(turns, -r - 0.155);   // the gems a dial / safe wants, in order (under the pod)
+  else if(SIGHT[l.mod]) buildSight(P, base, mk);
+  else if(ENG.G2[l.mod]) buildG2(P, base, mk, pinKnob);
+  else if(ENG.ZOO && ENG.ZOO[l.mod]) buildZoo(P, base, mk, pinKnob);   // 🦓 pb-zoo1 Puzzle Zoo (BoxsteryZoo.html)   // ✋ pb-r1e: 🤏 clamp · 🤏 spring · 🔄 jar · ✌️ panel (below)   // 🔬 pb-r1d-a: 🟣 uv · 🔴 laser · 🌡️ thermo (below)
+  if(turns.length) gemRow(turns.map((k, i) => !i && l.think && l.think.kind === 'sum' ? -1 : k), -r - 0.155);   // 🧠 pb-r1e: the sum's gem = ?
+  if(l.think) buildThink(P, mk);   // 🧠 pb-r1e (below)   // the gems a dial / safe wants, in order (under the pod)
   buildMoment(P);
   const bm = base.mesh(K.TOON, false); P.rise.add(bm);
   // 🛡️ the cover: two brass halves + the order number; slides open when the lock before it opens
@@ -136,7 +139,8 @@ function makeLock(l, parent){
 }
 // 🎬 pb-r1a: every lock has an OPEN MOMENT in its top-right corner — a latch flips · a spring pin pops · a tiny door swings (a gem glows) · a spring jumps — each with its own sound
 const MOMENT = {button: 'pin', switch: 'latch', slider: 'latch', dial: 'door', safe: 'door', knob: 'spring', bolt: 'latch', plate: 'pin', twin: 'spring', drawer: 'latch', levers: 'door',
-  tilt: 'pin', gears: 'latch', chime: 'door', light: 'spring', uv: 'door', laser: 'latch', thermo: 'spring'};   // pb-r1d-a: 🟣 a door (a gem glows) · 🔴 a latch · 🌡️ a spring   // pb-r1b: + each new lock's own flourish (🌀 plop · ⚙️ the big gear lifts the latch · 🎵 a run up the bars · 🔦 the eye flashes)
+  tilt: 'pin', gears: 'latch', chime: 'door', light: 'spring', uv: 'door', laser: 'latch', thermo: 'spring', clamp: 'pin', spring: 'spring', jar: 'door', panel: 'latch',
+  tiles: 'door', rings: 'spring', lamps: 'pin', clock: 'latch', scale: 'pin', magnet: 'latch'};   // 🦓 pb-zoo1   // pb-r1d-a: 🟣 a door (a gem glows) · 🔴 a latch · 🌡️ a spring   // pb-r1b: + each new lock's own flourish (🌀 plop · ⚙️ the big gear lifts the latch · 🎵 a run up the bars · 🔦 the eye flashes)
 // ⚙️ 🎵 🔦 pb-r1b helpers
 const ORD_COL = ['#FFC845', '#A66BFF', '#3E8EF7', '#3FBF6F'];   // ⚙️ 1st · 2nd · 3rd · 4th gem
 const CHIME_COL = ['#E5484D', '#FF8A3D', '#FFC845', '#3FBF6F', '#3E8EF7'], CHIME_ICON = ['🟥', '🟧', '🟨', '🟩', '🟦'];
@@ -282,7 +286,7 @@ function sightTap(P, h){ const id = P.l.id, Sd = SIGHT[P.l.mod];
   if(h.part === 'torch'){ if(!P.pose.shone){ P.wob = 0.4; showMoveTip(id, 'shine', true); } return true; }
   if(h.part === 'goggles' || h.part === 'cam'){ if(!P.pose[Sd.on]) move(id, {v: h.part === 'goggles' ? 'goggles' : 'heat'}); return true; }
   const m = /^key(\d)/.exec(h.part); if(!m) return false; const j = Number(m[1]);
-  if((P.pose.keys >> j) & 1){ P.wob = 0.3; P.wobJ = j; return true; }   // a key already right stays right
+  if(Sd.v !== 'gap' && (P.pose.keys >> j) & 1){ P.wob = 0.3; P.wobJ = j; return true; }   // a key already right stays right (🟣 🌡️ each key once) · 🐞 pb-r1e: a 🔴 laser safe button can be safe AGAIN later (was: the tap was eaten → stuck)
   P.sg.kp[j] = 0.16; move(id, {v: Sd.v, k: j}); return true; }
 // 🟣 the sweep: the torch follows the finger over the panel · every key it passes shows its ink · all 4 seen = the move
 function localAt(P, x, y){ const {T} = K, r = cv.getBoundingClientRect(), p = new T.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
@@ -342,4 +346,149 @@ function sightTip(P, n){ const Kp = ['top-left', 'top-right', 'bottom-left', 'bo
   if(n.v === 'gap') return '🔴 Press the button with NO red beam — it is button ' + (n.k + 1) + ' from the left';
   if(n.v === 'warm') return '🔥 Press the coolest glowing key — the ' + Kp[n.k] + ' one (' + SIGHT_ABC[n.k] + ')';
   if(n.v === 'shine') return '🟣 Drag the UV torch over all 4 keys';
+  return null; }
+/* ---------- ✋ pb-r1e 2-finger locks + 🧠 think locks (Aowu 📱 18:30 2026-12-04, pitch §9g) — born here ----------
+   ✋ 🤏 clamp (pinch OUT: spread the jaws) · 🤏 spring catch (pinch IN: squeeze the tabs, the red bar lifts) · 🔄 jar lid (2-finger twist, the lid comes off) · ✌️ heavy panel (2-finger drag; one finger only wobbles it)
+      → each frees a pin knob (pull · turn · push after) · 💻 Shift + drag (spread / squeeze / twist) · Alt + drag (heave) · Q / E (twist) · ⚙️ "One-finger moves" = any drag does it · a 🖐️ coach shows the fingers the first time
+   🧠 a mini puzzle decides WHICH: 🔢 sum (dial numbers) · 🧩 what comes next (signs on the lever lamps, the lamps stay dark) · 🕵️ logic clue (🔴 two buttons have no beam) ·
+      👀 odd one out (4 drawer tiles, one mirrored) · 🗺️ map (4 studs, one hides the button — the map is on the lock BEFORE) · the card sits top-left (#bx-think) · 1st 💡 = what kind of puzzle, 2nd = the answer */
+const G2_TIP = {spread: '🤏 Two fingers on the clamp — spread them APART', squeeze: '🤏 Two fingers on the spring catch — squeeze them TOGETHER', twist: '🔄 Two fingers on the jar lid — twist them round', heave: '✌️ Too heavy for one finger — drag the panel with TWO'};
+const G2_KEY = {spread: '💻 Shift + drag outward', squeeze: '💻 Shift + drag inward', twist: '💻 Q / E', heave: '💻 Alt + drag'};
+const TK_SIGN = ['●', '▲', '■', '◆'], TK_SIGN_COL = ['#E5484D', '#3E8EF7', '#3FBF6F', '#FFC845'], TK_SIGN_NAME = ['red circle', 'blue triangle', 'green square', 'yellow diamond'];
+const TK_CORNER = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+function tkPlane(w, h, tex){ const {T} = K, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false})); return m; }
+function buildG2(P, base, mk, pinKnob){ const {Bld, G: GE, M: MX} = K, l = P.l, r = l.r, m = l.mod;
+  base.add(GE.cyl8, '#120A05', MX(0, 0, 0.025, Math.PI / 2, 0, 0, r * 0.34, 0.03, r * 0.34));   // the pin hole
+  if(m === 'clamp'){ base.add(GE.box, '#24140C', MX(0, 0, 0.02, 0, 0, 0, r * 1.75, r * 0.7, 0.03));
+    [-1, 1].forEach(s => base.add(GE.prism, WOOD.cream, MX(s * r * 0.86, -r * 0.5, 0.05, 0, 0, -s * Math.PI / 2, 0.09, 0.1, 0.02)));   // ⟵ ⟶ spread
+    P.g2p = [-1, 1].map(s => { const b = new Bld(); b.add(GE.box, WOOD.brass, MX(s * r * 0.08, 0, 0.08, 0, 0, 0, r * 0.22, r * 0.95, 0.12));
+      [-1, 1].forEach(q => b.add(GE.box, WOOD.brassD, MX(-s * r * 0.04, q * r * 0.4, 0.1, 0, 0, 0, r * 0.18, r * 0.13, 0.1)));   // the jaws' teeth
+      for(let i = -1; i <= 1; i++) b.add(GE.box, WOOD.dark, MX(s * r * 0.14, i * r * 0.18, 0.145, 0, 0, 0, 0.025, r * 0.1, 0.01));   // grip lines
+      const h = mk(s < 0 ? 'clamp' : 'clampR', b); h.position.x = s * r * 0.2; return h; }); }
+  else if(m === 'spring'){ base.add(GE.box, '#24140C', MX(0, 0, 0.02, 0, 0, 0, r * 1.8, r * 0.55, 0.03));
+    [-1, 1].forEach(s => base.add(GE.prism, WOOD.cream, MX(s * r * 0.3, -r * 0.44, 0.05, 0, 0, s * Math.PI / 2, 0.09, 0.1, 0.02)));   // ⟶ ⟵ squeeze
+    const bar = new Bld(); bar.add(GE.box, WOOD.red, MX(0, 0, 0.1, 0, 0, 0, r * 0.9, r * 0.17, 0.06)); bar.add(GE.box, '#E8735F', MX(0, 0, 0.135, 0, 0, 0, r * 0.7, r * 0.06, 0.01)); P.g2bar = mk('catchbar', bar);
+    P.g2p = [-1, 1].map(s => { const b = new Bld(); b.add(GE.box, WOOD.brass, MX(0, 0, 0.09, 0, 0, 0, r * 0.26, r * 0.66, 0.1)); b.add(GE.ico1, WOOD.cream, MX(0, 0, 0.15, 0, 0, 0, 0.07, 0.07, 0.04));
+      for(let i = 0; i < 3; i++) b.add(GE.cyl8, WOOD.brassD, MX(-s * r * (0.19 + i * 0.07), 0, 0.09, 0, 0, Math.PI / 2, 0.04, r * 0.05, 0.04));   // the coil
+      const h = mk(s < 0 ? 'spring' : 'springR', b); h.position.x = s * r * 0.64; return h; }); }
+  else if(m === 'jar'){ base.add(GE.cyl8, WOOD.brassD, MX(0, 0, 0.02, Math.PI / 2, 0, 0, r * 1.9, 0.04, r * 1.9));
+    const b = new Bld(); b.add(GE.cyl8, '#3E8EF7', MX(0, 0, 0.08, Math.PI / 2, 0, 0, r * 1.62, 0.11, r * 1.62)); b.add(GE.cyl8, '#8DBEFF', MX(0, 0, 0.14, Math.PI / 2, 0, 0, r * 1.15, 0.02, r * 1.15));
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; b.add(GE.box, '#2B6CC4', MX(Math.sin(a) * r * 0.8, Math.cos(a) * r * 0.8, 0.08, 0, 0, -a, 0.045, r * 0.13, 0.12)); }   // grip ridges
+    [-1, 1].forEach(s => b.add(GE.ico1, WOOD.cream, MX(s * r * 0.3, r * 0.2, 0.16, 0, 0, 0, 0.06, 0.06, 0.02)));   // two finger dots
+    P.g2p = [mk('jar', b)]; }
+  else if(m === 'panel'){ P.g2dir = l.u > 0.1 ? -1 : 1;   // a pocket door: it slides into a slot at the plate's edge (never over a neighbour lock)
+    base.add(GE.box, '#24140C', MX(0, 0, 0.015, 0, 0, 0, r * 1.9, r * 1.34, 0.02)); [-1, 1].forEach(s => base.add(GE.box, '#0C0703', MX(s * r * 0.93, 0, 0.03, 0, 0, 0, r * 0.07, r * 1.3, 0.05)));
+    const b = new Bld(); b.add(GE.box, '#5E6670', MX(0, 0, 0.09, 0, 0, 0, r * 1.4, r * 1.24, 0.12)); b.add(GE.box, '#7B8591', MX(0, 0, 0.155, 0, 0, 0, r * 1.18, r * 1.02, 0.02));
+    for(let i = 0; i < 4; i++) b.add(GE.ico1, '#3A4048', MX((i % 2 ? 1 : -1) * r * 0.54, (i < 2 ? 1 : -1) * r * 0.48, 0.17, 0, 0, 0, 0.05, 0.05, 0.03));   // rivets
+    [-1, 1].forEach(s => b.add(GE.ico1, WOOD.cream, MX(s * r * 0.13, 0, 0.17, 0, 0, 0, 0.06, 0.06, 0.02)));   // ✌️ two dots = two fingers
+    b.add(GE.prism, WOOD.cream, MX(P.g2dir * r * 0.42, 0, 0.17, 0, 0, -P.g2dir * Math.PI / 2, 0.08, 0.09, 0.02));
+    P.g2p = [mk('panel', b)]; }
+  pinKnob(0, m === 'jar' ? '#3E8EF7' : WOOD.red); P.g2dir = P.g2dir || 1; }
+function g2Anim(P, dt, t, act, wob){ const l = P.l, r = l.r, m = l.mod, n = P.now, D = P.drag, done = P.pose.g2 ? 1 : 0, e = 1 - Math.exp(-dt * 12);
+  const tg = done || (D && D.g2 != null ? D.g2 : 0); n.g2 = (n.g2 || 0) + (tg - (n.g2 || 0)) * (D && D.g2 != null ? 0.6 : e); n.g2b = (n.g2b || 0) + (done - (n.g2b || 0)) * (1 - Math.exp(-dt * 6));
+  const x = n.g2, hv = P.heavy > 0 ? Math.sin(t * 50) * 0.025 * P.heavy : 0; P.heavy = Math.max(0, (P.heavy || 0) - dt * 2);
+  if(m === 'clamp') P.g2p.forEach((h, i) => { h.position.x = (i ? 1 : -1) * (r * 0.2 + x * r * 0.44); h.rotation.z = wob * 0.2; });
+  else if(m === 'spring'){ P.g2p.forEach((h, i) => { h.position.x = (i ? 1 : -1) * (r * 0.64 - x * r * 0.3); h.scale.x = 1 - x * 0.3; }); const b = P.g2bar; b.position.y = n.g2b * r * 0.62; b.position.z = n.g2b * 0.06; b.rotation.z = wob * 0.2 + n.g2b * 0.25; }
+  else if(m === 'jar'){ const h = P.g2p[0]; h.rotation.z = x * Math.PI * 1.3 * (P.g2dir || 1) + wob * 0.2; h.position.z = n.g2b * 0.3; h.scale.setScalar(Math.max(0.02, 1 - n.g2b * 0.95)); h.visible = n.g2b < 0.95; }
+  else if(m === 'panel'){ const h = P.g2p[0], d = P.g2dir || 1; h.position.x = d * x * r * 0.62 + hv + wob * 0.05; h.scale.x = 1 - 0.78 * x; h.position.z = -x * 0.04; }
+  if(act && !P.coachT && n.rise > 0.9 && !done && faceToCam(P) > 0.6){ P.coachT = 1; g2Coach(P); } }
+// 🖐️ the first time a kind shows up: two finger dots show the move over the lock (+ the words) · again after a miss
+let BX_COACH = null; const BX_COACHED = {};
+function g2Coach(P, again){ const v = ENG.G2[P.l.mod]; if(!v || (!again && BX_COACHED[v])) return; BX_COACHED[v] = 1; BX_COACH = {P, v, until: performance.now() + 3000};
+  const coarse = matchMedia && matchMedia('(pointer: coarse)').matches; say(G2_TIP[v] + (coarse ? '' : ' (' + G2_KEY[v] + ')'), 'small'); }
+function coachTick(){ const el = $('bx-coach'); if(!el) return; const C = BX_COACH, on = C && performance.now() < C.until && G && !G.M.over && !C.P.pose.g2;
+  if(!on){ if(!el.classList.contains('hidden')) el.className = 'hidden'; if(C && !on) BX_COACH = null; return; }
+  const at = screenOf(C.P.g, new K.T.Vector3(0, 0, 0.15)), r = $('stage').getBoundingClientRect(); el.style.left = (at.x - r.left) + 'px'; el.style.top = (at.y - r.top) + 'px';
+  if(el.className !== C.v){ el.className = C.v; el.querySelector('b').textContent = {spread: '🤏 spread', squeeze: '🤏 squeeze', twist: '🔄 twist', heave: '✌️ drag'}[C.v]; } }
+function g2Tip(P, wrong){ const v = ENG.G2[P.l.mod]; P.wob = 0.5;
+  if(wrong === 'in') say('🤏 The other way — spread your fingers APART', 'small'); else if(wrong === 'out') say('🤏 The other way — squeeze them TOGETHER', 'small'); else g2Coach(P, true); }
+// the 2-finger move: two fingers down, the first (or the second) ON a 2-finger lock → spread · squeeze · twist · drag is measured (no camera zoom meanwhile)
+let G2S = null;
+function g2Lock(h){ if(!h || !lockActive(h.id)) return null; const P = W.locks[h.id]; return P && ((ENG.G2[P.l.mod] && !P.pose.g2) || (P.zoo && P.zoo.twist && !P.pose.zz)) ? P : null; }   // 🦓 + 🔄 rings (✌️ twist)
+function g2Geo(a, b){ return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2}; }
+function g2Start(a, b, P){ const g = g2Geo(a, b); if(P.zoo){ const h = a.hit || b.hit; if(h && /^zr\d/.test(h.part)) P.zoo.sel = Number(h.part.slice(2)); }
+  G2S = {P, v: ENG.G2[P.l.mod] || 'zoo', g0: g, la: g.ang, acc: 0, done: false, wrong: ''}; P.drag = {g2: 0}; G.idle = 0; hideHand(); BX_COACH = null; }
+function g2Set(S, P, p){ P.drag = Object.assign(P.drag || {}, {g2: Math.max(0, Math.min(1, p))}); if(p >= 1 && !S.done){ S.done = true; P.drag = null; move(P.l.id, {v: S.v}); } }
+function g2Move(a, b){ const S = G2S; if(!S || S.done) return; const g = g2Geo(a, b), P = S.P; let da = g.ang - S.la; if(da > Math.PI) da -= Math.PI * 2; if(da < -Math.PI) da += Math.PI * 2; S.la = g.ang; S.acc += da; if(S.v === 'zoo'){ zooTwist(P, da); return; }   // 🦓 🔄 twist = turn the chosen ring
+  const ratio = g.d / S.g0.d, ax = trackAxis(P), along = (g.cx - S.g0.cx) * ax.x + (g.cy - S.g0.cy) * ax.y; let p = 0;
+  if(S.v === 'spread'){ p = (ratio - 1) / 0.45; if(ratio < 0.8) S.wrong = 'in'; }
+  else if(S.v === 'squeeze'){ p = (1 - ratio) / 0.38; if(ratio > 1.25) S.wrong = 'out'; }
+  else if(S.v === 'twist'){ p = Math.abs(S.acc) / 1.1; P.g2dir = S.acc > 0 ? -1 : 1; }
+  else { p = Math.abs(along) / (ax.px * P.l.r * 0.85); if(Math.abs(along) > 6) P.g2dir = along < 0 ? -1 : 1; }
+  g2Set(S, P, p); }
+function g2End(){ const S = G2S; G2S = null; if(!S) return; S.P.drag = null; if(S.v === 'zoo'){ zooTwistEnd(S.P); return; } if(!S.done) g2Tip(S.P, S.wrong); }
+// one finger on a 2-finger lock: 💻 Shift / Alt + drag (or ⚙️ one-finger moves) does it · else the panel only wobbles and the coach shows the fingers
+function g2One(p){ const P = W.locks[p.hit.id]; if(!P || P.pose.g2 || !lockActive(P.l.id)) return; const v = ENG.G2[P.l.mod], c = p.c0 || (p.c0 = screenOf(P.g)), S = p.g2s || (p.g2s = {P, v, done: false});
+  if(!p.g2m && !PICK.easy){ if(v === 'heave') P.heavy = 1; P.drag = {g2: Math.min(0.08, Math.hypot(p.x - p.x0, p.y - p.y0) / 600)}; return; }
+  if(PICK.easy && !p.g2m){ g2Set(S, P, Math.hypot(p.x - p.x0, p.y - p.y0) / 90); return; }   // ⚙️ any drag
+  const r0 = Math.hypot(p.x0 - c.x, p.y0 - c.y), r1 = Math.hypot(p.x - c.x, p.y - c.y), ax = trackAxis(P), a = Math.atan2(p.y - c.y, p.x - c.x);
+  if(p.la == null){ p.la = Math.atan2(p.y0 - c.y, p.x0 - c.x); p.acc = 0; } let d = a - p.la; if(d > Math.PI) d -= Math.PI * 2; if(d < -Math.PI) d += Math.PI * 2; p.la = a; p.acc += d;
+  let q = 0; if(v === 'spread') q = (r1 - r0) / 70; else if(v === 'squeeze') q = (r0 - r1) / 40; else if(v === 'twist'){ q = Math.abs(p.acc) / 1.1; P.g2dir = p.acc > 0 ? -1 : 1; }
+  else { const al = (p.x - p.x0) * ax.x + (p.y - p.y0) * ax.y; q = Math.abs(al) / (ax.px * P.l.r * 0.85); if(Math.abs(al) > 6) P.g2dir = al < 0 ? -1 : 1; }
+  g2Set(S, P, q); }
+function g2OneEnd(p){ const P = W.locks[p.hit.id]; if(!P) return; P.drag = null; if(!(p.g2s && p.g2s.done)) g2Tip(P); }
+function g2Key(dir){ const A = G && G.M.locks[G.M.active], P = A && W.locks[A.id]; if(P && P.zoo) return zooKey(P, dir);   // 🦓 🔄 a ring notch · 🕰️ the minute hand
+  if(!P || P.l.mod !== 'jar' || P.pose.g2) return false;   // 💻 Q / E = twist the jar lid (2 presses)
+  P.kt = (P.kt || 0) + 0.55; P.g2dir = dir; const S = {P, v: 'twist', done: false}; g2Set(S, P, P.kt); if(S.done) P.kt = 0; else sfx('turn'); return true; }
+// 🧠 think locks: the 3D bits (dial numbers · lamp signs · drawer tiles · map studs)
+function tileTex(pat, flip){ return sgTex((g, w, h) => { g.fillStyle = '#E8D3A8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7A4E24'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    if(flip){ g.translate(w, 0); g.scale(-1, 1); } g.fillStyle = '#4A2A18'; g.strokeStyle = '#4A2A18'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath();
+    if(pat === 0){ g.moveTo(40, 104); g.lineTo(40, 24); g.stroke(); g.beginPath(); g.moveTo(44, 24); g.lineTo(100, 42); g.lineTo(44, 62); g.closePath(); g.fill(); }   // a flag
+    else if(pat === 1){ g.fillRect(34, 26, 26, 62); g.fillRect(34, 80, 66, 22); g.beginPath(); g.arc(86, 40, 11, 0, 7); g.fill(); }   // a boot + a ball
+    else { g.moveTo(26, 96); g.lineTo(84, 38); g.stroke(); g.beginPath(); g.moveTo(98, 24); g.lineTo(96, 66); g.lineTo(56, 28); g.closePath(); g.fill(); g.beginPath(); g.arc(34, 46, 10, 0, 7); g.fill(); } }); }   // an arrow + a dot
+function buildThink(P, mk){ const {T, Bld, G: GE, M: MX} = K, l = P.l, r = l.r, Tk = l.think; if(!Tk) return;
+  if(Tk.kind === 'sum' && P.parts.dial){ ENG.GEMS.forEach((c, i) => { const a = i / ENG.GEMS.length * Math.PI * 2, pl = tkPlane(0.09, 0.09, numTex(String(i + 1))), rr = r * 0.58 + 0.095;   // 1 … 6 beside the gems (they turn with the dial)
+      pl.position.set(-Math.sin(a) * rr, Math.cos(a) * rr, 0.135); pl.rotation.z = 0; P.parts.dial.add(pl); });
+    const n = l.steps.filter(s => s.v === 'turn' && s.k !== undefined).length, q = tkPlane(0.1, 0.1, numTex('?')); q.position.set((0 - (n - 1) / 2) * 0.13, -r - 0.155, 0.1); P.rise.add(q); }
+  else if(Tk.kind === 'next' && P.lamps){ P.lamps.forEach((L2, j) => { L2.want = 0; const s = Tk.sym[j], pl = tkPlane(r * 0.3, r * 0.3, sgTex((g, w) => { g.fillStyle = TK_SIGN_COL[s]; g.strokeStyle = '#FFF6DE'; g.lineWidth = 8; tkShape(g, s, w / 2, w / 2, w * 0.36); g.fill(); g.stroke(); }));
+      pl.position.set(L2.m.position.x, L2.m.position.y, 0.1); P.rise.add(pl); }); }
+  else if(Tk.kind === 'odd' && P.front){ const w = r * 1.55, hg = r * 1.15, odd = l.steps[Tk.at[0]].k; P.tiles = [];
+    for(let j = 0; j < 4; j++){ const pl = tkPlane(w * 0.2, w * 0.2, tileTex(Tk.pat, j === odd)); pl.material.transparent = false; pl.position.set((j - 1.5) * w * 0.235, hg * 0.36, 0.035); pl.userData.part = 'tile' + j; pl.userData.lockId = l.id; P.front.add(pl); P.tiles.push(pl); } }
+  else if(Tk.kind === 'map'){ const bt = P.parts.button; if(bt){ bt.visible = false; delete P.parts.button; } P.studP = [0, 0, 0, 0];
+    for(let j = 0; j < 4; j++){ const b = new Bld(); b.add(GE.cyl8, WOOD.dark, MX(0, 0, 0.05, Math.PI / 2, 0, 0, r * 0.42, 0.07, r * 0.42)); b.add(GE.cyl8, '#B8873F', MX(0, 0, 0.09, Math.PI / 2, 0, 0, r * 0.3, 0.02, r * 0.3));
+      const h = mk('stud' + j, b); h.position.set((j % 2 ? 1 : -1) * r * 0.42, (j < 2 ? 1 : -1) * r * 0.42, 0); } } }
+function thinkPod(P, loc){ const Tk = P.l.think; if(!Tk) return null;   // a finger on the plate → the nearest stud / tile
+  if(Tk.kind === 'map'){ let b = 0, bd = 1e9; for(let j = 0; j < 4; j++){ const d = Math.hypot(loc.x - (j % 2 ? 1 : -1) * P.l.r * 0.42, loc.y - (j < 2 ? 1 : -1) * P.l.r * 0.42); if(d < bd){ bd = d; b = j; } } return 'stud' + b; }
+  if(Tk.kind === 'odd' && !P.pose.knocked && P.tiles){ const w = P.l.r * 1.55, hg = P.l.r * 1.15; let b = -1, bd = w * 0.16; for(let j = 0; j < 4; j++){ const d = Math.hypot(loc.x - (j - 1.5) * w * 0.235, loc.y - (hg * 0.36 - hg / 2)); if(d < bd){ bd = d; b = j; } } return b >= 0 ? 'tile' + b : null; }
+  return null; }
+function thinkAnim(P, dt){ if(!P.studP) return; for(let j = 0; j < 4; j++){ const h = P.parts['stud' + j]; P.studP[j] = Math.max(0, P.studP[j] - dt); h.position.z = -(P.studP[j] > 0 || (P.l.open && P.l.steps[0].k === j) ? 0.05 : 0); } }
+function thinkTap(P, h){ const id = P.l.id, Tk = P.l.think; if(!Tk) return false;
+  let m = /^stud(\d)/.exec(h.part); if(m){ P.studP[Number(m[1])] = 0.16; move(id, {v: 'press', k: Number(m[1])}); return true; }
+  m = /^tile(\d)/.exec(h.part); if(m){ if(!P.pose.knocked){ P.knockT = 1; move(id, {v: 'knock', k: Number(m[1])}); } else { P.wob = 0.4; showMoveTip(id, 'pull', true); } return true; }
+  if(Tk.kind === 'odd' && h.part === 'drawer' && !P.pose.knocked){ P.wob = 0.3; say('👀 Knock the tile that looks different', 'small'); return true; }
+  return false; }
+function thinkPartFor(P, n){ const Tk = P.l.think; if(!Tk) return null; if(n.v === 'press' && n.k !== undefined && P.parts['stud' + n.k]) return P.parts['stud' + n.k]; if(n.v === 'knock' && n.k !== undefined && P.tiles) return P.tiles[n.k]; return null; }
+// 🧠 the words: the card · the 1st 💡 (what kind of puzzle) · the answer (2nd 💡, a tip once the answer is out)
+const LOGIC_WORD = {left: j => 'It is LEFT of ' + ENG.LOGIC_ABC[j], right: j => 'It is RIGHT of ' + ENG.LOGIC_ABC[j], next: j => 'It is NEXT TO ' + ENG.LOGIC_ABC[j], end: () => 'It is at an END', mid: () => 'It is in the MIDDLE', not: j => 'It is NOT ' + ENG.LOGIC_ABC[j]};
+function tkShape(g, s, x, y, z){ g.beginPath(); if(s === 0) g.arc(x, y, z, 0, Math.PI * 2); else if(s === 1){ g.moveTo(x, y - z); g.lineTo(x + z * 0.95, y + z * 0.75); g.lineTo(x - z * 0.95, y + z * 0.75); g.closePath(); }
+  else if(s === 2) g.rect(x - z * 0.8, y - z * 0.8, z * 1.6, z * 1.6); else { g.moveTo(x, y - z); g.lineTo(x + z * 0.8, y); g.lineTo(x, y + z); g.lineTo(x - z * 0.8, y); g.closePath(); } }   // ● ▲ ■ ◆
+function tkSign(s){ return '<i style="color:' + TK_SIGN_COL[s] + '">' + TK_SIGN[s] + '</i>'; }
+function thinkCard(A){ const Tk = A.think, q = Tk.q;
+  if(Tk.kind === 'sum'){ const side = x => q.pic ? '<i class="ap">' + '🍎'.repeat(x) + '</i>' : x; return '<div class="tk"><b>' + side(q.a) + ' ' + q.op + ' ' + side(q.b) + ' = ?</b><small>🔢 Turn the dial to the answer</small></div>'; }
+  if(Tk.kind === 'next') return '<div class="tk"><b>' + Tk.seq.map(tkSign).join(' ') + ' ' + '<i class="qm">?</i> '.repeat(Tk.n) + '</b><small>🧩 What comes next? Flip the lever' + (Tk.n > 1 ? 's' : '') + ' with ' + (Tk.n > 1 ? 'those signs' : 'that sign') + '</small></div>';
+  if(Tk.kind === 'logic') return '<div class="tk"><b>🕵️ ' + LOGIC_WORD[Tk.clue[0]](Tk.clue[1]) + '</b><small>🥽 Two buttons have no beam — the clue says which</small></div>';
+  if(Tk.kind === 'odd') return '<div class="tk"><b>👀 Odd one out</b><small>One tile is flipped like in a mirror — knock THAT one</small></div>';
+  if(Tk.kind === 'weigh'){ const an = ['🐘', '🦛', '🦏'][q.big]; return '<div class="tk"><b>' + an + ' = ' + '🐒'.repeat(q.n) + (q.c ? ' + ' + '🍎'.repeat(q.c) : '') + '</b><small>🐒 = ' + q.w + (q.c ? ' · 🍎 = 1' : '') + ' — how heavy is the ' + an + '? ⚖️ Make it level</small></div>'; }   // 🦓 pb-zoo1
+  if(Tk.kind === 'map') return '<div class="tk"><b>🗺️ Secret stud</b><small>The map on lock ' + A.id + ' showed where the button hides</small></div>';
+  return ''; }
+function mapCard(mf, peek){ let g = ''; for(let j = 0; j < 4; j++) g += '<span' + (j === mf.k ? ' class="on">⭐' : '>') + '</span>';
+  return '<div class="tk map' + (peek ? ' peek' : '') + '"><span class="grid">' + g + '</span><small>🗺️ Lock ' + (mf.lock + 1) + '\'s secret button' + (peek ? ' (peek!)' : ' — remember it!') + '</small></div>'; }
+function thinkTick(){ const el = $('bx-think'); if(el){ let key = '', html = '';
+    if(G && !G.M.over && !G.ending){ const A = G.M.locks[G.M.active], pv = A && G.M.locks[A.id - 1];
+      if(A && A.think && !A.open){ key += A.think.kind + A.id; html += thinkCard(A); }
+      if(A && A.mapFor){ key += 'm' + A.id; html += mapCard(A.mapFor, false); }
+      if(A && !A.open && window.zooCard){ const zc = zooCard(A); if(zc){ key += 'z' + A.id + zc.k; html += zc.h; } }   // 🦓 pb-zoo1 the puzzle's card
+      if(A && A.think && A.think.kind === 'map' && pv && pv.mapFor && (G.mapPeek || 0) > performance.now()){ key += 'pk'; html += mapCard(pv.mapFor, true); } }
+    if(el.dataset.k !== key){ el.dataset.k = key; el.innerHTML = html; el.className = html ? '' : 'hidden'; } }
+  coachTick(); }
+function thinkHintWord(P){ const Tk = P.l.think;
+  return {sum: '🧠 A sum! Count it up, then turn the dial till that NUMBER is at the top', next: '🧠 The signs repeat — say them out loud. Which sign comes next?',
+    logic: '🧠 Put on the 🥽 goggles — two buttons have no beam. The clue card tells you which one', odd: '🧠 Look closely at the 4 tiles — one is flipped the other way. Knock it!',
+    map: '🧠 The map was on lock ' + P.l.id + ' — here it is again (look at the ⭐)', weigh: '🧠 Swap each 🐒 for its number and add them up — that is how heavy the big animal is'}[Tk.kind]; }
+function thinkTip(n){ const P = W.locks[n.lock], l = P && P.l, Tk = l && l.think; if(!Tk || !Tk.at.includes(l.step)) return null;
+  if(ENG.thinking(l)) return {sum: '🔢 Solve the sum on the card first', next: '🧩 Work out what comes next on the card', logic: '🕵️ Read the clue card — which button?', odd: '👀 Find the flipped tile', map: '🗺️ Which stud did the map show?', weigh: '⚖️ Work out how heavy the big animal is (the card)'}[Tk.kind];
+  if(n.v === 'turn') return '🔄 Turn the dial to ' + (n.k + 1) + ' (' + ENG.GEM_ICONS[n.k] + ' at the top)';
+  if(n.v === 'lever') return '🎚️ Flip the lever with the ' + TK_SIGN_NAME[Tk.sym[n.k]] + ' ' + TK_SIGN[Tk.sym[n.k]];
+  if(n.v === 'knock') return '🤜 Knock tile ' + (n.k + 1) + ' from the left — it is flipped';
+  if(n.v === 'press') return '👆 Press the ' + TK_CORNER[n.k] + ' stud';
   return null; }

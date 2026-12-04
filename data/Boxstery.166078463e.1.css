@@ -83,6 +83,28 @@
   #bx-sight.th{background:radial-gradient(ellipse at center,transparent 40%,rgba(255,90,30,.22) 75%,rgba(40,20,140,.5) 100%);}
   #bx-hold{position:absolute;z-index:6;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;pointer-events:none;--p:0;
     background:conic-gradient(#3FD7C8 calc(var(--p) * 1turn),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 33px,#000 34px);mask:radial-gradient(circle,transparent 33px,#000 34px);filter:drop-shadow(0 0 6px rgba(63,215,200,.8));} #bx-hand.orbit{animation:bx-orbit 1.6s ease-in-out infinite;}
+  /* 🧠 pb-r1e think card (top-left, under the 🔒 row) · 🖐️ 2-finger coach */
+  #bx-think{position:absolute;left:calc(10px + env(safe-area-inset-left));top:34px;z-index:5;display:flex;flex-direction:column;gap:6px;max-width:min(52vw,290px);pointer-events:none;}
+  #bx-think .tk{background:linear-gradient(#FFF4DC,#F1DDB4);border:3px solid #9C6E1E;border-radius:14px;padding:6px 10px;box-shadow:0 4px 10px rgba(0,0,0,.35);color:#4A2A18;animation:bx-tkin .35s ease-out;}
+  #bx-think .tk b{display:block;font:800 clamp(1.05rem,3.4vmin,1.5rem)/1.15 SPThai,'Fredoka',sans-serif;letter-spacing:.02em;}
+  #bx-think .tk i{font-style:normal;} #bx-think .tk .ap{font-size:.8em;letter-spacing:-.08em;} #bx-think .tk .qm{display:inline-block;min-width:.9em;text-align:center;color:#fff;background:#2EC4B6;border-radius:6px;}
+  #bx-think .tk small{display:block;font:600 clamp(.7rem,2.2vmin,.85rem)/1.2 SPThai,'Nunito',sans-serif;opacity:.85;margin-top:2px;}
+  #bx-think .map{display:flex;align-items:center;gap:8px;} #bx-think .map.peek{border-color:#2EC4B6;}
+  #bx-think .grid{display:grid;grid-template-columns:repeat(2,22px);gap:3px;padding:3px;background:#8A5A2B;border-radius:6px;flex:none;}
+  #bx-think .grid span{width:22px;height:22px;border-radius:50%;background:#C9A055;display:flex;align-items:center;justify-content:center;font-size:14px;} #bx-think .grid span.on{background:#FFE9A8;}
+  @keyframes bx-tkin{from{transform:translateY(-8px);opacity:0;}to{transform:none;opacity:1;}}
+  #bx-coach{position:absolute;z-index:6;width:0;height:0;pointer-events:none;}
+  #bx-coach i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 0 0 5px rgba(46,196,182,.55),0 4px 8px rgba(0,0,0,.4);}
+  #bx-coach b{position:absolute;top:30px;left:0;transform:translateX(-50%);white-space:nowrap;font:800 .95rem SPThai,'Fredoka',sans-serif;color:#FFF2D6;background:rgba(40,22,12,.88);padding:3px 10px;border-radius:12px;}
+  #bx-coach.spread i:nth-of-type(1){animation:bxc-l 1.3s ease-in-out infinite;} #bx-coach.spread i:nth-of-type(2){animation:bxc-r 1.3s ease-in-out infinite;}
+  #bx-coach.squeeze i:nth-of-type(1){animation:bxc-l 1.3s ease-in-out infinite reverse;} #bx-coach.squeeze i:nth-of-type(2){animation:bxc-r 1.3s ease-in-out infinite reverse;}
+  #bx-coach.twist{animation:bxc-tw 1.4s ease-in-out infinite;} #bx-coach.twist i:nth-of-type(1){transform:translateX(-34px);} #bx-coach.twist i:nth-of-type(2){transform:translateX(34px);}
+  #bx-coach.heave{animation:bxc-hv 1.4s ease-in-out infinite;} #bx-coach.heave i:nth-of-type(1){transform:translateX(-20px);} #bx-coach.heave i:nth-of-type(2){transform:translateX(20px);}
+  @keyframes bxc-l{0%,15%{transform:translateX(-16px);}70%,100%{transform:translateX(-60px);}} @keyframes bxc-r{0%,15%{transform:translateX(16px);}70%,100%{transform:translateX(60px);}}
+  @keyframes bxc-tw{0%,15%{transform:rotate(0);}70%,100%{transform:rotate(80deg);}} @keyframes bxc-hv{0%,15%{transform:translateX(-30px);}70%,100%{transform:translateX(40px);}}
+  #bx-hand.tiles,#bx-hand.lamps,#bx-hand.scale{animation:bx-press .8s ease-in-out infinite;} #bx-hand.rings,#bx-hand.clock{animation:bx-turn 1.4s linear infinite;} #bx-hand.magnet{animation:bx-slide 1.3s ease-in-out infinite;}   /* 🦓 pb-zoo1 */
+  #bx-think .zk{display:flex;align-items:center;gap:8px;} #bx-think .zpic{width:clamp(40px,9vmin,60px);height:clamp(40px,9vmin,60px);border-radius:8px;border:2px solid #9C6E1E;flex:none;}
+  #bx-hand.spread,#bx-hand.squeeze{animation:bx-press .9s ease-in-out infinite;} #bx-hand.twist{animation:bx-turn 1.4s linear infinite;} #bx-hand.heave{animation:bx-slide 1.3s ease-in-out infinite;}
   @keyframes bx-press{0%,100%{margin-top:-14px;}50%{margin-top:6px;}}
   @keyframes bx-flip{0%{margin-top:-26px;}60%,100%{margin-top:14px;}}
   @keyframes bx-slide{0%,15%{margin-left:-34px;}70%,100%{margin-left:34px;}}
