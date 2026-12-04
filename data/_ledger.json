@@ -1,7 +1,9 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "ActionFX.9a3589c08d.1.js": "2026-12-04T17:05:35.013Z",
   "AvatarKit.c0eb301eb6.1.js": "2026-12-04T15:26:52.479Z",
+  "AvatarMotion.256077f245.1.js": "2026-12-04T17:05:35.013Z",
   "AvateerIsle3D.14dec4d95f.1.css": "2026-12-04T16:49:27.771Z",
   "AvateerIsle3D.14dec4d95f.2.js": "2026-12-04T16:49:27.771Z",
   "Boxstery.6319d46aae.1.css": "2026-12-04T16:04:33.260Z",
@@ -33,6 +35,7 @@
   "Memory.c09e0fadb2.1.css": "2026-12-04T16:08:35.350Z",
   "Memory.c09e0fadb2.2.js": "2026-12-04T16:08:35.350Z",
   "Memory.c09e0fadb2.3.js": "2026-12-04T16:08:35.350Z",
+  "MotionTurn.f2d37b3f29.1.js": "2026-12-04T17:05:35.013Z",
   "TDBook_farmer.b05bb9df43.1.js": "2026-12-04T16:12:56.819Z",
   "TDStories.be17572242.1.css": "2026-12-04T16:12:56.819Z",
   "TDStories.be17572242.2.js": "2026-12-04T16:12:56.819Z",
