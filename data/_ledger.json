@@ -1,9 +1,7 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "Boxstery.2149ebb454.1.css": "2026-12-04T12:07:27.708Z",
-  "Boxstery.2149ebb454.2.js": "2026-12-04T12:07:27.708Z",
-  "BoxsteryEngine.17faac901f.1.js": "2026-12-04T12:07:27.708Z",
+  "AvatarKit.c0eb301eb6.1.js": "2026-12-04T15:26:52.479Z",
   "Dashboree.af7a04ab12.1.css": "2026-12-04T12:39:09.566Z",
   "Dashboree.af7a04ab12.2.js": "2026-12-04T12:39:09.566Z",
   "DashboreeDodge.cf70cc3bff.1.js": "2026-12-04T12:39:09.566Z",
@@ -21,6 +19,9 @@
   "Gameroom.a656029c83.2.js": "2026-12-04T13:28:02.084Z",
   "Gameroom.a656029c83.3.js": "2026-12-04T13:28:02.084Z",
   "GaugeKit.fe5c117299.1.js": "2026-12-04T14:16:42.247Z",
+  "ImaWord.964b4ea12f.1.css": "2026-12-04T15:26:52.479Z",
+  "ImaWord.964b4ea12f.2.js": "2026-12-04T15:26:52.479Z",
+  "ImaWord.964b4ea12f.3.js": "2026-12-04T15:26:52.479Z",
   "ThreeChibi.a2b3319575.1.js": "2026-12-04T13:26:04.971Z"
  }
 }
