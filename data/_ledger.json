@@ -1,19 +1,10 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "Achievements.962d13171f.1.css": "2026-12-04T11:17:40.503Z",
-  "Achievements.962d13171f.2.js": "2026-12-04T11:17:40.503Z",
-  "AvatarActs.c906428361.1.js": "2026-12-04T11:17:40.503Z",
   "AvatarActs.d3030bcf2e.1.js": "2026-12-04T11:24:43.580Z",
   "Boxstery.2149ebb454.1.css": "2026-12-04T12:07:27.708Z",
   "Boxstery.2149ebb454.2.js": "2026-12-04T12:07:27.708Z",
   "BoxsteryEngine.17faac901f.1.js": "2026-12-04T12:07:27.708Z",
-  "CardArt.1003cbba7f.1.js": "2026-12-04T11:17:40.503Z",
-  "CardArt.1003cbba7f.2.js": "2026-12-04T11:17:40.503Z",
-  "CheerSquad.4d963c71d7.1.css": "2026-12-04T11:22:47.974Z",
-  "CheerSquad.4d963c71d7.2.js": "2026-12-04T11:22:47.974Z",
-  "Collection.57d89a55af.1.css": "2026-12-04T11:17:40.503Z",
-  "Collection.57d89a55af.2.js": "2026-12-04T11:17:40.503Z",
   "Dashboree.af7a04ab12.1.css": "2026-12-04T12:39:09.566Z",
   "Dashboree.af7a04ab12.2.js": "2026-12-04T12:39:09.566Z",
   "DashboreeDodge.cf70cc3bff.1.js": "2026-12-04T12:39:09.566Z",
@@ -31,21 +22,12 @@
   "FlingdomField.25542d77a9.2.js": "2026-12-04T14:16:42.247Z",
   "Flingdom_field.25542d77a9.1.css": "2026-12-04T11:24:43.580Z",
   "Flingdom_field.25542d77a9.2.js": "2026-12-04T11:24:43.580Z",
-  "Gameroom.8c67e47f7c.1.css": "2026-12-04T11:17:40.503Z",
-  "Gameroom.8c67e47f7c.2.js": "2026-12-04T11:17:40.503Z",
-  "Gameroom.8c67e47f7c.3.js": "2026-12-04T11:17:40.503Z",
   "Gameroom.a656029c83.1.css": "2026-12-04T13:28:02.084Z",
   "Gameroom.a656029c83.2.js": "2026-12-04T13:28:02.084Z",
   "Gameroom.a656029c83.3.js": "2026-12-04T13:28:02.084Z",
-  "GaugeKit.29ec5dcc69.1.js": "2026-12-04T11:17:40.503Z",
   "GaugeKit.fe5c117299.1.js": "2026-12-04T14:16:42.247Z",
-  "Pokadif.28146a28f1.1.css": "2026-12-04T11:22:47.974Z",
-  "Pokadif.28146a28f1.2.js": "2026-12-04T11:22:47.974Z",
-  "Pokadif.28146a28f1.3.js": "2026-12-04T11:22:47.974Z",
-  "Pokadif.28146a28f1.4.js": "2026-12-04T11:22:47.974Z",
   "ThreeChibi.a2b3319575.1.js": "2026-12-04T13:26:04.971Z",
   "ThreeKit.be9ae3d28b.1.css": "2026-12-04T11:24:43.580Z",
-  "ThreeKit.be9ae3d28b.2.js": "2026-12-04T11:24:43.580Z",
-  "ThrowKit.993d8b6bc9.1.js": "2026-12-04T11:17:40.503Z"
+  "ThreeKit.be9ae3d28b.2.js": "2026-12-04T11:24:43.580Z"
  }
 }
