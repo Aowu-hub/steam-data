@@ -153,7 +153,7 @@ function mergeParts(top, skin){ top.updateMatrixWorld(true); const topInv = new 
           if(own === jn){ const t = w[jn] * (1 - s); w[jn] -= t; w[pn] = (w[pn] || 0) + t; } else { const t = w[pn] * s; w[pn] -= t; w[jn] = (w[jn] || 0) + t; } }
         Object.entries(w).filter(e => e[1] > 1e-4).slice(0, 4).forEach(([jn, wt], q) => { si[k * 4 + q] = skin.names.indexOf(jn); sw[k * 4 + q] = wt; }); }
       v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
-      const C = U.uCol.value; col[k * 3] = C.x; col[k * 3 + 1] = C.y; col[k * 3 + 2] = C.z;
+      const C = U.uCol.value, CA = g.attributes.col; if(CA){ col[k * 3] = CA.getX(i); col[k * 3 + 1] = CA.getY(i); col[k * 3 + 2] = CA.getZ(i); } else { col[k * 3] = C.x; col[k * 3 + 1] = C.y; col[k * 3 + 2] = C.z; }   /* 💇 h1a: own col (hair highlights) */
       mk[k * 3] = U.uSpec.value; mk[k * 3 + 1] = U.uK.value / S.k; mk[k * 3 + 2] = U.uMetal.value; }
     if(g.index){ const I = g.index.array; for(let q = 0; q < I.length; q++) idx[i0 + q] = I[q] + o0; i0 += I.length; } else { for(let q = 0; q < n; q++) idx[i0 + q] = o0 + q; i0 += n; }
     o0 += n; }
@@ -198,9 +198,7 @@ function buildSkin(G, add, O, C){ const {J, hs} = G;
   add(J.neck, LG.Cylinder(0.045, 0.05, 0.07, 16), C.skin, [0, 0.02, 0]);
   add(hs, LG.Sphere(0.3, 48, 32), C.skin, null, null, [1.04, 0.95, 1]);
   for(const s of [-1, 1]) add(hs, LG.Sphere(0.05, 16, 12), C.skin, [s * 0.305, -0.03, 0], null, [0.6, 1, 0.8]);
-  add(hs, LG.Sphere(0.325, 48, 32, 0, Math.PI * 2, 0, 1.75), C.hair, [0, 0.015, -0.025], [-0.42, 0, 0], [1.06, 1, 1.02], 'hair');
-  [[-0.17, 0.115, 0.215, 0.5], [-0.06, 0.15, 0.245, 0.15], [0.06, 0.15, 0.245, -0.15], [0.17, 0.115, 0.215, -0.5]].forEach(([x, y, z, r]) =>
-    add(hs, LG.Sphere(1, 24, 16), C.hair, [x, y, z], [0.5, 0, r], [0.085, 0.06, 0.05], 'hair'));
+  /* 💇 h1a: the hair cap + fringe moved to the rigid hairdo (HAIRDOS) → a hair swap never rebakes the body */
   O.build(G, add, C); }
 const TUNIC = [[0.17, 0.0], [0.168, 0.09], [0.158, 0.16], [0.152, 0.25], [0.142, 0.31], [0.1, 0.33], [0.0, 0.335]];
 const OUTFITS = {
@@ -267,9 +265,131 @@ const HEAD = {
     for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; add(h, new T.ConeGeometry(0.035, 0.1, 8), GOLD, [Math.sin(a) * 0.15, 0.075, Math.cos(a) * 0.15], null, null, 'metal');
       add(h, new T.SphereGeometry(0.018, 8, 6), '#FFF4C9', [Math.sin(a) * 0.15, 0.13, Math.cos(a) * 0.15], null, null, 'gloss'); }
     add(h, new T.SphereGeometry(0.03, 12, 8), '#FF4D6D', [0, 0.0, 0.158], null, [1, 1, 0.5], 'gloss'); }}};
-function buildHairdo(g, add, C, low){ for(const s of [-1, 1]){
-  add(g, new T.SphereGeometry(0.135, 20, 14), C.hair, [s * 0.255, low ? 0.12 : 0.2, low ? -0.09 : -0.05], null, low ? [0.9, 0.9, 0.9] : null, 'hair');
-  add(g, new T.TorusGeometry(0.06, 0.016, 8, 20), '#FF4D6D', [s * 0.19, low ? 0.09 : 0.16, low ? -0.06 : -0.02], [0, s * 0.9, 0.3], null, 'gloss'); } }
+/* ---------- 💇 h1a hair (🧊 3DKit chat, 2026-12-04): AvatarKit's hairdos BUILT IN CODE, one rigid bake on the head (A.hold.hair) — a hair swap never rebakes the body ----------
+   build(g, add, C, o) in head space (head ball r 0.3 at the origin · face = +z · o.low = a brim sits on top → tuck / squash)
+   highlights = vertex colours on the 'hair' parts only (ties / ribbons keep their own colour) · HL_KEYS order = AvatarKit HIGHLIGHTS */
+/* 📐 budget: a hairdo ≤ 4 000 triangles (today's cap + buns = 3 048) */
+const HAIR_BUDGET = 4000;
+const HAIR_KEYS = ['short', 'long', 'puffs', 'spiky', 'bun', 'curly', 'mohawk', 'braids', 'ponytail', 'pigtails', 'spacebuns', 'afro', 'rainbow'];
+const HL_KEYS = ['none', 'streaks', 'tips', 'ombre', 'twotone', 'rainbow'];
+const RAINBOW = ['#FF4D6D', '#FF9F1C', '#FFD23F', '#4CB963', '#2CA6DE', '#7B5FE0'];
+const TIE = '#FF4D6D';
+/* the cap (top + back) + 4 fringe locks — every hairdo but the afro starts here */
+function hairCap(g, add, C){
+  add(g, LG.Sphere(0.325, 48, 32, 0, Math.PI * 2, 0, 1.75), C.hair, [0, 0.015, -0.025], [-0.42, 0, 0], [1.06, 1, 1.02], 'hair');
+  [[-0.17, 0.115, 0.215, 0.5], [-0.06, 0.15, 0.245, 0.15], [0.06, 0.15, 0.245, -0.15], [0.17, 0.115, 0.215, -0.5]].forEach(([x, y, z, r]) =>
+    add(g, LG.Sphere(1, 24, 16), C.hair, [x, y, z], [0.5, 0, r], [0.085, 0.06, 0.05], 'hair')); }
+/* one plait: 6 fat beads that lean left / right in turn + a bow + a soft tuft (hangs from the group's origin, down its -y) */
+function plait(g, add, C, s){
+  add(g, LG.Sphere(1, 10, 7), C.hair, [0, 0.0, 0], null, [0.08, 0.085, 0.08], 'hair');
+  for(let i = 0; i < 6; i++){ const w = i % 2 ? 1 : -1, r = 0.068 - i * 0.004;
+    add(g, LG.Sphere(1, 8, 6), C.hair, [w * 0.014, -0.075 - i * 0.068, 0], [0, 0, w * 0.5], [r, r * 1.05, r * 0.92], 'hair'); }
+  const yB = -0.075 - 6 * 0.068 + 0.03;
+  add(g, LG.Torus(0.036, 0.017, 8, 18), TIE, [0, yB, 0], [Math.PI / 2, 0, 0], null, 'gloss');
+  for(const b of [-1, 1]) add(g, LG.Sphere(1, 8, 6), TIE, [b * 0.045, yB, 0.03], [0, 0, b * 0.5], [0.04, 0.026, 0.018], 'gloss');
+  add(g, new T.ConeGeometry(0.045, 0.09, 10), C.hair, [0, yB - 0.055, 0], [Math.PI, 0, 0], [1, 1, 0.85], 'hair'); }
+const HAIRDOS = {
+  /* today's look (cap + 2 buns with ties) — every avatar keeps it until its own hairdo is set */
+  classic: {name: '🎀 Classic buns', build(g, add, C, o){ hairCap(g, add, C); const low = o.low;
+    for(const s of [-1, 1]){ add(g, new T.SphereGeometry(0.135, 20, 14), C.hair, [s * 0.255, low ? 0.12 : 0.2, low ? -0.09 : -0.05], null, low ? [0.9, 0.9, 0.9] : null, 'hair');
+      add(g, new T.TorusGeometry(0.06, 0.016, 8, 20), TIE, [s * 0.19, low ? 0.09 : 0.16, low ? -0.06 : -0.02], [0, s * 0.9, 0.3], null, 'gloss'); } }},
+  /* 🪢 Braids (AvatarKit 7): cap with a middle part + a plait from behind each ear, draped over the front of the shoulders */
+  braids: {name: '🪢 Braids', long: true, build(g, add, C){ hairCap(g, add, C);
+    add(g, LG.Sphere(0.31, 20, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.4), C.hair, [0, 0.0, -0.035], [-0.25, 0, 0], [1.06, 1.05, 1.0], 'hair');   /* nape */
+    for(const s of [-1, 1]){ const b = grp(g, [s * 0.25, -0.05, 0.05]); b.rotation.set(-0.42, 0, s * 0.05); plait(b, add, C, s); } }},
+  /* 🌀 Afro (AvatarKit 11): a big round cloud behind + above the face, puffy edge, curly hairline · under a brim it squashes down */
+  afro: {name: '🌀 Afro', build(g, add, C, o){ const low = o.low, c = grp(g, [0, low ? -0.01 : 0.06, -0.14]); if(low) c.scale.set(1.04, 0.74, 1.04);
+    add(c, LG.Sphere(0.4, 12, 8), C.hair, null, null, [1.12, 1, 1.02], 'hair');
+    const N = 26, GA = Math.PI * (3 - Math.sqrt(5));
+    for(let i = 0; i < N; i++){ const y = 1 - (i + 0.5) / N * 2, rr = Math.sqrt(1 - y * y), a = i * GA, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      if(z > 0.35 && y < 0.55) continue;                                   /* keep the face open */
+      add(c, LG.Sphere(1, 10, 7), C.hair, [x * 0.415, y * 0.375, z * 0.385], null, [0.12, 0.11, 0.11], 'hair'); }
+    for(let i = -3; i <= 3; i++){ const a = i * 0.27;                    /* curly hairline over the forehead */
+      add(g, LG.Sphere(1, 8, 6), C.hair, [Math.sin(a) * 0.29, 0.17 + Math.cos(a * 1.6) * 0.035 - (low ? 0.02 : 0), Math.cos(a) * 0.215], null, [0.075, 0.07, 0.06], 'hair'); } }}};
+/* ---- the other 11 AvatarKit hairdos (h1a roll-out, Aowu 23:24 "go") — small pieces = LG.Sphere(1, 10, 7) / (1, 8, 6) to keep ≤ HAIR_BUDGET ---- */
+const ball = (g, add, C, pos, scl, rot) => add(g, LG.Sphere(1, 10, 7), C.hair, pos, rot || null, scl, 'hair');
+const tie = (g, add, pos, rot, r) => add(g, LG.Torus(r || 0.05, 0.016, 8, 18), TIE, pos, rot || [0, 0, 0], null, 'gloss');
+/* curls on a dome (golden spiral) — curly · rainbow; keeps the face open */
+function curls(g, add, C, n, R, sz, yMin, low){ const GA = Math.PI * (3 - Math.sqrt(5));   /* low (brim on top) = only the curls below the brim line */
+  for(let i = 0; i < n; i++){ const y = 1 - (i + 0.5) / n * (1 - yMin), rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GA, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if(z > 0.45 && y < 0.6) continue; if(low && y > 0.3) continue; ball(g, add, C, [x * R * 1.06, y * R + 0.03, z * R - 0.03], [sz, sz * 0.92, sz]); } }
+/* a tail of tapering beads from `from` along dir (unit-ish), n beads */
+function tail(g, add, C, from, dir, n, r0, step){ for(let i = 0; i < n; i++){ const r = r0 * (1 - i * 0.12), k = i * step;
+  ball(g, add, C, [from[0] + dir[0] * k, from[1] + dir[1] * k, from[2] + dir[2] * k], [r, r * 1.15, r]); }
+  const e = n * step; add(g, new T.ConeGeometry(r0 * 0.55, step * 1.2, 8), C.hair, [from[0] + dir[0] * e, from[1] + dir[1] * e, from[2] + dir[2] * e], [Math.PI, 0, 0], null, 'hair'); }
+Object.assign(HAIRDOS, {
+  /* ✂️ Short (0): the cap + little tufts over the ears */
+  short: {name: '✂️ Short', build(g, add, C){ hairCap(g, add, C); for(const s of [-1, 1]) ball(g, add, C, [s * 0.285, 0.02, -0.06], [0.06, 0.1, 0.09], [0, 0, s * 0.2]); }},
+  /* 💁 Long (1): cap + a long sheet down the back + a lock framing each cheek */
+  long: {name: '💁 Long', long: true, build(g, add, C){ hairCap(g, add, C);
+    add(g, LG.Capsule(0.27, 0.42, 3, 12), C.hair, [0, -0.2, -0.13], [0.12, 0, 0], [1.12, 1, 0.55], 'hair');
+    for(const s of [-1, 1]) add(g, LG.Capsule(0.075, 0.3, 3, 10), C.hair, [s * 0.27, -0.14, 0.05], [-0.12, 0, s * 0.08], [1, 1, 0.8], 'hair'); }},
+  /* 🧁 Puffs (2): two big round puffs high on the sides (low under a brim) */
+  puffs: {name: '🧁 Puffs', build(g, add, C, o){ hairCap(g, add, C);
+    for(const s of [-1, 1]){ add(g, LG.Sphere(0.165, 24, 12), C.hair, [s * 0.31, o.low ? 0.06 : 0.17, -0.06], null, o.low ? [0.85, 0.85, 0.85] : null, 'hair');
+      tie(g, add, [s * 0.22, o.low ? 0.06 : 0.15, -0.05], [0, s * Math.PI / 2, 0], 0.055); } }},
+  /* ⚡ Spiky (3): a fan of spikes on top (folded down under a brim) */
+  spiky: {name: '⚡ Spiky', build(g, add, C, o){ hairCap(g, add, C); const k = o.low ? 0.45 : 1;
+    for(let i = 0; i < 7; i++){ const a = (i - 3) * 0.36; add(g, new T.ConeGeometry(0.1, 0.3 * k, 6), C.hair, [Math.sin(a) * 0.2, 0.27 + Math.cos(a) * 0.05 * k, -0.02 - (i % 2) * 0.08], [-0.3, 0, -a * 1.15], null, 'hair'); }
+    for(let i = 0; i < 4; i++) add(g, new T.ConeGeometry(0.085, 0.24 * k, 6), C.hair, [(i - 1.5) * 0.1, 0.1 + Math.abs(i - 1.5) * -0.03, -0.27], [-2.0, 0, (i - 1.5) * 0.35], null, 'hair'); }},
+  /* 🍩 Bun (4): one bun on top (at the back under a brim) */
+  bun: {name: '🍩 Bun', build(g, add, C, o){ hairCap(g, add, C); const p = o.low ? [0, 0.08, -0.31] : [0, 0.33, -0.1];
+    add(g, LG.Sphere(0.14, 24, 12), C.hair, p, null, [1, 0.9, 1], 'hair'); tie(g, add, [p[0], p[1] - (o.low ? 0 : 0.08), p[2] + (o.low ? 0.07 : 0.02)], o.low ? [0, 0, 0] : [Math.PI / 2, 0, 0], 0.07); }},
+  /* 🌀 Curly (5): a dome of curls */
+  curly: {name: '➰ Curly', build(g, add, C, o){ hairCap(g, add, C); curls(g, add, C, o.low ? 34 : 22, 0.33, 0.1, -0.15, o.low); }},
+  /* 🦔 Mohawk (6): a buzz cap + a crest of fins front to back (flat under a brim) */
+  mohawk: {name: '🦔 Mohawk', build(g, add, C, o){ add(g, LG.Sphere(0.31, 48, 32, 0, Math.PI * 2, 0, 1.7), C.hair, [0, 0.01, -0.02], [-0.42, 0, 0], [1.03, 1, 1.01], 'hair');
+    for(let i = 0; i < 6; i++){ const a = 0.5 - i * 0.4, h = (o.low ? 0.08 : 0.28) - Math.abs(i - 2) * 0.025; add(g, new T.ConeGeometry(0.075, h, 6), C.hair, [0, Math.cos(a) * (0.3 + h * 0.35) + 0.02, Math.sin(a) * (0.3 + h * 0.35) - 0.02], [a, 0, 0], [0.5, 1, 1.6], 'hair'); } }},
+  /* 🎀 Ponytail (8): a scrunchie at the back + a tail of beads curving down */
+  ponytail: {name: '🎀 Ponytail', long: true, build(g, add, C, o){ hairCap(g, add, C); const y = o.low ? 0.02 : 0.18;
+    tie(g, add, [0, y, -0.3], [0.5, 0, 0], 0.055); tail(g, add, C, [0, y - 0.04, -0.37], [0, -0.92, -0.3], 5, 0.085, 0.085); }},
+  /* 🎀 Pigtails (9): two ties by the ears + a tail on each side */
+  pigtails: {name: '🎀 Pigtails', long: true, build(g, add, C){ hairCap(g, add, C);
+    for(const s of [-1, 1]){ tie(g, add, [s * 0.3, 0.06, -0.06], [0, s * Math.PI / 2, 0], 0.045); tail(g, add, C, [s * 0.36, 0.0, -0.06], [s * 0.35, -0.94, 0], 4, 0.075, 0.08); } }},
+  /* 🐼 Space buns (10): two buns on top (sideways under a brim) */
+  spacebuns: {name: '🐼 Space buns', build(g, add, C, o){ hairCap(g, add, C);
+    for(const s of [-1, 1]){ const p = o.low ? [s * 0.28, 0.1, -0.12] : [s * 0.17, 0.33, -0.04]; add(g, LG.Sphere(0.12, 24, 12), C.hair, p, null, null, 'hair');
+      tie(g, add, [p[0] * (o.low ? 0.8 : 0.85), p[1] - (o.low ? 0 : 0.07), p[2]], o.low ? [0, s * Math.PI / 2, 0] : [Math.PI / 2, 0, 0], 0.06); } }},
+  /* 🌈 Rainbow (12): AvatarKit draws it as curls in rainbow → curls + ⭐ rainbow stripes */
+  rainbow: {name: '🌈 Rainbow', build(g, add, C, o){ HAIRDOS.curly.build(g, add, C, o); }}});
+/* look → hair state (key · highlight · highlight colour) */
+function hairOf(look){ look = look || {}; const key = HAIRDOS[look.hairdo] ? look.hairdo : 'classic';
+  const hl = typeof look.hl === 'string' ? Math.max(0, HL_KEYS.indexOf(look.hl)) : (look.hl | 0);
+  return {key, hl: hl > 0 && hl < HL_KEYS.length ? hl : 0, hlCol: isHex(look.hlCol) ? look.hlCol : '#F2E3B3'}; }
+/* 🎨 highlights: painted PER HAIR PIECE before the merge (a 'col' attribute that mergeParts keeps), only on 'hair' pieces (ties / bows keep their colour).
+   h1a bug (Aowu 23:24): painting the merged mesh per vertex smeared thin stripes into a soft gold patch; per triangle in head space gave stair-steps (the cap is tilted).
+   Now: big pieces (the cap, nape, afro core) stripe along their OWN columns (30° = 2 sphere columns → straight, crisp) · small pieces (fringe locks, braid beads, curls) = one colour each, every other one
+   tips · ombre = soft per-vertex gradient down the whole hairdo (head-space y) · two-tone = left | right per triangle · rainbow (⭐ stripes across the strands) = 6 colours round the columns / down the beads */
+const _v = new T.Vector3();
+function paintHair(top, H, base){ const mode = H.key === 'rainbow' ? 5 : H.hl; if(!mode) return; top.updateMatrixWorld(true);
+  const inv = new T.Matrix4().copy(top.matrixWorld).invert(), hl = col3(H.hlCol), RB = RAINBOW.map(col3), list = [];
+  top.traverse(o => { if(o.isMesh && o.material.uniforms && Math.abs(o.material.uniforms.uSpec.value - KIND.hair.spec) < 0.01) list.push(o); });
+  const M4 = o => new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); let y0 = 9, y1 = -9;
+  list.forEach(o => { const P = o.geometry.attributes.position, m = M4(o); for(let i = 0; i < P.count; i++){ const y = _v.fromBufferAttribute(P, i).applyMatrix4(m).y; if(y < y0) y0 = y; if(y > y1) y1 = y; } });
+  const span = Math.max(0.01, y1 - y0), mix = (c, t, arr, k) => { arr[k] = base.x + (c.x - base.x) * t; arr[k + 1] = base.y + (c.y - base.y) * t; arr[k + 2] = base.z + (c.z - base.z) * t; };
+  let small = 0;
+  list.forEach(o => { const hard = mode === 1 || mode === 4 || mode === 5, tris = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, big = tris > 250;   /* big = the cap / nape (≥ 250 triangles) */
+    if(hard && o.geometry.index) o.geometry = o.geometry.toNonIndexed();
+    const g = o.geometry, P = g.attributes.position, n = P.count, col = new Float32Array(n * 3), m = M4(o), idx = big ? 0 : small++;
+    if(!hard) for(let i = 0; i < n; i++){ const d = (y1 - _v.fromBufferAttribute(P, i).applyMatrix4(m).y) / span; mix(hl, mode === 2 ? SS(0.62, 0.72, d) : SS(0.3, 1.0, d), col, i * 3); }
+    else for(let i = 0; i < n; i += 3){ const lx = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, ly = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, lz = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
+      const band = Math.floor((Math.atan2(lx, lz) + Math.PI) / (Math.PI / 6)); let c = hl, t;
+      if(mode === 4) t = _v.set(lx, ly, lz).applyMatrix4(m).x > 0 ? 1 : 0;
+      else if(mode === 1) t = (big ? band : idx) & 1;
+      else { _v.set(lx, ly, lz).applyMatrix4(m); c = RB[big ? band % 6 : ((Math.floor((y1 - _v.y) / 0.07 + _v.x / 0.12) % 6) + 6) % 6]; t = 1; }
+      for(let q = 0; q < 3; q++) mix(c, t, col, (i + q) * 3); }
+    g.setAttribute('col', new T.BufferAttribute(col, 3)); }); }
+/* (re)bake the hairdo on the head — called by the head slot (brim → low) and by setHair */
+function bakeHair(A){ drop(A.gear.hair); const H = A.hair || (A.hair = hairOf(null)), D = HAIRDOS[H.key] || HAIRDOS.classic, low = (HEAD[A.L.head] || {}).buns === 'low';
+  const t0 = performance.now(), tmp = new T.Group(); D.build(tmp, mkAdd(), A.C, {low}); paintHair(tmp, H, col3(A.C.hair));
+  const M = mergeParts(tmp);
+  const g = new T.Group(), mesh = lit(new T.Mesh(M.geo, BAKE_M)); mesh.castShadow = true; mesh.add(new T.Mesh(M.geo, BAKE_O)); g.add(mesh); A.hold.hair.add(g);
+  return A.gear.hair = {g, mesh, parts: M.parts, tris: M.tris, ms: performance.now() - t0}; }
+/* CH.setHair(A, key, {hl, hlCol, col}) — swap the hairdo / highlight / colour live (rigid: no body rebake) */
+function setHair(A, key, opt){ opt = opt || {}; const H = Object.assign({}, A.hair, key ? {key: HAIRDOS[key] ? key : 'classic'} : {});
+  if(opt.hl !== undefined) H.hl = typeof opt.hl === 'string' ? Math.max(0, HL_KEYS.indexOf(opt.hl)) : opt.hl | 0;
+  if(isHex(opt.hlCol)) H.hlCol = opt.hlCol; if(isHex(opt.col)) A.C.hair = opt.col;
+  A.hair = H; A.swaps++; const r = bakeHair(A); A.stat.last = {slot: 'hair', key: H.key, ms: +r.ms.toFixed(1), rebake: false}; return r; }
 
 /* ---------- ✋ 3d-a3 held items: each has its OWN grip card (3D Grip Guide §3) — mesh built in ITEM space (handle centre at the origin), the card places it in the palm ----------
    hold: fore (in the palm) · back (strapped to the back of the forearm) · hang (dangles, stays world-down) · two (later)
@@ -338,7 +458,7 @@ function makeAvatar(load, opt){ opt = opt || {}; load = load || {}; const look =
   const JP = {}; BONES.forEach(n => JP[n] = new T.Vector3().setFromMatrixPosition(ghost.J[n].matrixWorld));
   const bones = BONES.map(n => { const b = new T.Bone(); b.name = 'b_' + n; live.J[n].add(b); return b; });
   const skel = new T.Skeleton(bones, BONES.map(n => new T.Matrix4().copy(ghost.J[n].matrixWorld).invert()));
-  const A = {root, J: live.J, live, ghost, JP, skel, L, C: palette(look), add: mkAdd(), parts: {}, gear: {}, held: {}, stat: {}, blink: 2 + Math.random() * 2, swaps: 0, rebakes: 0, mood: 'happy', mk: null, once: null};
+  const A = {root, J: live.J, live, ghost, JP, skel, L, C: palette(look), add: mkAdd(), parts: {}, gear: {}, held: {}, stat: {}, blink: 2 + Math.random() * 2, swaps: 0, rebakes: 0, mood: 'happy', mk: null, once: null, hair: hairOf(look)};
   A.hold = {head: grp(live.hs), hair: grp(live.hs), main: live.J.item, off: live.J.handL, charm: grp(live.chestIn, [0.075, 0.08, 0.14])};
   A.hold.charm.rotation.x = -0.25;
   A.parts.scarf = live.J.scarf; A.parts.head = live.J.head;
@@ -364,7 +484,7 @@ function setSlot(A, slot, key, first){ const D = SLOTS[slot] && SLOTS[slot][key]
   else { if(slot === 'main' && A.sw && A.held.main === false){ A.sw.parent && A.sw.parent.remove(A.sw); }
     drop(A.gear[slot]); A.gear[slot] = r = D.build ? bakeRigid(A.hold[slot], D.build, A.C) : null;
     const gp = D.grip; if(r && gp){ r.g.position.fromArray(gp.pos); r.g.rotation.fromArray(gp.rot); }
-    if(slot === 'head'){ drop(A.gear.hair); A.gear.hair = bakeRigid(A.hold.hair, (g, add, C) => buildHairdo(g, add, C, D.buns === 'low'), A.C); }
+    if(slot === 'head') bakeHair(A);
     if(slot === 'main' || slot === 'off'){ A.held[slot] = !!r; A[slot === 'main' ? 'sw' : 'ow'] = r ? r.g : null;
       A['grip' + (slot === 'main' ? '' : 'Off')] = r ? {p: r.g.position.clone(), q: r.g.quaternion.clone(), par: r.g.parent, card: gp || null} : null; }
     if(slot === 'off') A.parts.lantern = gp && gp.hold === 'hang' && r ? r.g : null; }
@@ -630,7 +750,8 @@ function petPose(P, p, t, dt){ const o = {}, sn = Math.sin; P.names.forEach(n =>
 const GRIPS = {}; for(const [s, tab] of [['main', MAIN], ['off', OFF]]) for(const [k, d] of Object.entries(tab)) if(d.grip) GRIPS[k] = Object.assign({slot: s}, JSON.parse(JSON.stringify(d.grip)));
 return {RIG: Object.assign({}, RIG), PROP: Object.assign({}, PROP), JNAMES: JNAMES.slice(), BONES: BONES.slice(), PAIRS: PAIRS.map(p => p.slice()), SLOTS, SLOT_ORDER, PRESETS, PAL0: Object.assign({}, PAL0), GRIPS, AIM_MAIN, POSES, CARRY,
   palette, makeAvatar, setSlot, poseAvatar, act, grab, showJoints, setMood, avStats, disposeAvatar, setFace, IPOSES, faceTo, interact, lineSwap, BAKE_OT, LINE,
-  PETDEFS, PET_POSES, PET_POSE_OF, makePet, petSlot, petPose, disposePet, rigLight: LV, BAKE_M, BAKE_O}; }
+  PETDEFS, PET_POSES, PET_POSE_OF, makePet, petSlot, petPose, disposePet, rigLight: LV, BAKE_M, BAKE_O,
+  HAIRDOS, HAIR_KEYS, HL_KEYS, setHair}; }
 
 window.ThreeChibi = {version: '3d-i1', make(K){
 const {T, G, M, R, Bld, BASIC, TAU, clamp, lerp, seg, E} = K;
@@ -646,7 +767,9 @@ const AVK = {SKINS: ['#FFE0C7', '#F5C9A5', '#E3A87C', '#C68654', '#8D5A3B', '#5C
 function lookOf(a){ a = a || {}; const pick = (arr, i, d) => arr[(i >= 0 && i < arr.length) ? i : d];
   const top = pick(AVK.OUTFIT_COLS, a.outfitColor, 4), o2 = a.oc2 > 0 ? AVK.MY_COLS[a.oc2 - 1] : null, kind = pick(AVK.OUTFIT, a.outfit, 0);
   return {skin: pick(AVK.SKINS, a.skin, 1), hair: pick(AVK.HAIR, a.hair, 8), hairCol: pick(AVK.HAIR_COLS, a.hairColor, 1), outfit: kind, top,
-    bottom: kind === 'dress' ? top : kind === 'overalls' ? top : (o2 || '#3A4A6B'), trim: o2 || (kind === 'overalls' ? '#F4F4F4' : '#FFFFFF'), shoe: '#FFFFFF', item: 'sword'}; }
+    bottom: kind === 'dress' ? top : kind === 'overalls' ? top : (o2 || '#3A4A6B'), trim: o2 || (kind === 'overalls' ? '#F4F4F4' : '#FFFFFF'), shoe: '#FFFFFF', item: 'sword',
+    hairdo: HAIR_KEYS_AK[a.hair] || 'short', hl: a.hl > 0 && a.hl < 6 ? a.hl : 0, hlCol: pick(AVK.HAIR_COLS, a.hlColor, 4)}; }
+const HAIR_KEYS_AK = ['short', 'long', 'puffs', 'spiky', 'bun', 'curly', 'mohawk', 'braids', 'ponytail', 'pigtails', 'spacebuns', 'afro', 'rainbow'];   /* 💇 h1a: AvatarKit HAIR_STYLES order */
 const SAMPLES = [null, {skin: 3, hair: 2, hairColor: 0, outfit: 1, outfitColor: 7, oc2: 20}, {skin: 0, hair: 3, hairColor: 3, outfit: 2, outfitColor: 3, oc2: 12}, {skin: 4, hair: 11, hairColor: 1, outfit: 3, outfitColor: 5, oc2: 4}, {skin: 9, hair: 10, hairColor: 10, outfit: 0, outfitColor: 6, oc2: 3}];
 function hairOn(B, L){ const hc = L.hairCol, j = 0.06, h = L.hair;
   if(h === 'bald') return;
@@ -708,6 +831,8 @@ const ACTS = {
   hop:   {len: 0.8, b: [0.05, 0.2, 0.3, 0.55]},
   pet:   {len: 0.9, b: [0.06, 0.24, 0.36, 0.7]}};
 function play(c, k, onContact){ c.st.act = {k, t: 0, fired: false, on: onContact}; }
+// 🐞 pb-sq (🧩 Puzzle Box chat 2026-12-04, Aowu "body flattens and expands"): W() starts every act at 0, so absolute values (squash 1, sword 2.1) began at 0 → hip scale y ≈ 0 and x/z = 1/√y up to ×18 for the first frames of cheer · hurt · hop. Squash + sword now go as offsets (1 + W(0,…)), and squash is clamped 0.7–1.3.
+// 🧊 RULE for new acts (3d-sq): W() starts AND settles at 0 — a value whose rest is not 0 goes as rest + W(0, …). Guard: tests/threechibi.test.mjs (CI · every act × 120 · 60 · 30 · 15 · 8 fps).
 function poseChibi(c, dt, time){ const s = c.st, P = {hipY: 0.3, bx: 0, by: 0, bz: 0, hx: 0, hy: s.look, aLx: 0, aLz: -0.12, aRx: 0, aRz: 0.12, lL: 0, lR: 0, sw: 2.1, sq: 1, blink: 1};
   const k = clamp(s.spd, 0, 1.5); s.phase += dt * (3 + k * 7.5);
   if(s.air){ P.aLz = -1.15; P.aRz = 1.15; P.aLx = -0.3; P.aRx = -0.3; P.lL = -0.55; P.lR = 0.25; P.bx = -0.08; }
@@ -723,18 +848,18 @@ function poseChibi(c, dt, time){ const s = c.st, P = {hipY: 0.3, bx: 0, by: 0, b
     const W = (pre, ant, con, fol) => ph === 0 ? lerp(0, pre, u) : ph === 1 ? lerp(pre, ant, E.out(u)) : ph === 2 ? lerp(ant, con, E.in(u)) : ph === 3 ? lerp(con, fol, E.out(u)) : lerp(fol, 0, E.io(u));
     if(a.k === 'wai'){ P.bx = W(0, -0.1, 0.52, -0.07); P.hx = W(0, -0.05, 0.28, -0.04); const hx = W(0, -1.0, -1.55, -1.25), hz = W(0, 0.5, 0.78, 0.6); P.aLx = P.aRx = hx; P.aLz = hz; P.aRz = -hz; P.lL = P.lR = 0; }
     if(a.k === 'wave'){ P.aRz = W(0.12, -0.15, 2.5, 2.4) ; P.aRx = ph >= 2 && ph < 4 ? Math.sin(t * 16) * 0.32 - 0.2 : 0; P.hy = W(0, -0.1, 0.12, 0.08); P.bz = W(0, 0.04, -0.08, -0.05); }
-    if(a.k === 'cheer'){ P.aLz = W(-0.12, 0.3, -2.6, -2.4); P.aRz = -P.aLz; P.sq *= W(1, 0.86, 1.1, 1.0) || 1; P.hipY += Math.max(0, W(0, -0.05, 0.22, 0.04)); }
-    if(a.k === 'slash'){ P.aRx = W(0, -1.0, -1.45, -1.62); P.aRz = W(0.12, 1.25, -0.75, -1.0); P.by = W(0, 0.45, -0.5, -0.62); P.sw = W(2.1, 2.85, 1.35, 1.2) || 2.1; P.bx = W(0, -0.05, 0.12, 0.06); P.lL = W(0, 0.25, -0.2, -0.15); P.lR = -P.lL; }
-    if(a.k === 'hurt'){ P.bx = W(0, 0, -0.5, -0.28); P.hx = W(0, 0, -0.35, -0.1) + (ph === 4 ? Math.sin(t * 9) * 0.12 : 0); P.hy = ph === 4 ? Math.sin(t * 7) * 0.25 : 0; P.aLz = W(-0.12, -0.12, -1.3, -0.6); P.aRz = -P.aLz; P.sq *= W(1, 1, 0.8, 1.04) || 1; }
+    if(a.k === 'cheer'){ P.aLz = W(-0.12, 0.3, -2.6, -2.4); P.aRz = -P.aLz; P.sq *= 1 + W(0, -0.14, 0.1, 0); P.hipY += Math.max(0, W(0, -0.05, 0.22, 0.04)); }
+    if(a.k === 'slash'){ P.aRx = W(0, -1.0, -1.45, -1.62); P.aRz = W(0.12, 1.25, -0.75, -1.0); P.by = W(0, 0.45, -0.5, -0.62); P.sw = 2.1 + W(0, 0.75, -0.75, -0.9); P.bx = W(0, -0.05, 0.12, 0.06); P.lL = W(0, 0.25, -0.2, -0.15); P.lR = -P.lL; }
+    if(a.k === 'hurt'){ P.bx = W(0, 0, -0.5, -0.28); P.hx = W(0, 0, -0.35, -0.1) + (ph === 4 ? Math.sin(t * 9) * 0.12 : 0); P.hy = ph === 4 ? Math.sin(t * 7) * 0.25 : 0; P.aLz = W(-0.12, -0.12, -1.3, -0.6); P.aRz = -P.aLz; P.sq *= 1 + W(0, 0, -0.2, 0.04); }
     if(a.k === 'sweep'){ P.aRx = W(0, 0.3, -0.5, 0.25); P.aLx = P.aRx * 0.8; P.bx = W(0, -0.04, 0.16, 0.05); P.by = W(0, 0.25, -0.3, -0.1); }
     if(a.k === 'look'){ P.hy = W(0, 0.55, -0.55, -0.4); P.hx = W(0, -0.12, -0.18, -0.1); }
-    if(a.k === 'hop'){ P.hipY += Math.max(0, W(0, -0.05, 0.3, 0.05)); P.sq *= W(1, 0.85, 1.1, 1.0) || 1; P.aLz = W(-0.12, 0.2, -1.5, -0.6); P.aRz = -P.aLz; }
+    if(a.k === 'hop'){ P.hipY += Math.max(0, W(0, -0.05, 0.3, 0.05)); P.sq *= 1 + W(0, -0.15, 0.1, 0); P.aLz = W(-0.12, 0.2, -1.5, -0.6); P.aRz = -P.aLz; }
     if(a.k === 'pet'){ P.aRx = W(0, -0.6, -1.35, -1.1) + (ph === 3 ? Math.sin(t * 20) * 0.1 : 0); P.bx = W(0, -0.05, 0.25, 0.15); }
     if(t >= D.len) s.act = null; }
   const r = s.act ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 16), Lp = (o, key, v) => { o[key] = lerp(o[key], v, r); };
   Lp(c.hip.position, 'y', P.hipY); Lp(c.body.rotation, 'x', P.bx); Lp(c.body.rotation, 'y', P.by); Lp(c.body.rotation, 'z', P.bz); Lp(c.neck.rotation, 'x', P.hx); Lp(c.neck.rotation, 'y', P.hy);
   Lp(c.armL.rotation, 'x', P.aLx); Lp(c.armL.rotation, 'z', P.aLz); Lp(c.armR.rotation, 'x', P.aRx); Lp(c.armR.rotation, 'z', P.aRz); Lp(c.legL.rotation, 'x', P.lL); Lp(c.legR.rotation, 'x', P.lR);
   if(c.item && c.L.item === 'sword') Lp(c.item.rotation, 'x', P.sw);
-  s.squash = lerp(s.squash, P.sq, r); c.hip.scale.set(1 / Math.sqrt(s.squash), s.squash, 1 / Math.sqrt(s.squash)); c.eyes.scale.y = P.blink; }
+  s.squash = clamp(lerp(s.squash, P.sq, r), 0.7, 1.3); c.hip.scale.set(1 / Math.sqrt(s.squash), s.squash, 1 / Math.sqrt(s.squash)); c.eyes.scale.y = P.blink; }
 return Object.assign({AVK, lookOf, SAMPLES, hairOn, makeChibi, disposeTree, ACTS, play, poseChibi}, rigKit(K)); }};
 })();
