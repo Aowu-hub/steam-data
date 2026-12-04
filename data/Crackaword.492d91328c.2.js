@@ -7,6 +7,13 @@ const GAME_VERSION = '0.1';
 const GAME_GOAL = 'Find the secret word and open the vault!';
 const GAME_STEPS = ['learn', 'rules', 'plan'];
 const MOOD_FAMILY = 'detective';
+/* 🎵 cw-r4 Vault suspense (plan §10): a soft low hum + a sparse glass melody while you think · from the last tries (tension ≥ .75) the dial clicks tick in
+   + a soft lub-dub heartbeat (kick on 0 + 3) + a low pedal · the door opening = mood.lift() = a bright horn fanfare. Built on the 🔍 detective family as a
+   recipe object, so UiKitMusic stays untouched; when ✨ adds GAME_MOODS.crackaword, that row wins (startMood). */
+const CW_MOOD = {fam: 'detective', id: 'crackaword', name: 'Vault suspense', icon: '🔐', key: 'C', scale: 'minor', bpm: 72, lead: 'glass', leadOct: 4, leadGain: .75, leadLen: 2.8,
+  density: .26, leadRange: 6, bassHits: [0, 8], bassAlways: true, bassGain: .7, sparkle: .3, spark: 'musicbox', percFrom: .75, tick: true, kick: [0, 3], kickGain: .4,
+  pedal: 4, speedUp: .05, liftInst: 'horn', filtMax: 5200, hushLead: .03};
+window.cwMoodRecipe = () => Object.assign({}, CW_MOOD);
 const DEMO = false;
 if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting Crackaword ready', 'a-bounce'];
 if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Find the secret word and open the vault! Every guess turns the dial.',
@@ -38,17 +45,33 @@ const LEVELS = [
 // 🗺️ the "map" of this game = the word length, picked apart from the level (P3e rule): 🎚️ Level size first, then 3 · 4 · 5 · 6 · 7
 const SIZES = [{k: 'lvl', icon: '🎚️', name: 'Level size', sub: 'The level picks'}, {k: '3', n: 3, name: '3 letters', sub: '×0.6 points'}, {k: '4', n: 4, name: '4 letters', sub: '×0.8 points'},
   {k: '5', n: 5, name: '5 letters', sub: 'Classic · ×1'}, {k: '6', n: 6, name: '6 letters', sub: '×1.25 points'}, {k: '7', n: 7, name: '7 letters', sub: '×1.5 points'}];
-const MODE_GROUPS = [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', c: '#2F3A5C'}];
+const MODE_GROUPS = [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', c: '#2F3A5C'}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', c: '#7A3B1E'}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', c: '#A2400E'}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', c: '#8A6A10'}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', c: '#2E6B5A'}];
 const MODES = [
   {k: 'classic', g: 'classic', icon: '🔐', name: 'Classic Crack', type: 'A word puzzle', sub: '5 letters · 6 tries · real rules'},
-  {k: 'any', g: 'classic', icon: '📏', name: 'Any Size', type: 'A word puzzle', sub: '3 to 7 letters · tries by level'}
+  {k: 'any', g: 'classic', icon: '📏', name: 'Any Size', type: 'A word puzzle', sub: '3 to 7 letters · tries by level'},
+  {k: 'double', g: 'speed', icon: '🗝️', name: 'Double Vault', type: 'A word puzzle', sub: '2 words · 1 keypad · ⚡ Hard+'},   // 🗝️ cw-r3b (Crackaword_more)
+  // 🏦 cw-r3a door chase (Crackaword_chase part): Lockjaw the thief runs from vault to vault
+  {k: 'corner', g: 'chase', icon: '🏦', name: 'Corner Bank', type: 'A word chase', sub: '3 doors · catch Lockjaw'},
+  {k: 'grand', g: 'chase', icon: '🏛️', name: 'Grand Vault', type: 'A word chase', sub: '5 doors · harder each 2'},
+  {k: 'endless', g: 'chase', icon: '♾️', name: 'Endless Chase', type: 'A word chase', sub: 'Until a door beats you'},
+  {k: 'rush', g: 'speed', icon: '⚡', name: 'Vault Rush', type: 'A speed puzzle', sub: 'Most vaults in 3 min'},   // ⚡ cw-r3b (Crackaword_chase engine)
+  // 🌟 cw-r3a Daily Vault: one 6–7 letter word a day, the same for everyone (Crackaword_daily) + a 🟩🟨⬛ grid to share
+  {k: 'daily', g: 'daily', icon: '🌟', name: 'Daily Vault', type: 'A daily puzzle', sub: 'One word a day · share the grid'},
+  // 👥 cw-r3b Set a Code (Crackaword_more): Player 1 types a hidden real word, Player 2 cracks it — one device
+  {k: 'setcode', g: 'family', icon: '👥', name: 'Set a Code', type: 'A family puzzle', sub: 'Hide a word · pass · crack it'}
 ];
-window.MODE_TYPE = {classic: 'A word puzzle', any: 'A word puzzle'};
-const PART_OF = mode => null;   // modes have no part of their own — the word parts (one per length) load in ③
+window.MODE_TYPE = {classic: 'A word puzzle', any: 'A word puzzle', double: 'A word puzzle', corner: 'A word chase', grand: 'A word chase', endless: 'A word chase', rush: 'A speed puzzle', daily: 'A daily puzzle', setcode: 'A family puzzle'};
+const CHASE = {corner: 1, grand: 1, endless: 1, rush: 1}, isChase = m => !!CHASE[m], MORE = {double: 1, setcode: 1};
+const DBL_MIN = 3;   // 🗝️ Double Vault opens at ⚡ Hard
+const PART_OF = mode => isChase(mode) ? 'Crackaword_chase' : MORE[mode] ? 'Crackaword_more' : mode === 'daily' ? 'Crackaword_daily' : null;   // the word parts (one per length) load in ③
+const DAILY_LEN = {min: 6, max: 7};   // 🌟 Aowu ⭐ 2026-12-04: the Daily Vault is 6–7 letters
+function today(){ if(window.CW_TODAY) return window.CW_TODAY; const d = new Date(), z = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
 function levelFor(i, mode, sizeKey){
   const L = Object.assign({}, LEVELS[i]);
   if(mode === 'classic'){ L.len = 5; L.tries = L.hardcore ? 5 : 6; }
+  else if(mode === 'daily'){ const w = window.CW_DAILY ? CWE.daily(today(), CW_DAILY, DAILY_LEN) : ''; L.len = w ? w.length : 6; L.word = w; }   // 🌟 the day's word sets the length
   else { L.len = sizeKey === 'lvl' || !sizeKey ? L.size : Number(sizeKey); }
+  if(mode === 'double') L.tries += 1;   // 🗝️ two words → one more try
   L.theme = L.len + ' letters'; return L;
 }
 
@@ -137,20 +160,21 @@ function openCover(){
   Cover.show();
 }
 function renderSetup(){
-  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
-  const mb = $('map-list'), classic = PICK.mode === 'classic'; mb.innerHTML = '';
-  $('map-note').classList.toggle('hidden', !classic); $('map-note').textContent = '🔐 Classic Crack is always 5 letters + 6 tries — pick 📏 Any Size for 3 to 7 letters.';
-  SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop'); b.disabled = classic && m.k !== '5';
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); if(k === 'double' && PICK.lvl < DBL_MIN && canPlay(DBL_MIN)){ PICK.lvl = DBL_MIN; ls.set('lvl', DBL_MIN); } renderSetup(); return false; }});
+  const mb = $('map-list'), daily = PICK.mode === 'daily', classic = PICK.mode === 'classic' || daily; mb.innerHTML = '';   // 🌟 daily: the day's word sets the length (no map pick)
+  $('map-note').classList.toggle('hidden', !classic); $('map-note').textContent = daily ? '🌟 The Daily Vault is one 6–7 letter word a day — the same word for everyone.' : '🔐 Classic Crack is always 5 letters + 6 tries — pick 📏 Any Size for 3 to 7 letters.';
+  if(daily) needPart('Crackaword_daily').then(() => { if(PICK.mode === 'daily') markPicks(); });
+  SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop'); b.disabled = classic && (daily || m.k !== '5');
     const tiles = m.n ? '<div class="tiles">' + '<i></i>'.repeat(m.n) + '</div>' : '<div class="big">' + m.icon + '</div>';
     b.innerHTML = tiles + '<div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'lvl' ? LEVELS[PICK.lvl].emoji + ' ' + LEVELS[PICK.lvl].size + ' letters' : m.sub) + '</div>';
-    if(classic && m.k !== '5'){ b.style.opacity = '.45'; b.style.cursor = 'default'; }
+    if(classic && (daily || m.k !== '5')){ b.style.opacity = '.45'; b.style.cursor = 'default'; }
     b.onclick = () => { if(classic) return; PICK.size = m.k; ls.set('size', m.k); markPicks(); lenReady(levelFor(PICK.lvl, PICK.mode, PICK.size).len); }; mb.appendChild(b); });
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
-  LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button'), Lx = levelFor(i, PICK.mode, PICK.size);
+  LEVELS.forEach((L, i) => { const dl = PICK.mode === 'double' && i < DBL_MIN, open = canPlay(i) && !dl, done = (pr.unlocked || 0) > i, b = document.createElement('button'), Lx = levelFor(i, PICK.mode, PICK.size);
     b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
     b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🔐 ' + Lx.tries + ' tries</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
-    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Crack a vault on the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); lenReady(levelFor(i, PICK.mode, PICK.size).len); };
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🔐 ' + Lx.tries + ' tries</div><div class="sub">' + (dl ? '🗝️ Double opens at ⚡ Hard' : L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(dl ? '🗝️ Double Vault is for ⚡ Hard and up — pick Hard, Extreme or Hardcore' : i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Crack a vault on the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); lenReady(levelFor(i, PICK.mode, PICK.size).len); };
     lb.appendChild(b); });
   const ob = $('opt-list'); ob.innerHTML = '';
   const sb = document.createElement('button'); sb.className = 'sp-btn sp-secondary chip'; sb.id = 'opt-shapes'; sb.setAttribute('data-sound', 'pop');
@@ -168,14 +192,20 @@ function renderSetup(){
   markPicks();
 }
 function markPicks(){
-  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, PICK.mode === 'classic' ? b.dataset.k === '5' : b.dataset.k === PICK.size));
+  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, PICK.mode === 'daily' ? false : PICK.mode === 'classic' ? b.dataset.k === '5' : b.dataset.k === PICK.size));
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   const sb = $('opt-shapes'); if(sb) sb.textContent = '✔ ● ✖ Shapes: ' + (PICK.shapes === 'on' ? 'On' : 'Off');
   const pb = $('opt-pic'); if(pb) pb.textContent = '🖼️ Picture clue: ' + (PICK.pic === 'auto' ? 'By level' : 'Off');
   const L = levelFor(PICK.lvl, PICK.mode, PICK.size), M = MODES.find(m => m.k === PICK.mode);
-  $('btn-start').textContent = '▶ Open the vault · ' + M.icon + ' ' + M.name + ' · ' + L.len + ' letters · ' + L.emoji + ' ' + L.name;
+  $('btn-start').textContent = PICK.mode === 'rush' ? '▶ Start the rush · ⚡ Vault Rush · 3 min · ' + L.len + ' letters · ' + L.emoji + ' ' + L.name
+    : PICK.mode === 'double' ? '▶ Open both vaults · 🗝️ Double Vault · ' + L.len + ' letters · ' + L.tries + ' tries · ' + L.emoji + ' ' + L.name
+    : PICK.mode === 'setcode' ? '▶ Set a code · 👥 ' + L.len + ' letters · ' + L.emoji + ' ' + L.name
+    : isChase(PICK.mode) ? '▶ Start the chase · ' + M.icon + ' ' + M.name + ' · ' + (PICK.mode === 'endless' ? '♾️ doors' : (PICK.mode === 'grand' ? 5 : 3) + ' doors') + ' · ' + L.len + ' letters · ' + L.emoji + ' ' + L.name
+    : PICK.mode === 'daily' ? '▶ Open today\'s vault · ' + M.icon + ' ' + M.name + ' · ' + (L.word ? L.len : '6–7') + ' letters · ' + L.emoji + ' ' + L.name
+    : '▶ Open the vault · ' + M.icon + ' ' + M.name + ' · ' + L.len + ' letters · ' + L.emoji + ' ' + L.name;
 }
-function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+function startSetup(){ if(PICK.mode === 'double' && PICK.lvl < DBL_MIN){ UISound.play('error'); UI.toast('🗝️ Double Vault is for ⚡ Hard and up — pick Hard, Extreme or Hardcore'); return; }
+  if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
 
 /* ================= ⑤ PLAY SCREEN — the shared bar, the vault canvas, the tile board, the vault keypad ================= */
 const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
@@ -189,7 +219,7 @@ function layout(){
   wrap.classList.toggle('wide', wide);
   const keyH = Math.max(30, Math.min(52, Math.floor(pr.height * (wide ? 0.1 : 0.058))));
   document.documentElement.style.setProperty('--cw-key', keyH + 'px');
-  if(G){ const bd = $('cw-board'), br = bd.getBoundingClientRect(), n = G.R.len, rows = G.R.tries, gap = Math.max(3, Math.min(6, Math.round(br.width / 90)));
+  if(G){ const bd = $('cw-board'), br = bd.getBoundingClientRect(), n = G.dbl ? G.R.len * 2 + 0.6 : G.R.len, rows = G.R.tries, gap = Math.max(3, Math.min(6, Math.round(br.width / 90)));
     const t = Math.floor(Math.min((br.width - (n - 1) * gap - 4) / n, (br.height - (rows - 1) * gap - 4) / rows, 66));
     document.documentElement.style.setProperty('--cw-tile', Math.max(18, t) + 'px'); document.documentElement.style.setProperty('--cw-gap', gap + 'px'); }
   const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -209,6 +239,7 @@ const PAD_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', '⏎ZXCVBNM⌫'];
     pad.appendChild(r); });
 })();
 function padKey(ch){
+  if(G && G.code){ if(!G.paused && !G.busy) CWMore.codeKey(G, ch); return; }   // 👥 Player 1 types the hidden code
   if(!G || G.R.over || G.paused || G.busy) return;
   if(ch === '⏎'){ doGuess(); return; }
   if(ch === '⌫'){ if(G.typed.length){ G.typed = G.typed.slice(0, -1); UISound.play('tap'); renderBoard(); } return; }
@@ -230,7 +261,7 @@ function tileHtml(ch, m, cls){
 }
 // the board: done rows (coloured once the dial CONTACT lands, a tile every 0.12 s) · the row being typed · empty rows
 function renderBoard(popLast){
-  if(!G) return; const R = G.R, box = $('cw-board'); let h = '';
+  if(!G) return; if(G.code) return CWMore.codeRender(G); if(G.dbl) return CWMore.render(G); $('cw-board').classList.remove('dbl'); const R = G.R, box = $('cw-board'); let h = '';
   for(let r = 0; r < R.tries; r++){
     const gs = R.guesses[r], now = r === R.guesses.length && !R.over, done = gs && !gs.timeout && (G.shown[r] || 0) >= R.len, cls = 'cw-row' + (now ? ' now' : '') + (now && G.guide ? ' glow' : '') + (done ? ' done' : '');
     h += '<div class="' + cls + '" data-r="' + r + '"' + (done ? ' data-w="' + gs.w + '" title="📖 What does ' + gs.w + ' mean?"' : '') + '>';
@@ -246,7 +277,7 @@ function renderBoard(popLast){
   paintKeys(); tools();
 }
 function paintKeys(){
-  if(!G) return; const k = CWE.keys({guesses: G.R.guesses.filter((x, r) => (G.shown[r] || 0) >= G.R.len), reveals: G.R.reveals, free: G.R.free, answer: G.R.answer});
+  if(!G || G.code) return; if(G.dbl) return CWMore.keys(G); const k = CWE.keys({guesses: G.R.guesses.filter((x, r) => (G.shown[r] || 0) >= G.R.len), reveals: G.R.reveals, free: G.R.free, answer: G.R.answer});
   const R = G.R, hint = R.always && !R.over && R.tries - R.guesses.length === 1 ? R.answer[G.typed.length] || '' : '', sk = SK();   // 🌱 last Basic try: the next key glows
   document.querySelectorAll('.cw-key').forEach(b => { const ch = b.dataset.k; if(ch.length !== 1 || !/[A-Z]/.test(ch)) return; const m = k[ch] || '', cls = 'cw-key' + (sk ? ' sk' : '') + (m ? ' ' + m : '') + (ch === hint ? ' hint' : '');
     const html = (sk ? '<img alt="' + ch + '" draggable="false" src="' + skUrl(ch) + '">' : ch) + (m ? '<span class="sh">' + SHAPE[m] + '</span>' : '');
@@ -256,9 +287,11 @@ function tools(){
   if(!G) return; const R = G.R, L = G.L;
   const picOk = G.picAllowed && !!(R.info && R.info.p), picOpen = picOk && (L.pic === 'start' || (L.pic === 'after3' && R.guesses.length >= 3));
   const pb = $('btn-pic'); pb.disabled = R.over || !picOpen; pb.textContent = !G.picAllowed || !L.pic ? '🖼️ —' : !picOk ? '🖼️ No picture' : picOpen ? (G.pic ? '🖼️ Hide' : '🖼️ Picture') : '🖼️ After 3';
-  const left = L.peeks - R.reveals.length, kb = $('btn-peek'); kb.disabled = R.over || left <= 0 || G.busy; kb.textContent = '💡 Peek ' + Math.max(0, left) + '/' + L.peeks;
-  $('btn-giveup').disabled = R.over;
+  const left = peeksLeft(), kb = $('btn-peek'); kb.disabled = R.over || left <= 0 || G.busy || !!G.code; kb.textContent = '💡 Peek ' + Math.max(0, left) + '/' + L.peeks;
+  $('btn-giveup').disabled = R.over || !!G.code; $('btn-giveup').textContent = G.chase && G.chase.rush ? '⏭️ Skip' : G.chase ? '🏳️ Stop chase' : '🏳️ Give up';
 }
+// 💡 peeks: the level's peeks — in a 🏦 chase ONE pool for every door (Aowu ⭐ 2026-12-04)
+function peeksLeft(){ return G ? G.L.peeks - G.R.reveals.length - (G.chase ? CWChase.peeksUsed(G) : 0) : 0; }
 
 /* ================= ⑥ BEATS + VAULT ART — the avatar at the vault door; every action = beats on the shared timeline ================= */
 // dial = every guess (contact = the dial clicks = the row's FIRST tile flips) · wheel = cracked (contact = the bolts slide, the door swings)
@@ -266,6 +299,32 @@ function tools(){
 const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
 const SCB_ACTS = {dial: GAME_ID + '.dial', wheel: GAME_ID + '.wheel', slump: GAME_ID + '.slump', peek: GAME_ID + '.peek'};
 window.SCB_LOG = []; window.CW_LOG = [];
+/* ================= 💥 COMICS + 📣 CROWD HOOKS (cw-r4, for the 💥 Comics chat ck-cw1 + the 📣 Cheer chat — the game draws no comics itself) =================
+   GameComic.listen(fn) → fn('crackaword', e, G) for every moment (e = {k, t, …}):
+     start {mode, chase, lvl, len, tries, daily, hard} · row {row, marks 'gyb…', left, gN, yN, found, len} (after the flip — tiles only, never letters) · refused {why} ·
+     peek {i} · timeout {left} · open {used, tries, streak, first, reveals, mode, lvl} (wheel contact of the LAST door / the vault) · lost {gaveUp, used, mode} (slump contact) ·
+     chase {ev: lock | open | run | slide | miss | time | end, door, of, place, mode} (Crackaword_chase hand-off) · place {place, door} (♾️ new place) ·
+     chaseEnd {caught, cleared, opened, of, stars, rush}
+   .log() = this game's moments · .hold(true|false) → the result card waits (max 8 s) + a chase door's lock → play step waits (play stays stopped)
+   .area() = #stage (the vault canvas box) · .mini() = a free {x, y, w, h} in #stage beside the door (not the door, not the avatar) for #comic-mini-slot
+   .mode() = 'crackaword' while a vault is open, else null · .state() = G · ._feed(k, info) = a part file's moment · ._reset()
+   Slots: #comics-slot-setup (⚙️ 4. Help) · #comic-strip-slot (result card, GameFrame comic: true) · #comic-mini-slot (in #stage, empty = nothing). */
+const GC_LOG = [], GC_LISTEN = [];
+function moment(k, info){ const e = Object.assign({k, t: G ? Math.round(G.t * 10) / 10 : 0}, info || {}); GC_LOG.push(e); if(GC_LOG.length > 300) GC_LOG.shift();
+  GC_LISTEN.forEach(f => { try{ f(GAME_ID, e, G); }catch(err){} }); return e; }
+window.GameComic = {
+  listen(fn){ GC_LISTEN.push(fn); return () => { const i = GC_LISTEN.indexOf(fn); if(i >= 0) GC_LISTEN.splice(i, 1); }; },
+  log(){ return GC_LOG.slice(); },
+  hold(on){ if(G) G.held = !!on; },
+  held(){ return !!(G && G.held); },
+  area(){ return $('stage'); },
+  mini(){ const vg = vaultGeo(V.w, V.h), k = Math.max(0.3, Math.min(2.1, V.h * 0.46 / 105)), w = Math.max(0, vg.cx - vg.r * 1.08 - 12), h = Math.max(0, vg.ay - 118 * k - 10);
+    return {x: 6, y: 6, w: Math.round(w), h: Math.round(h)}; },
+  mode(){ return G && !G.done ? GAME_ID : null; },
+  state(){ return G; },
+  _feed(k, info){ return moment(k, info); },
+  _reset(){ GC_LOG.length = 0; GC_LISTEN.length = 0; }
+};
 function scStart(A, kind, atT, onContact){
   const fire = () => { window.SCB_LOG.push({who: A.key, kind, t: G.t}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); if(onContact) onContact(); };
   if(!SCB_HAS || !A || !Acting.act(SCB_ACTS[kind])){ A.act = null; A.later = {at: atT, fire}; return false; }
@@ -290,7 +349,8 @@ function drawField(t){
   const oa = G.open ? t - G.open : -1, E = CWArt.ease;
   const open = oa < 0 ? 0 : E((oa - 0.55) / 0.8), wheel = oa < 0 ? 0 : E(oa / 0.35) * Math.PI * 1.5, bolts = oa < 0 ? 0 : E((oa - 0.3) / 0.25);
   const peekI = G.me.act && G.me.act.kind === 'peek' ? R.reveals.length : -1;   // 💡 the next spot pulses while the avatar leans in (the real letter lands on contact)
-  CWArt.door(g, cx, cy, r, {theme: G.theme, t, len: R.len, tumblers: G.tum, dial: G.dialA, wheel, bolts, open, lit: G.lit, peek: peekI >= 0 ? firstOpen() : -1});
+  const dop = {theme: G.theme, t, len: R.len, tumblers: G.tum, dial: G.dialA, wheel, bolts, open, lit: G.lit, peek: peekI >= 0 ? firstOpen() : -1};
+  const doorX = G.chase ? CWChase.drawDoor(g, G, vg, W, CWChase.doorOpts(G, dop)) : (CWArt.door(g, cx, cy, r, dop), cx);   // 🏦 cw-r3a: the next door slides in · bolts snap shut
   // a 🟩 click = a gold ring flash on the dial · 🟨 = a jiggle
   if(G.flash && t - G.flash.t < 0.5){ const q = (t - G.flash.t) / 0.5; g.strokeStyle = G.flash.k === 'g' ? 'rgba(255,220,110,' + (1 - q) + ')' : 'rgba(242,194,48,' + (0.7 - q * 0.7) + ')'; g.lineWidth = r * 0.06 * (1 - q); g.beginPath(); g.arc(cx, cy - r * 0.12, r * (0.3 + q * 0.5), 0, 7); g.stroke(); }
   // 🔒 Lockjaw on the door frame (rides the door as it swings) · 🗝️ Keyko floating by it — moods from lj() / kk()
@@ -298,7 +358,8 @@ function drawField(t){
   let lm = L.mood, lk = (t - L.at) / (lm === 'faint' ? 0.8 : 0.6); if(lk < 0){ lm = L.prev || 'grump'; lk = 1; }
   if(lk > 1.6 && (lm === 'chomp' || lm === 'gulp') && !last && !(lm === 'gulp' && Object.keys(G.greens).length >= R.len - 1)) lm = 'grump';
   const ls = r / 110, ks = r / 115;   // both sit on the door's top rim (clear of the 🖼️ clue card on the left), clamped inside the stage box
-  CWArt.lockjaw(g, Math.max(28 * ls, cx - r * (1 - sx) - r * 0.6 * sx), Math.max(34 * ls, cy - r * 0.9), ls, {t, mood: lm, k: lk});
+  const lp = {x: Math.max(28 * ls, cx - r * (1 - sx) - r * 0.6 * sx), y: Math.max(34 * ls, cy - r * 0.9)}, lq = G.chase ? CWChase.ljAt(G, t, lp.x, lp.y, W, vg, doorX) : lp;   // 🏦 he runs off · rides in on the next door
+  CWArt.lockjaw(g, lq.x, lq.y, ls, {t, mood: lm, k: lk});
   let km = K.mood, kq = (t - K.at) / 0.5; if(kq < 0){ km = 'idle'; kq = 1; } if(kq > 1 && km === 'hop') km = 'idle'; if(kq > 3 && km === 'whisper') km = 'idle';
   CWArt.keyko(g, Math.min(cx + r * 0.95, W - 24 * ks), Math.max(32 * ks, cy - r * 0.92), ks, {t, mood: km, k: kq});
   // 🖼️ the picture clue: a framed card on the wall
@@ -333,45 +394,69 @@ function coins(n){ const vg = vaultGeo(V.w, V.h); for(let i = 0; i < n; i++){ co
 /* ================= the game loop ================= */
 function startGame(lvl){
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
-  const L = levelFor(lvl, PICK.mode, PICK.size), mode = PICK.mode;
+  const mode = PICK.mode, part = PART_OF(mode), fail = () => UI.toast('📡 The word list did not load — check the internet, then tap ▶ Open the vault again', 'err');
+  if(mode === 'daily'){ const seen = dailySeen(); if(seen){ showDailyDone(seen); return; } }   // 🌟 one Daily Vault a day — show today's grid again
   UI.loading(GAME_ID);
-  lenReady(L.len).then(ok => {
-    UI.loaded();
-    if(!ok){ UI.toast('📡 The word list did not load — check the internet, then tap ▶ Open the vault again', 'err'); return; }
-    let pool = CWE.pool(L.len, lvl); if(L.pic === 'start' && PICK.pic !== 'off'){ const withPic = pool.filter(a => a.p); if(withPic.length >= 10) pool = withPic; }
-    const ans = CWE.pick(pool, doneSet()); begin(lvl, L, mode, ans);
+  (part ? needPart(part) : Promise.resolve(true)).then(pok => {
+    const L = levelFor(lvl, mode, PICK.size);   // (the 🌟 daily part is in now → the day's word + its length)
+    if(!pok || (mode === 'daily' && !L.word)){ UI.loaded(); fail(); return; }
+    lenReady(L.len).then(ok => {
+      UI.loaded();
+      if(!ok){ fail(); return; }
+      if(mode === 'daily'){ begin(lvl, L, mode, CWE.info(L.len, L.word) || {w: L.word}); return; }
+      if(isChase(mode)){ const c = CWChase.start(mode, lvl, L), ans = CWChase.pick(c, doneSet()); begin(lvl, L, mode, ans, c); return; }
+      if(mode === 'setcode'){ begin(lvl, L, mode, {w: 'A'.repeat(L.len)}); CWMore.codeStart(G); return; }   // 👥 a stand-in until Player 1 locks the code
+      if(mode === 'double'){ const pool = CWE.pool(L.len, lvl), a = CWE.pick(pool, doneSet()), b = CWE.pick(pool.filter(x => x.w !== a.w), doneSet()); begin(lvl, L, mode, a); CWMore.dblStart(G, b); renderBoard(); layout(); hud(); return; }
+      let pool = CWE.pool(L.len, lvl); if(L.pic === 'start' && PICK.pic !== 'off'){ const withPic = pool.filter(a => a.p); if(withPic.length >= 10) pool = withPic; }
+      const ans = CWE.pick(pool, doneSet()); begin(lvl, L, mode, ans);
+    });
   });
+}
+// 🌟 Daily Vault: today's play is kept per player on this device (cw_daily:<Name> = {day, won, grid}) — the grid never shows the word
+const dailyKey = () => 'cw_daily:' + (S.player || '');
+function dailySeen(){ try{ const d = JSON.parse(localStorage.getItem(dailyKey()) || 'null'); return d && d.day === today() ? d : null; }catch(e){ return null; } }
+function dailyKeep(R){ const d = {day: today(), won: R.won, grid: CWE.shareDaily(R, today())}; try{ localStorage.setItem(dailyKey(), JSON.stringify(d)); }catch(e){} return d; }
+function copyGrid(text){ const done = () => { UISound.play('success'); UI.toast('📋 Grid copied — paste it to your family!'); };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, () => UI.toast(text)); return; } }catch(e){} UI.toast(text); }
+function showDailyDone(d){
+  UI.confirm({icon: '🌟', title: d.won ? 'You cracked today\'s vault!' : 'Today\'s vault is done', body: 'A new Daily Vault opens tomorrow.\n\n' + d.grid, okText: '📋 Copy grid', cancelText: 'OK'})
+    .then(ok => { if(ok) copyGrid(d.grid); });
+  window.CW_LOG && CW_LOG.push({ev: 'daily-seen'});
 }
 // 🎭 cw-r2: Lockjaw + Keyko moods = {mood, at} on the game clock (CWArt draws them) — at may be in the future (a beat later)
 function lj(mood, later){ if(G) G.lj = {mood, at: G.t + (later || 0), prev: G.lj && G.lj.mood}; }
 function kk(mood, later){ if(G) G.kk = {mood, at: G.t + (later || 0)}; }
-function begin(lvl, L, mode, ans){
+function begin(lvl, L, mode, ans, chase){
   const R = CWE.round({answer: ans.w, tries: L.tries, hard: !!L.hard, always: !!L.always, info: ans});
   G = {lvl, L, mode, R, t: 0, last: performance.now(), pz: {}, paused: false, fx: [], ended: false, busy: false, typed: '', shown: {}, greens: {},
     dialA: 0, dialTo: 0, open: 0, flash: null, tum: [], lit: {}, lj: {mood: 'grump', at: -9}, kk: {mood: 'idle', at: -9}, theme: 'steel', lastTry: true, guide: !!L.guided && !lsSeen(), picAllowed: PICK.pic !== 'off', pic: false, clock: L.timer || 0,
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null, later: null}};
   G.pic = G.picAllowed && L.pic === 'start' && !!ans.p; G.picT = 0.35; G.picFx = false;
+  if(chase) G.chase = chase; if(mode === 'daily') G.daily = {day: today()}; if(BAR.hide){ if(!chase) BAR.hide('doors'); if(!chase || !chase.rush) BAR.hide('rush'); }
   if(typeof WordPool !== 'undefined') WordPool.prefetch([ans.w]);   // 📚 the secret's pool file is here before the result card   // 🖼️ the clue card pops in just after the start
   document.body.classList.toggle('no-shapes', PICK.shapes === 'off');
   BAR.level(L.emoji + ' ' + L.name + ' · ' + L.len + ' letters', L.hardcore ? 'hc' : ''); BAR.score(0); hud();
   showMsg(''); showScreen('play'); BAR.fit(); layout(); renderBoard(); layout();
   G.mood = startMood(); calloutSetup();
-  UI.banner && UI.banner(G.guide ? '👆 Type a ' + L.len + '-letter word, then press ⏎ to turn the dial!' : 'Find the secret word! ' + GAME_ICON, {icon: GAME_ICON});
+  UI.banner && mode !== 'setcode' && UI.banner(G.guide ? '👆 Type a ' + L.len + '-letter word, then press ⏎ to turn the dial!' : G.chase && G.chase.rush ? 'Vault Rush — 3 minutes, go!' : G.chase ? 'Catch Lockjaw! 🚪 Door 1' + (G.chase.of ? ' of ' + G.chase.of : '') : mode === 'double' ? 'Two secret words — one keypad!' : mode === 'setcode' ? '' : G.daily ? '🌟 Today\'s Daily Vault · ' + L.len + ' letters' : 'Find the secret word! ' + GAME_ICON, {icon: G.chase ? G.chase.M.icon : mode === 'double' ? '🗝️' : G.daily ? '🌟' : GAME_ICON});
+  GC_LOG.length = 0; moment('start', {mode: chase ? (chase.rush ? 'rush' : 'chase') : mode, chase: chase ? chase.mode : null, lvl, len: L.len, tries: L.tries, daily: mode === 'daily', hard: !!L.hardcore});   // 💥
+  if(G.chase) CWChase.opening(G);   // 🏦 Lockjaw laughs, door 1 locks with a clunk
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function lsSeen(){ try{ return localStorage.getItem('cw_guided:' + S.player) === '1'; }catch(e){ return false; } }
 function loop(now){
-  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now; G.dt = G.paused ? 0 : dt;
   if(!G.paused){ G.t += dt; if(G.L.timer && !G.R.over && !G.busy){ G.clock -= dt; if(G.clock <= 0) onTimeout(); } }
-  scTick(G.me); flipTick(); drawField(G.t); hud(); moodTick();
+  scTick(G.me); flipTick(); if(G.chase) CWChase.tick(G); drawField(G.t); hud(); moodTick();
   rafId = requestAnimationFrame(loop);
 }
 function shakeRow(){ const el = document.querySelector('.cw-row.now'); if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }
 function doGuess(){
   if(!G || G.R.over || G.paused || G.busy) return; const R = G.R;
+  if(G.dbl) return CWMore.guess(G);   // 🗝️ one guess → both boards
   const r = CWE.guess(R, G.typed);
   if(r.ok && typeof WordPool !== 'undefined') WordPool.prefetch([r.word || G.typed]);   // 📖 tap-a-row opens at once
-  if(!r.ok){ UISound.play('error'); shakeRow(); window.CW_LOG.push({t: G.t, ev: 'refused', why: r.why});
+  if(!r.ok){ UISound.play('error'); shakeRow(); window.CW_LOG.push({t: G.t, ev: 'refused', why: r.why}); moment('refused', {why: r.why});
     if(r.why === 'keyko'){ G.typed = ''; kk('whisper'); showMsg('🗝️ Type Keyko\'s gold letters — they spell the secret word! (no try lost)'); renderBoard(); return; }
     showMsg(r.why === 'unknown' ? '🔒 Lockjaw doesn\'t know “' + UI.esc(r.word) + '” — try a real word (no try lost)' : UI.esc(r.msg)); return; }
   if(G.guide){ G.guide = false; try{ localStorage.setItem('cw_guided:' + S.player, '1'); }catch(e){} }
@@ -382,7 +467,7 @@ function doGuess(){
 }
 // the tiles of the guessed row flip one by one after the dial contact; then the keys + the win / lose
 function flipTick(){
-  if(!G || !G.flipRow) return; const {row, at} = G.flipRow, R = G.R, gs = R.guesses[row], n = Math.min(R.len, 1 + Math.floor((G.t - at) / 0.12));
+  if(!G || !G.flipRow) return; if(G.dbl) return CWMore.flipTick(G); const {row, at} = G.flipRow, R = G.R, gs = R.guesses[row], n = Math.min(R.len, 1 + Math.floor((G.t - at) / 0.12));
   if(n > (G.shown[row] || 0)){
     for(let i = G.shown[row] || 0; i < n; i++){ const m = gs.marks[i]; if(m === 'g' && !G.greens[i]){ G.greens[i] = 1; kk('hop'); } if(!(G.tum[i] && G.tum[i].k === 'g')) G.tum[i] = {k: m, at: G.t}; G.flash = {t: G.t, k: m}; UISound.play(m === 'g' ? 'success' : m === 'y' ? 'pop' : 'tap'); }
     G.shown[row] = n; G.newFlip = {r: row, i: n - 1}; renderBoard(); G.newFlip = null;
@@ -392,6 +477,7 @@ function flipTick(){
 function afterRow(row){
   const R = G.R, gs = R.guesses[row]; G.busy = false; G.clock = G.L.timer || 0;
   const gN = gs.marks.filter(m => m === 'g').length, yN = gs.marks.filter(m => m === 'y').length;
+  moment('row', {row, marks: gs.marks.join(''), left: R.tries - R.guesses.length, gN, yN, found: Object.keys(G.greens).length, len: R.len});   // 💥 tiles only — never the letters
   if(!gN && !yN){ lj('chomp'); say('Chomp!', 'small'); }
   else if(!R.won && Object.keys(G.greens).length >= R.len - 1) lj('gulp');   // 🔒 one spot left: Lockjaw sweats
   if(R.won){ crackIt(); return; }
@@ -405,49 +491,61 @@ function afterRow(row){
   const got = CWE.keyko(R);
   if(got.length){ kk('whisper'); kk('hop', 0.9); got.forEach(x => { G.lit[x.i] = 1; }); G.flash = {t: G.t, k: 'g'}; UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'keyko', n: got.length});
     showMsg(left === 1 ? '🗝️ Last try — Keyko lit every spot gold: type the gold letters!' : '🗝️ Keyko found a letter: spot ' + (got[0].i + 1) + ' is <b>' + got[0].ch + '</b>'); }   // no pop-up word here: it landed on the tiles (words never cover play)
-  else if(left === 1){ lj('gulp'); say('Last try…', 'big'); if(G.mood && G.mood.lift) G.mood.lift(); }
+  else if(left === 1){ lj('gulp'); say('Last try…', 'big'); if(G.mood && G.mood.tension) G.mood.tension(1); }   // 🎵 cw-r4: last try = full tension (ticks + heartbeat) · the fanfare waits for the door
   else if(gN >= R.len - 1) say('So close!', 'good');
   renderBoard();
 }
 function crackIt(){
   const R = G.R; G.busy = true;
-  scStart(G.me, 'wheel', G.t + 0.3, () => { G.open = G.t; lj('faint', 0.9); kk('cheer', 0.9); coins(40); UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'open'}); });
+  if(G.chase && !CWChase.isLast(G)){   // 🏦 not the last door: the wheel opens it, Lockjaw runs, the next door comes (no result card yet)
+    scStart(G.me, 'wheel', G.t + 0.3, () => { window.CW_LOG.push({t: G.t, ev: 'open'}); moodLift(); CWChase.opened(G); });
+    showMsg('🔓 Door ' + G.chase.door + ' open: <b>' + UI.esc(R.answer) + '</b>!'); renderBoard(); return; }
+  scStart(G.me, 'wheel', G.t + 0.3, () => { G.open = G.t; lj('faint', 0.9); kk('cheer', 0.9); coins(40); UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'open'}); moodLift();
+    moment('open', {used: R.guesses.length, tries: R.tries, streak: streakGet(), first: ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl, reveals: R.reveals.length,
+      mode: G.mode === 'double' ? 'double' : G.mode === 'setcode' ? 'code' : G.chase ? (G.chase.rush ? 'rush' : 'chase') : G.daily ? 'daily' : G.mode, lvl: G.lvl}); });
   streakSet(streakGet() + 1);
   showMsg('🎉 Cracked it: <b>' + UI.esc(R.answer) + '</b>!'); if(R.guesses.length <= 2) say('One-shot wonder!', 'big'); else say('Cracked it!', 'big');
   renderBoard(); endRound();
 }
 function lostIt(){
+  if(G.chase && G.chase.rush && !G.chase.timeUp){ CWChase.missed(G); return; }   // ⚡ Rush: a missed vault = the next one
   const R = G.R; G.busy = true; streakSet(0);
-  scStart(G.me, 'slump', G.t + 0.3, () => { lj('laugh'); window.CW_LOG.push({t: G.t, ev: 'slump'}); });
-  showMsg('🔒 The word was <b>' + UI.esc(R.answer) + '</b> — next vault!'); UISound.play('error'); renderBoard(); endRound();
+  scStart(G.me, 'slump', G.t + 0.3, () => { lj('laugh'); window.CW_LOG.push({t: G.t, ev: 'slump'}); moment('lost', {gaveUp: !!R.gaveUp, used: R.guesses.length, mode: G.chase ? (G.chase.rush ? 'rush' : 'chase') : G.mode}); });
+  showMsg('🔒 The word was <b>' + UI.esc(R.answer) + '</b> — ' + (G.chase ? 'Lockjaw got away!' : 'next vault!')); UISound.play('error'); renderBoard(); endRound();
 }
 function onTimeout(){   // 💀 Hardcore: 60 s a guess — the clock runs out = that try is used up
-  if(!G || G.R.over) return; const R = G.R; R.guesses.push({w: ' '.repeat(R.len), marks: new Array(R.len).fill('b'), timeout: true}); R.over = R.guesses.length >= R.tries;
-  G.shown[R.guesses.length - 1] = R.len; G.typed = ''; G.clock = G.L.timer; UISound.play('error'); showMsg('⏱ Time ran out — that try is gone'); shakeRow();
+  if(!G || G.R.over) return; if(G.dbl){ CWMore.timeout(G); return; } const R = G.R; R.guesses.push({w: ' '.repeat(R.len), marks: new Array(R.len).fill('b'), timeout: true}); R.over = R.guesses.length >= R.tries;
+  G.shown[R.guesses.length - 1] = R.len; G.typed = ''; G.clock = G.L.timer; UISound.play('error'); showMsg('⏱ Time ran out — that try is gone'); shakeRow(); moment('timeout', {left: R.tries - R.guesses.length});
   if(R.over){ lostIt(); return; } renderBoard();
 }
 function doPicture(){ if(!G || G.R.over) return; G.pic = !G.pic; if(G.pic){ G.picT = G.t; G.picFx = false; } UISound.play('pop'); tools(); }
 function doPeek(){
-  if(!G || G.R.over || G.paused || G.busy) return; if(G.R.reveals.length >= G.L.peeks){ UISound.play('error'); showMsg('No peeks left on this level 💡'); return; }
+  if(!G || G.R.over || G.paused || G.busy) return; if(peeksLeft() <= 0){ UISound.play('error'); showMsg(G.chase ? 'No peeks left in this chase 💡' : 'No peeks left on this level 💡'); return; }
   G.busy = true; kk('whisper');
-  scStart(G.me, 'peek', G.t + 0.22, () => { G.busy = false; const rv = CWE.reveal(G.R); if(!rv){ showMsg('Every spot is already found 🟩'); tools(); return; } G.lit[rv.i] = 1; kk('hop'); G.flash = {t: G.t, k: 'g'}; UISound.play('success'); showMsg('💡 Spot ' + (rv.i + 1) + ' is <b>' + rv.ch + '</b>'); window.CW_LOG.push({t: G.t, ev: 'peek', i: rv.i}); renderBoard(); });
+  scStart(G.me, 'peek', G.t + 0.22, () => { G.busy = false; const rv = CWE.reveal(G.R); if(!rv){ showMsg('Every spot is already found 🟩'); tools(); return; } G.lit[rv.i] = 1; moment('peek', {i: rv.i}); kk('hop'); G.flash = {t: G.t, k: 'g'}; UISound.play('success'); showMsg('💡 Spot ' + (rv.i + 1) + ' is <b>' + rv.ch + '</b>'); window.CW_LOG.push({t: G.t, ev: 'peek', i: rv.i}); renderBoard(); });
 }
 function doGiveUp(){
-  if(!G || G.R.over) return; setPaused(true, 'ask');
-  UI.confirm({icon: '🏳️', title: 'Give up?', body: 'You will see the secret word and what it means.', okText: 'Show me', cancelText: 'Keep cracking'}).then(ok => {
+  if(!G || G.R.over || G.code) return;
+  if(G.chase && G.chase.rush){ if(G.busy) return; CWE.giveUp(G.R); lostIt(); return; }   // ⚡ ⏭️ Skip = this vault is missed, the clock keeps going
+  setPaused(true, 'ask');
+  const ch = G.chase;   // 🏦 in a chase: 🏳️ Stop chase keeps every door you opened
+  UI.confirm(ch ? {icon: '🏳️', title: 'Stop the chase?', body: 'You keep the ' + ch.opened + ' door' + (ch.opened === 1 ? '' : 's') + ' you opened and see this secret word.', okText: 'Stop', cancelText: 'Keep chasing'}
+    : {icon: '🏳️', title: 'Give up?', body: 'You will see the secret word and what it means.', okText: 'Show me', cancelText: 'Keep cracking'}).then(ok => {
     if(!G) return; setPaused(false, 'ask'); if(!ok) return; CWE.giveUp(G.R); lostIt(); });
 }
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 function hud(){
   if(!G) return; const R = G.R, used = R.guesses.length;
-  BAR.score(CWE.score(R, G.lvl, G.L.mult) || 0);
+  if(G.dbl){ CWMore.hud(G); if(G.L.timer) BAR.count('clock', '⏱', Math.max(0, Math.ceil(G.clock)) + 's', 'Time for this guess'); return; }
+  BAR.score(G.chase ? CWChase.points(G) : CWE.score(R, G.lvl, G.L.mult) || 0);   // 🏦 a chase: every opened door (+ the bonus at the end)
   BAR.count('tries', '🔐', (R.tries - used) + '/' + R.tries, 'Tries left');
   BAR.count('greens', '🟩', Object.keys(G.greens).length + '/' + R.len, 'Spots found');
   if(G.L.timer) BAR.count('clock', '⏱', Math.max(0, Math.ceil(G.clock)) + 's', 'Time for this guess');
 }
 function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
-  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
-function moodTick(){ if(!G || !G.mood || !G.mood.tension) return; G.mood.tension(Math.min(1, G.R.guesses.length / G.R.tries + Object.keys(G.greens).length / G.R.len * 0.3)); }
+  return UISound.mood(known ? GAME_ID : cwMoodRecipe()); }catch(e){ return null; } }   // 🎵 cw-r4: own Vault suspense recipe
+function moodTick(){ if(!G || !G.mood || !G.mood.tension) return; const left = G.R.tries - G.R.guesses.length; G.mood.tension(!G.R.over && left === 1 ? 1 : Math.min(0.95, G.R.guesses.length / G.R.tries + Object.keys(G.greens).length / G.R.len * 0.3)); }
+function moodLift(){ try{ if(G && G.mood && G.mood.lift) G.mood.lift(); }catch(e){} }   // 🎵 cw-r4: the door opens = the fanfare
 function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
 function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; const box = () => cv.getBoundingClientRect();
   UI.callout.setup({keep: () => { const r = box(), vg = vaultGeo(V.w, V.h), k = Math.max(0.3, Math.min(2.1, V.h * 0.46 / 105)); return [{l: r.left + vg.ax - 30 * k, t: r.top + vg.ay - 110 * k, r: r.left + vg.ax + 30 * k, b: r.top + vg.ay}]; },
@@ -460,31 +558,52 @@ function leavePlay(){
   setPaused(true, 'leave');
   UI.confirm({icon: '◀', title: 'Leave this vault?', body: 'The secret word stays locked — you can crack a new one later.', okText: 'Leave', cancelText: 'Keep cracking'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToMenu(); });
 }
+// 🏷️ cw-r4: the 🏷️ Logo chat's approved `crackaword` logo (wide) replaces the 🔐 emoji on the title rows — on demand, the emoji stays if it can't come
+function titleLogo(){ try{ const L = window.GameLogos; if(!L || !L.need || !L.ok || document.body.dataset.cwLogo) return;
+  const put = got => { if(!got || !L.has('crackaword') || !L.ok('crackaword')) return; const u = L.url('crackaword', 'wide', 'classic', 300); if(!u) return; document.body.dataset.cwLogo = '1';
+    document.querySelectorAll('#scr-player .title, #scr-menu .title').forEach(t => { const lg = t.querySelector('.logo'); if(!lg) return; lg.classList.add('cw-logo'); lg.innerHTML = '<img alt="Crackaword" draggable="false" src="' + u + '">'; t.classList.add('has-logo'); });
+    window.CW_LOG && CW_LOG.push({ev: 'logo'}); };
+  L.need('crackaword', put); }catch(e){} }   // need() = once the block + the fonts are in
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', titleLogo); else setTimeout(titleLogo, 0);
 function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
-function endRound(){ if(!G || G.ended) return; G.ended = true; setTimeout(() => finishGame(), G.R.won ? 2000 : 1200); }
+function endRound(){ if(!G || G.ended) return; G.ended = true; const me = G, t0 = Date.now();   // 💥 cw-r4: a comic page that holds (GameComic.hold) makes the card wait (max 8 s)
+  const go = () => { if(G !== me) return; if(G.held && Date.now() - t0 < 8000) return setTimeout(go, 150); finishGame(); };
+  setTimeout(go, G.R.won ? 2000 : 1200); }
 function speak(w){ try{ if(UI.speak){ UI.speak(w); return; } const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
 window.cwSpeak = () => { if(window.CW_LAST) speak(CW_LAST.w + '. ' + (CW_LAST.m || '')); };
 function finishGame(){
-  if(!G || G.done) return; G.done = true; const thisGame = G, R = G.R, L = G.L, won = R.won, secs = Math.max(1, Math.round(G.t));
-  const stars = CWE.stars(R), score = CWE.score(R, G.lvl, L.mult), used = R.guesses.length, streak = streakGet();
-  const firstClear = won && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  if(!G || G.done) return; G.done = true; const thisGame = G, R = G.R, L = G.L, won = G.dbl ? CWMore.won(G) : R.won, secs = Math.max(1, Math.round(G.t));
+  const CH = G.chase ? CWChase.finish(G) : null, DB = G.dbl ? CWMore.finish(G) : null, M = MODES.find(m => m.k === G.mode) || MODES[0];   // 🗝️ the pair   // 🏦 the chase totals (doors · bonus · every door's word)
+  const stars = CH ? CH.stars : DB ? DB.stars : CWE.stars(R), score = CH ? CH.score : DB ? DB.score : CWE.score(R, G.lvl, L.mult), used = DB ? DB.used : R.guesses.length, streak = streakGet(), cleared = CH ? CH.cleared : won;
+  const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
-  saveWin(G.lvl, {timeSec: secs, stars, score, theme: L.theme, cleared: won, stats: {cracked: won ? 1 : 0, bestStreak: won ? streak : 0, fewest: won ? used : 0, reveals: R.reveals.length, games: 1}});
-  const inf = R.info || {}, hasNext = won && G.lvl < LEVELS.length - 1; window.CW_LAST = {w: R.answer, m: inf.m || ''};
-  markDone(R.answer, won, inf);   // 📖 the word (cracked or shown) → the player's row + the word journal
+  const theme = M.icon + ' ' + M.name + ' · ' + L.theme;   // Scores row: the mode rides in the theme ('🏦 Corner Bank · 5 letters' · cw-r3c: '🔐 Classic Crack · 5 letters' too = 🎁 Collection modes tried)
+  const opened = CH ? CH.opened : DB ? DB.words.filter(x => x.won).length : won ? 1 : 0;   // 🏆 cw-r3c feats: every vault / door / board cracked counts
+  saveWin(G.lvl, {timeSec: secs, stars, score, theme, cleared, stats: {cracked: opened, bestStreak: won ? streak : 0, fewest: won && !CH && !DB ? used : 0, reveals: CH ? CH.peeks : R.reveals.length, games: 1,
+    daily: G.daily && won ? 1 : 0, rushBest: CH && CH.rush ? CH.opened : 0, chaseDoors: CH && !CH.rush ? CH.opened : 0, chases: CH && !CH.rush ? 1 : 0, rushes: CH && CH.rush ? 1 : 0,
+    doubleWins: DB && won ? 1 : 0, codes: G.mode === 'setcode' ? 1 : 0}});   // 🌟 daily → the server's Daily Streak (cwDaily_) · 🚪 doors in one chase · ⚡ Rush best
+  const inf = R.info || {}, hasNext = cleared && !G.daily && G.lvl < LEVELS.length - 1;   // 🌟 one Daily Vault a day: no Next window.CW_LAST = {w: R.answer, m: inf.m || ''};
+  if(DB) markDone(DB.words[1].w, DB.words[1].won, DB.words[1].info);   // 🗝️ the second word too
+  markDone(R.answer, DB ? DB.words[0].won : won, inf);   // 📖 the word (cracked or shown) → the player's row + the word journal (a chase's opened doors were marked as they opened)
+  const DY = G.daily ? dailyKeep(R) : null;   // 🌟 today's grid is kept (one Daily Vault a day)
   setTimeout(() => {
     if(G !== thisGame) return;
-    GF.result({wrap: $('result'), card: $('result-card'), win: won, icon: won ? '🏆' : GAME_ICON,
-      title: won ? 'You cracked the vault!' : (R.gaveUp ? 'The secret word was…' : 'Out of tries — Lockjaw kept it!'),
+    GF.result({wrap: $('result'), card: $('result-card'), win: CH ? CH.cleared : won, icon: CH ? (CH.caught ? '🏆' : CH.M.icon) : won ? (G.daily ? '🌟' : '🏆') : GAME_ICON,
+      title: CH ? CH.title : DB ? DB.title : G.mode === 'setcode' ? (won ? '👥 Player 2 cracked the code!' : 'The secret code was…') : won ? (G.daily ? 'You cracked today\'s vault!' : 'You cracked the vault!') : (R.gaveUp ? 'The secret word was…' : 'Out of tries — Lockjaw kept it!'),
       sub: null,
-      stars: won ? stars : null, steps: GAME_STEPS, misses: R.reveals.length, first: firstClear,
-      score, stats: [['🔐', used + '/' + R.tries + ' tries'], ['💡', R.reveals.length + ' peeks'], ['🔥', streak + ' in a row'], ['⏱', secs + ' s']],
-      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
-      levels: () => backToMenu(), again: () => startGame(G.lvl),
+      stars: (CH ? CH.cleared : won) ? stars : null, steps: GAME_STEPS, misses: CH ? CH.peeks : R.reveals.length, first: firstClear,
+      score, stats: CH && CH.rush ? [['🔓', CH.opened + ' vaults'], ['💡', CH.peeks + ' peeks'], ['⏱', '3 min']]
+        : CH ? [['🚪', CH.opened + (CH.of ? '/' + CH.of : '') + ' doors'], ['💰', '+' + CH.bonus + ' chase bonus'], ['💡', CH.peeks + ' peeks'], ['⏱', secs + ' s']]
+        : DB ? [['🗝️', DB.words.filter(x => x.won).length + '/2 doors'], ['🔐', DB.used + '/' + R.tries + ' tries'], ['⏱', secs + ' s']]
+        : [['🔐', used + '/' + R.tries + ' tries'], ['💡', R.reveals.length + ' peeks'], ['🔥', streak + ' in a row'], ['⏱', secs + ' s']],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, comic: true,   // 💥 cw-r4: #comic-strip-slot on the card
+      levels: () => backToMenu(), again: G.daily ? null : () => startGame(G.lvl), againText: CH && CH.rush ? '🔄 Rush again' : CH ? '🔄 Chase again' : G.mode === 'setcode' ? '👥 New code' : undefined,
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
-      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next vault ▶', extra: [{text: '📖 My words', fn: () => openBook(), id: 'btn-res-book'}]});
-      meaningCard($('result-card'), R.answer, inf);
+      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next vault ▶', extra: [{text: '📖 My words', fn: () => openBook(), id: 'btn-res-book'}].concat(DY ? [{text: '📋 Copy grid', fn: () => copyGrid(DY.grid), id: 'btn-res-grid'}] : [])});
+      if(CH) CWChase.words($('result-card'), thisGame); else if(DB) CWMore.words($('result-card'), thisGame, DB.words, '🗝️ Double Vault · ' + DB.words.filter(x => x.won).length + '/2 doors'); else meaningCard($('result-card'), R.answer, inf);
+      if(DY){ const top = $('result-card').querySelector('.cw-mean') || $('result-card').querySelector('.gf-r-top'); if(top){ const gd = document.createElement('div'); gd.className = 'cw-daily'; gd.id = 'cw-daily';
+        gd.innerHTML = '<pre>' + UI.esc(CWE.share(R)) + '</pre>'; top.after(gd); } }
     try{ if(window.speechSynthesis && speechSynthesis.getVoices().length) speak(R.answer); }catch(e){}   // read aloud where the device has a voice (no toast over the card)
   }, 200);
 }
