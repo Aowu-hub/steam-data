@@ -5,10 +5,11 @@
    LOCKED chibi (3d-a1): head 0.85 · limbs 1.4× · 22 joints in 4 chains (+ scarf = 23 bones every outfit) · ONE skinned body mesh + ONE ink line · STEAM Anime Soft look (3d-a0d) + Bold ink.
    ONE skeleton per avatar, built twice: LIVE joints (poses move them, bones ride them, rigid gear sits on holders) + a GHOST frozen at rest (never in the scene) —
    every skinned bake happens on the ghost, so the body or the shoes can be rebaked mid-walk on the SAME bones.
-   Light = the kit's sun (read in onBeforeRender) · ink width = the kit's outline uniforms (K.OUTU) · geometry from raw three (K.T0: the locked triangle budget, no polygon ladder). */
+   Light = the kit's sun (read in onBeforeRender) · ink width = the 3d-a0d Bold (2.2 drawing-buffer px, own uniform — 3d-i1) · resolution = K.OUTU.uRes · geometry from raw three (K.T0: the locked triangle budget, no polygon ladder). */
 function rigKit(K){
 const T = K.T0 || K.T;
-const LV = {value: new T.Vector3(0.4, 0.8, 0.45)}, LINE = K.OUTU ? (K.OUTU.uWb || K.OUTU.uW) : {value: 2.2}, RES = K.OUTU ? K.OUTU.uRes : {value: new T.Vector2(1, 1)};
+/* ✏️ 3d-i1 (Aowu 16:36 "too thick, not the one I tested"): the rig line = the 3d-a0d Bold Aowu picked = 2.2 drawing-buffer px, its OWN uniform (k2b had pointed it at the kit's ×1.45 bold width = 2–2.7× thicker) */
+const LV = {value: new T.Vector3(0.4, 0.8, 0.45)}, LINE = {value: 2.2}, RES = K.OUTU ? K.OUTU.uRes : {value: new T.Vector2(1, 1)};
 const S = {edge: 0.16, k: 1.55, tint: [0.84, 0.76, 0.98], rim: 0.55, ink: [0.13, 0.09, 0.16]};
 const KIND = {matte: {spec: 0, k: 1}, hair: {spec: 0.3, k: 1}, gloss: {spec: 0.9, k: 1}, metal: {spec: 1.0, k: 1.3}};
 const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
@@ -68,6 +69,9 @@ void main(){
 const BAKE_OF = `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }`;
 const BAKE_M = new T.ShaderMaterial({vertexShader: BAKE_V, fragmentShader: BAKE_F, uniforms: {uL: LV, uTint: {value: new T.Vector3(...S.tint)}, uEdge: {value: S.edge}, uK: {value: S.k}, uRim: {value: S.rim}}});
 const BAKE_O = new T.ShaderMaterial({vertexShader: BAKE_OV, fragmentShader: BAKE_OF, side: T.BackSide, uniforms: {uW: LINE, uRes: RES, uInk: {value: new T.Vector3(...S.ink)}}});
+/* 🤝 3d-i1: the target twin of the rig line — SAME program (same shader text), width + ink point at ThreeKit's pulsing target line (K.OUTU.uWt / uInkT = the map's K.things.tint) */
+const BAKE_OT = K.OUTU && K.OUTU.uWt ? (() => { const m = BAKE_O.clone(); m.uniforms = {uW: K.OUTU.uWt, uRes: RES, uInk: K.OUTU.uInkT}; return m; })() : null;
+function lineSwap(root, on){ if(!BAKE_OT) return; root.traverse(m => { if(m.material === (on ? BAKE_O : BAKE_OT)) m.material = on ? BAKE_OT : BAKE_O; }); }
 /* the sun's direction in view space, read once per camera per frame (the first baked mesh drawn sets it for all) */
 let litCam = null, litFrame = -1;
 function lit(m){ m.onBeforeRender = (r, sc, cam) => { const f = r.info.render.frame; if(cam === litCam && f === litFrame) return; litCam = cam; litFrame = f;
@@ -342,6 +346,7 @@ function makeAvatar(load, opt){ opt = opt || {}; load = load || {}; const look =
   fm.renderOrder = 2; live.hs.add(fm); setFace(F, 'happy'); A.F = F; A.faceMesh = fm;
   for(const s of SLOT_ORDER) setSlot(A, s, L[s], true);
   if(opt.joints) showJoints(A, true);
+  root.userData.av = A; root.userData.head = 1.22; root.userData.kitTarget = on => lineSwap(root, on);   /* 🤝 3d-i1: K.things target line + bubble height */
   return A; }
 /* 🔵 joint dots + bone sticks (made on first use, drawn on top) */
 function showJoints(A, on){ if(!A.mk && on){ const mk = new T.Group(); A.root.add(mk); A.mk = mk; A.dots = {};
@@ -424,7 +429,24 @@ function kickTarget(t, adv){ const o = target('idle', t, adv), u = (t % 1.7) / 1
   o.armL[2] = -0.25; o.armR[2] = 0.25; return o; }
 /* ✋ 3d-a3 hold layer: the grip card shapes the arm that holds it (never bends the base grip for one pose — G10) */
 const CARRY = new Set(['idle', 'look', 'walk', 'run', 'kick', 'wave']);
-function targetA3(A, p, t){ const oc = card(A, 'off'), mc = card(A, 'main'), adv = !!oc || A.L.off !== 'none', o = p === 'kick' ? kickTarget(t, adv) : target(p, t, adv);
+/* 🤝 3d-i1 interaction acts (each 3–5 beats: ready · anticipation · contact · follow-through · settle) — played with CH.act(A, p, sec, onContact, at, onEnd) */
+const IPOSES = {pickup: 1.1, putdown: 1.1, use: 1.0, peer: 1.6, nod: 0.9};
+const bellW = (u, a, b, c, d) => SS(a, b, u) * (1 - SS(c, d, u));
+function downPose(o, w){ if(w <= 0) return; const d = target('crouch', 0, false); d.armR[0] = -1.05; d.armR[2] = 0.12; d.elbowR[0] = -0.15; d.wristR[0] = 0.25; d.head[0] = 0.3; d.neck[0] = 0.1;   /* right hand to the ground in front */
+  JNAMES.forEach(n => { for(let i = 0; i < 3; i++) o[n][i] += (d[n][i] - o[n][i]) * w; }); }
+function carryArm(o, w){ if(w <= 0) return; const L = (n, i, v) => { o[n][i] += (v - o[n][i]) * w; };   /* ✋ carried in the RIGHT hand: forearm forward, palm up, held in front of the belly */
+  L('armR', 0, -0.55); L('armR', 1, 0); L('armR', 2, 0.1); L('elbowR', 0, -1.2); L('elbowR', 2, 0); L('wristR', 0, 0.35); L('wristR', 2, 0); }
+function targetI(A, p, t, o){ const u = t;
+  if(p === 'pickup' || p === 'putdown'){ if(u < 0.12) o.chest[0] -= 0.05 * SS(0, 0.12, u);   /* ready: a tiny look down-back */
+    downPose(o, bellW(u, 0.1, 0.45, 0.62, 0.95)); o.body[0] += Math.sin(clampU((u - 0.9) / 0.2) * Math.PI) * 0.06; }   /* anticipation dip · contact low · rise · settle bob */
+  if(p === 'use'){ const a = bellW(u, 0, 0.12, 0.14, 0.26), w = bellW(u, 0.18, 0.4, 0.6, 0.95); o.armR[0] += 0.35 * a; o.chest[0] += -0.08 * a + 0.12 * w;   /* pull back · reach out · tap · back */
+    o.armR[0] += (-1.5 - o.armR[0]) * w; o.armR[2] += (0.05 - o.armR[2]) * w; o.elbowR[0] += (-0.25 - o.elbowR[0]) * w; o.wristR[0] += (-0.3 - o.wristR[0]) * w; }
+  if(p === 'peer'){ const w = bellW(u, 0.1, 0.35, 1.25, 1.55); o.armR[0] += (-2.35 - o.armR[0]) * w; o.armR[2] += (0.35 - o.armR[2]) * w; o.elbowR[0] += (-2.0 - o.elbowR[0]) * w;   /* 👀 hand over the eyes, lean in */
+    o.chest[0] += 0.1 * w; o.head[0] += 0.12 * w; o.head[1] += Math.sin(u * 3) * 0.15 * w; }
+  if(p === 'nod') o.head[0] += Math.sin(clampU(u / 0.9) * Math.PI * 2) * 0.18;
+  return o; }
+const clampU = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function targetA3(A, p, t){ const oc = card(A, 'off'), mc = card(A, 'main'), adv = !!oc || A.L.off !== 'none', ip = IPOSES[p], o = p === 'kick' ? kickTarget(t, adv) : target(ip ? 'idle' : p, t, adv);
   if(oc && oc.hold === 'fore' && CARRY.has(p)){ const sw = p === 'walk' || p === 'run' ? o.armL[0] * 0.25 : 0;   /* 📘 carried in front: forearm forward, palm turned up-in, small swing */
     o.armL[0] = -0.3 + sw; o.armL[1] = 0; o.armL[2] = -0.16; o.elbowL[0] = -1.35; o.elbowL[1] = 0; o.wristL[0] = 0; o.wristL[1] = 0; o.wristL[2] = 0; }
   if(oc && oc.hold === 'back' && (p === 'idle' || p === 'look' || p === 'wave')){ o.armL[2] = -0.34; o.elbowL[0] = -0.8; o.elbowL[1] = 0.25; }   /* 🛡️ forearm a little forward, face out */
@@ -434,8 +456,11 @@ function targetA3(A, p, t){ const oc = card(A, 'off'), mc = card(A, 'main'), adv
   if(p === 'sit' && (mc || oc)){ o.armL[0] = o.armR[0] = 0.05; o.armL[2] = -0.55; o.armR[2] = 0.55; o.elbowL[0] = o.elbowR[0] = -0.15; o.wristL[0] = o.wristR[0] = 0.1; o.armL[1] = 0; o.wristL[1] = 0; }   /* hands beside the hips */
   if(p === 'crouch'){ if(oc){ o.armL[2] = -0.45; o.elbowL[0] = -0.6; }                                             /* off item outside the left knee */
     if(OUTFITS[A.L.body].skirt){ o.armR[0] = -1.15; o.armR[2] = 0.42; o.elbowR[0] = -0.55; if(!oc){ o.armL[0] = -1.15; o.armL[2] = -0.42; o.elbowL[0] = -0.55; } } }   /* 👗 3d-a3: hands outside the skirt hem */
+  if(ip) targetI(A, p, t, o);
+  if(A.carry && p !== 'sit' && p !== 'crouch') carryArm(o, p === 'pickup' ? SS(0.5, 0.85, t) : p === 'putdown' ? 1 - SS(0.1, 0.4, t) : 1);   /* 🤝 3d-i1 carry layer */
   return o; }
 const _w = new T.Vector3(), _qa = new T.Quaternion(), _qb = new T.Quaternion(), _qd = new T.Quaternion(), _va = new T.Vector3(), _vb = new T.Vector3();
+const _cw = new T.Vector3(), _cf = new T.Vector3();
 const DROP_Q = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, -0.5));
 /* 🗡️ 3d-a3b edge roll: a card with `edge` (the cutting side, item space) rolls about its own axis so that edge faces the cut way = forward-down, every pose (either edge of a 2-edged blade) */
 const _vc = new T.Vector3(), _vd = new T.Vector3(), _ve = new T.Vector3(), CUT = new T.Vector3(0, -0.8, 1).normalize();
@@ -452,8 +477,13 @@ function aimItem(A, g, gr, p, e, defAim){ const c = gr.card, aim = c && (c.aim &
     g.parent.getWorldQuaternion(_qa); q = _qa.invert().multiply(_qb); }
   g.position.lerp(gr.p, e); g.quaternion.slerp(q, e); }
 /* poseAvatar(A, pose, t, dt) — call every frame: joints ease to the pose · feet on the ground · held items aim · 🏮 hangs · 🧣 sways · 😊 blinks · 🔵 dots follow */
-function poseAvatar(A, p, t, dt){ if(A.once){ A.once.t += dt; if(A.once.t >= A.once.len) A.once = null; else { p = A.once.p; t = A.once.t; } }
+function poseAvatar(A, p, t, dt){ if(A.once){ const O = A.once; O.t += dt; if(O.fn && !O.fired && O.t >= O.at){ O.fired = true; try { O.fn(); } catch(e){ console.warn('act contact', e); } }   /* 3d-i1: contact beat */
+    if(O.t >= O.len){ A.once = null; if(O.end) try { O.end(); } catch(e){ console.warn('act end', e); } } else { p = O.p; t = O.t; } }
   const o = targetA3(A, p, t), k = 1 - Math.exp(-dt * (p === 'kick' ? 22 : 14));
+  if(A.face){ if(p === 'walk' || p === 'run') A.face = null; else { const F = A.face; F.t += dt;   /* 🤝 3d-i1 face: head first, then the body (≈ 5.5 rad/s after 0.12 s) */
+    const want = F.x != null ? Math.atan2(F.x - A.root.position.x, F.z - A.root.position.z) : F.yaw, d = Math.atan2(Math.sin(want - A.root.rotation.y), Math.cos(want - A.root.rotation.y));
+    o.head[1] -= Math.max(-0.7, Math.min(0.7, d)) * 0.8; if(F.t > 0.12) A.root.rotation.y += Math.sign(d) * Math.min(Math.abs(d), 5.5 * dt);
+    if(Math.abs(d) < 0.03 && F.t > 0.3 && !F.hold) A.face = null; } }
   JNAMES.forEach(n => { const r = A.J[n].rotation, g = o[n]; r.x += (g[0] - r.x) * k; r.y += (-g[1] - r.y) * k; r.z += (-g[2] - r.z) * k; });   /* 3d-a3b: tables are written for the old sides → y / z mirrored here */
   A.root.position.y = 0; A.root.updateMatrixWorld(true); const s = A.root.scale.y, inv = A.root.parent ? A.root.parent.matrixWorld.clone().invert() : null;
   const wy = obj => { obj.getWorldPosition(_w); if(inv) _w.applyMatrix4(inv); return _w.y; };
@@ -464,6 +494,9 @@ function poseAvatar(A, p, t, dt){ if(A.once){ A.once.t += dt; if(A.once.t >= A.o
   const e = 1 - Math.exp(-dt * 10);
   if(A.sw){ if(A.held.main) aimItem(A, A.sw, A.grip, p, e, AIM_MAIN); else { A.sw.position.lerp(A.dropAt, e); A.sw.quaternion.slerp(DROP_Q, e); } }
   if(A.ow && A.gripOff && A.gripOff.card.hold !== 'hang') aimItem(A, A.ow, A.gripOff, p, e, null);
+  if(A.carry){ const C = A.carry; C.t += dt; A.J.handR.getWorldPosition(_cw); A.root.getWorldDirection(_cf); _cw.y += C.lift; _cw.addScaledVector(_cf, 0.03);   /* 🤝 3d-i1: the carried thing rides on the RIGHT palm */
+    if(C.obj.parent) C.obj.parent.worldToLocal(_cw); C.obj.position.lerp(_cw, C.t < 0.3 ? 1 - Math.exp(-dt * 14) : 1 - Math.exp(-dt * 40)); C.obj.rotation.y = A.root.rotation.y; }
+  if(A.drop){ const D = A.drop; D.t += dt; D.obj.position.lerp(D.to, 1 - Math.exp(-dt * 12)); if(D.t > 0.5){ D.obj.position.copy(D.to); A.drop = null; } }
   const pr = A.parts;
   if(pr.lantern){ pr.lantern.parent.getWorldQuaternion(_qa); pr.lantern.quaternion.copy(_qa.invert());   /* G7: hangs world-down */
     pr.lantern.rotateX(Math.sin(t * 1.7) * 0.12); pr.lantern.rotateZ(Math.sin(t * 1.3) * 0.1); }
@@ -472,8 +505,45 @@ function poseAvatar(A, p, t, dt){ if(A.once){ A.once.t += dt; if(A.once.t >= A.o
   if(A.mk && A.mk.visible){ const pa = A.lines.geometry.attributes.position, ri = A.root.matrixWorld.clone().invert();
     JNAMES.forEach(n => { A.J[n].getWorldPosition(_w); _w.applyMatrix4(ri); A.dots[n].position.copy(_w); });
     PAIRS.forEach(([a, b], i) => { pa.setXYZ(i * 2, ...A.dots[a].position.toArray()); pa.setXYZ(i * 2 + 1, ...A.dots[b].position.toArray()); }); pa.needsUpdate = true; } }
-/* act(A, pose, sec) — play one pose for sec seconds, then back to whatever the game asks */
-function act(A, p, sec){ A.once = {p, t: 0, len: sec || (p === 'kick' ? 1.7 : p === 'jump' ? 1.6 : 1.2)}; }
+/* act(A, pose, sec, onContact, at, onEnd) — play one pose for sec seconds, then back to whatever the game asks (3d-i1: onContact fires once at `at` s · onEnd when it ends) */
+function act(A, p, sec, fn, at, end){ A.once = {p, t: 0, len: sec || IPOSES[p] || (p === 'kick' ? 1.7 : p === 'jump' ? 1.6 : 1.2), fn: fn || null, at: at || 0, end: end || null, fired: false}; }
+const faceTo = (A, x, z, hold) => { A.face = {x, z, t: 0, hold: !!hold}; return A.face; };
+
+/* ---------- 🤝 3d-i1 CH.interact(K, A, {walk(x, z, stop), stop(), free(x, z), pet: P, petAt: {x, z, yaw}, kit: {…more K.things.setup options}}) → I
+   the BODY half of K.things: faces the target (head first) · ✋ pick up → carry in the RIGHT hand (main item tucked away) → ⬇️ put down on a free spot in front · 🔧 use · 👀 look (hand over the eyes + caption + camera lean)
+   · 🗣️ talk (both turn to face, the other one waves, the kit bubble shows the game's lines) · 🐘 the pet looks at the target + trots beside it · sits while you talk · happy hop on a pick up.
+   Call I.update(dt, t) every frame (moves + poses the pet; the game keeps calling CH.poseAvatar for the hero). Thing hooks: on(ctx) · onPick(ctx) · onDrop(ctx). ---------- */
+function interact(K, A, o){ o = o || {}; const TH = K.things; if(!TH) return null;
+  const I = {A, P: o.pet || null, pt: o.petAt || null, mode: 'idle', happy: 0, talk: null, n: {pick: 0, drop: 0, talk: 0, use: 0, look: 0}, y0: 0};
+  const hp = () => A.root.position, busy = v => { TH.busy = v; };
+  const doer = (th, ctx) => { const p = th.pos; busy(true); faceTo(A, p.x, p.z); const fin = () => { busy(false); };
+    if(th.kind === 'pick'){ if(TH.carry){ fin(); return true; }
+      act(A, 'pickup', IPOSES.pickup, () => { const ob = th.obj, bb = new T.Box3().setFromObject(ob); th.carried = true; I.y0 = ob.position.y; A.carry = {obj: ob, th, t: 0, lift: Math.max(0.05, (bb.max.y - bb.min.y) * 0.42)}; TH.carry = th;
+        if(A.sw && A.held.main){ A.sw.visible = false; A.stowed = true; } I.happy = 0.9; K.sound && K.sound('pop'); if(th.on) th.on(ctx); if(th.onPick) th.onPick(ctx); I.n.pick++; }, 0.5, fin); return true; }
+    if(th.kind === 'use'){ act(A, 'use', IPOSES.use, () => { if(th.on) th.on(ctx); I.n.use++; }, 0.42, fin); return true; }
+    if(th.kind === 'look'){ act(A, 'peer', IPOSES.peer, null, 0, fin); const r = th.on ? th.on(ctx) : null; if(typeof r === 'string') TH.caption(r); TH.lean.at.copy(p); TH.lean.want = 1; clearTimeout(I.leanT); I.leanT = setTimeout(() => { TH.lean.want = 0; }, 2400); I.n.look++; return true; }
+    if(th.kind === 'talk'){ const B = th.obj.userData.av, lines = th.on ? th.on(ctx) : null; if(B && th.yaw0 == null) th.yaw0 = th.obj.rotation.y; A.face.hold = true; I.talk = th; I.n.talk++;
+      if(B){ B.face = {x: hp().x, z: hp().z, t: -0.15, hold: true}; }
+      I.talkT = setTimeout(() => { if(B) act(B, 'wave', 1.0); TH.say(th, lines && lines.length ? lines : ['🙂'], () => { I.talk = null; if(B) B.face = {yaw: th.yaw0, t: 0}; A.face = null; act(A, 'nod'); fin(); }); }, 380); return true; }
+    fin(); return false; };
+  const drop = () => { if(!A.carry || TH.busy) return; const C = A.carry, ob = C.obj, y = A.root.rotation.y, h = hp(); let to = null;
+    for(const [a, d] of [[0, 0.5], [0.5, 0.5], [-0.5, 0.5], [0, 0.75], [1, 0.55], [-1, 0.55], [Math.PI, 0.55]]){ const x = h.x + Math.sin(y + a) * d, z = h.z + Math.cos(y + a) * d; if(!o.free || o.free(x, z)){ to = new T.Vector3(x, 0, z); break; } }
+    if(!to){ TH.caption('🚧 No room to put it down'); return; } if(ob.parent) ob.parent.worldToLocal(to); to.y = I.y0; busy(true);
+    act(A, 'putdown', IPOSES.putdown, () => { A.carry = null; A.drop = {obj: ob, to, t: 0}; K.sound && K.sound('tap'); }, 0.55, () => { C.th.carried = false; TH.carry = null; if(A.stowed && A.sw){ A.sw.visible = true; A.stowed = false; }
+      if(C.th.onDrop) C.th.onDrop({thing: C.th, obj: ob, K: TH}); I.n.drop++; busy(false); }); };
+  TH.setup(Object.assign({hero: () => ({x: hp().x, z: hp().z, yaw: A.root.rotation.y}), act: doer, drop}, o.kit || {}, {walk: o.walk, stop: o.stop}));
+  /* 🐘 the pet: sits beside you while you talk · looks at the target and trots beside it · happy hop on a pick up · else follows behind */
+  I.update = (dt, t) => { I.happy = Math.max(0, I.happy - dt); if(!I.P || !I.pt) return; const P = I.P, S = I.pt, h = hp(), yaw = A.root.rotation.y, tg = TH.target;
+    const sx = Math.cos(yaw), sz = -Math.sin(yaw); let gx, gz, fx = null, fz = null, sit = false;
+    if(I.talk){ gx = h.x + sx * 0.6 - Math.sin(yaw) * 0.15; gz = h.z + sz * 0.6 - Math.cos(yaw) * 0.15; const q = I.talk.pos; fx = q.x; fz = q.z; sit = true; }
+    else if(tg && !TH.busy && !A.carry){ const q = tg.pos; gx = q.x + (h.x - q.x) * 0.5 + sx * 0.5; gz = q.z + (h.z - q.z) * 0.5 + sz * 0.5; fx = q.x; fz = q.z; }
+    else { gx = h.x - Math.sin(yaw) * 0.8; gz = h.z - Math.cos(yaw) * 0.8; }
+    const d = Math.hypot(gx - S.x, gz - S.z), mv = d > 0.25 && !(I.talk && d < 0.35);
+    if(mv){ const sp = Math.min(d, 3.2 * dt), nx = S.x + (gx - S.x) / d * sp, nz = S.z + (gz - S.z) / d * sp; if(!o.free || o.free(nx, nz)){ S.x = nx; S.z = nz; } S.yaw = Math.atan2(gx - S.x, gz - S.z); }
+    else if(fx != null){ const w = Math.atan2(fx - S.x, fz - S.z), dd = Math.atan2(Math.sin(w - S.yaw), Math.cos(w - S.yaw)); S.yaw += Math.sign(dd) * Math.min(Math.abs(dd), 5 * dt); }
+    const pose = mv ? 'walk' : I.happy > 0 ? 'happy' : sit ? 'sit' : A.once ? PET_POSE_OF[A.once.p] || 'idle' : 'idle'; I.mode = pose;
+    P.root.position.set(S.x, 0, S.z); P.root.rotation.y = S.yaw; petPose(P, pose, t, dt); };
+  return I; }
 /* ✊ grab(A, on) — drop the main item on the ground / take it back (keeps world pose, eases into the grip) */
 function grab(A, on){ if(!A.sw || !A.root.parent || A.held.main === on) return; A.held.main = on;
   if(on) A.grip.par.attach(A.sw);
@@ -526,7 +596,7 @@ function makePet(kind, load){ const D = PETDEFS[kind]; if(!D) return null; const
   const bones = names.map(n => { const b = new T.Bone(); b.name = 'b_' + n; live.J[n].add(b); return b; });
   const skel = new T.Skeleton(bones, names.map(n => new T.Matrix4().copy(ghost.J[n].matrixWorld).invert()));
   const P = {kind, D, root, J: live.J, ghost, JP, skel, names, blend: D.blend, add: mkAdd(), C: PAL0, L: Object.assign({body: Object.keys(D.slots.body)[0], head: 'none'}, load), gear: {}, hold: {head: live.J.head}, rebakes: 0};
-  petSlot(P, 'body', P.L.body, true); petSlot(P, 'head', P.L.head, true); return P; }
+  petSlot(P, 'body', P.L.body, true); petSlot(P, 'head', P.L.head, true); root.userData.pet = P; root.userData.head = 0.75; root.userData.kitTarget = on => lineSwap(root, on); return P; }
 function petSlot(P, slot, key, first){ const S2 = P.D.slots[slot] && P.D.slots[slot][key]; if(!S2) return null; P.L[slot] = key; const t0 = performance.now();
   if(slot === 'body'){ if(P.body){ P.root.remove(P.body.mesh); P.body.mesh.geometry.dispose(); } P.body = bakeSkin(P, (G, add) => { P.D.build(G, add); S2.build(G, add); }); if(!first) P.rebakes++; }
   else { drop(P.gear[slot]); P.gear[slot] = S2.build ? bakeRigid(P.hold[slot], S2.build) : null; }
@@ -559,10 +629,10 @@ function petPose(P, p, t, dt){ const o = {}, sn = Math.sin; P.names.forEach(n =>
 /* the grip cards as a read-only table (for the 3D Grip Guide + game chats) */
 const GRIPS = {}; for(const [s, tab] of [['main', MAIN], ['off', OFF]]) for(const [k, d] of Object.entries(tab)) if(d.grip) GRIPS[k] = Object.assign({slot: s}, JSON.parse(JSON.stringify(d.grip)));
 return {RIG: Object.assign({}, RIG), PROP: Object.assign({}, PROP), JNAMES: JNAMES.slice(), BONES: BONES.slice(), PAIRS: PAIRS.map(p => p.slice()), SLOTS, SLOT_ORDER, PRESETS, PAL0: Object.assign({}, PAL0), GRIPS, AIM_MAIN, POSES, CARRY,
-  palette, makeAvatar, setSlot, poseAvatar, act, grab, showJoints, setMood, avStats, disposeAvatar, setFace,
+  palette, makeAvatar, setSlot, poseAvatar, act, grab, showJoints, setMood, avStats, disposeAvatar, setFace, IPOSES, faceTo, interact, lineSwap, BAKE_OT, LINE,
   PETDEFS, PET_POSES, PET_POSE_OF, makePet, petSlot, petPose, disposePet, rigLight: LV, BAKE_M, BAKE_O}; }
 
-window.ThreeChibi = {version: '3d-k2b', make(K){
+window.ThreeChibi = {version: '3d-i1', make(K){
 const {T, G, M, R, Bld, BASIC, TAU, clamp, lerp, seg, E} = K;
 
 /* ================= 🧑 chibi avatar — BUILT IN CODE: a Group of parts (hip · legs · body · head (+ eyes) · far arm · near arm · held item), no skeleton file,
@@ -638,6 +708,7 @@ const ACTS = {
   hop:   {len: 0.8, b: [0.05, 0.2, 0.3, 0.55]},
   pet:   {len: 0.9, b: [0.06, 0.24, 0.36, 0.7]}};
 function play(c, k, onContact){ c.st.act = {k, t: 0, fired: false, on: onContact}; }
+// 🐞 pb-sq (🧩 Puzzle Box chat 2026-12-04, Aowu "body flattens and expands"): W() starts every act at 0, so absolute values (squash 1, sword 2.1) began at 0 → hip scale y ≈ 0 and x/z = 1/√y up to ×18 for the first frames of cheer · hurt · hop. Squash + sword now go as offsets (1 + W(0,…)), and squash is clamped 0.7–1.3.
 function poseChibi(c, dt, time){ const s = c.st, P = {hipY: 0.3, bx: 0, by: 0, bz: 0, hx: 0, hy: s.look, aLx: 0, aLz: -0.12, aRx: 0, aRz: 0.12, lL: 0, lR: 0, sw: 2.1, sq: 1, blink: 1};
   const k = clamp(s.spd, 0, 1.5); s.phase += dt * (3 + k * 7.5);
   if(s.air){ P.aLz = -1.15; P.aRz = 1.15; P.aLx = -0.3; P.aRx = -0.3; P.lL = -0.55; P.lR = 0.25; P.bx = -0.08; }
@@ -653,18 +724,18 @@ function poseChibi(c, dt, time){ const s = c.st, P = {hipY: 0.3, bx: 0, by: 0, b
     const W = (pre, ant, con, fol) => ph === 0 ? lerp(0, pre, u) : ph === 1 ? lerp(pre, ant, E.out(u)) : ph === 2 ? lerp(ant, con, E.in(u)) : ph === 3 ? lerp(con, fol, E.out(u)) : lerp(fol, 0, E.io(u));
     if(a.k === 'wai'){ P.bx = W(0, -0.1, 0.52, -0.07); P.hx = W(0, -0.05, 0.28, -0.04); const hx = W(0, -1.0, -1.55, -1.25), hz = W(0, 0.5, 0.78, 0.6); P.aLx = P.aRx = hx; P.aLz = hz; P.aRz = -hz; P.lL = P.lR = 0; }
     if(a.k === 'wave'){ P.aRz = W(0.12, -0.15, 2.5, 2.4) ; P.aRx = ph >= 2 && ph < 4 ? Math.sin(t * 16) * 0.32 - 0.2 : 0; P.hy = W(0, -0.1, 0.12, 0.08); P.bz = W(0, 0.04, -0.08, -0.05); }
-    if(a.k === 'cheer'){ P.aLz = W(-0.12, 0.3, -2.6, -2.4); P.aRz = -P.aLz; P.sq *= W(1, 0.86, 1.1, 1.0) || 1; P.hipY += Math.max(0, W(0, -0.05, 0.22, 0.04)); }
-    if(a.k === 'slash'){ P.aRx = W(0, -1.0, -1.45, -1.62); P.aRz = W(0.12, 1.25, -0.75, -1.0); P.by = W(0, 0.45, -0.5, -0.62); P.sw = W(2.1, 2.85, 1.35, 1.2) || 2.1; P.bx = W(0, -0.05, 0.12, 0.06); P.lL = W(0, 0.25, -0.2, -0.15); P.lR = -P.lL; }
-    if(a.k === 'hurt'){ P.bx = W(0, 0, -0.5, -0.28); P.hx = W(0, 0, -0.35, -0.1) + (ph === 4 ? Math.sin(t * 9) * 0.12 : 0); P.hy = ph === 4 ? Math.sin(t * 7) * 0.25 : 0; P.aLz = W(-0.12, -0.12, -1.3, -0.6); P.aRz = -P.aLz; P.sq *= W(1, 1, 0.8, 1.04) || 1; }
+    if(a.k === 'cheer'){ P.aLz = W(-0.12, 0.3, -2.6, -2.4); P.aRz = -P.aLz; P.sq *= 1 + W(0, -0.14, 0.1, 0); P.hipY += Math.max(0, W(0, -0.05, 0.22, 0.04)); }
+    if(a.k === 'slash'){ P.aRx = W(0, -1.0, -1.45, -1.62); P.aRz = W(0.12, 1.25, -0.75, -1.0); P.by = W(0, 0.45, -0.5, -0.62); P.sw = 2.1 + W(0, 0.75, -0.75, -0.9); P.bx = W(0, -0.05, 0.12, 0.06); P.lL = W(0, 0.25, -0.2, -0.15); P.lR = -P.lL; }
+    if(a.k === 'hurt'){ P.bx = W(0, 0, -0.5, -0.28); P.hx = W(0, 0, -0.35, -0.1) + (ph === 4 ? Math.sin(t * 9) * 0.12 : 0); P.hy = ph === 4 ? Math.sin(t * 7) * 0.25 : 0; P.aLz = W(-0.12, -0.12, -1.3, -0.6); P.aRz = -P.aLz; P.sq *= 1 + W(0, 0, -0.2, 0.04); }
     if(a.k === 'sweep'){ P.aRx = W(0, 0.3, -0.5, 0.25); P.aLx = P.aRx * 0.8; P.bx = W(0, -0.04, 0.16, 0.05); P.by = W(0, 0.25, -0.3, -0.1); }
     if(a.k === 'look'){ P.hy = W(0, 0.55, -0.55, -0.4); P.hx = W(0, -0.12, -0.18, -0.1); }
-    if(a.k === 'hop'){ P.hipY += Math.max(0, W(0, -0.05, 0.3, 0.05)); P.sq *= W(1, 0.85, 1.1, 1.0) || 1; P.aLz = W(-0.12, 0.2, -1.5, -0.6); P.aRz = -P.aLz; }
+    if(a.k === 'hop'){ P.hipY += Math.max(0, W(0, -0.05, 0.3, 0.05)); P.sq *= 1 + W(0, -0.15, 0.1, 0); P.aLz = W(-0.12, 0.2, -1.5, -0.6); P.aRz = -P.aLz; }
     if(a.k === 'pet'){ P.aRx = W(0, -0.6, -1.35, -1.1) + (ph === 3 ? Math.sin(t * 20) * 0.1 : 0); P.bx = W(0, -0.05, 0.25, 0.15); }
     if(t >= D.len) s.act = null; }
   const r = s.act ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 16), Lp = (o, key, v) => { o[key] = lerp(o[key], v, r); };
   Lp(c.hip.position, 'y', P.hipY); Lp(c.body.rotation, 'x', P.bx); Lp(c.body.rotation, 'y', P.by); Lp(c.body.rotation, 'z', P.bz); Lp(c.neck.rotation, 'x', P.hx); Lp(c.neck.rotation, 'y', P.hy);
   Lp(c.armL.rotation, 'x', P.aLx); Lp(c.armL.rotation, 'z', P.aLz); Lp(c.armR.rotation, 'x', P.aRx); Lp(c.armR.rotation, 'z', P.aRz); Lp(c.legL.rotation, 'x', P.lL); Lp(c.legR.rotation, 'x', P.lR);
   if(c.item && c.L.item === 'sword') Lp(c.item.rotation, 'x', P.sw);
-  s.squash = lerp(s.squash, P.sq, r); c.hip.scale.set(1 / Math.sqrt(s.squash), s.squash, 1 / Math.sqrt(s.squash)); c.eyes.scale.y = P.blink; }
+  s.squash = clamp(lerp(s.squash, P.sq, r), 0.7, 1.3); c.hip.scale.set(1 / Math.sqrt(s.squash), s.squash, 1 / Math.sqrt(s.squash)); c.eyes.scale.y = P.blink; }
 return Object.assign({AVK, lookOf, SAMPLES, hairOn, makeChibi, disposeTree, ACTS, play, poseChibi}, rigKit(K)); }};
 })();
