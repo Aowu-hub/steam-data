@@ -1,6 +1,7 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "AvatarKit.8ec68890e4.1.js": "2026-12-04T08:18:44.152Z",
   "Boxstery.3b1a7bc4a6.1.css": "2026-12-04T05:51:52.467Z",
   "Boxstery.3b1a7bc4a6.2.js": "2026-12-04T05:51:52.467Z",
   "Cover_paintpult.a3f3499e1d.1.js": "2026-12-04T06:29:46.323Z",
@@ -12,6 +13,8 @@
   "GOpalm.7d078359aa.3.js": "2026-12-04T05:39:53.585Z",
   "GOpalm.7d078359aa.4.js": "2026-12-04T05:39:53.585Z",
   "GOpalm_tricks.37cfdcbecc.1.js": "2026-12-04T05:39:53.585Z",
+  "GameroomSearch.d26df8e74d.1.css": "2026-12-04T08:18:44.152Z",
+  "GameroomSearch.d26df8e74d.2.js": "2026-12-04T08:18:44.152Z",
   "GameroomSearch.f50a52ce5a.1.css": "2026-12-04T05:58:24.206Z",
   "GameroomSearch.f50a52ce5a.2.js": "2026-12-04T05:58:24.206Z",
   "ImaWord.7b6735f82d.1.css": "2026-12-04T07:22:28.966Z",
@@ -27,6 +30,8 @@
   "PaintpultEngine.4b7422526c.1.js": "2026-12-04T06:29:46.323Z",
   "Spellspin.ad140f9d20.1.css": "2026-12-04T07:26:11.804Z",
   "Spellspin.ad140f9d20.2.js": "2026-12-04T07:26:11.804Z",
+  "Spellspin.dc511bc522.1.css": "2026-12-04T08:18:44.152Z",
+  "Spellspin.dc511bc522.2.js": "2026-12-04T08:18:44.152Z",
   "SpellspinArt.8c7dd7f6d9.1.js": "2026-12-04T07:26:11.804Z",
   "SpellspinEngine.e453504367.1.js": "2026-12-04T07:26:11.804Z",
   "TDBook_farmer.23229e1a11.1.js": "2026-12-04T07:18:43.170Z",
