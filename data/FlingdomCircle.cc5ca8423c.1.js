@@ -1,0 +1,168 @@
+
+(function(){
+'use strict';
+function make(ctx){
+  const {K, T, V, E, scene, put, Z, turn, mix, ss, clamp, lerp} = ctx, {G, M, Bld} = K, D2R = Math.PI / 180;
+  const R_SH = E.EVENTS.shot.rule.arcR, R_DI = E.EVENTS.discus.rule.arcR, HALF = E.EVENTS.shot.rule.half * D2R;
+  /* ---------- 🏟️ the circle stage: one group per dress ---------- */
+  const ring = (b, r, col, w, n) => { for(let i = 0; i < n; i++){ const a = (i + 0.5) / n * Math.PI * 2, seg = 2 * Math.PI * r / n + 0.02; b.add(G.box, col, M(Math.sin(a) * r, 0.02, r - Math.cos(a) * r, 0, a, 0, seg, 0.03, w)); } };
+  function circleGroup(r, opt){ const b = new Bld();
+    b.add(G.cyl6 || G.box, '#B9B4AE', M(0, 0.008, r, 0, 0, 0, r * 2 + 0.3, 0.016, r * 2 + 0.3));   /* concrete pad */
+    ring(b, r, '#FFFFFF', 0.06, 36);
+    [-1, 1].forEach(s => b.add(G.box, '#FFFFFF', M(s * (r + 0.4), 0.02, r, 0, 0, 0, 0.75, 0.02, 0.05)));   /* the white lines that split the circle front / back */
+    if(opt.board){ const n = 10; for(let i = 0; i < n; i++){ const a = (i + 0.5) / n * (Math.PI / 2.4) - Math.PI / 4.8, rr = r + 0.06; b.add(G.box, '#FFFFFF', M(Math.sin(a) * rr, 0.06, r - Math.cos(a) * rr, 0, a, 0, 0.24, 0.1, 0.11)); } }   /* ⚫ stop board */
+    [-1, 1].forEach(s => { const L = 60, x0 = Math.sin(s * HALF) * r, z0 = r - Math.cos(s * HALF) * r, x1 = Math.sin(s * HALF) * (r + L), z1 = r - Math.cos(s * HALF) * (r + L);
+      b.add(G.box, '#FFFFFF', M((x0 + x1) / 2, 0.016, (z0 + z1) / 2, 0, s * HALF, 0, 0.07, 0.012, L)); });
+    for(let d = 5; d <= 50; d += 5){ const rr = r + d, n = 14; for(let i = 0; i < n; i++){ const a = (i + 0.5) / n * 2 * HALF - HALF; b.add(G.box, '#FFFFFF', M(Math.sin(a) * rr, 0.014, r - Math.cos(a) * rr, 0, a, 0, rr * 2 * HALF / n * 0.6, 0.01, 0.05)); } }
+    const g = new T.Group(); g.add(b.mesh(undefined, false)); g.userData.posts = [];
+    if(opt.cage){ const cr = r + 1.2, posts = 9, pg = new T.CylinderGeometry(0.035, 0.035, opt.tall, 6);   /* C-shaped cage round the BACK, open toward the field (−z) · fl-c3b: thin posts (Aowu screenshot: they hid the thrower) */
+      for(let i = 0; i < posts; i++){ const a = -Math.PI * 0.68 + i / (posts - 1) * Math.PI * 1.36, m = new T.Mesh(pg, new T.MeshLambertMaterial({color: '#5D6B7E', transparent: true, opacity: 1}));
+        m.position.set(Math.sin(a) * cr, opt.tall / 2, r + Math.cos(a) * cr); g.add(m); g.userData.posts.push(m); } }
+    if(opt.cage){ const cr = r + 1.2, a0 = -Math.PI * 0.68, a1 = Math.PI * 0.68;   /* 🥅 the net: ONE see-through curved sheet (the cameras look through it) */
+      const net = new T.Mesh(new T.CylinderGeometry(cr, cr, opt.tall, 28, 1, true, a0, a1 - a0), new T.MeshBasicMaterial({color: '#DCE6F2', transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false}));
+      net.position.set(0, opt.tall / 2, r); net.renderOrder = 3; g.add(net); }
+    g.visible = false; scene.add(g); return g; }
+  const STAGE = {shot: circleGroup(R_SH, {board: true}), hammer: circleGroup(R_SH, {cage: true, tall: 4.2}), discus: circleGroup(R_DI, {cage: true, tall: 3.2})};
+  /* ---------- 🔩 implements (code-built) ---------- */
+  const mat = c => new T.MeshLambertMaterial({color: c});
+  const OBJ = {};
+  { const g = new T.Group(); const b = new T.Mesh(new T.SphereGeometry(0.11, 14, 10), mat('#3C3F47')); g.add(b); g.visible = false; scene.add(g); OBJ.shot = g; }
+  { const g = new T.Group(); const b = new T.Mesh(new T.SphereGeometry(0.1, 14, 10), mat('#4A4F5A')); g.add(b);
+    const w = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1.15, 5), mat('#D9DDE4')); w.position.y = -0.62; g.add(w);
+    const h = new T.Mesh(new T.TorusGeometry(0.06, 0.014, 6, 12), mat('#E0A030')); h.position.y = -1.24; g.add(h); g.visible = false; scene.add(g); OBJ.hammer = g; }
+  { const g = new T.Group(), d = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.045, 18), mat('#E8E2D5')), rim = new T.Mesh(new T.TorusGeometry(0.15, 0.016, 6, 20), mat('#B04A3A'));   /* fl-c3b: a bit bigger than real (Ø 0.22 m) so kids see it */
+    rim.rotation.x = Math.PI / 2; g.add(d); g.add(rim); g.visible = false; scene.add(g); OBJ.discus = g; }
+  const NOSE = {shot: false, hammer: false, discus: false};   /* fl-c3b: the 🔨 wire is aimed by hand in fly() (trails the ball), not by V.body */
+  /* the glide / turns (core §14): run = the taps part of the clip (⚫ crouch + glide · 🔨 2 winds + 2 turns · 🥏 wind + entry + flight) */
+  const RUN = {shot: {sec: 1.2, rate: 3.5, dur: 1.15, turns: 0}, hammer: {sec: 2.4, rate: 4.2, dur: 3.0, turns: 3}, discus: {sec: 1.6, rate: 4, dur: 1.6, turns: 1.5}};
+  const rad = k => k === 'discus' ? R_DI : R_SH;
+  /* ================= 🎬 fl-c3b: ONE technique clip per event (Aowu 2026-12-05 "proper sport animation") =================
+     Studied: World Athletics event pages · Frontiers 2022 hammer review (Castaldi et al.) · USTFCCCA / coachathletics / teachpe technique notes.
+     τ 0 → 1 = the whole throw from GO to the end of the reverse. Field phases map onto τ (SEG): run = taps · withdraw · cross (💪 gauge, creeps) · block · (🎯 gauge, creeps) · deliver (release at RELU) · recover.
+     Yaw: 0 = facing the BACK of the circle (+z) · π = facing the sector (−z) · a right-hander turns LEFT = counter-clockwise from above = yaw going UP.
+     ⚫ SHOT (glide, O'Brien): stand tall on the right leg facing the back · shot under the jaw, elbow high → drop into the "T" (chest over the right knee, left leg long) → tuck (left knee to right) →
+        kick the left leg low to the toe board + the right leg drives → right foot pulled under at the centre = POWER POSITION (side-on, chest still to the back, free arm long to the rear) →
+        right leg + hip turn first (lift) → chest opens, arm punches out ≈ 40°, thumb down, wrist flick, free arm blocks in → REVERSE (feet switch, right foot to the board, eyes down).
+     🔨 HAMMER: 2 winds (feet planted, the ball circles round you: LOW in front-right, HIGH behind-left, hands pass over the forehead) → entry → 3 turns (body + ball one system, arms long + straight,
+        sit + lean back against the ball, the ball's plane tilts up each turn, low point on the right) → delivery: legs + arms lift UP over the LEFT shoulder, lean back, let go → balance.
+     🥏 DISCUS: wind (discus far back at shoulder height, shoulders twisted right, weight on the right foot) → pivot on the left foot, sit lower, right leg sweeps wide round → drive + short flight
+        to the centre (discus trails behind, above the hip) → POWER POSITION (left foot lands at the front, torque: hips ahead of the shoulders) → hips → chest → long arm sweeps round
+        at shoulder height, release in front, left side blocks → reverse. */
+  const P = d => { const o = Z(); for(const n in d) if(n === 'air') o.air = d.air; else o[n] = d[n].slice(); return o; };
+  const SEG = {   /* τ at the END of each field phase · crx / acc = how far a gauge wait creeps on */
+    shot: {run: 0.6, withdraw: 0.64, crx: 0.67, block: 0.7, acc: 0.71, rel: 0.85, deliver: 0.9},
+    hammer: {run: 0.6, withdraw: 0.66, crx: 0.7, block: 0.74, acc: 0.76, rel: 0.86, deliver: 0.9},
+    discus: {run: 0.56, withdraw: 0.6, crx: 0.63, block: 0.66, acc: 0.68, rel: 0.84, deliver: 0.89}};
+  const RELU = 0.72;   /* FlingdomField lets go at deliver u = 0.72 */
+  /* ---------- ⚫ shot keys: [τ, pose, {yaw, z}] ---------- */
+  const SH_ARM = {armR: [-1.15, 0, 1.25], elbowR: [-2.45, 0, 0], wristR: [-0.6, 0, 0]};   /* shot tucked under the jaw, elbow high + out */
+  const B_SH = 2 * R_SH - 0.3;
+  const KEY = {
+    shot: [
+      [0, P(Object.assign({legL: [0.2, 0, -0.05], kneeL: [0.25, 0, 0], ankleL: [0.3, 0, 0], legR: [-0.05, 0, 0], kneeR: [0.12, 0, 0], armL: [-2.2, 0, -0.25], elbowL: [-0.3, 0, 0], head: [0.05, 0, 0]}, SH_ARM)), {yaw: 0, z: B_SH}],
+      [0.16, P(Object.assign({body: [1.0, 0, 0], legR: [-1.0, 0, 0], kneeR: [0.95, 0, 0], ankleR: [0.25, 0, 0], legL: [0.45, 0, 0], kneeL: [0.05, 0, 0], ankleL: [0.3, 0, 0], armL: [-1.1, 0, -0.1], elbowL: [-0.2, 0, 0], head: [-0.5, 0, 0]}, SH_ARM)), {yaw: 0, z: B_SH}],
+      [0.27, P(Object.assign({body: [1.15, 0, 0], legR: [-1.45, 0, 0], kneeR: [1.55, 0, 0], ankleR: [0.4, 0, 0], legL: [-0.55, 0, 0], kneeL: [1.35, 0, 0], ankleL: [0.2, 0, 0], armL: [-1.0, 0, -0.1], elbowL: [-0.2, 0, 0], head: [-0.55, 0, 0]}, SH_ARM)), {yaw: 0, z: B_SH + 0.05}],
+      [0.38, P(Object.assign({body: [0.95, 0, 0], legR: [-0.85, 0, 0], kneeR: [0.6, 0, 0], ankleR: [-0.1, 0, 0], legL: [0.75, 0, 0], kneeL: [0.05, 0, 0], ankleL: [0.2, 0, 0], armL: [-1.2, 0, -0.1], elbowL: [-0.2, 0, 0], head: [-0.5, 0, 0], air: 0.04}, SH_ARM)), {yaw: 0.05, z: B_SH - 0.35}],
+      [0.48, P(Object.assign({body: [0.85, 0, 0], legR: [-1.25, 0, 0.05], kneeR: [1.45, 0, 0], ankleR: [0.35, 0, 0], legL: [0.65, 0, 0], kneeL: [0.1, 0, 0], armL: [-1.4, 0, -0.1], elbowL: [-0.15, 0, 0], head: [-0.45, 0, 0], air: 0.05}, SH_ARM)), {yaw: 0.25, z: R_SH + 0.15}],
+      [0.6, P(Object.assign({body: [0.62, 0, 0], hip: [0, 0.35, 0], chest: [0, -0.35, 0], head: [-0.35, 0.1, 0], legR: [-0.85, 0, 0.05], kneeR: [1.05, 0, 0], ankleR: [0.3, 0, 0], legL: [0.65, 0, -0.05], kneeL: [0.1, 0, 0], ankleL: [0.15, 0, 0], armL: [-1.55, 0, -0.25], elbowL: [-0.1, 0, 0]}, SH_ARM)), {yaw: 0.55, z: R_SH - 0.25}],   /* 💪 POWER POSITION */
+      [0.7, P(Object.assign({body: [0.4, 0, 0], hip: [0, 0.75, 0], chest: [0, -0.05, 0], head: [-0.25, 0, 0], legR: [-0.55, 0, 0.05], kneeR: [0.6, 0, 0], ankleR: [0.4, 0, 0], legL: [0.6, 0, -0.05], kneeL: [0.05, 0, 0], armL: [-1.6, 0, -0.5], elbowL: [-0.3, 0, 0]}, SH_ARM)), {yaw: 0.75, z: R_SH - 0.32}],   /* lift: right leg + hip first */
+      [0.85, P({body: [-0.15, 0, 0], hip: [0, 0.25, 0], chest: [-0.2, 0.15, 0], head: [-0.35, 0, 0], legR: [-0.05, 0, 0.05], kneeR: [0.05, 0, 0], ankleR: [0.75, 0, 0], footR: [-0.4, 0, 0], legL: [0.3, 0, -0.05], kneeL: [0.02, 0, 0],
+        armR: [-2.15, 0, 0.12], elbowR: [-0.05, 0, 0], wristR: [-0.2, 0, 0.6], armL: [0.25, 0, -0.5], elbowL: [-1.7, 0, 0], air: 0.03}), {yaw: Math.PI - 0.05, z: R_SH - 0.6}],   /* 🎯 release: arm punches out ≈ 40°, thumb down */
+      [0.9, P({body: [0.1, 0, 0], chest: [0, -0.3, 0], head: [-0.2, 0, 0], legR: [-0.15, 0, 0], kneeR: [0.1, 0, 0], ankleR: [0.6, 0, 0], legL: [0.45, 0, 0], kneeL: [0.1, 0, 0], armR: [-1.7, 0, -0.35], elbowR: [-0.2, 0, 0], wristR: [0.3, 0, 0.3], armL: [0.45, 0, -0.6], elbowL: [-1.3, 0, 0], air: 0.08}), {yaw: Math.PI + 0.2, z: R_SH - 0.7}],
+      [1, P({body: [0.75, 0, 0], chest: [0, -0.2, 0], head: [-0.6, 0, 0], legR: [-0.75, 0, 0], kneeR: [0.95, 0, 0], ankleR: [0.3, 0, 0], legL: [0.75, 0, 0], kneeL: [0.2, 0, 0], armR: [-0.6, 0, 0.6], elbowR: [-0.4, 0, 0], armL: [0.6, 0, -0.9], elbowL: [-0.5, 0, 0]}), {yaw: Math.PI + 0.55, z: R_SH - 0.8}]],   /* REVERSE: feet switch, right foot to the board, eyes down */
+    discus: (() => { const B = 2 * R_DI - 0.35, AR = (x, z) => ({armR: [x, 0, z], elbowR: [-0.12, 0, 0], wristR: [0, 0, 0]});
+      return [
+      [0, P(Object.assign({legL: [-0.05, 0, -0.22], legR: [0.05, 0, 0.22], kneeL: [0.25, 0, 0], kneeR: [0.25, 0, 0], armL: [-1.45, 0, -0.65], elbowL: [-0.5, 0, 0]}, AR(-0.6, 1.3))), {yaw: 0, z: B}],
+      [0.12, P(Object.assign({hip: [0, 0.35, 0], chest: [0, 0.75, 0], head: [0, -0.6, 0], body: [0.2, 0, 0], legL: [-0.05, 0, -0.22], legR: [0.05, 0, 0.22], kneeL: [0.35, 0, 0], kneeR: [0.5, 0, 0], armL: [-1.5, 0, -0.95], elbowL: [-0.9, 0, 0]}, AR(0.75, 1.45))), {yaw: -0.35, z: B}],   /* wind: far back, weight right */
+      [0.24, P(Object.assign({hip: [0, -0.1, 0], chest: [0, 0.55, 0], head: [0, -0.3, 0], body: [0.3, 0, 0], legL: [-0.1, 0, -0.15], kneeL: [0.7, 0, 0], legR: [-0.2, 0, 0.75], kneeR: [0.55, 0, 0], armL: [-1.5, 0, -0.7], elbowL: [-0.15, 0, 0]}, AR(0.6, 1.5))), {yaw: 0.9, z: B}],   /* pivot on the left foot, right leg sweeps wide */
+      [0.34, P(Object.assign({hip: [0, 0.1, 0], chest: [0, 0.65, 0], head: [0, -0.4, 0], body: [0.42, 0, 0], legL: [0.45, 0, 0], kneeL: [0.4, 0, 0], ankleL: [0.4, 0, 0], legR: [-1.05, 0, 0.15], kneeR: [1.15, 0, 0], armL: [-1.4, 0, -0.55], elbowL: [-0.3, 0, 0]}, AR(0.7, 1.5))), {yaw: Math.PI - 0.1, z: B - 0.15}],   /* drive to the centre */
+      [0.44, P(Object.assign({hip: [0, 0.2, 0], chest: [0, 0.85, 0], head: [0, -0.5, 0], body: [0.3, 0, 0], legL: [-0.5, 0, 0], kneeL: [1.2, 0, 0], legR: [-0.5, 0, 0.05], kneeR: [0.9, 0, 0], armL: [-1.3, 0, -0.9], elbowL: [-0.9, 0, 0], air: 0.07}, AR(0.85, 1.5))), {yaw: Math.PI * 1.45, z: R_DI + 0.3}],   /* short flight, knees together */
+      [0.56, P(Object.assign({hip: [0, 0.45, 0], chest: [0, 1.0, 0], head: [0, -0.6, 0], body: [0.25, 0, 0], legR: [-0.55, 0, 0.05], kneeR: [0.95, 0, 0], ankleR: [0.3, 0, 0], legL: [0.55, 0, -0.05], kneeL: [0.25, 0, 0], armL: [-1.5, 0, -1.05], elbowL: [-0.8, 0, 0]}, AR(0.95, 1.45))), {yaw: Math.PI * 2 + 0.05, z: R_DI - 0.1}],   /* 💪 POWER POSITION: torque */
+      [0.66, P(Object.assign({hip: [0, -0.15, 0], chest: [0, 0.55, 0], head: [0, -0.3, 0], body: [0.15, 0, 0], legR: [-0.35, 0, 0.05], kneeR: [0.6, 0, 0], ankleR: [0.5, 0, 0], legL: [0.45, 0, -0.05], kneeL: [0.1, 0, 0], armL: [-1.55, 0, -0.75], elbowL: [-0.6, 0, 0]}, AR(0.8, 1.5))), {yaw: Math.PI * 2 + 0.75, z: R_DI - 0.2}],   /* hips lead */
+      [0.84, P(Object.assign({hip: [0, -0.1, 0], chest: [-0.1, -0.35, 0], head: [-0.15, 0.25, 0], body: [-0.08, 0, 0], legR: [-0.05, 0, 0.05], kneeR: [0.08, 0, 0], ankleR: [0.7, 0, 0], footR: [-0.4, 0, 0], legL: [0.25, 0, -0.05], kneeL: [0.03, 0, 0], armL: [0.3, 0, -0.55], elbowL: [-1.5, 0, 0], air: 0.03}, AR(-1.35, 0.75))), {yaw: Math.PI * 3 - 0.35, z: R_DI - 0.45}],   /* 🎯 release in front, left side blocks */
+      [0.89, P(Object.assign({chest: [0, -0.7, 0], head: [0, 0.3, 0], body: [0.05, 0, 0], legR: [-0.3, 0, 0], kneeR: [0.2, 0, 0], legL: [0.4, 0, 0], kneeL: [0.15, 0, 0], armL: [0.5, 0, -0.6], elbowL: [-1.2, 0, 0], air: 0.08}, AR(-1.4, -0.45))), {yaw: Math.PI * 3, z: R_DI - 0.55}],
+      [1, P({body: [0.55, 0, 0], chest: [0, -0.4, 0], head: [-0.45, 0, 0], legR: [-0.7, 0, 0], kneeR: [0.9, 0, 0], ankleR: [0.3, 0, 0], legL: [0.7, 0, 0], kneeL: [0.3, 0, 0], armR: [-1.0, 0, -0.4], elbowR: [-0.5, 0, 0], armL: [0.55, 0, -1.0], elbowL: [-0.4, 0, 0]}), {yaw: Math.PI * 3 + 0.45, z: R_DI - 0.75}]]; })()};
+  const keyAt = (ks, t) => { let i = 0; while(i < ks.length - 2 && ks[i + 1][0] <= t) i++; const a = ks[i], b = ks[i + 1], u = ss(clamp((t - a[0]) / ((b[0] - a[0]) || 1), 0, 1)); return {a, b, u}; };
+  /* ---------- 🔨 hammer: procedural (the ball's place drives the arms) ---------- */
+  const H = {B: 2 * R_SH - 0.32, WIND: 0.27, LOW: -0.6, A0: -2.6, L: 1.22, TURNS: 3};
+  H.A1 = H.LOW + 4 * Math.PI;   /* 2 winds end at the low point in front-right */
+  H.REL = Math.PI / 2 + 6 * Math.PI;   /* let go with the ball on the LEFT side (+x): flying on the tangent toward −z */
+  H.LEAD = -0.3;   /* in the turns the ball trails just behind the chest line */
+  const hamA = t => { const S = SEG.hammer;   /* the ball's world azimuth (yaw sense) */
+    if(t <= H.WIND){ const u = t / H.WIND; return H.A0 + (H.A1 - H.A0) * (u * (0.8 + 0.2 * u)); }
+    if(t <= S.rel){ const u = (t - H.WIND) / (S.rel - H.WIND); return H.A1 + (H.REL - H.A1) * (u * (0.55 + 0.45 * u)); }   /* turns get faster */
+    return H.REL + (t - S.rel) * 22; };
+  const hamYaw = t => { if(t <= H.WIND){ const A = hamA(t); return 0.18 * Math.sin(A - H.LOW); }   /* winds: feet planted, the hips sway a little */
+    const into = clamp((t - H.WIND) / 0.05, 0, 1), A = hamA(t), lead = H.LEAD * into, base = A - lead;
+    if(t <= SEG.hammer.rel) return mix1(0.18 * Math.sin(A - H.LOW), base, ss(into));
+    return base - (t - SEG.hammer.rel) * 8; };   /* after the release the body runs on, slowing */
+  const mix1 = (a, b, k) => a + (b - a) * k;
+  const hamU = A => (1 - Math.cos(A - H.LOW)) / 2;   /* 0 = low point · 1 = high point */
+  const hamEl = t => { const A = hamA(t), u = hamU(A); if(t <= H.WIND) return mix1(-0.62, 0.95, u);   /* winds: steep, high behind the head */
+    const k = clamp((t - H.WIND) / (SEG.hammer.rel - H.WIND), 0, 1); let e = mix1(-0.55, mix1(0.15, 0.95, k), u); if(t > SEG.hammer.rel) e = mix1(0.75, 0.2, clamp((t - SEG.hammer.rel) * 8, 0, 1)); return e; };
+  function hamPose(t){ const A = hamA(t), yaw = hamYaw(t), phi = Math.atan2(Math.sin(A - yaw), Math.cos(A - yaw)), u = hamU(A), el = hamEl(t), o = Z();
+    if(t <= H.WIND){   /* 🌀 winds */
+      const behind = clamp((Math.abs(phi) - 1.0) / 1.2, 0, 1);
+      put(o, {legL: [-0.05, 0, -0.3], legR: [0.05, 0, 0.3], kneeL: [0.35, 0, 0], kneeR: [0.35, 0, 0], ankleL: [0.1, 0, 0], ankleR: [0.1, 0, 0], body: [-0.05, 0, 0]});
+      const ax = mix1(-(Math.PI / 2 + el) , -2.75, behind), ez = mix1(-0.1, -1.25, behind);   /* in front: long arms toward the ball · behind: hands over the forehead */
+      o.armR = [ax, 0, 0.22]; o.armL = [ax, 0, -0.22]; o.elbowR = [ez, 0, 0]; o.elbowL = [ez, 0, 0];
+      o.chest[1] = -clamp(phi, -1, 1) * 0.55 * (1 - behind) + Math.sign(phi) * 0.25 * behind;   /* chest y + = twist RIGHT (probe) */ o.hip[1] = o.chest[1] * 0.35; o.head[1] = -o.chest[1] * 0.4; o.head[0] = -0.1 * behind;
+      return o; }
+    const rel = SEG.hammer.rel, after = t > rel, k = clamp((t - H.WIND) / (rel - H.WIND), 0, 1), deliv = clamp((t - SEG.hammer.acc) / (rel - SEG.hammer.acc), 0, 1);
+    /* 🔄 turns: sit, lean back against the ball, long straight arms · single support (right leg wraps) on the ball's way UP */
+    const up = Math.sin(A - H.LOW) > 0, sw = up ? Math.sin((A - H.LOW)) : 0, sit = mix1(0.55, 0.7, k) * (1 - deliv);
+    put(o, {legL: [-0.25 * (1 - deliv), 0, -0.18], legR: [-0.25 - 0.55 * sw * (1 - deliv), 0, 0.18 - 0.25 * sw], kneeL: [sit + 0.05, 0, 0], kneeR: [sit + 0.6 * sw * (1 - deliv), 0, 0], ankleL: [0.25 * (1 - deliv), 0, 0], ankleR: [0.25 + 0.2 * sw, 0, 0],
+      body: [mix1(-0.22, -0.4, deliv), 0, 0]});
+    const ax = -(Math.PI / 2 + Math.min(el, 0.55)); o.armR = [ax, 0, mix1(0.25, -0.2, deliv)]; o.armL = [ax, 0, mix1(-0.25, -0.7, deliv)];   /* long arms toward the ball · at the release up + over the LEFT shoulder, never straight up */ o.elbowR = [-0.05, 0, 0]; o.elbowL = [-0.05, 0, 0];
+    o.chest[1] = -phi * 0.7 - 0.5 * deliv; o.hip[1] = -phi * 0.2 - 0.15 * deliv; o.head[0] = -0.3 * deliv - 0.1; o.head[1] = phi * 0.3 - 0.35 * deliv;   /* delivery: open to the LEFT, eyes on the ball */
+    if(after){ const f = clamp((t - rel) / (1 - rel), 0, 1);   /* ✋ follow-through over the left shoulder, then balance */
+      const b = P({legL: [-0.1, 0, -0.2], legR: [0.15, 0, 0.25], kneeL: [0.3, 0, 0], kneeR: [0.35, 0, 0], body: [0.1, 0, 0], armR: [-0.7, 0, 0.35], armL: [-0.7, 0, -0.35], elbowR: [-0.4, 0, 0], elbowL: [-0.4, 0, 0], chest: [0, 0.3, 0], head: [-0.2, 0, 0]});
+      return mix(o, b, ss(f)); }
+    return o; }
+  /* the 🔨 ball: from the hands, along the wire (azimuth A, elevation el) */
+  const _h = new T.Vector3(), _c = new T.Vector3(), _d = new T.Vector3(), _up = new T.Vector3(0, 1, 0), _q = new T.Quaternion(), _p = new T.Vector3();
+  function hamBall(A, t, out){ A.J.handR.getWorldPosition(_h); A.J.handL.getWorldPosition(_c); _h.add(_c).multiplyScalar(0.5); const az = hamA(t), el = hamEl(t);
+    _d.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); out.copy(_h).addScaledVector(_d, H.L); if(out.y < 0.1) out.y = 0.1; return _d; }
+  /* ---------- τ from the field phase ---------- */
+  const yawAt = (k, t) => { if(k === 'hammer') return hamYaw(t); const {a, b, u} = keyAt(KEY[k], t); return mix1(a[2].yaw, b[2].yaw, u); };
+  const zAt = (k, t) => { if(k === 'hammer'){ const k2 = clamp((t - H.WIND) / (SEG.hammer.rel - H.WIND), 0, 1); return mix1(H.B, R_SH - 0.15, ss(k2)) - (t > SEG.hammer.rel ? 0.1 * clamp((t - SEG.hammer.rel) * 6, 0, 1) : 0); }
+    const {a, b, u} = keyAt(KEY[k], t); return mix1(a[2].z, b[2].z, u); };
+  function poseAt(k, t){ if(k === 'hammer') return hamPose(t); const {a, b, u} = keyAt(KEY[k], t); return mix(a[1], b[1], u); }
+  function show(k){ for(const n in STAGE) STAGE[n].visible = n === k; for(const n in OBJ) OBJ[n].visible = n === k; }
+  function start(k, A){ _lastOk = false; A.tau = 0; A.tauFrom = 0; A.lastPh = 'stand'; A.hold = 0; place(k, A); }
+  function place(k, A){ const t = A.tau || 0, cx = 0; A.root.rotation.y = yawAt(k, t); A.root.position.x = cx; A.root.position.z = zAt(k, t);
+    if(k === 'hammer' && t > H.WIND){ const az = hamA(t); A.root.position.x -= Math.sin(az) * 0.14; A.root.position.z -= Math.cos(az) * 0.14; } }   /* 🔨 the hips counter the ball */
+  /* the field calls move() every frame (run: with R.prog) → τ; pose() then reads A.tau */
+  function move(k, ph, A, S, dt, R){ const G = SEG[k] || SEG.shot; if(!KEY[k] && k !== 'hammer') return;
+    if(ph !== A.lastPh){ A.tauFrom = A.tau || 0; A.lastPh = ph; A.hold = 0; }
+    if(ph === 'peek') A.tau = clamp(A.peek || 0, 0, 1);
+    else if(ph === 'run' && R) A.tau = G.run * clamp(R.prog || 0, 0, 1);
+    else if(ph === 'withdraw'){ if(S.cross){ A.hold += dt; A.tau = mix1(G.withdraw, G.crx, 1 - Math.exp(-A.hold * 1.2)); } else A.tau = mix1(A.tauFrom, G.withdraw, clamp(S.u || 0, 0, 1)); }
+    else if(ph === 'block'){ const u = clamp(S.u || 0, 0, 1); if(u < 1) A.tau = mix1(A.tauFrom, G.block, u); else { A.hold += dt; A.tau = mix1(G.block, G.acc, 1 - Math.exp(-A.hold * 1.2)); } }
+    else if(ph === 'deliver'){ const u = clamp(S.u || 0, 0, 1); A.tau = u < RELU ? mix1(A.tauFrom, G.rel, u / RELU) : mix1(G.rel, G.deliver, (u - RELU) / (1 - RELU)); }
+    else if(ph === 'recover'){ const u = clamp(S.u || 0, 0, 1); A.tau = mix1(G.deliver, 1, u); }
+    else if(ph === 'stand' && (A.tau || 0) < G.run * 0.5){ A.tau = 0; }
+    place(k, A); }
+  function pose(k, ph, A, S){ return poseAt(k, clamp(A.tau || 0, 0, 1)); }
+  /* ---------- ✋ the implement rides the hands ---------- */
+  function hold(k, A){ const o = OBJ[k]; if(!o) return;
+    if(k === 'hammer'){ const d = hamBall(A, A.tau || 0, _p); o.position.copy(_p); aimWire(o, d); return; }
+    A.J.handR.getWorldPosition(_h); o.position.copy(_h);
+    if(k === 'discus'){ A.root.getWorldQuaternion(_q); o.quaternion.copy(_q); o.rotateX(0.45); } }
+  function aimWire(o, d){ /* local +y = ball → hands: the wire hangs from the ball back to the hands */ _c.copy(d).normalize(); _q.setFromUnitVectors(_up, _c); o.quaternion.copy(_q); }
+  const _v = new T.Vector3(), _last = new T.Vector3(); let _lastOk = false;
+  function fly(k, obj, dt){ if(k === 'discus'){ obj.rotation.x = 0.35; obj.rotation.y += dt * 22; } else if(k === 'shot') obj.rotation.x += dt * 3;
+    else if(k === 'hammer'){ if(_lastOk){ _v.subVectors(obj.position, _last); if(_v.lengthSq() > 1e-8) aimWire(obj, _v); } _last.copy(obj.position); _lastOk = true; } }   /* 🔨 the wire trails the ball */
+  function land(k, obj, pts){ const n = pts.length, a = pts[Math.max(0, n - 4)], b = pts[n - 1], A3 = V.v(a.x, a.y, 0), B3 = V.v(b.x, b.y, 0);
+    if(k === 'shot'){ obj.position.copy(B3).setY(0.05); return; }
+    if(k === 'discus'){ obj.position.copy(B3).setY(0.03); obj.rotation.set(0.06, obj.rotation.y, 0); return; }
+    _d.subVectors(B3, A3).setY(0); if(_d.lengthSq() < 1e-6) _d.set(0, 0, -1); obj.position.copy(B3).setY(0.1); obj.quaternion.setFromUnitVectors(_up, _d.normalize()); }   /* 🔨 the wire lies back along the flight */
+  /* 🎥 fl-c3b: a cage post between the camera and the thrower fades away (call once a frame) */
+  const _a = new T.Vector3(), _b = new T.Vector3();
+  function camFade(cam, target){ for(const n in STAGE){ const g = STAGE[n]; if(!g.visible) continue; _a.subVectors(target, cam.position).setY(0); const L = _a.length() || 1; _a.divideScalar(L);
+      g.userData.posts.forEach(m => { _b.subVectors(m.position, cam.position).setY(0); const along = _b.dot(_a), off = Math.abs(_b.x * _a.z - _b.z * _a.x), hide = along > 0 && along < L + 0.3 && off < 0.9;
+        const o = hide ? 0.12 : 1; m.material.opacity += (o - m.material.opacity) * 0.25; m.material.depthWrite = m.material.opacity > 0.9; }); } }
+  return {show, obj: k => OBJ[k], start, pose, move, hold, fly, land, camFade, RUN, NOSE, STAGE, OBJ, rad, SEG, KEY, tauAt: A => A.tau || 0, version: 'fl-c3b'};
+}
+window.FlingdomCircle = {make, version: 'fl-c3b'};
+})();
