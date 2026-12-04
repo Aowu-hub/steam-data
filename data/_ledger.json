@@ -1,6 +1,7 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "AvatarActs.19b15b7b53.1.js": "2026-12-04T01:28:10.305Z",
   "BlasOff.7bb3069ff6.1.css": "2026-12-04T01:03:51.437Z",
   "BlasOff.7bb3069ff6.2.js": "2026-12-04T01:03:51.437Z",
   "BlasOff.7bb3069ff6.3.js": "2026-12-04T01:03:51.437Z",
@@ -19,8 +20,12 @@
   "ImaWord.109b2e4aaa.1.css": "2026-12-04T00:17:06.947Z",
   "ImaWord.109b2e4aaa.2.js": "2026-12-04T00:17:06.947Z",
   "ImaWord.109b2e4aaa.3.js": "2026-12-04T00:17:06.947Z",
+  "ImaWordArt.07800dcf70.1.js": "2026-12-04T01:28:10.305Z",
   "ImaWordArt.0895278c08.1.js": "2026-12-04T00:17:06.947Z",
   "ImaWordEngine.0bca225e38.1.js": "2026-12-04T00:17:06.947Z",
+  "Paintpult.d258481215.1.css": "2026-12-04T01:28:10.305Z",
+  "Paintpult.d258481215.2.js": "2026-12-04T01:28:10.305Z",
+  "PaintpultEngine.95dd9dbd64.1.js": "2026-12-04T01:28:10.305Z",
   "Setup.aa7aeda198.1.css": "2026-12-04T00:25:21.193Z",
   "Setup.aa7aeda198.2.js": "2026-12-04T00:25:21.193Z",
   "Spellspin.19f47d5367.1.css": "2026-12-04T00:04:59.717Z",
