@@ -1,0 +1,22 @@
+
+  .ng-field{position:absolute;inset:0;overflow:hidden;touch-action:none;background:linear-gradient(#8FD2FF 0%,#D6EFFF 60%,#9BD87A 100%);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .ng-field canvas.ng-gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;}
+  .ng-top{position:absolute;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:70;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 70px);}
+  .ng-chip{border-radius:999px;padding:4px 10px;min-height:26px;background:rgba(20,40,30,.66);color:#fff;font:700 .76rem SPThai,'Fredoka',sans-serif;display:inline-flex;align-items:center;}
+  .ng-chip:empty{display:none;}
+  .ng-mapb{position:absolute;right:calc(8px + env(safe-area-inset-right));top:8px;z-index:72;width:48px;height:48px;border:none;border-radius:14px;background:#fff;font-size:1.5rem;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer;}
+  .ng-clubs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:72;display:flex;gap:6px;}
+  .ng-clubs button{border:none;border-radius:14px;min-width:52px;min-height:48px;padding:4px 8px;background:rgba(255,255,255,.9);font:700 .74rem SPThai,'Fredoka',sans-serif;color:#24324A;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.05;box-shadow:0 3px 0 rgba(0,0,0,.15);}
+  .ng-clubs button b{font-size:1.2rem;} .ng-clubs button.on{background:#FFD23F;box-shadow:0 0 0 3px #fff,0 3px 0 rgba(0,0,0,.2);} .ng-clubs button.sug::after{content:'👍';position:absolute;margin:-14px 0 0 34px;font-size:.9rem;}
+  .ng-clubs button.off{opacity:.38;}
+  @media (max-width:420px){ .ng-clubs button{min-width:46px;padding:4px 5px;} }
+  .ng-turnb{position:absolute;left:0;right:0;top:30%;z-index:66;display:flex;justify-content:center;pointer-events:none;}
+  .ng-turnb div{background:linear-gradient(90deg,rgba(20,70,40,0),rgba(20,70,40,.92) 15%,rgba(20,70,40,.92) 85%,rgba(20,70,40,0));color:#fff;font:800 clamp(1.15rem,5vw,1.8rem) 'Fredoka',sans-serif;padding:8px 60px;transform:translateX(-120vw);}
+  .ng-turnb div small{display:block;font-size:.55em;color:#FFD23F;text-align:center;}
+  .ng-turnb div.in{animation:ng-tb 1.2s cubic-bezier(.2,.9,.3,1) forwards;} @keyframes ng-tb{0%{transform:translateX(-120vw)}22%{transform:translateX(0)}78%{transform:translateX(0)}100%{transform:translateX(120vw)}}
+  .ng-say{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:68;pointer-events:none;font:900 clamp(1.8rem,9vw,3.4rem) 'Fredoka',sans-serif;color:#fff;-webkit-text-stroke:3px #1F5130;opacity:0;transition:opacity .2s;white-space:nowrap;}
+  .ng-say.on{opacity:1;animation:ng-slam .5s cubic-bezier(.2,1.6,.4,1);} .ng-say small{display:block;font-size:.4em;text-align:center;-webkit-text-stroke:2px #1F5130;} @keyframes ng-slam{0%{transform:translateX(-50%) scale(1.8)}100%{transform:translateX(-50%) scale(1)}}
+  .ng-noggy{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(120px + env(safe-area-inset-bottom));z-index:67;background:#FFF8DC;color:#4A3A00;border-radius:16px;padding:7px 12px;font:700 .86rem SPThai,'Fredoka',sans-serif;max-width:min(300px,70%);box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none;}
+  .ng-map{position:absolute;right:calc(8px + env(safe-area-inset-right));top:62px;z-index:73;background:#fff;border-radius:18px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+  .ng-map canvas{display:block;width:min(46vw,220px);height:auto;border-radius:12px;}
+  .ng-hide{display:none !important;}
