@@ -2,7 +2,7 @@
 /* ================= 🧊 ThreeKit 3d-k1 ================= */
 (function(){
 'use strict';
-const VERSION = '3d-s1';
+const VERSION = '3d-rs2';
 const THREE_FULL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 const $ = id => document.getElementById(id);
 /* the kit's own overlays: made once, inside the game's root, if the page has none */
@@ -93,7 +93,15 @@ function autoLow(why){ LOOK.auto = {pick: 'low', why, at: new Date().toISOString
 function forgetAuto(){ LOOK.auto = null; try { localStorage.removeItem(KEY_AUTO); } catch(e){} }
 if(!LOOK.chosen && !LOOK.auto && AUTO_Q !== '0' && AUTO_Q !== 'watch'){ const w = weakWhy(); if(w){ autoLow(w); LOOK.poly = POLY.f = 1; } }
 /* 📐 3d-k2 K.resize(w, h) = draw into a box (not the whole window) · K.resize(el) = follow an element's size · K.resize(null) = the window again */
-const BOX = {w: 0, h: 0, el: null}, vw = () => BOX.el ? BOX.el.clientWidth : BOX.w || innerWidth, vh = () => BOX.el ? BOX.el.clientHeight : BOX.h || innerHeight;
+/* 📐 3d-rs (📨 🏷️ Tagout tg-r0c, Aowu 2026-12-05 "it needs a rule"): with no K.resize the kit draws at the canvas's OWN CSS box (fit 'box', default), never the window → no squeeze under a game bar / stage / notch.
+   🛟 unstyled canvas (its CSS box follows its buffer — 3d-rs2: probed once by growing the buffer 64 px on the first non-zero box, before any setSize; catches height: 100% of a parent with no height too) or a box bigger than the window → the old window way · boot({fit: 'window'}) = the old way on purpose · a hidden canvas (0 box) is skipped */
+const BOX = {w: 0, h: 0, el: null, fit: o.fit === 'window' ? 'window' : 'box', own: null};
+function ownBox(){ if(BOX.fit !== 'box' || BOX.own === false) return false; const w = cv.clientWidth, h = cv.clientHeight;
+  if(BOX.own === null){ if(w < 1 || h < 1) return true; const W0 = cv.width, H0 = cv.height; cv.width = W0 + 64; cv.height = H0 + 64; const dep = cv.clientWidth !== w || cv.clientHeight !== h; cv.width = W0; cv.height = H0;   /* 3d-rs2: probe once, before any setSize — does the CSS box follow the buffer? */
+    BOX.own = !dep; if(dep) console.warn('[3dkit] 📐 the canvas width / height follows its buffer (no CSS size, or height: 100% of a parent with no height) → drawing at the window size (give the canvas a real CSS box)'); }
+  if(BOX.own && (w > innerWidth + 2 || h > innerHeight + 2)){ BOX.own = false; console.warn('[3dkit] 📐 canvas box ' + w + '×' + h + ' is bigger than the window → window size'); }
+  return BOX.own !== false; }
+const vw = () => BOX.el ? BOX.el.clientWidth : BOX.w || (ownBox() ? cv.clientWidth : innerWidth), vh = () => BOX.el ? BOX.el.clientHeight : BOX.h || (ownBox() ? cv.clientHeight : innerHeight);
 const SHARP = [1, 1.5, 2], devSharp = () => isPhone ? 1.5 : 2, VIEW = {sharp: LOOK.pr || devSharp()};
 function pixelRatio(){ const d = window.devicePixelRatio || 1, W = vw(), H = vh(); let p = Math.min(d, VIEW.sharp); if(W * H * p * p > 3.2e6) p = Math.max(1, Math.sqrt(3.2e6 / (W * H))); return Math.round(p * 100) / 100; }   /* av-int1 lesson: cap big canvases at ≈ 3 MP */
 function saveLook(){ try { sessionStorage.setItem(KEY_LOOK, JSON.stringify({preset: LOOK.preset, L: LOOK.L, poly: LOOK.poly, pr: VIEW.sharp})); } catch(e){} }
@@ -676,6 +684,8 @@ function perfCard(){ const r = report(), el = $('perf'); el.dataset.kind = 'perf
 $('meter').onclick = () => MT.block ? null : MT.open ? ($('perf').classList.add('hidden'), MT.open = false) : perfCard();
 /* 3d-k2: boot({meter: false}) = never shown (the game keeps 📊 in its own menu: K.perfCard()) · 'corner' = small, top-right corner */
 $('meter').classList.toggle('off', o.meter === false); $('meter').classList.toggle('corner', o.meter === 'corner');
+/* 🧊 3d-heat (📨 ⛳ Golf nog-r1b-2, Aowu 20:13 "bring this out in deploy"): the 🔥 "5 minutes! How warm is the phone?" card is OPT-IN — only with ?debug · ?perf · ?heat in the URL or boot({heat: true}); real games never see it */
+MT.heatAsked = !(o.heat || /[?&](debug|perf|heat)(=|&|$)/.test(location.search));
 function heatAsk(){ MT.heatAsked = true; const el = $('perf'); el.dataset.kind = 'heat'; el.innerHTML = '<h3>🔥 5 minutes! How warm is the phone?</h3><div class="row"><button class="chip" data-h="🙂 cool">🙂 Cool</button><button class="chip" data-h="😐 warm">😐 Warm</button><button class="chip" data-h="🥵 hot">🥵 Hot</button></div>';
   el.classList.remove('hidden'); MT.open = true; el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { PERF.heat = b.dataset.h; perfCard(); }); }
 function meter(now, dt){ MT.n++; if(now - MT.start > 2000 && !(MT.skip > 0)) PERF.worst = Math.max(PERF.worst, dt * 1000); MT.worst = Math.max(MT.worst, dt * 1000);
@@ -700,7 +710,7 @@ function timedBatch(n, cam){ const gl = renderer.getContext(); gl.readPixels(0, 
 
 /* ================= 🔁 the loop: dt (≤ 50 ms) · ⏸️ pause when hidden · 🧊 context lost card · 🧹 dispose on exit · first frame → loader off + meter on ================= */
 const LOOP = {fn: null, last: 0, first: true, on: false, hooks: [], onFirst: null};
-function render(cam){ LAST.cam = cam; if(TH.on) thTick(); if(INK.dirty || (INK.rule === 'key' && ++INK.tick % 30 === 0)) inkApply(); for(let i = 0; i < BLOBS.length; i++) BLOBS[i].update();
+function render(cam){ LAST.cam = cam; fitCam(cam); if(TH.on) thTick(); if(INK.dirty || (INK.rule === 'key' && ++INK.tick % 30 === 0)) inkApply(); for(let i = 0; i < BLOBS.length; i++) BLOBS[i].update();
   const t = performance.now(); renderer.render(scene, cam); MT.drawMs = (MT.drawMs || 0) * 0.9 + (performance.now() - t) * 0.1; MT.calls = renderer.info.render.calls; MT.tris = renderer.info.render.triangles; HITCH.after(); }
 function frame(){ const now = performance.now(), rawMs = now - LOOP.last, dt = Math.min(0.05, rawMs / 1000); LOOP.last = now;
   HITCH.frame(rawMs, HITCH.rec ? HITCH.rec() : (now - MT.start > 2000 && !(MT.skip > 0) && !LOOK.busy && !LOOP.first));
@@ -716,12 +726,18 @@ cv.addEventListener('webglcontextrestored', () => { $('card').classList.add('hid
 addEventListener('pagehide', () => { try { pause(); scene.traverse(x => { if(x.geometry) x.geometry.dispose(); if(x.material){ (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if(m.map) m.map.dispose(); m.dispose(); }); } }); RAMP.dispose(); NOISE_TEX.dispose(); CLAYTEX.dispose(); CLAY.dispose(); CLAY_SW.dispose(); BLOBM.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch(e){} });
 /* 📐 3d-a2: the kit checks the size EVERY frame (Apps Script iframes, rotate, expand-to-full often send no resize event) · a 0-size frame (hidden tab / collapsed card) is skipped, never rendered at 0 px · games add K.onResize((w, h) => …) for their camera */
 const SZ = {w: 0, h: 0, fns: [], n: 0};
+/* 📐 3d-rs: a perspective camera always gets the box's aspect (games that set it once from the window are fixed too) · opt-out cam.userData.ownAspect = true (split screen / render target) */
+function fitCam(cam){ if(!cam || !cam.isPerspectiveCamera || !SZ.w || (cam.userData && cam.userData.ownAspect)) return; const a = SZ.w / SZ.h; if(Math.abs(cam.aspect - a) > a * 0.002){ cam.aspect = a; cam.updateProjectionMatrix(); } }
+/* 🔎 3d-rs K.fitInfo(cam?) → {mode, buf, css, cam, ok} · ok = drawing buffer, CSS box and camera all the same shape (±1 %) — the CI 📐 guard reads this */
+function fitInfo(cam){ cam = cam || LAST.cam; const r = cv.getBoundingClientRect(), b = new T.Vector2(); renderer.getDrawingBufferSize(b); const ca = r.width / Math.max(1, r.height), ba = b.x / Math.max(1, b.y),
+  ka = cam && cam.isPerspectiveCamera ? cam.aspect : ca, near = (x, y) => Math.abs(x / y - 1) <= 0.01;
+  return {mode: BOX.el ? 'el' : BOX.w ? 'wh' : BOX.fit === 'window' || BOX.own === false ? 'window' : 'box', buf: [b.x, b.y], css: [Math.round(r.width), Math.round(r.height)], cam: +ka.toFixed(4), ok: near(ba, ca) && near(ka, ca)}; }
 function sizeWatch(){ const w = vw(), h = vh(); if(w < 10 || h < 10 || (w === SZ.w && h === SZ.h)) return false; SZ.w = w; SZ.h = h; SZ.n++; resize(); SZ.fns.forEach(f => { try { f(w, h); } catch(e){ console.warn('onResize', e); } }); return true; }
 function onResize(fn){ SZ.fns.push(fn); if(SZ.w) fn(SZ.w, SZ.h); return fn; }
 function resize(w, h){ if(w === null){ BOX.w = BOX.h = 0; BOX.el = null; cv.style.width = cv.style.height = ''; SZ.w = SZ.h = 0; } else if(w && w.nodeType === 1){ BOX.el = w; BOX.w = BOX.h = 0; SZ.w = SZ.h = 0; } else if(w > 0 && h > 0){ BOX.w = w; BOX.h = h; BOX.el = null; SZ.w = SZ.h = 0; }
   const W = vw(), H = vh(); if(W < 10 || H < 10) return PERF.pr || 1; const p = pixelRatio(); renderer.setPixelRatio(p); renderer.setSize(W, H, !!(BOX.w || BOX.el)); const v = new T.Vector2(); renderer.getDrawingBufferSize(v); OUTU.uRes.value.copy(v); OUTU.uW.value = 1.9 * p + 0.3; OUTU.uWb.value = OUTU.uW.value * INK.bold; PERF.pr = p; return p; }
 
-return {VERSION, T, T0, polyRegen, POLY, PERF, LOOK, LAYERS, PRESETS, DEF_PRE, AUTO_Q, QS, GPU, weakWhy, autoLow, forgetAuto, saveLook, VIEW, SHARP, devSharp, pixelRatio, resize, onResize, sizeWatch, SZ,
+return {VERSION, T, T0, polyRegen, POLY, PERF, LOOK, LAYERS, PRESETS, DEF_PRE, AUTO_Q, QS, GPU, weakWhy, autoLow, forgetAuto, saveLook, VIEW, SHARP, devSharp, pixelRatio, resize, onResize, sizeWatch, SZ, fitInfo, fitCam,
   TAU, clamp, lerp, sm, E, seg, R, hash1, angDiff, V3, med, isPhone, isDesk, sound, tone, toast, card, $, cv, renderer, scene, sun, hemi,
   U, RAMP, setRamp, NOISE_TEX, patchToon, TOON, SWAYM, rimMat, OUTU, OUT, OUT_SW, outFor, outMat, BASIC, applyLayers, fogFor,
   M, Bld, BLDS, outlined, instanced, setCount, G, radialTex, repoly, nav, pathAim, hitch: HITCH, warm, timedBatch,
