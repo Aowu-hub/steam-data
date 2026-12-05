@@ -10,7 +10,7 @@ const SAVE_KEY = 'sp_avateer_s1:' + (CURRENT_PLAYER || 'guest'), AK = 0.62 * 1.5
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* 🌐 page words (StoryKit has its own) — ONE language at a time */
 const WORDS = {
-  en: {act: 'Act', a_talk: 'Talk', a_quest: 'Quest', a_handin: 'Hand in', a_shop: 'Shop', a_rest: 'Rest', a_open: 'Open', a_look: 'Look', a_pet: 'Pet', a_pud: 'Ask', a_call: 'Call', agg1: '❗ It saw you! Walk away — or ⚔️ hit it first!', grr: 'grr!', a_give: 'Give', a_shake: 'Shake', a_knock: 'Knock', a_forge: 'Forge', a_board: 'Board', a_go: 'Go', nothing: '✋ Nothing to do here — walk up to someone or something', fightHere: '⚔️ Tap Fight!', mobName: 'Mangobble',
+  en: {act: 'Act', a_talk: 'Talk', a_quest: 'Quest', a_handin: 'Hand in', a_shop: 'Shop', a_rest: 'Rest', a_open: 'Open', a_look: 'Look', a_ring: 'Ring', a_pet: 'Pet', a_pud: 'Ask', a_call: 'Call', agg1: '❗ It saw you! Walk away — or ⚔️ hit it first!', grr: 'grr!', a_give: 'Give', a_shake: 'Shake', a_knock: 'Knock', a_forge: 'Forge', a_board: 'Board', a_go: 'Go', nothing: '✋ Nothing to do here — walk up to someone or something', fightHere: '⚔️ Tap Fight!', mobName: 'Mangobble',
     load: 'Packing for Elephant Jungle…', loadW: 'Building the islets…', loadT: 'Learning the island\'s stories…', jump: 'Jump', emote: 'Emote', swing: 'Swing',
     nameH: 'Name your traveller', nameP: 'Up to 10 letters — Grandma Noi will call you this!', nameGo: '✅ Let\'s go!', nameBad: 'Try another name 🙂',
     hop: '🦘 Hop over the puddles', hopStone: '🦘 Hop the stones', tapJump: 'Tap 🦘 to hop!', wave: '👋 Wave to Grandma Noi', talkNoi: '💬 Talk to Grandma Noi', inn: '🚶 Go to the inn',
@@ -21,7 +21,7 @@ const WORDS = {
     swap2: '⇄ Swap weapons + beat 2 Mangobbles', toStream: '🚶 Follow Pudding to the stream', tame1: '🐾 Befriend a Mangobble (🍖 treat first!)', backNoi: '💬 Go back to Grandma Noi', duel: '🧭 Tara wants a pet duel!',
     newW: '🗡️ New weapon! Tap ⇄ in a battle to swap.', lv: 'Lv', lvup: '⭐ Level up! Lv', treats: '🍖 Treats', petHome: '🏠 Your new friend lives in the pet house', moreMobs: '⚔️ More Mangobbles!',
     trySwap: '⇄ Use the swap this time — Grandma is watching!', soonCamps: '🌉 The camps are getting ready — come back soon!', soonPlank: '🪵 The ferryman is fixing his plank — come back soon!', soonFerry: '⛴️ No ferry yet — the ferryman is fixing his boat!', soonCloud: '☁️ The cloud stones are still asleep…', soonRide: '🐉 The river is too wild to ride — for now!', soonParade: '🐘 The Parade waits for the bells to sing!', a_ride: 'Ride', a_sign: 'Sign', rideFerry: 'Ferry', rideNaga: 'Naga river', rideGo: '⛴️ Off we go!', rideNagaGo: '🐉 Hold on tight!', skip: '⏩ tap to skip', quiet: '🍃 The grove is quiet for a bit…', rollAway: 'pfrrt-TOOT! It rolled away!', rare: '✨ Rare!', elite: '⭐ Elite!', crow: 'Ko-ke-kokoo!', pinch: 'Pinch-pinch! Sorry!', fight: 'Fight', gentle: '🕊️ Be gentle — walk slowly into its circle!'},
-  th: {act: 'ทำ', a_talk: 'คุย', a_quest: 'เควสต์', a_handin: 'ส่งงาน', a_shop: 'ร้าน', a_rest: 'พัก', a_open: 'เปิด', a_look: 'ดู', a_pet: 'ลูบ', a_pud: 'ขอช่วย', a_call: 'เรียก', agg1: '❗ มันเห็นเธอแล้ว! เดินหนี — หรือ ⚔️ ตีก่อนเลย!', grr: 'แฮ่!', a_give: 'ให้', a_shake: 'เขย่า', a_knock: 'เคาะ', a_forge: 'ตีเหล็ก', a_board: 'บอร์ด', a_go: 'ไป', nothing: '✋ ตรงนี้ไม่มีอะไรให้ทำ — เดินไปใกล้ ๆ คนหรือสิ่งของ', fightHere: '⚔️ แตะ สู้!', mobName: 'แมงโกบเบิล',
+  th: {act: 'ทำ', a_talk: 'คุย', a_quest: 'เควสต์', a_handin: 'ส่งงาน', a_shop: 'ร้าน', a_rest: 'พัก', a_open: 'เปิด', a_look: 'ดู', a_ring: 'ตีระฆัง', a_pet: 'ลูบ', a_pud: 'ขอช่วย', a_call: 'เรียก', agg1: '❗ มันเห็นเธอแล้ว! เดินหนี — หรือ ⚔️ ตีก่อนเลย!', grr: 'แฮ่!', a_give: 'ให้', a_shake: 'เขย่า', a_knock: 'เคาะ', a_forge: 'ตีเหล็ก', a_board: 'บอร์ด', a_go: 'ไป', nothing: '✋ ตรงนี้ไม่มีอะไรให้ทำ — เดินไปใกล้ ๆ คนหรือสิ่งของ', fightHere: '⚔️ แตะ สู้!', mobName: 'แมงโกบเบิล',
     load: 'กำลังเก็บกระเป๋าไปป่าช้าง…', loadW: 'กำลังสร้างเกาะ…', loadT: 'กำลังเรียนรู้เรื่องราวของเกาะ…', jump: 'กระโดด', emote: 'ท่าทาง', swing: 'ฟัน',
     nameH: 'ตั้งชื่อนักเดินทาง', nameP: 'ไม่เกิน 10 ตัวอักษร — ยายน้อยจะเรียกเธอแบบนี้!', nameGo: '✅ ไปกันเลย!', nameBad: 'ลองชื่ออื่นนะ 🙂',
     hop: '🦘 กระโดดข้ามแอ่งน้ำ', hopStone: '🦘 กระโดดข้ามก้อนหิน', tapJump: 'แตะ 🦘 เพื่อกระโดด!', wave: '👋 โบกมือให้ยายน้อย', talkNoi: '💬 คุยกับยายน้อย', inn: '🚶 ไปที่โรงเตี๊ยม',
@@ -130,7 +130,7 @@ async function boot(){ const lb = (p, txt) => { $('load-bar').style.width = Math
   const tall = G.V.H > G.V.W * 1.2, d = G.V.dpr || 1; G.V.zoom = Iso.stepFor((tall ? 1 : G.V.W > 1000 ? 1.5 : 1) * d) / d; G.V.follow(G.H.it); G.V.centerOn(G.H.x, G.H.y);
   controls(); lwStart(); setLang(G.lang);
   G.ready = true; G.loop = Iso.loop({update: step, render, idle: () => !!G.battle || !!G.v3on});
-  if(!DEV.v2 && !DEV.v3) v3World();   /* 🏝️ av-3d3a (⭐ av-3d3p): Avateer is 3D from the start — no 🧊 chip · &view=2d = the hidden 2.5D test door */
+  if(!DEV.v2) v3World();   /* 🏝️ av-3d3a (⭐ av-3d3p): Avateer is 3D from the start — no 🧊 chip · &view=2d = the hidden 2.5D test door · 🛕 av-3d3a-f: &view=3d = the same world, on ④ */
   if(!G.save.name){ const n = await askName(); G.save.name = n; saveLocal(); }
   Story.vars({name: G.save.name});
   if(!G.save.job) await create();   /* 🧑 av-s1b: weapon · pet · help (an S1a save gets it once, the quest stays where it was) */
@@ -139,7 +139,6 @@ async function boot(){ const lb = (p, txt) => { $('load-bar').style.width = Math
   setupS1b(); VIL = AvVillage.install(villageApi()); VIL.boot(); if(PETS) PETS.boot();
   if(G.ST.status('il1.m1') === 'open') intro(); else { drawTracker(); updateGoal(); }
   if(DEV.isle){ const go = () => { if(G.arr || G.talking){ setTimeout(go, 300); return; } goIsle(DEV.isle); }; go(); }   /* 🚪 il1-shell dev door &isle=<id> */
-  if(DEV.v3){ const go3 = () => { if(G.arr || G.talking || (G.W && G.W.zoneAt(G.H.x, G.H.y) !== 'temple')){ setTimeout(go3, 300); return; } v3Toggle(true); }; setTimeout(go3, 400); }   /* 🧊 av-3d2a &view=3d = ④ in 3D inside the game */
 }
 /* ---------- 🎬 av-s1c: the cover (GF.cover) — the Landing islet as the art (baked from the real map), ▶ Play = your last file · ⏩ Continue · 📂 3 files ---------- */
 function coverShot(){ try { const c = $('iso'); G.V.follow(null); const cs = AvWorld.fromV1(G.W.I, {x: 15.5, y: 41.5}); G.V.centerOn(cs.x, cs.y);
@@ -572,7 +571,7 @@ function partyAllies(){ const s = G.save, ids = (s.allies || []).slice(); try { 
 /* ---------- ✋ av-int1 · interact (Aowu 16:40 + 17:07 Q9 ⭐ A): its OWN middle petal + E · nothing starts by itself · tap a person / thing = walk there + do it ----------
    reachList(all) = every thing you could do now: {at {x, y}, k (talk · quest · handin · shop · rest · open · look · pet · give · shake · knock · forge · board · go), name, run, r (reach), pri}
    from the page (people · the inn · Pudding · critters) + AvateerVillage.targets() + AvateerPets.targets(). The nearest in its reach (≤ 1.6 tiles) = G.reach → the petal's word + a soft ring + its name. */
-const ACT_IC = {talk: '💬', quest: '❗', handin: '✅', shop: '🛒', rest: '🛏️', open: '📦', look: '🔍', pet: '🐾', give: '🎁', shake: '🌳', knock: '⛏️', forge: '⚒️', board: '📋', go: '🚶', pud: '🐘', call: '🐘', ride: '⛴️', sign: '🚧'};   /* 🦴 il1-shell: ⛴️ Ride a link · 🚧 a closed link's sign */   /* 🐘 av-pet2: 🐘 Ask (Pudding) · 🐘 Call (him from home) */
+const ACT_IC = {talk: '💬', quest: '❗', handin: '✅', shop: '🛒', rest: '🛏️', open: '📦', look: '🔍', pet: '🐾', give: '🎁', shake: '🌳', knock: '⛏️', forge: '⚒️', board: '📋', go: '🚶', pud: '🐘', call: '🐘', ride: '⛴️', sign: '🚧', ring: '🔔'};   /* 🦴 il1-shell: ⛴️ Ride a link · 🚧 a closed link's sign */   /* 🐘 av-pet2: 🐘 Ask (Pudding) · 🐘 Call (him from home) */
 function pname(id){ const p = Story.person(Story.rid(id)) || Story.person(id) || {}; return (G.lang === 'th' && p.th) || p.name || id; }
 function reachList(){ const out = [], add = o => { if(o && o.at) out.push(o); }; if(!G.ST || !G.W) return out; const s = G.save;
   G.people.forEach(p => { if(p.hidden) return; const m = G.ST.markerFor(p.pid), daily = m && m.kind === 'daily';
@@ -586,6 +585,7 @@ function reachList(){ const out = [], add = o => { if(o && o.at) out.push(o); };
   G.critters.forEach(c => add({at: c, k: 'look', name: c.id === 'kaikai' ? 'Kaikai' : c.id === 'paddypinch' ? 'Paddypinch' : c.id, run: () => { const p = G.V.toScreen(c.it.x, c.it.y, c.it.z); sticker(p.x, p.y - 50 * G.V.zoom, w(c.say)); sound('pop'); }, pri: -2}));
   if(VIL && VIL.targets) VIL.targets().forEach(add); if(PETS && PETS.targets) PETS.targets().forEach(add);
   linkTargets().forEach(add);   /* 🔗 il1-shell */
+  if(G.v3w && G.v3w.targets) G.v3w.targets().forEach(add);   /* 🛕 av-3d3a-f: an islet module's things (④ 🔔 bell · 🐉 naga · 🪜 · 🛕 · 🙏 Luang Ta) */
   return out; }
 function pickReach(){ const H = G.H; let b = null, bs = 1e9, fb = null; reachList().forEach(o => { const d = Math.hypot(o.at.x - H.x, o.at.y - H.y), r = o.r || 1.6; if(d > r) return; if(o.fallback){ fb = fb || o; return; } const sc = d - (o.pri || 0) * 0.4; if(sc < bs){ bs = sc; b = o; } }); return b || fb; }
 const isDesk = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch(e){ return false; } };
@@ -644,7 +644,7 @@ function hookPins(g, V){ if(!DEV.hooks || !G.W.hooks) return; g.save(); g.font =
 let VIL = null, PETS = null;   /* 🐾 av-pet1: AvateerPets glue */
 /* ---------- 🧊 av-3d2a: the 3D VIEW inside Avateer (⭐ av-3d2p Q1 — one save, one story state). The 🧊 chip shows on islets that have 3D (④ River Temple); the view = AvateerView3D (lazy '3d.view').
    Same game underneath: talk = talkTo (Story.meet) · ❗ = G.ST.markerFor · 🪝 hooks = the shell's ids · leaving 3D puts the 2.5D hero where the 3D one stood. ---------- */
-const V3 = {api: null, busy: false, isles: ['temple']};
+const V3 = {api: null, busy: false, isles: []};   /* 🛕 av-3d3a-f: no 🧊 chip any more — every islet is 3D (Av3D.world) */
 function v3Can(){ return !!(G.W && G.H && V3.isles.indexOf(G.W.zoneAt(G.H.x, G.H.y)) >= 0); }
 function v3Chip(){ const b = $('b-3d'); if(!b) return; const show = !G.v3w && (G.v3on || (v3Can() && !G.battle)); b.classList.toggle('hidden', !show); b.classList.toggle('on', !!G.v3on); }
 /* 🏝️ av-3d3a ⭐ ONE BRAIN: the whole Avateer in 3D (Av3D.world) — G keeps the world in map tiles (walker · Pudding · people · mobs · battles · links · story); the 3D view draws G + gives the stick its camera */
@@ -652,7 +652,8 @@ function scr2map(sx, sy){ return G.scr2map ? G.scr2map(sx, sy) : [sx / 2 + sy, s
 function v3Look(id){ const p = Story.person(id) || {}; return {av: Object.assign({}, defaultAvatar(p.av || p.name || id), p.look || {}), preset: p.monk || id === 'noi' ? 'dress' : 'adv'}; }
 async function v3World(){ if(V3.world || V3.wbusy) return; V3.wbusy = true;
   try { const ok = await AvWorld.need(['3d.view']); if(!window.Av3D || !Av3D.world || !window.ThreeKit || !ok) throw new Error('3D could not load');
-    V3.world = await Av3D.world({host: $('scr-play'), player: CURRENT_PLAYER, game: {G, tap: (x, y) => { if(G.tapMap) G.tapMap(x, y); }, heroAv: () => G.heroAv, lang: () => G.lang, lookOf: v3Look}}); G.v3w = V3.world; }
+    const P = Av3D.params ? await Av3D.params() : null; if(P && P.get('view') === '2d') return;   /* &view=2d live too (&view=3d = this world) */
+    V3.world = await Av3D.world({host: $('scr-play'), player: CURRENT_PLAYER, game: Object.assign(v3Game(), {G, tap: (x, y) => { if(G.tapMap) G.tapMap(x, y); }, lookOf: v3Look, say: t => toast(t, 3000)})}); G.v3w = V3.world; }   /* 🛕 av-3d3a-f: + state · talk · marker · hook · busy · say for the islet modules */
   catch(e){ console.warn('🏝️ 3D', e); toast('😢 3D could not start — 2.5D map'); G.v3w = null; }
   finally { V3.wbusy = false; v3Chip(); } }
 function v3Has(id){ return !!(G.flags && G.flags[id]) || !!(G.ST && G.ST.status(id) === 'done'); }
@@ -662,25 +663,15 @@ function v3Game(){ return {
   people: () => G.people.filter(p => !p.hidden && G.W.zoneAt(p.x, p.y) === 'temple').map(p => ({pid: p.pid, id: p.id, x: p.x, y: p.y})),
   talk: id => talkTo(id), marker: pid => (G.ST ? G.ST.markerFor(pid) : null), busy: () => !!(G.talking || G.battle),
   hook: id => { G.flags['v3.' + id] = 1; if(G.ST && id === 't.bell') G.ST.event({do: 'collect', what: 'templebell'}); drawTracker(); updateGoal(); saveLocal(); },   /* 🪝 the same hook ids as 2.5D (④ quests: av-3d2b) */
-  exit: () => v3Toggle(false)}; }
-async function v3Toggle(on){ if(V3.busy || !!on === !!G.v3on || G.talking || G.battle) return; V3.busy = true; G.H.stop(); closeEmotes();
-  try {
-    if(on){ if(!V3.api){ toast('🧊 ' + (G.lang === 'th' ? 'กำลังสร้างโลก 3 มิติ…' : 'Building the 3D world…'), 2500);
-        const ok = await AvWorld.need(['3d.view']); if(!window.Av3D || !window.ThreeKit || !ok){ toast('😢 3D could not load'); return; }
-        V3.api = await Av3D.start({host: $('scr-play'), player: CURRENT_PLAYER, game: v3Game()}); }
-      else { V3.api.placeAt(G.H.x, G.H.y); V3.api.show(); }
-      G.v3on = true; document.body.classList.add('v3on'); }
-    else { const p = V3.api && V3.api.pos(); if(V3.api) V3.api.hide(); G.v3on = false; document.body.classList.remove('v3on');
-      if(p){ const f = G.W.freeNear(p.x, p.y, 2); if(f){ G.H.x = f.x; G.H.y = f.y; } } saveLocal(); }
-  } catch(e){ console.warn('🧊 3D', e); toast('😢 3D could not start'); G.v3on = false; document.body.classList.remove('v3on'); }
-  finally { V3.busy = false; v3Chip(); } }
+  }; }
+function v3Toggle(on){ if(on) v3World(); }   /* 🛕 av-3d3a-f: the old ④-only view (Av3D.start) is retired — the world IS the 3D */
 function petApi(){ return {G, toast, sticker, sound, tone, talkTo, talkP, gainXp, pAct, qStep, freeSpot, near, drawTracker, updateGoal, saveLocal, saveServer, drawLv, closeEmotes, syncMobs, petFollow, mangoItem, cleanName, okName,
   dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob)}; }
 function villageApi(){ return {G, toast, sticker, sound, tone, talkP, talkTo, gainXp, pAct, qStep, freeSpot, near, drawTracker, updateGoal, saveLocal, saveServer, drawLv, closeEmotes, setMob, syncMobs,
   dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob), bag: () => LW ? LW.bag : null, lwSave: () => { if(LW) lwSave(); }}; }
 
 /* ---------- ⏱️ loop ---------- */
-function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
+function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; G.H.spd = (G.runKey || G.runStick) && !G.talking ? 5 : 3.1;   /* 🏃 av-3d3a run */ stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
   if(G.H.hop >= 0){ G.H.hop += dt; if(G.H.hop > 0.5) G.H.hop = -1; }
   G.P.step(dt); if(G.act && G.act.run.done) G.act = null;
   G.footT -= dt; if(G.footT <= 0){ G.footT = 0.5; footsteps(); }
@@ -731,10 +722,11 @@ function controls(){
     G.H.to(x, y); }
   const st = $('stick'), kn = st.querySelector('.knob'), T = UI.stickTracker(st, {player: CURRENT_PLAYER}); let on = null;
   const move = v => { const m = Math.min(1, v.m); kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)';
+    G.runStick = v.m >= 0.95;   /* 🏃 pulled to the rim = run */
     if(m < 0.2){ G.H.vx = G.H.vy = 0; return; } const sx = v.x / (v.m || 1), sy = v.y / (v.m || 1), [wx, wy] = scr2map(sx, sy), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L * m; G.H.vy = wy / L * m; };
   st.addEventListener('pointerdown', e => { if(G.talking) return; closeEmotes(); on = e.pointerId; st.setPointerCapture(e.pointerId); move(T.start(e)); e.preventDefault(); });
   UI.onFastMove(st, e => { if(e.pointerId === on) move(T.at(e)); });
-  const up = e => { if(e.pointerId !== on) return; on = null; G.H.vx = G.H.vy = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  const up = e => { if(e.pointerId !== on) return; on = null; G.H.vx = G.H.vy = 0; G.runStick = false; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   if(UI.stickZone) UI.stickZone(st, null);   // 🕹️ 24js-r: the shared stick zone — lands under the thumb (off the edges + home bar), follows a little past the rim, 👆 on a lost touch
   const press = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(!G.talking) fn(); });
   press($('b-jump'), jumpPress); press($('b-emote'), openEmotes); press($('b-swing'), swingPress); press($('b-act'), interactPress);   /* ✋ av-int1 */
@@ -744,6 +736,7 @@ function controls(){
   const keys = {}; const kv = () => { const x = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), y = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
     if(!x && !y){ if(on == null){ G.H.vx = G.H.vy = 0; } return; } const [wx, wy] = scr2map(x, y), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L; G.H.vy = wy / L; };
   addEventListener('keydown', e => { if(e.target.tagName === 'INPUT') return; if(/^(Arrow|Key[WASD])/.test(e.code)){ keys[e.code] = 1; if(!G.talking) kv(); } }); addEventListener('keyup', e => { if(keys[e.code]){ delete keys[e.code]; kv(); } });
+  addEventListener('keydown', e => { if(e.key === 'Shift') G.runKey = true; }); addEventListener('keyup', e => { if(e.key === 'Shift') G.runKey = false; }); addEventListener('blur', () => { G.runKey = false; });   /* 🏃 hold Shift = run */
   addEventListener('pagehide', () => { saveLocal(); saveServer('leave'); }); document.addEventListener('visibilitychange', () => { if(document.hidden){ saveLocal(); saveServer('hide'); } });
   phoneBar(); fpsTaps(); dressPads(); G.padReady = true; layoutPads(); addEventListener('resize', () => requestAnimationFrame(() => { layoutPads(); drawTracker(); placeGoal(); }));
 }
@@ -775,7 +768,7 @@ function layoutPads(){ const top = $('top'), nav = topNav(); top.style.paddingLe
   /* 📖 the tracker gets its own row under the top buttons when the row is too tight (phones upright) */
   const trk = $('trk'); trk.classList.remove('row2'); const rr = $('right').getBoundingClientRect(), tl = top.getBoundingClientRect().left + (parseFloat(top.style.paddingLeft) || 0);
   if(rr.left - tl - 16 < 220){ trk.classList.add('row2'); trk.style.top = Math.round(Math.max(rr.bottom, nav ? nav.getBoundingClientRect().bottom : 0) + 6) + 'px'; } else trk.style.top = '';
-  const box = $('btns'); UI.pad.petals(box, $('b-jump'), [$('b-act'), $('b-swing'), $('b-emote')], {fit: true});   /* ✋ av-int1: ↖ ⚔️ Fight (top) · ← ✋ (middle, the easiest thumb roll) · ↙ 🎭 Emote (lower) — UiKit petal slots 1 · 2 · 3 */
+  const box = $('btns'); $('b-jump').__pzSz = 76; [$('b-act'), $('b-swing'), $('b-emote')].forEach(b => { b.__pzSz = 56; }); UI.pad.petals(box, $('b-jump'), [$('b-swing'), $('b-act'), null, $('b-emote')], {fit: true});   /* 🌸 av-3d3a (Aowu 22:54): one petal clockwise + ⚔️ / 🎭 swapped = ← ⚔️ Fight · ↖ ✋ · ↗ 🎭 Emote · ↙ empty · smaller for map travel */   /* ✋ av-int1: ↖ ⚔️ Fight (top) · ← ✋ (middle, the easiest thumb roll) · ↙ 🎭 Emote (lower) — UiKit petal slots 1 · 2 · 3 */
   const st = $('stick'); st.style.width = st.style.height = ''; const sr = st.getBoundingClientRect(), left = Math.min(...[...box.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect().left));
   if(left - sr.left - 18 < sr.width) st.style.width = st.style.height = Math.max(104, Math.round(left - sr.left - 18)) + 'px';
   $('toast').style.bottom = Math.round(innerHeight - Math.min(st.getBoundingClientRect().top, box.getBoundingClientRect().top) + 10) + 'px';
