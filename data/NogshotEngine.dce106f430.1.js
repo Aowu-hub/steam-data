@@ -1,0 +1,130 @@
+
+(function(){
+'use strict';
+const TK = (typeof window !== 'undefined' && window.ThrowKit) || (typeof globalThis !== 'undefined' && globalThis.ThrowKit);   /* node: the test loads ThrowKit.html first */
+const D2R = Math.PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
+/* ⛳ clubs (plan §2.2, re-tuned on fl-c1c ThrowKit 2026-12-05: carries 112 · 96 · 74 · 52 m, roll 25 · 18 · 11 · 4 % on fairway) — putter 6 → 3.6 m/s: a full putt rolls ≈ 12 m on a green */
+const CLUBS = [
+  {k: 'driver', em: '🚀', name: 'Driver', loft: 12, v: 52, spin: 0.6},
+  {k: 'wood', em: '🪵', name: 'Wood', loft: 16, v: 42, spin: 0.8},
+  {k: 'iron', em: '⚙️', name: 'Iron', loft: 24, v: 32, spin: 1.0},
+  {k: 'wedge', em: '🥄', name: 'Wedge', loft: 40, v: 24, spin: 1.4},
+  {k: 'putter', em: '⛳', name: 'Putter', loft: 0, v: 3.6, spin: 0}];
+const CB = {}; CLUBS.forEach(c => CB[c.k] = c);
+/* pull → speed: v = club.v · √pull, so the carry grows about in step with the pull (a half pull ≈ a half shot — kid-readable) */
+const vOf = (c, pull) => c.v * Math.sqrt(clamp(pull, 0, 1));
+/* 💥 r1c Power Shot (over-pull 100–115 %): +4.5 % club speed ≈ +8 % carry, the miss spreads 1.6× wider */
+const POWER = {v: 1.045, miss: 1.6};
+const vShot = (c, pull, power) => vOf(c, pull) * (power ? POWER.v : 1);
+/* 🟢 r1c green release (Aowu "a shot landing on the green should not just stop"): Nogshot's own green for full shots — a softer landing stop (soft 0.52, was ThrowKit green 0.7)
+   + less backspin bite → iron rolls on 4–7 m · wedge 1–3 m · driver / wood run on (putts keep ThrowKit's green). REL = backspin kept on a green landing (r1d ball control can add it back) */
+if(TK && TK.SURF && !TK.SURF.nogGreen) TK.SURF.nogGreen = Object.assign({}, TK.SURF.green, {e: 0.3, grab: 0.8, soft: 0.52});
+const REL = {driver: 0.5, wood: 0.5, iron: 0.5, wedge: 0.3};
+function rollOf(H, P, club){ const surf = (x, y) => { const k = H.surf(x, y); return k === 'green' ? 'nogGreen' : k; };
+  if(P.land && H.surf(P.land.x, P.land.y) === 'green' && REL[club] != null) P = Object.assign({}, P, {land: Object.assign({}, P.land, {spin: (P.land.spin || 0) * REL[club]})});
+  return TK.roll(P, surf, H.cup); }
+const MEMO = {};
+function carry(k, pull, lie){ pull = pull == null ? 1 : pull; const key = k + ':' + pull.toFixed(3) + ':' + (lie || 'tee'); if(MEMO[key] != null) return MEMO[key]; const c = CB[k];
+  if(c.k === 'putter') return (MEMO[key] = TK.putt(0, 0, vOf(c, pull), 0, () => 'green').stop.x);
+  const P = TK.path(TK.launch(0, 0, 0, vOf(c, pull), c.loft, 0, 'ball', c.spin, lie || 'tee')); return (MEMO[key] = P.land ? P.land.x : 0); }
+/* 🎚️ levels — r1 plays 🌱 🐣 🔦 (⚡ 🌋 💀 = 🔒 until r2+) · wind m/s range · green size · cup size (kid-generous) · guide arc */
+const LEVELS = ['basic', 'beginner', 'intermediate', 'hard', 'extreme', 'hardcore'];
+const LV = {
+  basic:        {live: true, wind: [0, 0], len: [65, 90], gr: [12, 14], fw: [22, 26], bunk: 1, cupR: 0.22, guided: true, retake: 1, sandOut: true, mult: 1},
+  beginner:     {live: true, wind: [0, 2], len: [75, 105], gr: [10, 13], fw: [18, 22], bunk: 1, cupR: 0.16, guided: false, retake: 0, sandOut: false, mult: 1},
+  intermediate: {live: true, wind: [1, 4], len: [85, 120], gr: [8, 12], fw: [16, 20], bunk: 2, cupR: 0.12, guided: false, retake: 0, sandOut: false, mult: 1},
+  hard:         {live: false, wind: [2, 5], len: [90, 120], gr: [8, 10], fw: [14, 18], bunk: 2, cupR: 0.1, mult: 1},
+  extreme:      {live: false, wind: [3, 6], len: [95, 120], gr: [8, 9], fw: [13, 16], bunk: 2, cupR: 0.09, mult: 1},
+  hardcore:     {live: false, wind: [4, 7], len: [100, 120], gr: [8, 8], fw: [12, 14], bunk: 2, cupR: 0.08, mult: 3}};
+const GOAL = {basic: 'Finish the hole', beginner: 'Par or better ⭐⭐⭐', intermediate: 'Par or better ⭐⭐⭐', hard: 'Par in the wind', extreme: 'Par on a tiny green', hardcore: 'Birdie, no help'};
+const live = k => !!(LV[k] && LV[k].live);
+const CAP = 9;   /* 9 strokes and still not in → Noggy carries it to the cup (finished, 1 ⭐) */
+
+/* ---------- ⛳ the hole (par 3, 65–120 m, tee → fairway with 0–1 bend → green + cup · bunkers beside the green · rough · deep grass out of play) ---------- */
+function segD(px, py, a, b){ const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1, t = clamp(((px - a.x) * dx + (py - a.y) * dy) / L, 0, 1); return hyp(px - a.x - t * dx, py - a.y - t * dy); }
+function lineD(px, py, pts){ let d = 1e9; for(let i = 1; i < pts.length; i++) d = Math.min(d, segD(px, py, pts[i - 1], pts[i])); return d; }
+function makeHole(seed, level, par){ level = LV[level] ? level : 'basic'; const L0 = LV[level], r = TK.rng((seed | 0) * 7919 + LEVELS.indexOf(level) * 104729 + 17), rr = (a, b) => a + (b - a) * r();
+  par = par || 3; const len = Math.round(rr(L0.len[0], L0.len[1])), bend = r() < 0.65 ? rr(-14, 14) : 0, gy = clamp(bend * 0.6 + rr(-6, 6), -16, 16), gr = rr(L0.gr[0], L0.gr[1]), fw = rr(L0.fw[0], L0.fw[1]);
+  const fair = [{x: 0, y: 0}, {x: len * 0.55, y: bend}, {x: len, y: gy}], green = {x: len, y: gy, r: gr};
+  const ca = r() * Math.PI * 2, cd = Math.sqrt(r()) * gr * 0.5, cup = {x: green.x + Math.cos(ca) * cd, y: green.y + Math.sin(ca) * cd, r: L0.cupR, cap: 1.6};
+  const inDir = Math.atan2(gy - bend, len * 0.45), bunkers = [];   /* the approach direction into the green */
+  const nb = L0.bunk === 2 ? 1 + (r() < 0.6 ? 1 : 0) : 1; let side = r() < 0.5 ? -1 : 1;
+  for(let i = 0; i < nb; i++){ const br = rr(2.4, 3.4), a = inDir + side * rr(65, 115) * D2R, d = gr + 1.9 + br; bunkers.push({x: green.x + Math.cos(a) * d, y: green.y + Math.sin(a) * d, r: br}); side = -side; }
+  const wsp = rr(L0.wind[0], L0.wind[1]), w = TK.wind(seed * 31 + 7, wsp);
+  const bounds = {x0: -14, x1: len + 30, y0: -48, y1: 48};
+  const H = {seed, level, par, len, tee: {x: 0, y: 0}, fair, fw, green, cup, bunkers, wind: {x: w.x, y: w.y, speed: wsp, dirDeg: w.dirDeg}, bounds};
+  H.surf = (x, y) => { const dg = hyp(x - green.x, y - green.y); if(dg < gr) return 'green'; if(dg < gr + 1.6) return 'fringe';
+    for(const b of bunkers) if(hyp(x - b.x, y - b.y) < b.r) return 'sand';
+    if(x > -3 && x < 3 && Math.abs(y) < 2.5) return 'tee';
+    const d = lineD(x, y, fair); if(d < fw / 2) return 'fairway';
+    if(d < fw / 2 + 22 && x > bounds.x0 && x < bounds.x1) return 'rough'; return 'deep'; };
+  H.out = (x, y) => H.surf(x, y) === 'deep' || x < bounds.x0 || x > bounds.x1 || y < bounds.y0 || y > bounds.y1;
+  H.toCup = b => hyp(cup.x - b.x, cup.y - b.y);
+  return H; }
+
+/* ---------- 🏌️ club pick ---------- */
+function suggest(dist, lie){ if(lie === 'green' || (lie === 'fringe' && dist <= 10) || dist <= 4) return 'putter';
+  if(lie === 'sand' && dist <= 55) return 'wedge';
+  for(const k of ['wedge', 'iron', 'wood', 'driver']) if(carry(k, 1, lie === 'tee' ? 'tee' : 'fairway') >= dist * 0.96) return k; return 'driver'; }
+
+/* ---------- 💥 one shot ---------- */
+const SIDE = {P: 0, G: 3, g: 7, M: 14}, PSIDE = {P: 0, G: 1.5, g: 3.5, M: 7};
+function shoot(H, ball, o){ const c = CB[o.club] || CB.iron, lie = H.surf(ball.x, ball.y), L = TK.LIES[lie] || TK.LIES.fairway, g = o.grade || 'P', sg = (o.err || 0) < 0 ? -1 : 1;
+  const sideErr = (c.k === 'putter' ? PSIDE[g] : SIDE[g] * (L.ctrl || 1) * (o.power ? POWER.miss : 1)) * (g === 'P' ? 0 : sg), dir = (o.aim || 0) + sideErr, cup = H.cup;
+  let P, R;
+  if(c.k === 'putter'){ R = TK.putt(ball.x, ball.y, vOf(c, o.pull), dir, H.surf, cup); P = {pts: [{x: ball.x, y: ball.y, z: 0, t: 0}], land: null, apex: 0}; }
+  else { const loft = c.loft - (g === 'M' ? 6 : 0); P = TK.path(TK.launch(ball.x, ball.y, 0, vShot(c, o.pull, o.power), loft, dir, 'ball', c.spin, lie), {wind: H.wind}); R = rollOf(H, P, c.k); }
+  let stop = R.stop ? {x: R.stop.x, y: R.stop.y} : {x: ball.x, y: ball.y}; const out = !R.inCup && H.out(stop.x, stop.y);
+  let sand = !R.inCup && H.surf(stop.x, stop.y) === 'sand';
+  if(sand && LV[H.level].sandOut){ const gx = H.green.x - stop.x, gy = H.green.y - stop.y, gl = hyp(gx, gy) || 1; for(let i = 0; i < 40 && H.surf(stop.x, stop.y) === 'sand'; i++){ stop.x += gx / gl * 0.5; stop.y += gy / gl * 0.5; } sand = 'out'; }   /* 🌱 the ball hops out of the sand */
+  return {P, R, stop, inCup: !!R.inCup, lie, out, sand, side: sideErr, dir, club: c.k, power: !!o.power}; }
+
+/* ---------- 🎯 aiming helpers (bisection on the real physics, this hole's wind) ---------- */
+const dirTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x) / D2R;
+function landOf(H, ball, c, pull, aim){ const P = TK.path(TK.launch(ball.x, ball.y, 0, vOf(c, pull), c.loft, aim, 'ball', c.spin, H.surf(ball.x, ball.y)), {wind: H.wind}); return P.land || {x: ball.x, y: ball.y}; }
+function plan(H, ball, target, club){ const c = CB[club] || CB.iron, dist = hyp(target.x - ball.x, target.y - ball.y); let aim = dirTo(ball, target), pull = 1, land = null;
+  for(let pass = 0; pass < 3; pass++){ let lo = 0.02, hi = 1;
+    for(let i = 0; i < 22; i++){ const m = (lo + hi) / 2, l = landOf(H, ball, c, m, aim), d = (l.x - ball.x) * Math.cos(aim * D2R) + (l.y - ball.y) * Math.sin(aim * D2R); if(d < dist) lo = m; else hi = m; }
+    pull = (lo + hi) / 2; land = landOf(H, ball, c, pull, aim); const e = dirTo(ball, land) - dirTo(ball, target); aim -= e; }
+  return {pull, aim, land}; }
+function puttFor(H, ball){ const c = CB.putter, aim = dirTo(ball, H.cup), d = H.toCup(ball) + 0.35; let lo = 0, hi = 1;
+  for(let i = 0; i < 24; i++){ const m = (lo + hi) / 2, s = TK.putt(ball.x, ball.y, vOf(c, m), aim, H.surf, null).stop, g = (s.x - ball.x) * Math.cos(aim * D2R) + (s.y - ball.y) * Math.sin(aim * D2R); if(g < d) lo = m; else hi = m; }
+  return {pull: (lo + hi) / 2, aim}; }
+/* 🌱 the marker placed for you: the landing spot that rolls on to the cup (2 roll-back corrections), never past the club's reach */
+function bestTarget(H, ball, club){ const lie = H.surf(ball.x, ball.y), k = club || suggest(H.toCup(ball), lie);
+  if(k === 'putter') return {x: H.cup.x, y: H.cup.y, club: k};
+  let t = {x: H.cup.x, y: H.cup.y};
+  for(let i = 0; i < 3; i++){ const p = plan(H, ball, t, k), s = shoot(H, ball, {club: k, pull: p.pull, aim: p.aim, grade: 'P'}); if(s.inCup) break;
+    t = {x: t.x + (H.cup.x - s.stop.x) * 0.85, y: t.y + (H.cup.y - s.stop.y) * 0.85}; }
+  const reach = carry(k, 1, lie === 'tee' ? 'tee' : 'fairway') * 0.98, d = hyp(t.x - ball.x, t.y - ball.y);
+  if(d > reach){ t = {x: ball.x + (t.x - ball.x) * reach / d, y: ball.y + (t.y - ball.y) * reach / d}; }
+  return {x: t.x, y: t.y, club: k}; }
+function careful(H, ball){ const lie = H.surf(ball.x, ball.y), k = suggest(H.toCup(ball), lie);
+  if(k === 'putter'){ const p = puttFor(H, ball); return {club: k, pull: p.pull, aim: p.aim, grade: 'P', err: 0}; }
+  const t = bestTarget(H, ball, k), p = plan(H, ball, t, k); return {club: k, pull: p.pull, aim: p.aim, grade: 'P', err: 0, target: t}; }
+/* 🤖 Robo-Caddie: aims like the careful bot, presses like GaugeKit's bot at this level, pulls a little off */
+const BOTP = {basic: [0.2, 0.35, 0.3], beginner: [0.3, 0.35, 0.25], intermediate: [0.4, 0.35, 0.18], hard: [0.55, 0.3, 0.12], extreme: [0.62, 0.26, 0.09], hardcore: [0.7, 0.22, 0.07]};
+function bot(level, seed){ const r = TK.rng((seed | 0) * 13 + 5), B = BOTP[level] || BOTP.basic;
+  const press = () => { const x = r(); return x < B[0] ? 'P' : x < B[0] + B[1] ? 'G' : x < B[0] + B[1] + B[2] ? 'g' : 'M'; };
+  return {press, shot(H, ball){ const s = careful(H, ball), g = press(), off = {P: 0.04, G: 0.1, g: 0.18, M: 0.28}[g];
+    return Object.assign(s, {grade: g, err: r() < 0.5 ? -0.1 : 0.1, pull: clamp(s.pull * (1 + (r() * 2 - 1) * off), 0.05, 1)}); }}; }
+
+/* ---------- 📋 whole hole, no screen (tests · fairPar) ---------- */
+function play(H, who){ let ball = {x: H.tee.x, y: H.tee.y}, n = 0;
+  while(n < CAP){ const s = who(H, ball, n); const res = shoot(H, ball, s); n++; if(res.inCup) return n; if(!res.out) ball = res.stop; }
+  return CAP + 1; }
+function fairPar(H, tries){ const out = []; for(let i = 0; i < (tries || 20); i++) out.push(play(H, careful)); out.sort((a, b) => a - b); return out[out.length >> 1]; }
+function order(players, H){ const left = players.filter(p => !p.done); if(!left.length) return null; return left.slice().sort((a, b) => H.toCup(b.ball) - H.toCup(a.ball) || a.seat - b.seat)[0]; }
+
+/* ---------- 🏁 scoring ---------- */
+function sticker(n, par){ if(n === 1) return {em: '🎯', name: 'Hole in one!'}; const d = n - par;
+  return d <= -3 ? {em: '🦢', name: 'Albatross!'} : d === -2 ? {em: '🦅', name: 'Eagle!'} : d === -1 ? {em: '🐦', name: 'Birdie!'} : d === 0 ? {em: '⛳', name: 'Par'} :
+    d === 1 ? {em: '🟡', name: 'Bogey'} : d === 2 ? {em: '🟠', name: 'Double bogey'} : {em: '🔵', name: '+' + d}; }
+const score = (n, par, level) => Math.max(0, par + 3 - n) * 10 * ((LV[level] || {}).mult || 1);
+const stars = (n, par, finished) => n <= par ? 3 : n <= par + 2 ? 2 : finished ? 1 : 0;
+/* feats sent with saveLevelResult (GameData FEAT_DEFS nogshot) */
+const feats = rec => ({holes: 1, pars: rec.strokes <= rec.par ? 1 : 0, birdies: rec.strokes < rec.par ? 1 : 0, aces: rec.strokes === 1 ? 1 : 0, longPutt: Math.round(rec.longPutt || 0), bestSwings: rec.perfects || 0});
+
+const api = {CLUBS, CB, vOf, vShot, POWER, REL, rollOf, carry, LEVELS, LV, GOAL, live, CAP, makeHole, suggest, shoot, plan, puttFor, bestTarget, careful, bot, play, fairPar, order, sticker, score, stars, feats, dirTo, SIDE, PSIDE, version: 'nog-r1c'};
+if(typeof window !== 'undefined') window.NogshotEngine = api; if(typeof module !== 'undefined') module.exports = api;
+})();
