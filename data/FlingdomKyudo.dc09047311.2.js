@@ -1,0 +1,131 @@
+
+(function(){
+'use strict';
+function make(ctx, R, kit){
+  const {T, V, E0, TK, GK, UIK, J, cam, wrap, UIs, chip, wait, clamp, ss, Z} = ctx, {Bld, G, M} = ctx.K, {toW, mkArrow, RG} = kit, Q0 = E0.KYU, D2R = Math.PI / 180;
+  const KG = new T.Group(); KG.visible = false; RG.add(KG);
+  const MAT = Q0.mato, CZ = Q0.centre, DX = Q0.dist;
+  /* ---------- 🏯 the plain dojo: wooden shooting floor (shajō) + a plain roof · the lawn · the sand bank (azuchi) + its roof · the mato ---------- */
+  const at = (x, y, z) => toW(x, y, z);
+  { const b = new Bld(), box = (c, x, y, z, sx, sy, sz, rx) => { const p = at(x, y, z); b.add(G.box, c, M(p.x, p.y, p.z, rx || 0, 0, 0, sy, sz, sx)); };   /* sx = along the range (ThrowKit x) · sy = across · sz = up */
+    box('#C9A46A', -1.2, 0, 0.012, 4.6, 7.2, 0.024);   /* the floor */
+    for(let i = -3; i <= 3; i++) box('#B08C55', -1.2, i * 1.0, 0.026, 4.6, 0.02, 0.006);   /* plank lines */
+    [[-3.4, -3.5], [-3.4, 3.5], [0.9, -3.5], [0.9, 3.5]].forEach(([x, y]) => box('#6E4B2A', x, y, 1.45, 0.14, 0.14, 2.9));
+    box('#5A4636', -1.25, 0, 2.95, 5.0, 7.6, 0.12); box('#4A392C', 0.95, 0, 2.85, 0.16, 7.6, 0.14);   /* roof + its front beam */
+    box('#E9DFC8', -1.25, -3.55, 1.45, 4.3, 0.08, 2.9); for(let x = -3.2; x <= 0.8; x += 1) box('#7A5A36', x, -3.5, 1.45, 0.06, 0.04, 2.9); box('#7A5A36', -1.25, -3.5, 0.9, 4.3, 0.04, 0.06);   /* a plain back wall (paper + wood) */
+    box('#D8C08E', DX + 0.75, 0, 0.85, 1.3, 7.0, 1.7, 0); box('#CDB17A', DX + 0.2, 0, 0.12, 0.5, 7.0, 0.24);   /* the sand bank + its foot */
+    [-3.6, 3.6].forEach(y => { box('#6E4B2A', DX + 1.2, y, 1.3, 0.14, 0.14, 2.6); box('#6E4B2A', DX - 0.1, y, 1.3, 0.14, 0.14, 2.6); });
+    box('#5A4636', DX + 0.55, 0, 2.62, 2.0, 7.6, 0.12);   /* the azuchi roof */
+    KG.add(b.mesh(undefined, false)); }
+  /* kasumi mato: white + black rings (drawn in code) */
+  const matoTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), Rr = 124;
+    [[1, '#16161A'], [0.86, '#FAFAF5'], [0.8, '#16161A'], [0.74, '#FAFAF5'], [0.6, '#16161A'], [0.47, '#FAFAF5'], [0.41, '#16161A'], [0.35, '#FAFAF5']].forEach(([r, col]) => { g.beginPath(); g.arc(128, 128, Rr * r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); });
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+  const MATO = new T.Group(); KG.add(MATO);
+  { const f = new T.Mesh(new T.CircleGeometry(MAT / 2, 48), new T.MeshBasicMaterial({map: matoTex})); f.position.z = 0.004; MATO.add(f);
+    const rim = new T.Mesh(new T.TorusGeometry(MAT / 2, 0.012, 6, 40), new T.MeshLambertMaterial({color: '#8A6A3E'})); MATO.add(rim);
+    MATO.position.copy(at(DX, 0, CZ)); MATO.rotation.y = 0; }   /* three +z faces the archer (ThrowKit −x) */
+  /* ---------- 🖥️ the HUD ---------- */
+  const ui = document.createElement('div'); ui.className = 'fk-ui fk-hide';
+  ui.innerHTML = '<div class="fk-stages">' + '<i></i>'.repeat(8) + '</div><div class="fk-name"></div><div class="fk-arrow"></div><div class="fk-calm"></div><div class="fk-mark"></div>';
+  wrap.appendChild(ui); const $u = s => ui.querySelector(s), DOTS = [...$u('.fk-stages').children], NAME = $u('.fk-name'), ARW = $u('.fk-arrow'), CALM = $u('.fk-calm'), MARK = $u('.fk-mark');
+  const NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+  function stage(i){ ST.stage = i; DOTS.forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'now' : ''; }); const S = Q0.STAGES[i]; NAME.innerHTML = S ? NUM[i] + ' ' + S.n + '<small>' + S.en + '</small>' : ''; }
+  /* ---------- 🔔 one soft bell (own tiny sound — GaugeKit's chimes are too bright for the dojo) ---------- */
+  let AC = null; function bell(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); const t = AC.currentTime;
+    [[392, 0.09], [784, 0.035], [1176, 0.015]].forEach(([f, v]) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 3.3); }); } catch(e){} }
+  /* ---------- 🧍 the 8 stages as poses (side-on, LEFT shoulder to the mato, head turned to it) ---------- */
+  const P = kit.P, LOOK = {head: [0, -1.25, 0], neck: [0, -0.2, 0]}, WIDE = {legL: [0, 0, -0.3], legR: [0, 0, 0.3], kneeL: [0.04, 0, 0], kneeR: [0.04, 0, 0]};
+  const PK = {
+    rei: P({legL: [0, 0, -0.08], legR: [0, 0, 0.08], body: [0.32, 0, 0], head: [0.25, 0, 0], armL: [0.1, 0, -0.12], armR: [0.1, 0, 0.12]}),
+    stand: P(Object.assign({armL: [-0.15, 0, -0.22], elbowL: [-0.2, 0, 0], armR: [-0.1, 0, 0.18], elbowR: [-0.2, 0, 0]}, {legL: [0, 0, -0.1], legR: [0, 0, 0.1]}, LOOK)),
+    ashibumi: P(Object.assign({armL: [-0.15, 0, -0.22], elbowL: [-0.2, 0, 0], armR: [-0.1, 0, 0.18], elbowR: [-0.2, 0, 0]}, WIDE, LOOK)),
+    dozukuri: P(Object.assign({armL: [-0.2, 0, -0.22], elbowL: [-0.25, 0, 0], armR: [-0.15, 0, 0.18], elbowR: [-0.25, 0, 0], chest: [-0.05, 0, 0]}, WIDE, LOOK)),
+    yugamae: P(Object.assign({armL: [-0.95, 0, -0.3], elbowL: [-0.35, 0, 0], armR: [-0.95, 0, 0.3], elbowR: [-0.6, 0, 0]}, WIDE, LOOK)),
+    uchiokoshi: P(Object.assign({armL: [-2.75, 0, -0.45], elbowL: [-0.25, 0, 0], armR: [-2.75, 0, 0.35], elbowR: [-0.75, 0, 0]}, WIDE, LOOK)),
+    daisan: P(Object.assign({armL: [-1.7, 0, -1.0], elbowL: [-0.1, 0, 0], armR: [-2.0, 0, 0.75], elbowR: [-1.7, 0, 0]}, WIDE, LOOK)),
+    kai: P(Object.assign({armL: [0, 0, -1.52], elbowL: [0, 0, 0], armR: [-0.15, 0, 1.4], elbowR: [-2.5, 0, 0], wristR: [0.3, 0, 0], chest: [0, -0.1, 0]}, WIDE, LOOK)),
+    hanare: P(Object.assign({armL: [0, 0, -1.52], elbowL: [0, 0, 0], armR: [0.1, 0, 1.5], elbowR: [-0.25, 0, 0], wristR: [0.2, 0, 0], chest: [0, -0.06, 0]}, WIDE, LOOK))};
+  PK.zanshin = PK.hanare;
+  const mixP = (a, b, u) => { const o = Z(); for(const n in o) if(Array.isArray(o[n])) o[n] = (a[n] || o[n]).map((v, i) => v + ((b[n] || o[n])[i] - v) * u); return o; };
+  const ST = {on: false, stage: -1, pose: 'stand', from: 'stand', u: 1, dur: 0.6, draw: 0, view: 'wide', fly: null, stuck: [], LV: 'intermediate', yu: 0};
+  const go = (k, dur) => { ST.from = ST.pose === 'draw' ? 'kai' : ST.pose; ST.pose = k; ST.u = 0; ST.dur = dur || 0.6; ST.snap = ST.pose; };
+  let CUR = PK.stand;
+  function pose(dt){ ST.u = Math.min(1, ST.u + dt / Math.max(0.05, ST.dur) * (ctx.speed() || 1));
+    if(ST.pose === 'draw'){ const d = ST.draw; CUR = d < 0.5 ? mixP(PK.uchiokoshi, PK.daisan, ss(d / 0.5)) : mixP(PK.daisan, PK.kai, ss((d - 0.5) / 0.5)); }
+    else CUR = mixP(PK[ST.from] || PK.stand, PK[ST.pose] || PK.stand, ss(ST.u));
+    if(ST.pose === 'zanshin' || ST.pose === 'hanare') ST.yu = Math.min(1, ST.yu + dt * 3); else ST.yu = Math.max(0, ST.yu - dt * 2);
+    R.yugaeri = ST.yu * Math.PI * 0.9;   /* the bow turns in the left hand after the release (yugaeri) */
+    return CUR; }
+  /* ---------- 🏹 the arrow: flies along the engine path, then stays where it struck ---------- */
+  const _a = new T.Vector3(), _b = new T.Vector3(), _up = new T.Vector3(0, 1, 0);
+  const along = (o, a, b) => { _b.subVectors(b, a); if(_b.lengthSq() > 1e-9) o.quaternion.setFromUnitVectors(_up, _b.normalize()); };
+  function frame(dt){ if(!ST.on) return; const F = ST.fly;
+    if(F){ F.t += dt * F.slow; const p = TK.at(F.pts, F.t), q = TK.at(F.pts, F.t + 0.01), a = toW(p.x, p.y, p.z), b = toW(q.x, q.y, q.z); F.obj.position.copy(a); along(F.obj, a, b);
+      if(F.t >= F.pts[F.pts.length - 1].t){ ST.fly = null; F.res(); } } }
+  /* ---------- 📷 cameras: wide · side (the archer, for the stages) · aim (over the shoulder to the mato) · fly · mato ---------- */
+  const CT = new T.Vector3(), CL = new T.Vector3(), LK = new T.Vector3(); let FOV = 46, SNAP = true;
+  function camF(dt){ const A = R.A, ap = A ? toT(A.root.position) : {x: -0.15, y: 0, z: 0}; let fv = 46, kk = 4;
+    const v = ST.view;
+    if(v === 'side'){ const port = (cam.aspect || 1) < 1, d = port ? 8.8 : 5.4; CT.copy(toW(ap.x + 0.35 + d * 0.5, ap.y + d * 0.87, port ? 1.2 : 1.3)); CL.copy(toW(ap.x + 0.35, ap.y, port ? 0.74 : 1.08)); fv = 38; }   /* 📱 portrait: further back + the archer higher, the breath ring below him · 🩹 fl-r2-0: 30° round toward the mato — the head is turned to the mato (monomi), so a flat side view showed only the back of the big chibi head ("the camera is behind him") — now the face reads */
+    else if(v === 'aim'){ CT.copy(toW(ap.x - 1.4, ap.y + 0.5, 1.7)); CL.copy(toW(DX, 0, CZ + 0.05)); fv = 5.5; kk = 3; }
+    else if(v === 'fly' && ST.fly){ const p = ST.fly.obj.position; CT.set(p.x + 0.5, p.y + 0.25, p.z + 1.6); CL.set(p.x - 0.1, p.y - 0.06, p.z - 5); fv = 40; kk = 30; }
+    else if(v === 'mato'){ const asp = cam.aspect || 1, port = asp < 1; CT.copy(toW(DX - 2.0, 1.15, CZ + 0.3)); CL.copy(toW(DX, 0, CZ - (port ? 0.1 : 0.04)));   /* 🩹 fl-r2-0: ¾ from the side so the stuck arrow's shaft + feathers read (it pointed at the camera) */
+      const dd = Math.hypot(2.0, 1.15, 0.3), hw = MAT / 0.6 / 2;   /* the mato ≤ 60 % of the screen WIDTH (a portrait phone was all mato) */
+      fv = Math.max(24, 2 * Math.atan(hw / dd / asp) / D2R); kk = 6; }
+    else { CT.copy(toW(ap.x - 3.0, ap.y + 2.1, 1.8)); CL.copy(toW(ap.x + 6, ap.y - 0.9, 1.0)); fv = 55; }
+    const k = SNAP ? 1 : 1 - Math.exp(-dt * kk); SNAP = false; cam.position.lerp(CT, k); LK.lerp(CL, k); cam.lookAt(LK); FOV += (fv - FOV) * Math.min(1, k * 1.5); return FOV; }
+  const toT = kit.toT;
+  const view = (v, snap) => { ST.view = v; if(snap) SNAP = true; };
+  /* ---------- 🔁 one arrow for one archer ---------- */
+  const auto = p => p.bot || window.FL_AUTO, W = ms => wait(ms / (ctx.speed() || 1));
+  const anchor = () => { const r = wrap.getBoundingClientRect(); return {x: r.width * (r.width > r.height ? 0.72 : 0.5), y: r.height * (r.width > r.height ? 0.52 : 0.74)}; };
+  async function shoot(Cf, PS, p, i, ok){ const LV = ST.LV, kid = !auto(p), hayaO = i % 2 ? 'otoya' : 'haya';
+    R.A = p.A; kit.place(PS, p, kit.yumi()); R.pose = 'stance'; R.draw = 0; ST.pose = ST.from = 'stand'; ST.u = 1; ST.draw = 0; MARK.classList.remove('on');
+    Cf.on('turn', {p, n: i, k: 'kyudo'}); ctx.strip(); chip('wind').textContent = ''; chip('ang').textContent = '🎌 ' + DX + ' m · Yumi';   /* 🩹 fl-r2-0: no 🎯 Target chips (wind 0.0 · 10 m Longbow) in the hall */ ARW.textContent = '🎌 ' + (i + 1) + ' / ' + ST.n + ' · ' + hayaO; CALM.textContent = '🍃 calm ' + (E0.kyuCalm(p) || '–');
+    view('wide', true); UIs.turnb.innerHTML = `<div>${p.em} ${ctx.esc(p.name)}<small>🎌 arrow ${i + 1} of ${ST.n} · ${hayaO}</small></div>`; const tb = UIs.turnb.firstChild; void tb.offsetWidth; tb.classList.add('in');
+    await W(1100); if(!ok()) return false;
+    if(i === 0){ go('rei', 0.5); await W(900); if(!ok()) return false; go('stand', 0.5); await W(500); }   /* 🙇 a small standing bow (rei) before the first arrow */
+    view('side', true);
+    for(let s = 0; s < 3; s++){ stage(s); go(['ashibumi', 'dozukuri', 'yugamae'][s], 0.7); await W(kid ? 800 : 560); if(!ok()) return false; }
+    let c;
+    if(!kid){ c = E0.kyuBot(LV, p.seed || 7, i);
+      stage(3); go('uchiokoshi', 0.8); await W(1000); if(!ok()) return false;
+      stage(4); R.pose = 'draw'; ST.pose = 'draw'; for(let k = 1; k <= 12; k++){ ST.draw = k / 12; R.draw = ST.draw; await W(70); } if(!ok()) return false;
+      stage(5); view('aim', true); await W(900); stage(6); await W(300); if(!ok()) return false; }
+    else { const B = Q0.breath, win = Q0.win[LV], o = {inMs: B.inMs, outMs: B.outMs, win, at: anchor};
+      stage(3); const r1 = await UIK.breath(Object.assign({want: 'top', hint: '🌬️ Breathe in with the ring · tap when it is biggest — the bow rises'}, o)); if(!ok()) return false;
+      go('uchiokoshi', 0.9); await W(900); if(!ok()) return false;
+      stage(4); R.pose = 'draw'; ST.pose = 'draw'; ST.draw = 0;
+      const r2 = await UIK.breath(Object.assign({want: 'out', taps: 3, hint: '🌬️ Draw apart: tap once on each out-breath (3 breaths)', onTap: n => { ST.draw = n / 3; R.draw = ST.draw; }}, o)); if(!ok()) return false;
+      ST.draw = 1; R.draw = 1; stage(5); view('aim', true); await W(500);
+      const r3 = await UIK.sway({period: Q0.sway[LV], win: Q0.swayWin[LV], phase: ((p.seed || 3) * 0.37 + i * 0.29) % 1, at: anchor, hint: '🎯 Kai — full draw. Tap when the needle is on the gold'}); if(!ok()) return false;
+      stage(6); const r4 = await UIK.breath(Object.assign({want: 'small', hint: '🌬️ Breathe out… let go when the ring is smallest'}, o)); if(!ok()) return false;
+      c = {raise: r1.calm, draw: r2.calm, aim: r3.x, release: r4.calm}; }
+    /* ⑦ hanare — the arrow leaves · ⑧ zanshin — stay still */
+    const from = {x: 0, y: 0, z: Q0.eye}, A = E0.kyuArrow(LV, c, (p.seed || 7) * 7 + i * 13 + 1, from);
+    R.pose = 'release'; R.u = 0; go('hanare', 0.18); GK.AU.whoosh(0.35, 0.08);
+    const obj = mkArrow(p.col || '#E8E2D5'); obj.scale.set(1, 1.25, 1); RG.add(obj); ST.stuck.push(obj); view('fly', true);
+    await new Promise(res => { ST.fly = {obj, pts: A.P.pts, t: 0, slow: (kid ? 0.6 : 0.9), res}; }); if(!ok()) return false;
+    if(A.hit){ GK.AU.thump(210, 0.06, 0.22); view('mato', true); } else { GK.AU.thump(80, 0.1, 0.12); view('mato', true); }
+    stage(7); go('zanshin', 0.3);
+    const rec = {hit: A.hit, calm: A.calm, r: +A.r.toFixed(3), k: hayaO, n: i}; p.kyu.push(rec);
+    MARK.innerHTML = (A.hit ? '◯' : '✕') + '<small>' + (A.hit ? 'hit' : 'miss') + ' · 🍃 ' + A.calm + '</small>'; MARK.classList.add('on'); CALM.textContent = '🍃 calm ' + E0.kyuCalm(p);
+    Cf.on('kyu', {p, a: rec, n: i}); ctx.strip();
+    if(kid && !ST.lesson){ ST.lesson = true; UIs.lesson.innerHTML = E0.kyuLesson; UIs.lesson.classList.remove('fl-hide'); Cf.on('lesson', {k: 'kyudo'}); setTimeout(() => UIs.lesson.classList.add('fl-hide'), 5200); }
+    await W(1500); MARK.classList.remove('on'); stage(-1); go('stand', 0.6); R.pose = 'stance'; return ok(); }
+  /* ---------- 🔁 the round: arrow by arrow, archer by archer (haya for everyone, then otoya …) ---------- */
+  async function run(Cf, PS, ok){ show(true); chip('wind').textContent = ''; chip('ang').textContent = '🎌 ' + DX + ' m · Yumi'; ST.LV = Cf.level; ST.n = Cf.size; ST.lesson = false; clearStuck(); ui.classList.remove('fk-hide');
+    PS.forEach((p, i) => { p.kyu = []; p.col = ['#E8E2D5', '#D9C7A0', '#C9D8E0', '#E3D0D8'][i % 4]; });
+    bell(); await wait(400);
+    for(let i = 0; i < ST.n; i++) for(const p of PS){ if(!ok()) return false; const r = await shoot(Cf, PS, p, i, ok); if(!r) return false; }
+    ui.classList.add('fk-hide'); return true; }
+  function clearStuck(){ ST.stuck.splice(0).forEach(o => { RG.remove(o); o.traverse(m => { if(m.geometry) m.geometry.dispose(); }); }); }
+  function show(on){ ST.on = !!on; KG.visible = ST.on; if(!ST.on){ ui.classList.add('fk-hide'); ST.fly = null; clearStuck(); R.yugaeri = 0; ST.yu = 0; stage(-1); } }
+  /* 🧪 pictures: the archer at a stage (u = how far into it · 'draw' u = the draw 0–1) from a view */
+  function peek(A, k, u, v){ show(true); R.A = A; A.root.visible = true; A.root.position.copy(toW(-0.15, 0, 0)); A.root.rotation.y = Math.PI / 2;
+    if(k === 'draw'){ ST.pose = 'draw'; ST.draw = u == null ? 1 : u; R.pose = 'draw'; R.draw = ST.draw; } else { ST.from = k; ST.pose = k; ST.u = 1; R.pose = k === 'hanare' || k === 'zanshin' ? 'release' : 'stance'; R.draw = 0; ST.yu = k === 'zanshin' ? 1 : 0; }
+    const si = Q0.STAGES.findIndex(s => s.k === k); stage(si); ui.classList.remove('fk-hide'); view(v || 'side', true); }
+  return {run, frame, pose, cam: camF, show, peek, get state(){ return ST; }, get mato(){ return MATO; }}; }
+window.FlingdomKyudo = {make, version: 'fl-r2-0'};
+})();
