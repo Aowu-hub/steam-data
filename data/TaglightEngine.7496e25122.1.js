@@ -1,0 +1,420 @@
+
+(function(){
+'use strict';
+/* ================= 🧺 the yard core (TGYard, look test v5 — unchanged rules) ================= */
+var TGYard = (function(){
+  const N = {run: 4.5, walk: 2.5, crouch: 1.5, jumpUp: 0.75, drop: 1.5, eye: 1.2, eyeC: 0.75, body: 0.8, bodyC: 0.5, head: 1.3, headC: 0.85};
+  const TIP = {   /* §11.7 numbers */
+    '🪠': {good: 12, max: 16, speed: 14, base: 0.31, arc: false},
+    '🎨': {good: 18, max: 22, speed: 26, base: 0.33, arc: false},
+    '❄️': {min: 6, good: 14, max: 14, speed: 10, base: 0.28, arc: true}};
+  const H = {wall: 2.4, low: 0.9, crate: 0.7, ledge: 1.4};
+  /* ---------- 🗺️ pieces (cyan half; the mirror makes pink) ---------- */
+  function cyanHalf(){ return [
+    {kind: 'pad', x: -9, z: 9, r: 1.1},
+    {kind: 'wall', name: 'L-wall', x: -6.65, z: 5.6, w: 2.3, d: 0.4},
+    {kind: 'wall', name: 'L-wall', x: -5.6, z: 6.65, w: 0.4, d: 2.3},
+    {kind: 'ramp', name: 'Ramp', x: -10.2, z: 4.4, w: 1.6, d: 2.4, h0: 0, h1: H.ledge},   /* rises toward −z */
+    {kind: 'ledge', name: 'Ledge', x: -10.2, z: 1.1, w: 1.6, d: 4.2, h: H.ledge},
+    {kind: 'crate', name: 'Stack W', x: -4.6, z: 1.6, w: 1, d: 1, h: 0.7},
+    {kind: 'crate', name: 'Stack W', x: -5.6, z: 1.6, w: 1, d: 1, h: 1.4},
+    {kind: 'crate', name: 'Stack S', x: -2.2, z: 7.4, w: 1, d: 1, h: 0.7},
+    {kind: 'crate', name: 'Stack S', x: -3.2, z: 7.4, w: 1, d: 1, h: 1.4},
+    {kind: 'low', name: 'Low wall', x: -3.4, z: 3.9, w: 2.2, d: 0.3},
+    {kind: 'low', name: 'Low wall', x: -6.1, z: -2.0, w: 0.3, d: 2.2},
+    {kind: 'crate', name: 'Crate pile', x: -8.5, z: -3.5, w: 1, d: 1, h: 1.4},
+    {kind: 'crate', name: 'Crate pile', x: 4.0, z: 7.0, w: 1, d: 1, h: 1.4},
+    {kind: 'grass', name: 'Grass', x: -9.8, z: -5.6, w: 2.4, d: 3.6},
+    {kind: 'grass', name: 'Grass', x: -5.6, z: -9.8, w: 3.6, d: 2.4},
+    {kind: 'crate', name: 'Crate pile', x: 2.6, z: 9.4, w: 1, d: 1, h: 1.4},
+    {kind: 'crate', name: 'Crate pile', x: -3.6, z: -5.0, w: 1, d: 1, h: 1.4},
+    {kind: 'wall', name: 'Board', x: -0.6, z: 5.55, w: 0.4, d: 2.3},
+    {kind: 'low', name: 'Low wall', x: -1.4, z: 9.6, w: 0.3, d: 1.6},
+    {kind: 'wall', name: 'Corner', x: -10.3, z: -10.3, w: 1.6, d: 1.6},
+    {kind: 'wall', name: 'Long wall', x: -7.8, z: -7.8, w: 0.4, d: 10.4, a: -Math.PI / 4},
+    {kind: 'pipe', name: 'Pipe', ax: -8.95, az: -7.45, bx: -7.45, bz: -8.95, len: 1.6},
+    {kind: 'refill', x: -4.3, z: 9.7, r: 0.8},
+    {kind: 'crate', name: 'Crate', x: -5.7, z: 10.1, w: 1, d: 1, h: 0.7},
+    /* ⬜ hut = 4 corner L pieces, walls 1.5 m (runners can't see over · high ground + ❄️ arcs can) (doors 1.8 m in the middle of each side); SW + NW here, the mirror gives NE + SE */
+    {kind: 'wall', name: 'Hut', x: -2.5, z: 1.775, w: 0.3, d: 1.75, h: 1.5},
+    {kind: 'wall', name: 'Hut', x: -1.775, z: 2.5, w: 1.75, d: 0.3, h: 1.5},
+    {kind: 'wall', name: 'Hut', x: -2.5, z: -1.775, w: 0.3, d: 1.75, h: 1.5},
+    {kind: 'wall', name: 'Hut', x: -1.775, z: -2.5, w: 1.75, d: 0.3, h: 1.5},
+    /* 🚪 door baffles (one in front of the W + S doors; mirror = E + N): no straight line runs through two doors */
+    {kind: 'wall', name: 'Baffle', x: -4.3, z: 0, w: 0.3, d: 2.6, h: 1.4},
+    {kind: 'wall', name: 'Baffle', x: 0, z: 4.3, w: 2.6, d: 0.3, h: 1.4},
+    /* 🧸 v5 line breakers (story toys): sandcastle corner towers · GLOW-O's cereal box · skittle · watering can */
+    {kind: 'wall', name: 'Tower', x: -2.5, z: 2.5, w: 0.8, d: 0.8, h: 2.4}, {kind: 'wall', name: 'Tower', x: -2.5, z: -2.5, w: 0.8, d: 0.8, h: 2.4},
+    {kind: 'wall', name: 'Cereal', x: -6.0, z: 0, w: 0.8, d: 1.8, h: 2.4},
+    {kind: 'wall', name: 'Skittle', x: -7.5, z: 4.5, w: 0.8, d: 0.8, h: 2.4},
+    {kind: 'crate', name: 'Can', x: -9.5, z: -2.5, w: 0.8, d: 0.8, h: 1.4}];
+  }
+  function mirror(p){ const q = Object.assign({}, p); if('x' in p){ q.x = -p.x; q.z = -p.z; } if('ax' in p){ q.ax = -p.ax; q.az = -p.az; q.bx = -p.bx; q.bz = -p.bz; }
+    if(p.kind === 'ramp') q.flip = !p.flip; return q; }
+  function toyYard(){
+    const S = 11, out = [];
+    cyanHalf().forEach(p => { out.push(Object.assign({team: 'c'}, p)); out.push(Object.assign(mirror(p), {team: 'p'})); });
+    out.push({kind: 'wall', name: 'Outer', x: 0, z: -S - 0.2, w: 2 * S + 0.8, d: 0.4}, {kind: 'wall', name: 'Outer', x: 0, z: S + 0.2, w: 2 * S + 0.8, d: 0.4},
+      {kind: 'wall', name: 'Outer', x: -S - 0.2, z: 0, w: 0.4, d: 2 * S + 0.8}, {kind: 'wall', name: 'Outer', x: S + 0.2, z: 0, w: 0.4, d: 2 * S + 0.8});
+    out.push({kind: 'barrel', x: 0, z: 0, r: 0.45});
+    out.push({kind: 'mark', name: '💡 Lamp', x: -12.2, z: 12.2}, {kind: 'mark', name: '🎡 Wheel', x: 12.2, z: -12.2});   /* landmarks — not mirrored */
+    out.forEach(p => { if(p.h == null && H[p.kind]) p.h = H[p.kind]; if(!p.a) p.a = 0; });
+    return {name: 'Toy Yard', half: S, pieces: out, home: 'balloon'};   /* 🎈 tg-r0b: how a tagged runner gets home on THIS map (Aowu 2026-12-05: no running back — each map has its own ride) */
+  }
+  /* ---------- 📐 geometry ---------- */
+  const SOLID = {wall: 1, low: 1, crate: 1, ledge: 1, ramp: 1};
+  function local(p, x, z){ const c = Math.cos(p.a), s = Math.sin(p.a), dx = x - p.x, dz = z - p.z; return [dx * c + dz * s, -dx * s + dz * c]; }
+  function inRect(p, x, z, pad){ const [u, v] = local(p, x, z); return Math.abs(u) <= p.w / 2 + (pad || 0) && Math.abs(v) <= p.d / 2 + (pad || 0); }
+  function rampH(p, x, z){ const [, v] = local(p, x, z); let k = (p.d / 2 - v) / p.d; if(p.flip) k = 1 - k; return Math.max(0, Math.min(1, k)) * p.h1; }
+  function topOf(p, x, z){ return p.kind === 'ramp' ? rampH(p, x, z) : p.h; }
+  function clip(p, x0, z0, x1, z1){ const [u0, v0] = local(p, x0, z0), [u1, v1] = local(p, x1, z1); let a = 0, b = 1;
+    for(const [s0, s1, hw] of [[u0, u1, p.w / 2], [v0, v1, p.d / 2]]){ const d = s1 - s0;
+      if(Math.abs(d) < 1e-9){ if(Math.abs(s0) > hw) return null; continue; }
+      let ta = (-hw - s0) / d, tb = (hw - s0) / d; if(ta > tb) [ta, tb] = [tb, ta]; a = Math.max(a, ta); b = Math.min(b, tb); if(a > b) return null; }
+    return [a, b]; }
+  /* ---------- 🧭 nav grid (0.5 m) ---------- */
+  function build(map){
+    const C = 0.5, n = Math.round(map.half * 2 / C), P = map.pieces, sol = P.filter(p => SOLID[p.kind]);
+    const hgt = new Float32Array(n * n), blk = new Uint8Array(n * n);
+    const cx = i => -map.half + C / 2 + (i % n) * C, cz = i => -map.half + C / 2 + Math.floor(i / n) * C;
+    for(let i = 0; i < n * n; i++){ const x = cx(i), z = cz(i); let h = 0, b = 0;
+      for(const p of sol){
+        if(p.kind === 'wall' || p.kind === 'low'){ if(inRect(p, x, z, 0.3)) b = 1; }
+        else if(inRect(p, x, z, 0)) h = Math.max(h, topOf(p, x, z)); }
+      hgt[i] = h; blk[i] = b; }
+    const pipes = P.filter(p => p.kind === 'pipe'), extra = {};
+    const sq = (v) => { const u = (v + map.half) / C, f = Math.floor(u); return (u === f && v > 0) ? f - 1 : f; };   /* boundary → toward the centre on both halves (mirror-exact) */
+    const idx = (x, z) => { const i = sq(x), j = sq(z); return Math.max(0, Math.min(n - 1, j)) * n + Math.max(0, Math.min(n - 1, i)); };
+    pipes.forEach(p => { const a = idx(p.ax, p.az), b = idx(p.bx, p.bz), t = p.len / N.crouch + 0.5; (extra[a] = extra[a] || []).push([b, t, 'pipe']); (extra[b] = extra[b] || []).push([a, t, 'pipe']); });
+    const g = {map, C, n, hgt, blk, cx, cz, idx, sol, extra, P, fields: new Map()};
+    g.edges = i => { const out = [], x = i % n, y = Math.floor(i / n);
+      for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ if(!dx && !dy) continue; const X = x + dx, Y = y + dy; if(X < 0 || Y < 0 || X >= n || Y >= n) continue; const j = Y * n + X; if(blk[j]) continue;
+        if(dx && dy && (blk[y * n + X] || blk[Y * n + x])) continue;
+        const dh = hgt[j] - hgt[i]; let t = (dx && dy ? 1.414 : 1) * C / N.run, how = '';
+        if(Math.abs(dh) <= 0.35){} else if(dh > 0 && dh <= N.jumpUp){ t += 0.35; how = 'jump'; } else if(dh < 0 && -dh <= N.drop){ t += 0.15; how = 'drop'; } else continue;
+        if(dx && dy && Math.abs(hgt[y * n + X] - hgt[i]) > 0.35 && Math.abs(hgt[Y * n + x] - hgt[i]) > 0.35) continue;
+        out.push([j, t, how]); }
+      (extra[i] || []).forEach(e => out.push(e)); return out; };
+    g.field = t => { if(g.fields.has(t)) return g.fields.get(t);
+      const d = new Float64Array(n * n).fill(1e9), hp = [[0, t]]; d[t] = 0;
+      while(hp.length){ let bi = 0; for(let k = 1; k < hp.length; k++) if(hp[k][0] < hp[bi][0]) bi = k; const [dv, u] = hp[bi]; hp[bi] = hp[hp.length - 1]; hp.pop(); if(dv > d[u]) continue;
+        for(const [v, w] of g.edges(u)){ const nd = dv + w; if(nd < d[v]){ d[v] = nd; hp.push([nd, v]); } } }
+      g.fields.set(t, d); return d; };
+    g.hAt = (x, z) => hgt[idx(x, z)];
+    g.zoneAt = (x, z) => zoneAt(g, x, z);
+    return g;
+  }
+  function zoneAt(g, x, z){
+    const side = z - x > 0 ? 'C' : 'P';
+    for(const p of g.P){ if(p.kind === 'grass' && inRect(p, x, z, 0.2)) return 'Grass ' + side;
+      if((p.kind === 'ledge' || p.kind === 'ramp') && inRect(p, x, z, 0.1)) return p.team === 'c' ? 'Ledge C' : 'Ledge P';
+      if(p.kind === 'crate' && inRect(p, x, z, -0.05)) return (p.team === 'c' ? 'C ' : 'P ') + p.name; }
+    if(Math.abs(x) < 2.5 && Math.abs(z) < 2.5) return 'Hut';
+    if(x < -5.4 && z > 5.4) return 'Home C'; if(x > 5.4 && z < -5.4) return 'Home P';
+    if(Math.abs(x) <= 4.5 && Math.abs(z) <= 4.5) return 'Stone';
+    return z - x > 0 ? 'Sand C' : 'Sand P'; }
+  /* ---------- 👀 sight ---------- */
+  function los(g, x0, z0, y0, x1, z1, y1, arc){
+    for(const p of g.sol){ const r = clip(p, x0, z0, x1, z1); if(!r) continue;
+      const ya = y0 + (y1 - y0) * r[0], yb = y0 + (y1 - y0) * r[1], top = p.kind === 'ramp' ? Math.max(topOf(p, x0 + (x1 - x0) * r[0], z0 + (z1 - z0) * r[0]), topOf(p, x0 + (x1 - x0) * r[1], z0 + (z1 - z0) * r[1])) : p.h;
+      if(arc){ if(p.h > 1.6) return false; continue; }   /* ❄️ arcs fly over low walls, crates, baffles, the ledge — never over a tall wall */
+      if(Math.min(ya, yb) < top - 0.02) return false; }
+    return true; }
+  function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  /* ---------- 📏 map rules (§11.2 + §11.6) ---------- */
+  function rules(g){ const P = g.P, out = [], n = g.n, pc = P.find(p => p.kind === 'pad' && p.team === 'c'), pp = P.find(p => p.kind === 'pad' && p.team === 'p');
+    const ring = (p, r) => { const a = []; for(let k = 0; k < 8; k++) a.push([p.x + Math.cos(k * Math.PI / 4) * r, p.z + Math.sin(k * Math.PI / 4) * r]); a.push([p.x, p.z]); return a; };
+    let padpad = 0; for(const [x0, z0] of ring(pc, pc.r)) for(const [x1, z1] of ring(pp, pp.r)) if(los(g, x0, z0, N.eye, x1, z1, N.body)) padpad++;
+    out.push(['No line pad ↔ pad', padpad === 0, padpad + ' open lines']);
+    const reach = g.field(g.idx(pc.x, pc.z)), highs = []; for(let i = 0; i < n * n; i++) if(!g.blk[i] && g.hgt[i] >= 1.0 && reach[i] < 1e8) highs.push(i);
+    let hp = 0; const seenFrom = [];
+    for(const i of highs){ const x = g.cx(i), z = g.cz(i), team = z - x > 0 ? 'c' : 'p', rp = team === 'c' ? pp : pc;
+      for(const [x1, z1] of ring(rp, rp.r)) if(los(g, x, z, g.hgt[i] + N.eye, x1, z1, N.body)){ hp++; seenFrom.push(g.zoneAt(x, z)); break; } }
+    out.push(['No line rival pad ↔ high spot', hp === 0, hp + ' high cells see a rival pad' + (hp ? ' (' + [...new Set(seenFrom)].join(', ') + ')' : '')]);
+    const hc = g.idx(-0.6, 0.4), tC = g.field(hc), tP = g.field(n * n - 1 - hc), ftc = tC[g.idx(pc.x, pc.z)], ftp = tP[g.idx(pp.x, pp.z)];
+    out.push(['Same walk pad → hut', Math.abs(ftc - ftp) < 0.15, ftc.toFixed(2) + ' s vs ' + ftp.toFixed(2) + ' s']);
+    let door = 1e9; const fpad = g.field(g.idx(pc.x, pc.z)); for(let i = 0; i < n * n; i++){ const x = g.cx(i), z = g.cz(i); if(Math.abs(x) < 2.8 && Math.abs(z) < 2.8 && Math.max(Math.abs(x), Math.abs(z)) > 2.2) door = Math.min(door, fpad[i]); }
+    out.push(['Run pad → hut door 2–3 s', door >= 2 && door <= 3, door.toFixed(2) + ' s at ' + N.run + ' m/s (no fight)']);
+    const rc = P.find(p => p.kind === 'refill' && p.team === 'c'), rpp = P.find(p => p.kind === 'refill' && p.team === 'p'), f1 = g.field(g.idx(rc.x, rc.z))[g.idx(pc.x, pc.z)], f2 = g.field(g.idx(rpp.x, rpp.z))[g.idx(pp.x, pp.z)];
+    out.push(['Same walk pad → refill', Math.abs(f1 - f2) < 0.15, f1.toFixed(2) + ' s vs ' + f2.toFixed(2) + ' s']);
+    const cov = P.filter(p => (SOLID[p.kind] && p.h >= 0.7 && p.name !== 'Outer') || p.kind === 'grass'); let worst = 0, wx = 0, wz = 0;
+    for(let i = 0; i < n * n; i++){ if(g.blk[i] || g.hgt[i] > 0.1) continue; const x = g.cx(i), z = g.cz(i); if(/Home/.test(zoneAt(g, x, z)) || Math.hypot(x, z) < 1.8) continue; let best = 99;
+      for(const p of cov){ const [u, v] = local(p, x, z), du = Math.max(0, Math.abs(u) - p.w / 2), dv = Math.max(0, Math.abs(v) - p.d / 2); best = Math.min(best, Math.hypot(du, dv)); }
+      if(best > worst){ worst = best; wx = x; wz = z; } }
+    out.push(['Open run between cover ≤ 4 m', worst * 2 <= 4.01, 'farthest point from cover ' + worst.toFixed(1) + ' m (' + wx.toFixed(1) + ', ' + wz.toFixed(1) + ') → run ≈ ' + (worst * 2).toFixed(1) + ' m']);
+    let lo = 0, far = 0, open = 0; const cells = []; for(let i = 0; i < n * n; i += 3) if(!g.blk[i] && reach[i] < 1e8) cells.push(i);
+    for(let a = 0; a < cells.length; a++) for(let b = a + 1; b < cells.length; b++){ const i = cells[a], j = cells[b], d = Math.hypot(g.cx(i) - g.cx(j), g.cz(i) - g.cz(j));
+      if(!los(g, g.cx(i), g.cz(i), g.hgt[i] + N.eye, g.cx(j), g.cz(j), g.hgt[j] + N.body)) continue; open++; if(d > 18) far++; if(d > lo) lo = d; }
+    out.push(['Open lines > 18 m ≤ 1 % (Aowu 2026-12-05)', 100 * far / open <= 1, (100 * far / open).toFixed(1) + ' % of open lines are > 18 m · longest ' + lo.toFixed(1) + ' m']);
+    let dead = 0; const dl = []; for(let i = 0; i < n * n; i++){ if(g.blk[i]) continue; const e = g.edges(i); if(e.length <= 1){ dead++; dl.push(g.cx(i) + ',' + g.cz(i)); } }
+    out.push(['No dead-end cells', dead === 0, dead + ' cells with ≤ 1 exit' + (dead ? ' (' + dl.slice(0, 4).join(' ') + ')' : '')]);
+    return out; }
+  return {N, TIP, H, toyYard, build, los, clip, inRect, local, topOf, rules, zoneAt, rampH, rng, SOLID};
+})();
+
+/* ================= 💡 the match (tg-r0: you vs 🤖, first to 5 tags or 3 min) ================= */
+const Y = TGYard, N = Y.N, TIP = Y.TIP, los = Y.los, inRect = Y.inRect, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const TIPS = [{k: '🪠', em: '🪠', name: 'Suction', how: 'straight · mid'}, {k: '🎨', em: '🎨', name: 'Paintball', how: 'straight · far · fastest'}, {k: '❄️', em: '❄️', name: 'Snowball', how: 'high arc over low walls'}];
+const POUCH = {'🪠': 6, '🎨': 6, '❄️': 4};
+const LEVELS = ['basic', 'beginner', 'intermediate', 'hard', 'extreme', 'hardcore'];
+/* 🎚️ R0 plays 🌱 + 🐣 (plan §2). kidHp = hits that dim YOU (🌱 2) · kidHit = your soft auto-aim help · cone = auto-aim cone (°) · arcAuto = ❄️ power picked for you ·
+   bot: aim time before a shot · hit chance × · cooldown */
+const LV = {
+  basic:        {live: true,  drawT: 0.55, kidHp: 2, kidHit: 1.7, cone: 34, arcAuto: true,  arcTol: 99, botAim: 1.45, botHit: 0.5, botCd: 2.1, mult: 1},
+  beginner:     {live: true,  drawT: 0.8, kidHp: 1, kidHit: 1.3, cone: 22, arcAuto: false, arcTol: 3.2, botAim: 0.85, botHit: 0.9, botCd: 1.6, mult: 1},
+  intermediate: {live: false, drawT: 0.8, kidHp: 1, kidHit: 1.1, cone: 16, arcAuto: false, arcTol: 2.4, botAim: 0.75, botHit: 1.0, botCd: 1.5, mult: 1},
+  hard:         {live: false, drawT: 0.8, kidHp: 1, kidHit: 1.0, cone: 12, arcAuto: false, arcTol: 2, botAim: 0.65, botHit: 1.05, botCd: 1.4, mult: 1},
+  extreme:      {live: false, drawT: 0.8, kidHp: 1, kidHit: 0.95, cone: 9, arcAuto: false, arcTol: 1.6, botAim: 0.55, botHit: 1.1, botCd: 1.3, mult: 1},
+  hardcore:     {live: false, drawT: 0.8, kidHp: 1, kidHit: 0.9, cone: 6, arcAuto: false, arcTol: 1.2, botAim: 0.5, botHit: 1.15, botCd: 1.2, mult: 3}};
+const GOAL = {basic: 'Win the match', beginner: 'Win · dimmed ≤ 3 ⭐⭐', intermediate: '🔜 2v2', hard: '🔜 Tricks', extreme: '🔜 Sea + sky', hardcore: '🔜 No help · points ×3'};
+const live = k => !!(LV[k] && LV[k].live);
+const FIRST = 5, LEN = 180;
+let YARD = null;
+const yard = () => YARD || (YARD = Y.build(Y.toyYard()));
+
+const ammoOf = a => a.pouch['🪠'] + a.pouch['🎨'] + a.pouch['❄️'];
+const full = () => Object.assign({}, POUCH);
+function newGame(opt){
+  opt = Object.assign({seed: 1, level: 'basic', auto: false}, opt || {});
+  const L = LV[opt.level] || LV.basic, g = yard(), R = Y.rng(opt.seed), P = g.P;
+  const o = {seed: opt.seed, level: opt.level, len: opt.len || LEN, first: opt.first || FIRST, heartbeat: 20, rush: 8, charge: 2, chargeBack: 1.2, shield: 2, L,
+    zap: 1.0, fly: 2.4, peak: 4.5, ride: g.map.home || 'balloon'};   /* 💡 tagged: 1 s grey where you stood → 🎈 2.4 s flight home → 1 s relight on the blanket */
+  const pad = t => P.find(p => p.kind === 'pad' && p.team === t), refill = t => P.find(p => p.kind === 'refill' && p.team === t);
+  const spots = t => { const s = [], cb = (nm, x, z, crouch, w) => s.push({nm, x, z, crouch: !!crouch, w});
+    for(const p of P){ if(p.team !== t) continue;
+      if(p.kind === 'ledge') cb('ledge', p.x + 0.2 * (t === 'c' ? 1 : -1), p.z + (t === 'c' ? -1.2 : 1.2), false, 'high');
+      if(p.kind === 'crate' && p.h > 1 && /Stack/.test(p.name)) cb('stack ' + p.name, p.x, p.z, false, 'high');
+      if(p.kind === 'grass') cb('grass', p.x, p.z, true, 'hide');
+      if(p.kind === 'low'){ const [vx, vz] = [p.x === 0 ? 0 : -Math.sign(p.x), p.z === 0 ? 0 : -Math.sign(p.z)]; cb('low wall', p.x + (p.w < p.d ? 0.6 * vx : 0), p.z + (p.w < p.d ? 0 : 0.6 * vz), true, 'cover'); } }
+    cb('hut door', t === 'c' ? -3.4 : 3.4, t === 'c' ? 0.8 : -0.8, false, 'rush'); cb('hut door', t === 'c' ? -1.0 : 1.0, t === 'c' ? 3.4 : -3.4, false, 'rush');
+    return s; };
+  const style = ['high', 'hide', 'rush', 'cover'];
+  const mk = (t, rival) => { const p = pad(t); return {t, rival, x: p.x, z: p.z, ci: g.idx(p.x, p.z), h: 0, tags: 0, dimmed: 0, hits: 0, hp: 1, pouch: full(), dim: false, relight: 0, shield: 0, aim: 0, cd: 0,
+    crouch: false, moving: false, wait: 0, step: null, goal: null, hold: 0, pipe: 0, pipeCd: 0, style: style[Math.floor(R() * 4)], seen: -99, sx: 0, sz: 0, charge: 0, spots: spots(t), hutT: null, think: 0,
+    fx: t === 'c' ? 0.7 : -0.7, fz: t === 'c' ? -0.7 : 0.7, air: 0, vy: 0, jy: 0, aimT: 0.75, hitK: 1, cdT: 1.6, byTip: {'🪠': 0, '🎨': 0, '❄️': 0, '🛢️': 0}, shots: 0}; };
+  const B = {c: mk('c', 'p'), p: mk('p', 'c')};
+  B.c.hp = L.kidHp; B.c.hitK = L.kidHit; B.c.you = !opt.auto;
+  B.p.aimT = L.botAim; B.p.hitK = L.botHit; B.p.cdT = L.botCd;
+  const bar = {x: 0, z: 0, hx: 0, hz: 0, on: true, owner: null, roll: null, respawn: 0, pops: 0};
+  const st = {t: 0, B, bar, shots: [], first: null, tags: [], shieldHits: 0, g, opt: o, R, events: [], pad, refill, over: false, winner: null, tick: 0};
+  return st;
+}
+function visible(st, a, b){ const g = st.g;
+  if(b.dim || b.pipe > 0 || a.pipe > 0 || a.dim) return false;
+  const d = hyp(b.x - a.x, b.z - a.z);
+  if(b.inGrass && b.crouch && !b.moving && d > 2.5) return false;
+  if(b.inGrass && d > 10) return false;
+  return los(g, a.x, a.z, a.h + (a.crouch ? N.eyeC : N.eye), b.x, b.z, b.h + (b.crouch ? N.headC : N.head)); }
+/* 🎯 can this tip tag b from a? (the cover rule) */
+function reach(g, a, b, tip){ const d = hyp(b.x - a.x, b.z - a.z), T = TIP[tip], y0 = a.h + (a.crouch ? N.eyeC : N.eye), y1 = b.h + (b.crouch ? N.bodyC : N.body);
+  if(T.arc) return d >= T.min && d <= T.max && los(g, a.x, a.z, y0, b.x, b.z, y1, true);
+  return d <= T.max && los(g, a.x, a.z, y0, b.x, b.z, y1); }
+function pickTip(st, a, b){ const g = st.g, d = hyp(b.x - a.x, b.z - a.z), y0 = a.h + (a.crouch ? N.eyeC : N.eye), y1 = b.h + (b.crouch ? N.bodyC : N.body);
+  const straight = los(g, a.x, a.z, y0, b.x, b.z, y1), has = k => a.pouch[k] > 0;
+  if(straight && d <= TIP['🪠'].good && has('🪠')) return ['🪠', d];
+  if(straight && d <= TIP['🎨'].max && has('🎨')) return ['🎨', d];
+  if(straight && d <= TIP['🪠'].max && has('🪠')) return ['🪠', d];
+  if(d >= TIP['❄️'].min && d <= TIP['❄️'].max && has('❄️') && (!straight || (!has('🪠') && !has('🎨'))) && los(g, a.x, a.z, y0, b.x, b.z, y1, true)) return ['❄️', d];
+  return null; }
+function hitP(tip, d, a, b){ const T = TIP[tip]; let p = T.base; if(d > T.good) p *= 1 - 0.5 * (d - T.good) / (T.max - T.good + 1e-6);
+  if(b.moving) p *= 0.65; if(a.moving) p *= 0.85; if(a.h - b.h >= 0.6) p *= 1.12; if(b.crouch && !b.moving) p *= 0.85; return Math.min(0.92, p * (a.hitK || 1)); }
+function setGoal(st, a, x, z, nm, crouch, hold){ a.goal = {x, z, nm, crouch: !!crouch, cell: st.g.idx(x, z)}; a.hold = hold || 0; a.step = null; }
+function arrived(a){ return a.goal && a.ci === a.goal.cell && hyp(a.x - a.goal.x, a.z - a.goal.z) < 0.45; }
+function fire(st, a, b, tip, d){ a.pouch[tip]--; a.shots++; const hit = st.R() < hitP(tip, d, a, b);
+  st.shots.push({from: a.t, to: b.t, tip, x0: a.x, z0: a.z, y0: a.h + 1.1, x1: b.x, z1: b.z, y1: b.h + 0.8, t: 0, t0: st.t, dur: Math.max(0.12, d / TIP[tip].speed), hit, d, arc: TIP[tip].arc}); st.events.push(['shot', a.t, tip]); }
+function tag(st, from, how, v, d){ const a = st.B[from];
+  v.hits++; if(v.hits < v.hp){ st.events.push(['hit', from, how]); return; }
+  v.hits = 0; a.tags++; a.byTip[how] = (a.byTip[how] || 0) + 1; v.dim = true; v.dimmed++; v.goal = null; v.step = null; v.crouch = false; v.charge = 0; v.air = 0; v.jy = 0; v.relight = 0;
+  v.home = {t: 0, x0: v.x, z0: v.z, h0: v.h, flying: false};
+  const p = st.pad(v.t), near = hyp(v.x - p.x, v.z - p.z) < 4.5;
+  st.tags.push({t: st.t, by: from, how, x: v.x, z: v.z, zone: st.g.zoneAt(v.x, v.z), nearPad: near, d: d || 0}); st.events.push(['tag', from, how]); }
+function pop(st, owner){ const bar = st.bar, a = st.B[owner], v = st.B[a.rival]; bar.on = false; bar.roll = null; bar.pops++; bar.respawn = st.t > st.opt.len - 30 ? st.opt.rush : st.opt.heartbeat;
+  st.events.push(['pop', owner, bar.x, bar.z]);
+  if(!v.dim && hyp(v.x - bar.x, v.z - bar.z) < 2.2){ if(v.shield > 0) st.shieldHits++; else if(st.R() < (v.moving ? 0.65 : 0.9)){ v.hits = Math.max(v.hits, v.hp - 1); tag(st, owner, '🛢️', v); } } }   /* a splash always dims */
+function move(st, a, dt, speed){ const g = st.g; if(!a.goal){ a.moving = false; return; }
+  if(a.wait > 0){ a.wait -= dt; return; }
+  let left = speed * dt, moved = 0;
+  for(let k = 0; k < 4 && left > 1e-4; k++){
+    if(arrived(a)) break;
+    if(!a.step || hyp(a.x - a.step.x, a.z - a.step.z) < 0.02){ const f = g.field(a.goal.cell), i = g.idx(a.x, a.z); let best = null;
+      for(const [j, w, how] of g.edges(i)){ const v = w + f[j]; if(!(f[j] < f[i])) continue; if(!best || v < best.v - 1e-6 || (Math.abs(v - best.v) <= 1e-6 && st.R() < 0.5)) best = {j, v, how}; }
+      if(!best){ if(f[i] === 0 || f[i] < 1e8) a.step = {x: a.goal.x, z: a.goal.z}; else { a.goal = null; break; } }
+      else { if(best.how === 'pipe'){ a.pipe = 1.6 / N.crouch + 0.5; a.px = g.cx(best.j); a.pz = g.cz(best.j); a.moving = true; st.events.push(['pipe', a.t]); return; }
+        a.step = {x: g.cx(best.j), z: g.cz(best.j)}; if(best.how === 'jump'){ a.wait = 0.3; a.air = 0.45; st.events.push(['jump', a.t]); } } }
+    const dx = a.step.x - a.x, dz = a.step.z - a.z, L = hyp(dx, dz), m = Math.min(L, left);
+    if(L > 1e-6){ a.x += dx / L * m; a.z += dz / L * m; a.fx = dx / L; a.fz = dz / L; }
+    left -= m; moved += m; if(a.wait > 0) break; }
+  a.h = g.hAt(a.x, a.z); a.ci = g.idx(a.x, a.z); a.moving = moved > 0.001; }
+
+/* ---------- 🎯 your shot: soft auto-aim inside the level's cone, then the SAME cover rule as the bots ---------- */
+/* 🏹 tg-r0b: a straight tip only reaches as far as you drew the bow — the aim line rises from the ground (0) to straight (full draw) */
+const drawRange = (tip, pow) => TIP[tip].arc ? 6 + 8 * clamp(pow == null ? 1 : pow, 0, 1) : TIP[tip].max * (0.25 + 0.75 * clamp(pow == null ? 1 : pow, 0, 1));
+function aim(st, dir, tip, pow){ const a = st.B.c, b = st.B.p, g = st.g, L = st.opt.L, bar = st.bar; tip = tip || '🪠';
+  const dl = hyp(dir.dx, dir.dz) || 1, ux = dir.dx / dl, uz = dir.dz / dl, ang = (x, z) => { const vx = x - a.x, vz = z - a.z, l = hyp(vx, vz) || 1; return Math.acos(clamp((vx * ux + vz * uz) / l, -1, 1)) * 180 / Math.PI; };
+  const out = {target: null, ok: false, why: '', d: 0};
+  if(bar.on && bar.owner === 'c'){ const d = hyp(bar.x - a.x, bar.z - a.z); if(d <= 16 && ang(bar.x, bar.z) <= L.cone && los(g, a.x, a.z, a.h + N.eye, bar.x, bar.z, 0.4)) return Object.assign(out, {target: 'barrel', ok: true, d}); }
+  if(b.dim || b.pipe > 0) return Object.assign(out, {why: b.dim ? 'dim' : 'hidden'});
+  const d = hyp(b.x - a.x, b.z - a.z); if(ang(b.x, b.z) > L.cone) return Object.assign(out, {why: 'cone', d});
+  if(b.inGrass && b.crouch && !b.moving && d > 2.5) return Object.assign(out, {why: 'grass', d});
+  out.target = 'rival'; out.d = d;
+  /* 🎯 tg-r0d (Aowu 2026-12-05 "the camera moves up but the aim still goes straight"): dir.dy = the camera's up / down slope → a rival on high / low ground needs you to look at them (soft help = 0.75 × the cone) */
+  if(dir.dy != null && !TIP[tip].arc && !(dir.arc > 0.05)){ const want = Math.atan2(b.h + (b.crouch ? N.bodyC : N.body) - (a.h + (a.jy || 0) + 1.1), d) * 180 / Math.PI, have = Math.atan(dir.dy) * 180 / Math.PI;
+    if(Math.abs(want - have) > Math.max(10, L.cone * 0.75)) return Object.assign(out, {target: null, why: 'pitch', d}); }
+  if(!TIP[tip].arc && pow != null && d > drawRange(tip, pow)) return Object.assign(out, {why: 'short'});
+  if(reach(g, a, b, tip)){ out.ok = true; return out; }
+  const T = TIP[tip]; out.why = T.arc ? (d < T.min ? 'close' : d > T.max ? 'far' : 'tall') : (d > T.max ? 'far' : 'cover'); return out; }
+function rayEnd(g, a, ux, uz, R, arc, yEnd, dEnd, slope){ const y0 = a.h + 1.05, yAt = s => slope != null ? y0 + slope * s : yEnd == null ? y0 - 0.03 * s : y0 + (yEnd - y0) * s / dEnd; let x = a.x, z = a.z;
+  for(let s = 0.25; s <= R + 1e-6; s += 0.25){ const nx = a.x + ux * s, nz = a.z + uz * s, y = yAt(s);
+    if(slope != null && !arc && y <= g.hAt(nx, nz)) return {x: nx, z: nz, y: g.hAt(nx, nz) + 0.05, block: true};   /* 🎯 tg-r0d: aimed down = the arrow sticks in the ground */
+    if(Math.abs(nx) > g.map.half || Math.abs(nz) > g.map.half) return {x, z, y: arc ? 0.05 : y, block: true};
+    for(const p of g.sol){ if(!inRect(p, nx, nz, 0)) continue; const top = Y.topOf(p, nx, nz); if(arc ? p.h > 1.6 : top > y - 0.05) return {x, z, y: arc ? Math.min(top, 1.2) : Math.min(y, top - 0.1), block: true}; }
+    x = nx; z = nz; }
+  return {x, z, y: arc ? g.hAt(x, z) + 0.05 : Math.max(0.05, yAt(R) - 0.3), block: false}; }
+/* 🌈 tg-r0d (Aowu 2026-12-05 "hold shot + pull to arc the shot into a curve"): 🏹 held + pulled down = a lob — launch = your look slope + arc × 49°, speed = the draw,
+   real gravity · flies OVER cover · lands on the ground / a box top / the fence · hits the rival if it passes through them (soft size by level) · same path drawn as the aim dots */
+const LOB_G = 9.8;
+function lob(st, sh, tip, pow){ const a = st.B.c, b = st.B.p, g = st.g, L = st.opt.L, bar = st.bar, dl = hyp(sh.dx, sh.dz) || 1, ux = sh.dx / dl, uz = sh.dz / dl;
+  pow = clamp(pow == null ? 1 : pow, 0, 1); const th = clamp(Math.atan(sh.dy || 0) + clamp(sh.arc || 0, 0, 1) * 0.85, -0.6, 1.25), v = 8 + 6 * pow, vh = v * Math.cos(th), vv = v * Math.sin(th);
+  const x0 = a.x, z0 = a.z, y0 = a.h + (a.jy || 0) + 1.1, capR = 0.45 + 0.35 * (L.kidHit || 1), pts = [], dt = 1 / 60; let t = 0, x = x0, z = z0, y = y0, hit = null, block = false;
+  while(t < 4){ t += dt; x = x0 + ux * vh * t; z = z0 + uz * vh * t; y = y0 + vv * t - LOB_G * t * t / 2; if(Math.round(t / dt) % 3 === 0) pts.push([x, y, z]);
+    if(Math.abs(x) > g.map.half || Math.abs(z) > g.map.half){ block = true; break; }
+    if(!b.dim && !(b.pipe > 0) && hyp(x - b.x, z - b.z) < capR && y >= b.h - 0.1 && y <= b.h + 1.6){ hit = 'rival'; break; }
+    if(bar.on && bar.owner === 'c' && hyp(x - bar.x, z - bar.z) < 1 && y < 1.2){ hit = 'barrel'; break; }
+    if(t > 0.05 && g.sol.some(p => inRect(p, x, z, 0) && y < Y.topOf(p, x, z))){ block = true; break; }
+    if(y <= g.hAt(x, z)){ y = g.hAt(x, z) + 0.05; break; } }
+  pts.push([x, y, z]); return {x0, z0, y0, x, y, z, t: Math.max(0.12, t), hit, block, pts, d: hyp(x - x0, z - z0), pk: LOB_G * t * t / 8}; }
+function youShoot(st, a, b, sh){ const g = st.g, L = st.opt.L, tip = TIP[sh.tip] ? sh.tip : '🪠', T = TIP[tip];
+  if(a.cd > 0 || a.dim || a.pipe > 0) return; if(a.pouch[tip] <= 0){ st.events.push(['empty', tip]); return; }
+  const dl = hyp(sh.dx, sh.dz) || 1, ux = sh.dx / dl, uz = sh.dz / dl; a.fx = ux; a.fz = uz; a.cd = 0.45; a.pouch[tip]--; a.shots++; st.events.push(['shot', 'c', tip]);
+  const pow = clamp(sh.pow == null ? 1 : sh.pow, 0, 1), A = aim(st, sh, tip, pow);
+  if(!T.arc && sh.arc > 0.05){ const P = lob(st, sh, tip, pow), hit = P.hit === 'rival' && st.R() < Math.min(0.95, 0.75 * (L.kidHit || 1));
+    st.shots.push({from: 'c', to: P.hit === 'rival' ? 'p' : P.hit === 'barrel' ? 'bar' : null, tip, x0: P.x0, z0: P.z0, y0: P.y0, x1: P.x, z1: P.z, y1: P.y, t: 0, t0: st.t, dur: P.t, hit: P.hit === 'barrel' || hit, d: P.d, arc: false, pk: P.pk, lob: true, barrel: P.hit === 'barrel', block: P.block}); return; }
+  if(A.target === 'barrel'){ const bar = st.bar, d = A.d; st.shots.push({from: 'c', to: 'bar', tip, x0: a.x, z0: a.z, y0: a.h + 1.1, x1: bar.x, z1: bar.z, y1: 0.4, t: 0, t0: st.t, dur: Math.max(0.12, d / T.speed), hit: true, d, arc: T.arc, barrel: true}); return; }
+  if(A.target === 'rival' && A.ok){ const d = A.d; let p = hitP(tip, d, a, b);
+    if(T.arc && !L.arcAuto){ const r = 6 + 8 * pow; p *= Math.abs(r - d) <= L.arcTol ? 1 : 0.15; }
+    const hit = st.R() < Math.min(0.95, p * 1.15);
+    st.shots.push({from: 'c', to: 'p', tip, x0: a.x, z0: a.z, y0: a.h + 1.1, x1: b.x + (hit ? 0 : (st.R() - 0.5) * 1.6), z1: b.z + (hit ? 0 : (st.R() - 0.5) * 1.6), y1: b.h + (hit ? 0.8 : 0.3), t: 0, t0: st.t, dur: Math.max(0.12, d / T.speed), hit, d, arc: T.arc}); return; }
+  if(A.target === 'rival' && (A.why === 'cover' || A.why === 'tall')) st.events.push(['blocked', tip, A.why]);
+  const R0 = T.arc ? (L.arcAuto && A.target === 'rival' ? clamp(A.d, T.min, T.max) : 6 + 8 * pow) : (A.target === 'rival' && A.why !== 'short' ? T.good : drawRange(tip, pow)), bl = A.target === 'rival' && !T.arc && A.why !== 'short', e = rayEnd(g, a, ux, uz, bl ? Math.min(R0, A.d) : R0, T.arc, bl ? b.h + (b.crouch ? N.bodyC : N.body) : A.why === 'short' || pow < 1 ? 0.05 : null, bl ? A.d : R0, !T.arc && sh.dy != null && !bl ? sh.dy : null), d = hyp(e.x - a.x, e.z - a.z);
+  st.shots.push({from: 'c', to: null, tip, x0: a.x, z0: a.z, y0: a.h + 1.1, x1: e.x, z1: e.z, y1: e.y, t: 0, t0: st.t, dur: Math.max(0.12, d / T.speed), hit: false, d, arc: T.arc, block: e.block}); }
+/* 🧑 you: walk / run (stick), ⬆️ jump onto a crate (a hop lets you step up 0.75 m), 🦶 kick your charged jar, stand still at the jar = charge, walk into a tube mouth = crawl through */
+function youStep(st, a, b, dt, inp){ const g = st.g, o = st.opt, bar = st.bar;
+  if(inp.face && (inp.face.dx || inp.face.dz)){ const l = hyp(inp.face.dx, inp.face.dz); a.fx = inp.face.dx / l; a.fz = inp.face.dz / l; }
+  if(inp.shoot) youShoot(st, a, b, inp.shoot);
+  const near = bar.on && !bar.roll && hyp(a.x - bar.x, a.z - bar.z) < 1.5;
+  if(inp.kick && near && bar.owner === 'c'){ let dx = a.fx || 1, dz = a.fz || 0; const vx = b.x - bar.x, vz = b.z - bar.z, l = hyp(vx, vz) || 1;
+    if(!b.dim && (dx * vx + dz * vz) / l > 0.5){ dx = vx / l; dz = vz / l; } bar.roll = {dx, dz, left: 9}; st.events.push(['kick', 'c']); }
+  else if(inp.jump && a.air <= 0 && a.wait <= 0){ a.air = 0.5; st.events.push(['jump', 'c']); }
+  const r = st.refill('c'), p = st.pad('c'); if(hyp(a.x - r.x, a.z - r.z) < r.r || hyp(a.x - p.x, a.z - p.z) < p.r){ if(ammoOf(a) < 16){ a.pouch = full(); st.events.push(['refill', 'c']); } }
+  const L = Math.min(1, hyp(inp.mx || 0, inp.mz || 0));
+  a.crouch = !!inp.crouch || (a.inGrass && L < 0.1); a.moving = L > 0.08;
+  if(near && bar.owner !== 'c' && !a.moving && !b.dim){ a.charge += dt; const need = a.tags < b.tags ? o.chargeBack : o.charge;
+    if(a.charge >= need){ bar.owner = 'c'; a.charge = 0; b.charge = 0; st.events.push(['charged', 'c']); } }
+  else if(!near || a.moving) a.charge = Math.max(0, a.charge - dt * 2);
+  if(!a.moving) return;
+  const m = hyp(inp.mx, inp.mz), ux = inp.mx / m, uz = inp.mz / m, sp = a.crouch ? N.crouch : L > 0.6 ? N.run : N.walk * (0.4 + L), nx = a.x + ux * sp * dt, nz = a.z + uz * sp * dt;
+  a.fx = ux; a.fz = uz;
+  const pp = a.pipeCd <= 0 && g.P.find(q => q.kind === 'pipe' && (hyp(a.x - q.ax, a.z - q.az) < 0.45 || hyp(a.x - q.bx, a.z - q.bz) < 0.45));
+  if(pp){ const atA = hyp(a.x - pp.ax, a.z - pp.az) < 0.45, tx = atA ? pp.bx - pp.ax : pp.ax - pp.bx, tz = atA ? pp.bz - pp.az : pp.az - pp.bz, tl = hyp(tx, tz);
+    if((a.fx * tx + a.fz * tz) / tl > 0.3){ a.pipe = pp.len / N.crouch + 0.5; a.px = atA ? pp.bx : pp.ax; a.pz = atA ? pp.bz : pp.az; st.events.push(['pipe', 'c']); return; } }
+  const i = g.idx(a.x, a.z), ok = j => { if(j === i) return true; const e = g.edges(i).find(e => e[0] === j && e[2] !== 'pipe'); return !!e && (e[2] !== 'jump' || a.air > 0); };
+  const j = g.idx(nx, nz);
+  if(ok(j)){ a.x = nx; a.z = nz; }
+  else { const jx = g.idx(nx, a.z), jz = g.idx(a.x, nz); if(ok(jx)) a.x = nx; else if(ok(jz)) a.z = nz; }
+  a.x = clamp(a.x, -g.map.half + 0.3, g.map.half - 0.3); a.z = clamp(a.z, -g.map.half + 0.3, g.map.half - 0.3);
+  a.h = g.hAt(a.x, a.z); a.ci = g.idx(a.x, a.z); }
+
+/* ---------- 🔁 one step (bot brain = the look test's, + pouches + 🌱 2-hit + first to 5) ---------- */
+function step(st, dt, input){
+  if(st.over) return true;
+  const g = st.g, o = st.opt, R = st.R, bar = st.bar; st.t += dt; const T = st.t;
+  st.events.length = 0;
+  /* 🛢️ the ✨ Glow Jar */
+  if(!bar.on){ bar.respawn -= dt; if(bar.respawn <= 0){ bar.on = true; bar.owner = null; bar.x = bar.hx; bar.z = bar.hz; bar.roll = null; for(const k in st.B) st.B[k].charge = 0; st.events.push(['barrel']); } }
+  if(bar.on && bar.roll){ const r = bar.roll, nx = bar.x + r.dx * 6 * dt, nz = bar.z + r.dz * 6 * dt; r.left -= 6 * dt;
+    const blocked = g.sol.some(p => p.h > 0.3 && inRect(p, nx, nz, 0.4)) || g.P.some(p => p.kind === 'pad' && hyp(nx - p.x, nz - p.z) < p.r + 2);   /* home bumper ≥ 2 m before a pad */
+    if(blocked || r.left <= 0) pop(st, bar.owner); else { bar.x = nx; bar.z = nz; const v = st.B[st.B[bar.owner].rival]; if(!v.dim && hyp(v.x - nx, v.z - nz) < 1.4) pop(st, bar.owner); } }
+  st.tick++;
+  for(const k of (R() < 0.5 ? ['c', 'p'] : ['p', 'c'])){ const a = st.B[k], b = st.B[a.rival]; a.cd -= dt; a.shield -= dt; a.pipeCd -= dt;
+    if(a.air > 0){ a.air -= dt; const u = 1 - Math.max(0, a.air) / 0.5; a.jy = Math.sin(Math.PI * clamp(u, 0, 1)) * 0.75; } else a.jy = 0;
+    a.inGrass = g.P.some(p => p.kind === 'grass' && inRect(p, a.x, a.z, 0));
+    if(a.hutT == null && Math.abs(a.x) < 2.8 && Math.abs(a.z) < 2.8) a.hutT = T;
+    /* 💡 dim → 1 s grey on the spot → 🎈 the map's ride flies you home (no running back) → relight (1 s) → 2 s glow shield */
+    if(a.dim){ const p = st.pad(k), Hm = a.home || (a.home = {t: o.zap, x0: a.x, z0: a.z, h0: a.h}); Hm.t += dt; a.moving = false;
+      if(Hm.t < o.zap) continue;
+      const u = (Hm.t - o.zap) / o.fly;
+      if(u < 1){ if(!Hm.flying){ Hm.flying = true; st.events.push(['fly', k, o.ride]); } const e = u * u * (3 - 2 * u);
+        a.x = Hm.x0 + (p.x - Hm.x0) * e; a.z = Hm.z0 + (p.z - Hm.z0) * e; a.h = Hm.h0 * (1 - e); a.jy = o.peak * 4 * u * (1 - u); a.ci = g.idx(a.x, a.z);
+        const fl = hyp(p.x - Hm.x0, p.z - Hm.z0) || 1; a.fx = (p.x - Hm.x0) / fl; a.fz = (p.z - Hm.z0) / fl; continue; }
+      a.x = p.x; a.z = p.z; a.h = 0; a.jy = 0; a.ci = g.idx(p.x, p.z); a.relight += dt;
+      if(a.relight >= 1){ a.dim = false; a.relight = 0; a.shield = o.shield; a.pouch = full(); a.goal = null; a.step = null; a.hits = 0; a.home = null; st.events.push(['relight', k]); }
+      continue; }
+    if(a.pipe > 0){ a.pipe -= dt; if(a.pipe <= 0){ a.x = a.px; a.z = a.pz; a.step = null; a.ci = g.idx(a.x, a.z); a.pipeCd = 1; a.goal = a.you ? null : a.goal; } continue; }
+    const see = visible(st, a, b); if(see){ a.seen = T; a.sx = b.x; a.sz = b.z; if(st.first == null && hyp(a.x - b.x, a.z - b.z) <= 18) st.first = T; }
+    if(a.you){ youStep(st, a, b, dt, input || {}); continue; }
+    /* 🎯 shoot */
+    const tip = see && ammoOf(a) > 0 && !b.dim ? pickTip(st, a, b) : null;
+    if(tip && b.shield <= 0){ a.aim += dt; a.fx = (b.x - a.x) / (tip[1] || 1); a.fz = (b.z - a.z) / (tip[1] || 1);
+      if(a.aim >= a.aimT && a.cd <= 0){ fire(st, a, b, tip[0], tip[1]); a.aim = 0; a.cd = a.cdT; }
+      if(!(a.inGrass && a.crouch)) a.crouch = false;
+      if(arrived(a) || !a.goal || a.goal.nm === 'hunt'){ a.moving = false; continue; }
+      move(st, a, dt, N.run); continue; }
+    a.aim = Math.max(0, a.aim - dt * 2);
+    /* 🛢️ jar brain */
+    if(bar.on && !bar.roll){ const db = hyp(a.x - bar.x, a.z - bar.z), dr = hyp(b.x - bar.x, b.z - bar.z);
+      if(bar.owner === k){
+        if(hyp(b.x - bar.x, b.z - bar.z) < 2.2 && !b.dim && los(g, a.x, a.z, a.h + 1, bar.x, bar.z, 0.4)){ pop(st, k); continue; }
+        if(db < 1.4 && !b.dim && hyp(b.x - bar.x, b.z - bar.z) < 9 && los(g, bar.x, bar.z, 0.35, b.x, b.z, 0.35)){ const L = hyp(b.x - bar.x, b.z - bar.z); bar.roll = {dx: (b.x - bar.x) / L, dz: (b.z - bar.z) / L, left: 9}; st.events.push(['kick', k]); continue; }
+      } else if(db < 1.5 && !b.dim){ a.moving = false; a.crouch = false; a.charge += dt; const need = a.tags < b.tags ? o.chargeBack : o.charge;
+        if(a.charge >= need){ bar.owner = k; a.charge = 0; b.charge = 0; st.events.push(['charged', k]); } continue; }
+      else if(!a.goal || a.goal.nm !== 'barrel'){ a.think -= dt;
+        const bias = T < 1 ? {rush: 1, cover: 0.8, high: 0.5, hide: 0.4}[a.style] : {rush: 0.7, cover: 0.4, high: 0.25, hide: 0.15}[a.style], contest = b.charge > 0 || (bar.owner === a.rival);
+        if(a.think <= 0){ a.think = 3 + R() * 2; if(R() < bias + (contest ? 0.25 : 0) - (db > dr + 3 ? 0.3 : 0)) { const L = hyp(a.x - bar.x, a.z - bar.z) || 1; setGoal(st, a, bar.x + (a.x - bar.x) / L * 1.25, bar.z + (a.z - bar.z) / L * 1.25, 'barrel'); }
+          else if(T < 1){ const hs = a.spots.filter(s => s.w === 'high'), s = hs[Math.floor(R() * hs.length)]; setGoal(st, a, s.x, s.z, s.nm, false, 4 + R() * 3); } } }
+      if(a.goal && a.goal.nm === 'barrel' && a.race == null) a.race = T;
+      if(a.goal && a.goal.nm === 'barrel' && bar.owner === k){ a.guard = (a.guard || 0) + dt; if(a.guard > 4){ a.guard = 0; a.goal = null; } } }
+    /* ♻️ refill: out of the two straight tips (or everything) */
+    if((ammoOf(a) <= 0 || (a.pouch['🪠'] <= 0 && a.pouch['🎨'] <= 0)) && (!a.goal || a.goal.nm !== 'refill')){ const r = st.refill(k), p = st.pad(k), useR = hyp(a.x - r.x, a.z - r.z) < hyp(a.x - p.x, a.z - p.z); setGoal(st, a, useR ? r.x : p.x, useR ? r.z : p.z, 'refill'); }
+    if(a.goal && a.goal.nm === 'refill'){ const r = st.refill(k), p = st.pad(k); if(hyp(a.x - r.x, a.z - r.z) < r.r || hyp(a.x - p.x, a.z - p.z) < p.r){ a.pouch = full(); a.goal = null; st.events.push(['refill', k]); } }
+    /* 🗺️ spots + hunt */
+    if(!a.goal || (a.goal.nm !== 'barrel' && a.goal.nm !== 'refill' && arrived(a) && (a.hold -= dt) <= 0)){
+      if(T - a.seen < 4 && R() < 0.55) setGoal(st, a, a.sx, a.sz, 'hunt', false, 0.5);
+      else { const pool = a.spots, w = pool.map(s => (s.w === a.style ? 3 : 1) * (s.nm === (a.goal && a.goal.nm) ? 0.2 : 1)); let r = R() * w.reduce((x, y) => x + y, 0), i = 0; while(r > w[i]){ r -= w[i]; i++; }
+        const s = pool[Math.min(i, pool.length - 1)]; setGoal(st, a, s.x, s.z, s.nm, s.crouch, 2.5 + R() * 3.5); } }
+    a.crouch = !!(a.goal && a.goal.crouch && arrived(a));
+    move(st, a, dt, a.crouch ? N.crouch : N.run); }
+  /* 🎯 shots in flight */
+  for(const s of st.shots){ if(s.done) continue; s.t += dt; if(s.t < s.dur) continue; s.done = true;
+    if(s.barrel){ if(bar.on && bar.owner === s.from) pop(st, s.from); continue; }
+    if(!s.hit || !s.to) continue; const v = st.B[s.to]; if(v.dim) continue;
+    if(v.pipe > 0) continue;
+    if(v.shield > 0){ st.shieldHits++; continue; }
+    tag(st, s.from, s.tip, v, s.d); }
+  st.shots = st.shots.filter(s => !s.done || st.t - s.t0 < s.dur + 0.6);
+  const c = st.B.c.tags, p = st.B.p.tags;
+  if(c >= o.first || p >= o.first || st.t >= o.len){ st.over = true; st.winner = c > p ? 'c' : p > c ? 'p' : 'd'; st.events.push(['over', st.winner]); }
+  return st.over; }
+
+const canKick = st => { const a = st.B.c, bar = st.bar; return !!(bar.on && !bar.roll && bar.owner === 'c' && hyp(a.x - bar.x, a.z - bar.z) < 1.5 && !a.dim); };
+const chargeOf = (st, k) => { const a = st.B[k], b = st.B[a.rival]; return clamp(a.charge / (a.tags < b.tags ? st.opt.chargeBack : st.opt.charge), 0, 1); };
+/* ---------- 🏁 result ---------- */
+function result(st){ const c = st.B.c, p = st.B.p, win = st.winner === 'c', L = st.opt.L, secs = Math.round(st.t);
+  const tips = Object.entries(c.byTip).sort((x, y) => y[1] - x[1]), best = tips[0][1] > 0 ? tips[0][0] : '';
+  const stars = win ? (c.dimmed <= 1 ? 3 : c.dimmed <= 3 ? 2 : 1) : st.winner === 'd' && c.tags > 0 ? 1 : 0;
+  const score = Math.round((c.tags * 100 + (win ? 500 : 0) + c.byTip['🛢️'] * 50 + (win ? Math.max(0, st.opt.len - secs) * 2 : 0)) * L.mult);
+  return {winner: st.winner, win, tags: {c: c.tags, p: p.tags}, dimmed: {c: c.dimmed, p: p.dimmed}, best, byTip: Object.assign({}, c.byTip), stars, score, secs, shots: c.shots,
+    feats: {matches: 1, wins: win ? 1 : 0, tags: c.tags, splash: c.byTip['🛢️'], snow: c.byTip['❄️'], flawless: win && c.dimmed === 0 ? 1 : 0}}; }
+/* 🤖 both sides on the bot brain (tests + 🌱 "always winnable" check) */
+function simulate(seed, level, dt){ const st = newGame({seed, level, auto: true}); let k = 0; while(!step(st, dt || 0.05) && k++ < 1e5){} return {st, r: result(st)}; }
+/* 🔢 bot-vs-bot batch on the built yard (same numbers as the look test's node run) */
+function batch(nMatch, opt){ opt = opt || {}; const R = {matches: nMatch, first: [], tags: [], heat: {}, zones: {}, shieldHits: 0, win: {c: 0, p: 0, d: 0}, how: {}, total: 0, racer: [], far: 0, len: []};
+  for(let m = 0; m < nMatch; m++){ const st = newGame({seed: 1000 + m, level: opt.level || 'beginner', auto: true, first: opt.first || 99});
+    for(const t of ['c', 'p']) Object.assign(st.B[t], {hp: 1, hitK: 1, aimT: 0.75, cdT: 1.6});   /* both sides = the look test's 🐣 bot (fair-sides check) */ let k = 0; while(!step(st, 0.05) && k++ < 1e5){}
+    for(const t of ['c', 'p']) if(st.B[t].race != null && st.B[t].race < 0.5) R.racer.push(st.B[t].hutT == null ? 99 : st.B[t].hutT);
+    R.first.push(st.first == null ? 99 : st.first); R.tags.push(st.tags.length); R.shieldHits += st.shieldHits; R.len.push(st.t); R.win[st.winner]++;
+    for(const t of st.tags){ const key = Math.floor((t.x + 11) / 2) + ',' + Math.floor((t.z + 11) / 2); R.heat[key] = (R.heat[key] || 0) + 1; R.zones[t.zone] = (R.zones[t.zone] || 0) + 1; R.how[t.how] = (R.how[t.how] || 0) + 1; R.total++; if(t.d > 18) R.far++; } }
+  return R; }
+const API = {Y, TGYard, N, TIP, drawRange, TIPS, POUCH, LEVELS, LV, GOAL, live, FIRST, LEN, yard, newGame, step, aim, lob, reach, canKick, chargeOf, result, simulate, batch, ammoOf, version: 'tg-r0d'};
+if(typeof window !== 'undefined') window.TaglightEngine = API;
+if(typeof module !== 'undefined' && module.exports) module.exports = API;
+})();
