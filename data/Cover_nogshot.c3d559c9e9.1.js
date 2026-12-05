@@ -1,0 +1,119 @@
+
+/* 🎬 Cover_nogshot — 📏 b6a: the "nogshot" cover, born as its own file by 🧱 new_game.py (nog-r1).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, sparkle, cloud, pick3} = K;
+  let Z = null;
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER nogshot START — ⛳ Nogshot (nog-r1d-2 story look, ⛳ Golf chat 2026-12-06): 🌳 Noggy's MEADOW (Journey world 1).
+  // The logo's story told as a scene: 🪵 Noggy the talking tee peg (red visor) stands on his tee box beside the smiling ball on its wooden tee (the logo's O);
+  // the ball pops off the tee, flies the logo's cream dotted arc over the meadow to the red "1" flag, drops in the cup — Noggy cheers, a new ball hops on the tee.
+  // Every shape wears the logo recipe: ink outline · glossy greens · red under-layer · cream + wood. still = the meadow (once a size) · live = Noggy · ball · flag · arc (every frame).
+  (function(){
+    const INK = '#1E2433', G1 = '#7BD63A', G2 = '#3E9A1E', RED = '#D8423A', CREAM = '#FFF4C2', WOOD = '#E9B777', WOOD2 = '#B8803F';
+    const geo = (W, H) => { const m = Math.min(W, H), wide = W > H * 1.15, hy = H * (wide ? 0.6 : 0.6);
+      return {m, hy, wide, gx: W * (wide ? 0.3 : 0.3), gy: hy + H * (wide ? 0.09 : 0.075), gr: m * (wide ? 0.13 : 0.16), tx: W * (wide ? 0.66 : 0.64), ty: H * 0.885, nx: W * (wide ? 0.8 : 0.86), ny: H * 0.95, nh: m * (wide ? 0.3 : 0.27)}; };
+    const lw = m => Math.max(1.5, m * 0.0065);
+    function inked(g, path, fill, w){ g.fillStyle = fill; g.fill(path); g.strokeStyle = INK; g.lineWidth = w; g.lineJoin = 'round'; g.stroke(path); }
+    /* 🌳 the meadow: sky · two inked hills with round trees · striped fairway from the tee box to the green · bunker · cup */
+    function meadow(g, W, H){ const {m, hy, gx, gy, gr, tx, ty} = geo(W, H), L = lw(m);
+      let s = g.createLinearGradient(0, 0, 0, hy); s.addColorStop(0, '#6EC3FF'); s.addColorStop(0.7, '#BFE8FF'); s.addColorStop(1, '#E8F8FF'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+      const R = rng(9); for(let i = 0; i < 4; i++) cloud(g, W * (0.08 + 0.25 * i + R() * 0.06), H * (0.12 + R() * 0.16), m / 440 * (0.8 + R() * 0.6), 0.92);
+      const hill = (y0, amp, f, ph, fill) => { const p = new Path2D(); p.moveTo(-10, H + 10); p.lineTo(-10, y0);
+        for(let x = 0; x <= W + 20; x += W / 24) p.lineTo(x, y0 - amp * (0.5 + 0.5 * Math.sin(x / W * f + ph))); p.lineTo(W + 10, H + 10); p.closePath(); inked(g, p, fill, L); };
+      hill(hy - H * 0.03, H * 0.07, 5.2, 0.9, '#9EDB72');
+      for(let i = 0; i < 7; i++){ const x = W * (0.05 + i * 0.15 + R() * 0.05), y = hy - H * (0.04 + R() * 0.04), r = m * (0.03 + R() * 0.02);   /* round meadow trees on the far hill */
+        g.fillStyle = '#7A4B26'; g.fillRect(x - r * 0.12, y, r * 0.24, r * 0.9); g.strokeStyle = INK; g.lineWidth = L * 0.8; g.strokeRect(x - r * 0.12, y, r * 0.24, r * 0.9);
+        const c = new Path2D(); c.arc(x, y - r * 0.2, r, 0, 7); inked(g, c, i % 2 ? '#3E9A1E' : '#4DAE2A', L * 0.8);
+        g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.arc(x - r * 0.35, y - r * 0.55, r * 0.32, 0, 7); g.fill(); }
+      let gg = g.createLinearGradient(0, hy, 0, H); gg.addColorStop(0, '#62B84A'); gg.addColorStop(1, '#3E8A2E');
+      const fr = new Path2D(); fr.moveTo(-10, H + 10); fr.lineTo(-10, hy); for(let x = 0; x <= W + 20; x += W / 20) fr.lineTo(x, hy + H * 0.012 * Math.sin(x / W * 7)); fr.lineTo(W + 10, H + 10); fr.closePath(); inked(g, fr, gg, L);
+      /* the fairway: wide at the tee box (front right), narrow at the green (back left), mown stripes */
+      const fw = new Path2D(); fw.moveTo(tx - m * 0.22, H + 4); fw.quadraticCurveTo(W * 0.5, hy + H * 0.2, gx + gr * 0.4, gy - gr * 0.42); fw.lineTo(gx + gr * 1.5, gy + gr * 0.1);
+      fw.quadraticCurveTo(W * 0.72, hy + H * 0.24, tx + m * 0.26, H + 4); fw.closePath(); inked(g, fw, '#86D461', L);
+      g.save(); g.clip(fw); for(let i = 0; i < 12; i++){ if(i % 2) continue; g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, hy + (H - hy) * i / 12, W, (H - hy) / 12); } g.restore();
+      const bk = new Path2D(); bk.ellipse(gx - gr * 1.2, gy + gr * 0.42, gr * 0.5, gr * 0.17, -0.1, 0, 7); inked(g, bk, '#F7E4A8', L * 0.9);
+      const gn = new Path2D(); gn.ellipse(gx, gy, gr * 1.2, gr * 0.44, 0, 0, 7); inked(g, gn, '#A6EC7E', L);
+      g.save(); g.clip(gn); for(let i = -3; i <= 3; i++){ if(i % 2) continue; g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(gx + i * gr * 0.34, gy - gr, gr * 0.34, gr * 2); } g.restore();
+      const cup = cupOf(W, H); g.fillStyle = INK; g.beginPath(); g.ellipse(cup.x, cup.y, gr * 0.1, gr * 0.035, 0, 0, 7); g.fill();
+      /* the tee box: a mown rectangle in perspective with two tee markers */
+      const tb = new Path2D(); tb.moveTo(tx - m * 0.13, ty + m * 0.03); tb.lineTo(tx + m * 0.15, ty + m * 0.03); tb.lineTo(tx + m * 0.12, ty - m * 0.03); tb.lineTo(tx - m * 0.1, ty - m * 0.03); tb.closePath(); inked(g, tb, '#9BE07A', L * 0.9);
+      [[-0.09, RED], [0.11, RED]].forEach(([dx, c]) => { const p = new Path2D(); p.arc(tx + m * dx, ty - m * 0.012, m * 0.011, 0, 7); inked(g, p, c, L * 0.7); });
+      /* 🪧 Noggy's signpost: wooden board "MEADOW" over the far hill (story world 1) */
+      signpost(g, W, H, L); }
+    function signpost(g, W, H, L){ const {m, hy} = geo(W, H), bw = m * 0.2, bh = m * 0.07, x = Math.min(W * 0.9, W - bw * 0.55), y = hy + H * 0.02;
+      g.fillStyle = WOOD2; g.fillRect(x - m * 0.007, y - bh * 0.3, m * 0.014, bh * 1.6); g.strokeStyle = INK; g.lineWidth = L * 0.8; g.strokeRect(x - m * 0.007, y - bh * 0.3, m * 0.014, bh * 1.6);
+      const b = new Path2D(); b.roundRect ? b.roundRect(x - bw / 2, y - bh, bw, bh, bh * 0.25) : b.rect(x - bw / 2, y - bh, bw, bh); inked(g, b, WOOD, L);
+      g.fillStyle = INK; g.font = '400 ' + Math.round(bh * 0.56) + "px 'Luckiest Guy','Fredoka',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MEADOW', x, y - bh * 0.45); }
+    const cupOf = (W, H) => { const {gx, gy, gr} = geo(W, H); return {x: gx + gr * 0.25, y: gy}; };
+    /* the cream dotted arc of the logo: tee ball → just past the cup; the top stays under the cover logo */
+    function arcOf(W, H){ const {m, hy, tx, ty} = geo(W, H), c = cupOf(W, H), x0 = tx - m * 0.025, y0 = ty - m * 0.09;
+      const logoB = Z ? Z.y + Z.h + m * 0.05 : H * 0.18, top = clamp(Math.max(logoB, hy - H * 0.34), H * 0.1, c.y - H * 0.16);
+      const cx = (x0 + c.x) / 2, cy = 2 * top - (y0 + c.y) / 2;   /* quadratic control point so the apex reaches `top` */
+      return {x0, y0, x1: c.x, y1: c.y - m * 0.01, cx, cy, at: u => ({x: (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * cx + u * u * c.x, y: (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * cy + u * u * (c.y - m * 0.01)})}; }
+    function dots(g, W, H, upTo, a){ const A = arcOf(W, H), {m} = geo(W, H), n = 26; g.save(); g.lineCap = 'round';
+      for(let i = 1; i < n; i++){ const u0 = i / n, u1 = u0 + 0.45 / n; if(u0 > upTo) break; const p = A.at(u0), q = A.at(Math.min(u1, upTo));
+        g.strokeStyle = 'rgba(30,36,51,' + (0.35 * a) + ')'; g.lineWidth = m * 0.016; g.beginPath(); g.moveTo(p.x, p.y + 1); g.lineTo(q.x, q.y + 1); g.stroke();
+        g.strokeStyle = 'rgba(255,244,194,' + a + ')'; g.lineWidth = m * 0.011; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } g.restore(); }
+    /* 🚩 the red "1" flag on the cup — waves in the wind */
+    function flag(g, W, H, t){ const {m, gr, wide} = geo(W, H), c = cupOf(W, H), h = gr * (wide ? 1.35 : 1.55), L = lw(m), w = Math.sin(t * 3.2) * 0.1, fx = c.x, top = c.y - h;
+      g.strokeStyle = INK; g.lineWidth = L * 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(fx, c.y); g.lineTo(fx, top); g.stroke();
+      g.strokeStyle = '#FFFDF3'; g.lineWidth = L * 1.2; g.beginPath(); g.moveTo(fx, c.y); g.lineTo(fx, top); g.stroke();
+      const fw = gr * 0.72, fh = gr * 0.46, p = new Path2D(); p.moveTo(fx + L, top); p.quadraticCurveTo(fx + fw * 0.5, top + fh * (0.12 + w), fx + fw, top + fh * 0.42 + fh * w * 0.5);
+      p.quadraticCurveTo(fx + fw * 0.5, top + fh * (0.62 - w), fx + L, top + fh); p.closePath(); inked(g, p, RED, L);
+      g.fillStyle = '#fff'; g.font = '400 ' + Math.round(fh * 0.62) + "px 'Luckiest Guy','Fredoka',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', fx + fw * 0.4, top + fh * 0.5); }
+    /* ⚪ the smiling ball (the logo's O): dimples · eyes · smile · ink outline; mood 0 calm · 1 wow */
+    function ball(g, x, y, r, mood, L){ const p = new Path2D(); p.arc(x, y, r, 0, 7); const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.7, '#EEF2F7'); gr.addColorStop(1, '#B9C3D3'); inked(g, p, gr, L);
+      g.fillStyle = 'rgba(140,152,173,.45)'; [[-0.55, -0.1], [-0.35, 0.45], [0.5, 0.35], [0.05, 0.62], [0.58, -0.3], [-0.1, -0.62]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx * r, y + dy * r, r * 0.09, 0, 7); g.fill(); });
+      g.fillStyle = INK; [-0.28, 0.28].forEach(dx => { g.beginPath(); g.ellipse(x + dx * r, y - r * 0.12, r * 0.11, r * (mood ? 0.17 : 0.14), 0, 0, 7); g.fill(); });
+      g.fillStyle = '#fff'; [-0.24, 0.32].forEach(dx => { g.beginPath(); g.arc(x + dx * r, y - r * 0.18, r * 0.04, 0, 7); g.fill(); });
+      g.fillStyle = '#7A2420'; g.strokeStyle = INK; g.lineWidth = L * 0.7; g.beginPath(); g.moveTo(x - r * 0.25, y + r * 0.16); g.quadraticCurveTo(x, y + r * (mood ? 0.62 : 0.48), x + r * 0.25, y + r * 0.16); g.quadraticCurveTo(x, y + r * 0.26, x - r * 0.25, y + r * 0.16); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(242,154,131,.7)'; [-0.5, 0.5].forEach(dx => { g.beginPath(); g.arc(x + dx * r, y + r * 0.14, r * 0.1, 0, 7); g.fill(); }); }
+    function tee(g, x, y, s, L){ const p = new Path2D(); p.moveTo(x - s * 0.5, y); p.quadraticCurveTo(x, y + s * 0.2, x + s * 0.5, y); p.lineTo(x + s * 0.14, y + s * 0.42); p.lineTo(x + s * 0.06, y + s * 1.3); p.lineTo(x - s * 0.06, y + s * 1.3); p.lineTo(x - s * 0.14, y + s * 0.42); p.closePath(); inked(g, p, WOOD, L * 0.9); }
+    /* 🪵 Noggy (the same drawing as the game's NOGFACE, viewBox 62 × 96): the peg · the head cup · red visor · face · two arms (pose: wave / cheer) */
+    const NP = {};
+    function nogPaths(){ if(NP.ok) return NP; const P = d => new Path2D(d);
+      Object.assign(NP, {ok: true, shaft: P('M27 50 L35 50 L32 90 L30 90 Z'), cup: P('M6 17 Q31 25 56 17 L40 46 Q38 52 31 52 Q24 52 22 46 Z'), grain: P('M14 30q8 4 6 12M45 28q-4 6-3 12'),
+        visor: P('M9 13 Q31 -2 53 13'), brim: P('M45 9 Q58 7 60 12 Q52 14 48 13Z'), mouth: P('M24 39 Q31 46 38 39 Q31 42 24 39Z'), mouthO: P('M24 38 Q31 50 38 38 Q31 41 24 38Z')}); return NP; }
+    function noggy(g, x, y, h, t, cheer){ const P = nogPaths(), s = h / 96, bob = Math.sin(t * 4) * (cheer ? 0 : 1.2), hop = cheer ? Math.abs(Math.sin(cheer * Math.PI * 3)) * h * 0.08 : 0, L = 2.6;
+      g.save(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y, h * 0.2 * (1 - hop / h), h * 0.05, 0, 0, 7); g.fill();
+      g.translate(x - 31 * s, y - 92 * s - hop + bob); g.scale(s, s); g.rotate(cheer ? 0 : Math.sin(t * 1.3) * 0.03);
+      const arm = (sx, sy, ex, ey, cx, cy) => { g.strokeStyle = INK; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+        g.fillStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(ex, ey, 3.6, 0, 7); g.fill(); g.stroke(); };
+      const wv = Math.sin(t * 7) * 6;
+      if(cheer){ arm(27, 58, 8, 30, 12, 50); arm(35, 58, 54, 30, 50, 50); } else { arm(27, 58, 12, 46, 16, 54); arm(35, 58, 54 + wv * 0.3, 30 + Math.abs(wv) * 0.4, 50, 52); }
+      g.fillStyle = WOOD; g.fill(P.shaft); g.strokeStyle = INK; g.lineWidth = L; g.lineJoin = 'round'; g.stroke(P.shaft);
+      g.fillStyle = WOOD; g.fill(P.cup); g.lineWidth = 2.8; g.stroke(P.cup); g.strokeStyle = '#C98F4E'; g.lineWidth = 1.6; g.lineCap = 'round'; g.stroke(P.grain);
+      g.fillStyle = '#F6D29C'; g.strokeStyle = INK; g.lineWidth = 2.8; g.beginPath(); g.ellipse(31, 17, 25, 7, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#D9A766'; g.beginPath(); g.ellipse(31, 16.5, 17, 4, 0, 0, 7); g.fill();
+      g.fillStyle = RED; g.lineWidth = 2.5; g.fill(P.visor); g.stroke(P.visor); g.lineWidth = 2.2; g.fill(P.brim); g.stroke(P.brim);
+      const blink = (t % 3.4) < 0.12; g.fillStyle = INK; [24, 38].forEach(ex => { g.beginPath(); g.ellipse(ex, 31, 3.6, blink ? 0.8 : 4.6, 0, 0, 7); g.fill(); });
+      if(!blink){ g.fillStyle = '#fff'; [25.2, 39.2].forEach(ex => { g.beginPath(); g.arc(ex, 29.4, 1.3, 0, 7); g.fill(); }); }
+      g.fillStyle = '#7A2420'; g.strokeStyle = INK; g.lineWidth = 2; const mo = cheer ? P.mouthO : P.mouth; g.fill(mo); g.stroke(mo);
+      g.fillStyle = 'rgba(242,154,131,.75)'; [18, 44].forEach(cx => { g.beginPath(); g.arc(cx, 37, 2.8, 0, 7); g.fill(); });
+      g.restore(); }
+    const CYCLE = 5.2;   /* s: 0–.14 wind-up · .14–.66 flight · .66–.8 roll + drop · .8–.95 cheer · .95–1 a new ball hops on */
+    add('nogshot', {
+      still(g, W, H){ meadow(g, W, H); },
+      live(g, W, H, t){ const {m, tx, ty, nx, ny, nh} = geo(W, H), L = lw(m), A = arcOf(W, H), c = cupOf(W, H), r = m * 0.042, ts = m * 0.05, p = (t / CYCLE) % 1;
+        flag(g, W, H, t);
+        const fly = clamp((p - 0.14) / 0.52, 0, 1), roll = clamp((p - 0.66) / 0.14, 0, 1);
+        dots(g, W, H, p < 0.14 || p > 0.95 ? 1 : Math.max(0.04, fly), p > 0.8 && p < 0.95 ? 0.55 : 0.95);   /* the logo arc: full while waiting, it draws itself behind the flying ball */
+        tee(g, A.x0, ty - m * 0.05, ts, L);
+        if(p < 0.14 || p > 0.95){ const hopIn = p > 0.95 ? (p - 0.95) / 0.05 : 1, yy = ty - m * 0.05 - r - (1 - hopIn) * m * 0.08 - (p < 0.14 ? Math.sin(p / 0.14 * Math.PI) * m * 0.006 : 0);
+          ball(g, A.x0, yy, r * (0.6 + 0.4 * hopIn), p < 0.14 && p > 0.08, L); }
+        else if(p < 0.66){ const q = A.at(fly), k = 1 - 0.45 * Math.sin(fly * Math.PI); g.fillStyle = 'rgba(0,0,0,.15)';
+          g.beginPath(); g.ellipse(lerp(A.x0, c.x, fly), lerp(ty, c.y, fly), r * 0.9 * k, r * 0.3 * k, 0, 0, 7); g.fill(); ball(g, q.x, q.y, r * k, 1, L); }
+        else if(p < 0.8){ const sx = lerp(c.x - geo(W, H).gr * 0.5, c.x, roll), sk = roll > 0.85 ? 1 - (roll - 0.85) / 0.15 : 1; if(sk > 0) ball(g, sx, c.y - r * 0.55 * sk, r * 0.55 * sk, 1, L); }
+        if(p > 0.78 && p < 0.95){ const k = (p - 0.78) / 0.17; for(let i = 0; i < 5; i++){ const a = i / 5 * 6.28 + 0.4; sparkle(g, c.x + Math.cos(a) * m * 0.06 * (0.5 + k), c.y - m * 0.04 + Math.sin(a) * m * 0.04 * (0.5 + k), m * 0.022 * (1 - k * 0.6), 1 - k, i % 2 ? CREAM : '#FFE066'); } }
+        noggy(g, nx, ny, nh, t, p > 0.8 && p < 0.95 ? (p - 0.8) / 0.15 : 0); },
+      spots(W, H){ const cands = []; for(let i = 0; i <= 14; i++){ const u = i / 14; for(let j = 0; j < 2; j++) cands.push({x: W * (0.05 + u * 0.38), y: H * (0.84 + j * 0.08), s: 1}); }
+        return pick3(cands, W, H, () => clamp(Math.min(H, W * 1.15) / 470, 0.4, 0.95)); }
+    });
+  })();
+  // 🎬 COVER nogshot END
+  K.loaded('nogshot', 'nog-r1d-2');
+})(window.GameCovers && window.GameCovers._K);
