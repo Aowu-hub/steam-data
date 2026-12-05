@@ -1,6 +1,11 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "Dashboree.354274b2e4.1.css": "2026-12-05T13:05:10.500Z",
+  "Dashboree.354274b2e4.2.js": "2026-12-05T13:05:10.500Z",
+  "DashboreeEngine.a049232b3d.1.js": "2026-12-05T13:05:10.500Z",
+  "DashboreePieces.060be460c1.1.js": "2026-12-05T13:05:10.500Z",
+  "DashboreeStairs.1cbb27da3e.1.js": "2026-12-05T13:05:10.500Z",
   "TaglightArena.bd255c47f2.1.css": "2026-12-05T12:47:52.745Z",
   "TaglightArena.bd255c47f2.2.js": "2026-12-05T12:47:52.745Z",
   "TaglightEngine.f350d7e813.1.js": "2026-12-05T12:47:52.745Z",
