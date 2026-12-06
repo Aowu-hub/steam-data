@@ -1,0 +1,794 @@
+
+/* ================= ① CONFIG ================= */
+const GAME_ID = 'dashboree';
+const GAME_NAME = 'Dashboree';
+const GAME_ICON = '🎉';
+const GAME_VERSION = '0.1';           // R0a look test
+const GAME_GOAL = 'Run every station, win the party!';
+const GAME_STEPS = ['adapt', 'improvise', 'plan', 'explore'];   // 🌟 the Steps of Creation it trains (pitch §1)
+const MOOD_FAMILY = 'arena';          // 🎵 party / arena upbeat (pitch §5) until the 🎵 lane gives Dashboree its own recipe
+const DEMO = false;
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting the party ready', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['A party run! Hop from station to station and win the most party points.',
+  'Run with the 🕹️ stick (or the arrow keys / W A S D) · ⤴ jump (Space) · 🛝 slide (Shift) · ✋ interact (E): talk to 🐧 Dash, wave, 🤾 throw. Between stations, walk to your glowing ring.',
+  '🫧 Trick Tiles: tip the stick left / right to pick a tile, push up or ⤴ to hop — or tap a tile. 🤾 Dodge Ball: run onto a ball · HOLD 🤾 Throw (or press on the court) to aim — the arrow snaps to a rival, hold longer = faster ball · let go = throw · 🛝 slide under, ⤴ jump over · out? keep throwing from the 🟧 jail — a hit brings you back!',
+  '🫧 Every tile someone finds stays marked: ✅ real · ❌ trap. Watch the others! 🌧️ Rain Run: run out of the glowing rings before the drops land.',
+  '🌋 Floor Is Lava: orange tiles turn to lava (or fall away) — move! A 🌊 wave? ⤴ jump it or stand on a grey rock. 🏃 Dash & Jump: run right, ⤴ jump the gaps + hurdles, run onto 🟡 pads. 🎩 Magic Cups: watch the ball, then run to the ring in front of its cup!',
+  '🌀 Gravity Drop: one box lights a ⬆️ face — run onto that box before 3-2-1! The cube tips and that face becomes the top. Everyone else slides into the net and boings back up. 🎯 Target Dash: run to the glowing spot, PULL the stick back (further = further, sideways = steer) and let go — or tap ⤴ / 🎯 when the ring is on the target. Hit all 3 first!',
+  '🪜 Trick Stairs: stick up = climb · ⤴ jump OVER the shiny icy 🛝 steps · the sign at the bottom shows the colour pair that crumbles (🟨 then 🟪 = 💥) · 🩷 pink gel = no grip, keep running · 🟤 goo = slow · 🌀 springs bounce you up · left / right dodges the 🎳 balls · 🚧 block walls: find the gap (balls bounce over them) · ✋ hold Grab 1 s next to someone to hold them still for a moment (they can ⤴ jump away when they see ❗).',
+  '🧭 Chase Maze: everyone starts on the front lawn — pick one of the 3–5 arches and find the way to the 🏁 fountain at the back · the camera walks behind you · your 🗺️ map (top left) only shows where you walked · you drop 🌸 petals · ⏱️ the purple gates swing every 6 s · 🔓 a flower lock in a dead end = solve its pattern to open a shortcut (🌸 1–3 = how hard), or run back · 🐙 Wobbles hides in the wrong ways!',
+  'After each station everyone taps ✅ Pass (or it passes by itself after 10 s).'];
+
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+const MODE_LINK = SP_TV[3];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[4]) || null;
+const DURATION_MIN = Number(SP_TV[5]) || null;
+const $ = id => document.getElementById(id);
+const QS = new URLSearchParams(location.search), LAB = QS.get('db3d') === 'lab';
+const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
+let G = null, lockHandle = null;
+['t-icon'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_ICON; }); ['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
+
+/* ================= ② LEVELS + STATIONS + MODES ================= */
+const LEVELS = DBE.LEVELS;
+const MAP_SIZES = [   // 🗺️ how many stations (pitch pick 13 ⭐): points × 1 · 1.25 · 1.5 · 1.75 · 2 — R0a = the 2-station look test
+  {k: 'r0a', icon: '⚡', name: 'Quick run', sub: '3 stops · ×1', n: 3, mult: 1},   /* db-r0b1: every size open — R0b1 deals the 3 live stations again and again on new islands */
+  {k: 's5', icon: '🌱', name: '5 stops', sub: '3 islands · ×1', n: 5, mult: 1}, {k: 's7', icon: '🌳', name: '7 stops', sub: '4 islands · ×1.25', n: 7, mult: 1.25},
+  {k: 's10', icon: '🌲', name: '10 stops', sub: '5 islands · ×1.5', n: 10, mult: 1.5}, {k: 's13', icon: '🏆', name: 'Grand Tour', sub: '13 stops · ×1.75', n: 13, mult: 1.75},
+  {k: 'inf', icon: '♾️', name: 'Endless', sub: 'R1', n: 0, mult: 2, soon: true}];
+const MODE_GROUPS = [{k: 'party', icon: '🎉', en: 'Party run', th: 'ปาร์ตี้วิ่ง', c: '#FF5DA2'}, {k: 'practice', icon: '🏁', en: 'Practice', th: 'ฝึกซ้อม', c: '#39C6E8'}];
+const MODES = [
+  {k: 'classic', g: 'party', icon: '🎉', name: 'Classic', type: 'A party run', sub: 'Every station · most points wins'},
+  {k: 'tease', g: 'party', icon: '🎈', name: 'Tease Party', type: 'Sitters throw silly stuff', sub: 'From ⚡ Hard · 👻 sitters toss pillows'},
+  {k: 'pick', g: 'practice', icon: '🎯', name: 'Pick a station', type: 'One station', sub: 'Play one station alone'}];
+window.MODE_TYPE = {classic: 'A party run', tease: 'Sitters throw silly stuff', pick: 'One station'};
+const BOTS = [{name: 'Bolt', helm: '#39C6E8'}, {name: 'Pip', helm: '#FFC93C'}, {name: 'Zuzu', helm: '#7B5FE0'}, {name: 'Tiko', helm: '#2EC4B6'}, {name: 'Momo', helm: '#FF7A45'}, {name: 'Kiki', helm: '#FF5DA2'}, {name: 'Nubi', helm: '#8BC34A'}];   /* 👥 db-r0b4: 7 bots = up to 8 runners */
+const MEDAL = ['🥇', '🥈', '🥉', '🎈', '🎈', '🎈', '🎈', '🎈'];
+const sizeOf = () => MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[1];
+const PART_OF = st => DBE.STATIONS[st] ? 'Dashboree' + st.charAt(0).toUpperCase() + st.slice(1) : null;   // 📏 db-r0b1: station 'tiles' → part file DashboreeTiles (DashboreeParts list)
+/* 📏 load the run's station files (online: GameParts.need from the site · offline + tests: already inline → at once) */
+function needStations(list){ const files = list.map(PART_OF).filter(f => f && !(window.DBV && DBV[f.slice(9).toLowerCase()]));
+  if(!files.length || !window.GameParts) return Promise.resolve(true); return GameParts.need(files); }
+
+/* ================= ④ SETUP PAGE ================= */
+var NAV_INNER = {menu: ['◀ ' + GAME_NAME, () => openCover()]};
+UI.navBar($('back-btn'), {onclick: false});
+const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
+const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
+const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const PICK = {mode: 'classic', size: 's5', lvl: 0, st: 'tiles', tags: true, n: 4};
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){
+  ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
+  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+  if(name !== 'play'){ const f = $('db-fail'); if(f) f.classList.add('hidden'); }
+}
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
+function canPlay(i){ const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode') && !m.soon) ? ls.get('mode') : 'classic';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.st = DBE.R0A.includes(ls.get('st')) ? ls.get('st') : 'tiles'; PICK.size = MAP_SIZES.some(m => m.k === ls.get('size') && !m.soon) ? ls.get('size') : 's5'; PICK.tags = ls.get('tags') !== '0';
+  PICK.n = Math.max(DBE.NMIN, Math.min(DBE.NMAX, Number(ls.get('n')) || 4));
+  if(MODE_LINK && MODES.some(m => m.k === MODE_LINK && !m.soon)) PICK.mode = MODE_LINK;
+  $('who-name').textContent = name; renderSetup(); showScreen('menu');
+  if(LAB) return openLab();
+  if(MODE_LINK) startSetup(); else openCover();
+  if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
+}
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+let Cover = null;
+function openCover(){
+  if(!window.GF){ showScreen('menu'); return; }
+  if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.jump', GAME_ID + '.hop', GAME_ID + '.win'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
+  Cover.show();
+}
+function renderSetup(){
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { const m = MODES.find(x => x.k === k);
+    if(m.soon){ UISound.play('error'); UI.toast(m.icon + ' ' + m.name + ' comes in the next round'); return 'stop'; } PICK.mode = k; ls.set('mode', k);
+    if(k === 'tease' && PICK.lvl < 3) UI.toast('🎈 Knock-outs start on ⚡ Hard — pick ⚡ Hard or up for the 👻 sitters to tease');
+    renderSetup(); return false; }});
+  const mb = $('map-list'); mb.innerHTML = ''; $('map-head').textContent = PICK.mode === 'pick' ? '🗺️ 2. Station' : '🗺️ 2. Stations';
+  if(PICK.mode === 'pick') DBE.R0A.forEach(k => { const st = DBE.STATIONS[k], b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = k; b.setAttribute('data-sound', 'pop');
+      b.innerHTML = '<div class="big">' + st.icon + '</div><div class="nm">' + st.name + '</div><div class="sub">' + st.goal + '</div>'; b.onclick = () => { PICK.st = k; ls.set('st', k); markPicks(); }; mb.appendChild(b); });
+  else MAP_SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.soon ? ' locked lvl' : ''); b.dataset.k = m.k; b.setAttribute('data-sound', m.soon ? 'none' : 'pop');
+      b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + m.sub + '</div>';
+      b.onclick = () => { if(m.soon){ UISound.play('error'); UI.toast(m.icon + ' ' + m.name + ' comes in round ' + m.sub.replace(/.*· /, '')); return; } PICK.size = m.k; ls.set('size', m.k); markPicks(); }; mb.appendChild(b); });
+  const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
+  LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
+    b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🫧 ' + DBE.ST.tiles.ROWS[i] + ' rows' + (L.hardcore ? ' · ×3' : '') + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Finish in the top 2 on the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
+    lb.appendChild(b); });
+  const pb = $('players-box'); pb.innerHTML = '';
+  [4, 5, 6, 7, 8].forEach(n => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; b.dataset.k = n; b.setAttribute('data-sound', 'pop');   /* 👥 db-r0b4: 4–8 runners (you + 🤖 fill the spots) */
+    b.textContent = '🏃 ' + n; b.title = 'You + ' + (n - 1) + ' 🤖'; b.onclick = () => { PICK.n = n; ls.set('n', n); markPicks(); }; pb.appendChild(b); });
+  const ob = $('opt-list'); ob.innerHTML = '';
+  const tg = document.createElement('button'); tg.className = 'sp-btn sp-secondary chip'; tg.id = 'opt-tags'; tg.setAttribute('data-sound', 'pop');
+  tg.onclick = () => { PICK.tags = !PICK.tags; ls.set('tags', PICK.tags ? 1 : 0); markPicks(); }; ob.appendChild(tg);
+  const vt = document.createElement('button'); vt.className = 'sp-btn sp-secondary chip'; vt.textContent = '🗳️ Pass vote: auto after 10 s'; vt.setAttribute('data-sound', 'none'); ob.appendChild(vt);
+  const lab = document.createElement('button'); lab.className = 'sp-btn sp-secondary chip'; lab.id = 'opt-lab'; lab.textContent = '🔍 See the 3D islands'; lab.setAttribute('data-sound', 'pop'); lab.onclick = () => openLab(); ob.appendChild(lab);
+  markPicks();
+}
+function markPicks(){
+  document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, PICK.mode === 'pick' ? b.dataset.k === PICK.st : b.dataset.k === PICK.size));
+  document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
+  document.querySelectorAll('#players-box .chip').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.n));
+  const tg = $('opt-tags'); if(tg) tg.textContent = '🏷️ Name tags: ' + (PICK.tags ? 'On' : 'Off');
+  const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode);
+  $('btn-start').textContent = '▶ Start · 👥 ' + PICK.n + ' · ' + M.icon + ' ' + (PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].icon + ' ' + DBE.STATIONS[PICK.st].name : M.name + ' · ' + sizeOf().name) + ' · ' + L.emoji + ' ' + L.name;
+}
+function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+
+/* ================= 🧊 3D BOOT — three.js (importmap) → ThreeKit → the shared world ================= */
+const D3 = {state: 'idle', boot: null, K: null, T: null, CH: null, P: null, H: null, cam: null, aspect: 1, cp: null, cl: null};
+function webglOk(){ try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch(e){ return false; } }
+function boot3d(){ if(D3.boot && D3.state !== 'failed') return D3.boot;
+  D3.state = 'loading';
+  D3.boot = new Promise(res => {
+    if(!webglOk()){ D3.state = 'failed'; res(false); return; }
+    import('three').then(() => {
+      ThreeKit.boot({canvas: $('gl'), root: document.body, store: 'dashboree', kind: ['🎉', 'Building the party islands', 'bob'], page: 'Dashboree', player: S.player}).then(K => {
+        D3.K = K; D3.T = K.T; D3.CH = ThreeChibi.make(K); D3.P = DBP.make(K, D3.CH); D3.H = DBH.make(K, D3.P);
+        D3.cam = new K.T.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400); D3.cp = new K.T.Vector3(0, 30, -30); D3.cl = new K.T.Vector3();
+        K.onResize((w, h) => { D3.aspect = w / h; D3.cam.aspect = w / h; D3.cam.updateProjectionMatrix(); });
+        K.resize(); K.applyLayers(K.LOOK.L); K.fogFor(D3.cam, true); K.scene.fog.near = 45; K.scene.fog.far = 140;
+        K.WATCH.onLow = () => { K.applyLayers(K.LOOK.L); K.resize(); };
+        if(QS.get('meter') === '1') document.body.classList.add('db-meter');
+        if(K.preset && K.Bld.bake) K.Bld.bake();   /* ☀️ 3d-k2: baked sun + sky bounce in every geometry built from now on */
+        const go = () => { D3.state = 'ready'; K.loop(frame3d); res(true); };
+        if(QS.get('models') === '0' || window.DB_NOMODELS) go(); else D3.P.models().then(go, go); }); }, () => { D3.state = 'failed'; res(false); }); });   /* 🗃️ db-r1a: the 3d-s1 models load behind the loader, before any island is built (K.warm) · ?models=0 = code props only */
+  return D3.boot; }
+let LOOPFN = null;
+function padsFit(){ try { if(UI.pad && UI.pad.arcAll) requestAnimationFrame(() => UI.pad.arcAll($('stage'))); } catch(e){} }
+addEventListener('resize', padsFit);
+/* 🎨 3d-k2 STEAM Soft Cel (Aowu 16:29 "check 3D Cel look"): baked light · soft blobs · bold line on characters only · 🌟 / 🌿 / 🪶 Clay picked per device (K.softAuto, once)
+   ?soft=high|med|clay forces · ?soft=off = the old kit look · the 🏝️ lab's 🎨 button cycles them side by side */
+function softLook(force){ const K = D3.K; if(!K || !K.preset) return null; const q = force || QS.get('soft');
+  if(q === 'off'){ K.preset('high'); D3.soft = 'off'; return D3.soft; }
+  if(q && K.SOFTCEL && K.SOFTCEL[q]){ K.preset('softcel', q); D3.soft = q; return q; }
+  if(!D3.softDone){ D3.softDone = true; try { const r = K.softAuto([D3.cam]); D3.soft = r.tier; } catch(e){ K.preset('softcel', 'high'); D3.soft = 'high'; } }
+  else K.preset('softcel', D3.soft || 'high');
+  return D3.soft; }
+function frame3d(dt, raw, now){ if(LOOPFN) LOOPFN(Math.min(0.05, dt), now / 1000); else if(D3.K) D3.K.render(D3.cam); }
+/* 🎥 smooth camera: ease to {pos, look, fov} (island-local + an island centre) */
+function camTo(c, base, dt, snap){ const T = D3.T, k = snap ? 1 : 1 - Math.exp(-dt * 3.6), p = new T.Vector3(...c.pos).add(base), l = new T.Vector3(...c.look).add(base);
+  D3.cp.lerp(p, k); D3.cl.lerp(l, k); D3.cam.position.copy(D3.cp); D3.cam.lookAt(D3.cl);
+  const fov = c.fov || 50; if(Math.abs(D3.cam.fov - fov) > 0.05){ D3.cam.fov += (fov - D3.cam.fov) * (snap ? 1 : k); D3.cam.updateProjectionMatrix(); } }
+
+/* ================= 🎉 THE RUN (G) ================= */
+const ARRIVE = [-12.6, 0], EXIT = [12.6, 0], PODIUM = [1, -11.2];
+function lerp2(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+function startGame(lvl){
+  if(Cover) Cover.hide(); hideResult(); closeLab(true);
+  showScreen('play'); BAR.level(LEVELS[lvl].emoji + ' ' + LEVELS[lvl].name, LEVELS[lvl].hardcore ? 'hc' : ''); BAR.score(0); BAR.fit(); if(!D3.K) try { UI.loading(GAME_ID); } catch(e){}   /* the play screen at once (no setup page under the 3D loader) */
+  boot3d().then(ok => ok ? needStations(window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A)) : false).then(ok => { try { UI.loaded(); } catch(e){} if(!ok){ failCard(); return; } newRun(lvl); });
+}
+/* 📡 no 3D (no WebGL / the engine did not load): a friendly card on the play screen — 🔁 Try again · ◀ Back (Dashboree is 3D-only) */
+function failCard(){ const el = $('db-fail'); el.classList.remove('hidden'); el.querySelector('p').textContent = webglOk() ? 'The 3D party comes from the internet — check the Wi-Fi and try again.' : 'This browser has 3D pictures (WebGL) turned off — try another browser or device.';
+  $('df-try').onclick = () => location.reload(); $('df-back').onclick = () => { el.classList.add('hidden'); showScreen('menu'); }; }
+function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H;
+  const seed = window.DB_SEED || ((Date.now() >>> 0) ^ 0x5eed), stations = window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A), me = 0, M = sizeOf();
+  const nR = Math.max(DBE.NMIN, Math.min(DBE.NMAX, window.DB_N || PICK.n || 4)), mode = window.DB_MODE || (PICK.mode === 'tease' ? 'tease' : 'classic');   /* 👥 db-r0b4: 4–8 runners · 🎈 Tease Party */
+  const runners = [{name: S.player || 'You', bot: false}].concat(BOTS.slice(0, nR - 1).map(b => ({name: b.name, bot: true, helm: b.helm})));
+  /* 🏝️ db-r0b1: a new island chain every run (never the last one) · 🎯 Pick = one island that fits the station · tests pin it with window.DB_CHAIN */
+  const fitsIsl = Object.keys(DBE.ISLANDS).filter(k => (DBE.ISLANDS[k].fits || []).includes(PICK.st)), pickIsl = fitsIsl[Math.floor(Math.random() * fitsIsl.length)] || 'beach';
+  const run = DBE.newRun({seed, lvl, runners, stations, n: PICK.mode === 'pick' ? 1 : M.n, mult: PICK.mode === 'pick' ? 1 : M.mult, last: ls.get('chain') || '',
+    chain: window.DB_CHAIN ? window.DB_CHAIN.slice() : PICK.mode === 'pick' ? [pickIsl] : null, rope: !!window.DB_ROPE, mode});
+  if(PICK.mode !== 'pick') ls.set('chain', run.plan.chain.join('>'));
+  const W = H.build(run.plan.chain, window.DB_LINKS || run.plan.links);
+  /* every station of this run is built now (shaders + buffers warm before the first hop) */
+  const views = run.plan.order.map((o, k) => { const cfg = Object.assign(DBE.stationCfg(Object.assign({}, run, {k})), window.DB_KIND && window.DB_KIND[o.st] ? {kind: window.DB_KIND[o.st]} : {}), S0 = DBE.setup(cfg), V = DBV[o.st].build({K, P, H}, S0, o.isl); V.S0 = S0; V.root.visible = k === 0; return V; });
+  const isl = run.plan.order.map(o => o.isl);
+  const R = runners.map((r, i) => { const look = r.bot ? {teeTop: r.helm, teeShorts: '#3D5A99', skin: ['#C68654', '#F2C49B', '#8D5A3B'][i % 3]} : (D3.CH.lookOf(myAvatar()) || null);
+    const rr = P.runner({look, bot: r.bot, helm: r.helm, k: i, name: r.name, lite: r.bot && runners.length > 4}); K.scene.add(rr.root); return rr; });   /* 🪶 bots go lite with 5–8 runners */
+  const toss = P.tossers(8); toss.meshes.forEach(m => K.scene.add(m));
+  const blobs = P.blobs(8, K.scene); if(!blobs.mesh.parent) K.scene.add(blobs.mesh); const rings = P.rings(2); K.scene.add(rings.mesh);
+  const host = P.penguin(); K.scene.add(host); host.position.copy(H.local(0, -9.6, 0, 3.4)); host.rotation.y = -Math.PI / 2;
+  const podium = P.solo(P.podiumG()); podium.visible = false; K.scene.add(podium);
+  const tags = P.tags(document.body); R.forEach((rr, i) => tags.add(i === me ? '⭐ ' + (S.player || 'You') : '🤖 ' + rr.name, i === me ? 'me' : ''));
+  if(!PICK.tags) R.forEach((rr, i) => { if(i !== me) tags.el.children[i].classList.add('off'); });
+  G = {run, lvl, L: LEVELS[lvl], W, views, isl, R, blobs, rings, host, podium, tags, toss, me, k: 0, act: Array(R.length).fill(0), sk: 0, ph: 'intro', t: 0, pt: 0, S: null, V: null, path: null, vote: null, keys: {}, IN: {sx: 0, sy: 0, m: 0}, aimX: 0, skip: false,
+    t0: performance.now(), pz: {}, paused: false, mood: null, done: false, ended: false, day: 0};
+  /* runners wait at the arrival arch of island 0 */
+  R.forEach((rr, i) => { const p = H.local(0, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
+  /* 🔥 warm: every shader of every station + trap prop + item now, not on the first trap */
+  const hid = []; views.forEach(V => { if(!V.root.visible){ V.root.visible = true; hid.push(V.root); } Object.values(V.props || {}).forEach(m => { m.visible = true; hid.push(m); }); });
+  podium.visible = true; R[R.length - 1].ghost(true); toss.all(true);   /* 👻 + 🎈 warmed too: the first knock-out / tease makes no new shader */
+  try { camTo({pos: [-20, 22, -24], look: [0, 0, 0]}, W.isl[0].c, 0, true); const w = K.warm([D3.cam]); K.PERF.warmMs = w.ms; } finally { hid.forEach(m => m.visible = false); podium.visible = false; views[0].root.visible = true; R[R.length - 1].ghost(false); toss.all(false); }
+  softLook();
+  document.body.classList.add('db3d'); showScreen('play'); BAR.level(G.L.emoji + ' ' + G.L.name, G.L.hardcore ? 'hc' : ''); BAR.score(0); BAR.fit();
+  G.mood = startMood(); islMusic(run.plan.chain[0]); H.near = 0; setDay(0); hud(); board();
+  setPhase('intro'); LOOPFN = runFrame; }
+function endRun(){ if(!G) return; stopMood(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
+  G = null; delete document.body.dataset.isl; $('db-vote').classList.add('hidden'); $('db-goal').classList.add('hidden'); $('db-cover').classList.remove('on'); document.body.classList.remove('db-ctl'); }
+function cur(){ return G.run.plan.order[G.k]; }
+/* 👥 db-r0b4: spread 4–8 runners across a line (8 = a little closer) */
+function spr(i, n){ n = n || (G ? G.R.length : PICK.n) || 4; return (i - (n - 1) / 2) * (n > 4 ? 0.72 : 1); }
+/* 👻 who sits out THIS station (⚡ Hard +): see-through + a 👻 tag · 🎈 Tease Party: they get the 🎈 button */
+function ghosts(){ const sit = G.run.sit || []; G.R.forEach((r, i) => { const on = !!sit[i]; if(!!r.isGhost !== on){ r.ghost(on); r.isGhost = on; }
+    const el = G.tags.el.children[i]; if(el){ const base = i === G.me ? '⭐ ' + (S.player || 'You') : '🤖 ' + r.name; el.textContent = (on ? '👻 ' : '') + base; el.classList.toggle('ghost', on); } }); }
+
+function islOf(k){ return G.W.isl[G.isl[k]]; }
+const ISL_DECO = {beach: '🐚 🌴 ☀️', volcano: '🔥 🪨 🌋', jungle: '🌿 🦜 💧', snow: '⛄ 🌲 ❄️', candy: '🍬 🧁 🍭', ship: '⚓ 🦜 🏴‍☠️', lantern: '🏮 ✨ 🌙', sky: '🪁 🌈 ☁️'};
+function islTheme(type){ document.body.dataset.isl = type || ''; const m = DBE.ISLANDS[type] || {}, el = $('dv-isl'); if(el) el.innerHTML = '<span>' + (m.icon || '') + ' ' + UI.esc(m.name || '') + '</span><span class="dc">' + (ISL_DECO[type] || '') + '</span>'; }
+function setDay(f){ G.day = f; const css = D3.H.day(f, G.run.plan.chain[G.isl[Math.min(G.k, G.isl.length - 1)]]); $('gl').style.background = css; }
+/* ---------- the phases ---------- */
+function setPhase(ph){ G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = cur(), I = islOf(G.k);
+  $('db-skip').classList.toggle('hidden', !['intro', 'hop', 'link'].includes(ph)); document.body.classList.toggle('db-ctl', ph === 'play' || ph === 'ready' || ph === 'hop'); padsFit();
+  if(ph === 'intro'){ banner('🎉 Party time! ' + G.run.plan.order.map(x => DBE.STATIONS[x.st].icon).join(' → ')); hostSay(); }
+  if(ph === 'hop'){ G.sk = G.k; ghosts(); islTheme(G.run.plan.chain[G.isl[G.k]]); islMusic(G.run.plan.chain[G.isl[G.k]]); H.near = I.k; G.host.position.copy(H.local(I.k, -9.6, 0, 3.4)); /* arrival → 3 base pads → each runner's start spot */
+    const V = G.views[G.k], st = DBV[o.st], e = st.start(V.S0, 0), ent = [e[0] - 3.0, e[2] - (o.st === 'tiles' ? 0 : 0)];
+    const pts = [0.28, 0.55, 0.8].map((t, j) => { const q = lerp2(ARRIVE, ent, t); return [q[0], q[1] + Math.sin(t * Math.PI) * (o.st === 'tiles' ? -2.6 : 1.6)]; });
+    if(!I.pads) H.pads(I.k, pts);
+    G.path = G.R.map((r, i) => { const s = st.start(V.S0, i), A = [r.x, r.y, r.z], list = [A].concat(pts.map(q => { const w = H.local(I.k, q[0], 0, q[1]); return [w.x, 0.7, w.z]; })), sw = H.local(I.k, s[0], s[1], s[2]);
+      if(st.via) st.via(V.S0, i).forEach(q => { const w = H.local(I.k, q[0], q[1], q[2]); list.push([w.x, w.y, w.z]); });   /* 🧭 db-r1b: round the hedges, never through */
+      list.push([sw.x, sw.y, sw.z]); return {pts: list, delay: i * 0.18}; });
+    const ms = G.path[G.me].pts; G.mySpot = ms[ms.length - 1]; G.meReady = false; G.mv = {jt: -1, sl: 0, slcd: 0, wave: 0};
+    if(!G.walkTold){ G.walkTold = true; setTimeout(() => banner('🕹️ Walk to your glowing ring · ⤴ jump · 🛝 slide · ✋ say hi to 🐧 Dash'), 900); }
+    actLabel(); showGoal(true);
+    const gi = (G.run.sit || []).indexOf(true); if(gi >= 0) setTimeout(() => { if(G && G.ph === 'hop') banner(gi === G.me ? '👻 You sit out this station — run along as a ghost' + (G.run.mode === 'tease' ? ' and 🎈 tease the others!' : ' and practise!') : '👻 ' + G.R[gi].name + ' sits out this station as a ghost' + (G.run.mode === 'tease' ? ' — watch out for 🎈 pillows!' : '')); }, 3600); }
+  if(ph === 'ready'){ G.S = DBE.sitOut(G.views[G.k].S0, G.run.sit, G.run.mode === 'tease'); G.V = G.views[G.k]; G.cnt = 3; big('3'); say321(3); if(o.st === 'dodge'){ G.S.run.forEach((P, i) => G.tags.float(i, P.team ? '🩵' : '🩷', 2.4, performance.now() / 1000)); banner('🤾 You + 🤖 ' + G.R[1].name + ' = 🩷 Team Pink'); } }
+  if(ph === 'play'){ big('GO!'); UISound.play('success'); G.stT = 0; actLabel(); showGoal(true);   /* 🪜 the goal pill now knows the run's colour rule */
+    if(o.st === 'gravity') setTimeout(() => banner('🌀 Watch for the glowing ⬆️ face — run onto THAT box before the cube turns!'), 700);
+    if(o.st === 'target') setTimeout(() => banner('🎯 Run to spot 1 · 🕹️ pull back + let go = throw (or tap 🎯 when the ring sits on the target)'), 700);
+    if(o.st === 'maze'){ const M0 = G.S; setTimeout(() => banner(M0.gates.length ? '🧭 Pick an arch and find the 🏁 fountain at the back! ⏱️ The purple gates swing every 6 s' + (M0.wob ? ' · 🐙 Wobbles hides in the wrong ways' : '') : M0.hint ? '🧭 Follow the 🌼 yellow arrows to the 🏁 fountain at the back!' : '🧭 Pick an arch and find the way to the 🏁 fountain at the back · 🗺️ your map draws where you walked'), 700); }   /* the maze state caught now — a fast-forward can be on the next station 0.7 s later */
+    if(o.st === 'stairs') setTimeout(() => banner(G.S.rule ? '🪜 The colour rule: ' + stairsRule() + ' · ⤴ jump the icy 🛝 steps · ✋ hold Grab 1 s to pull someone back' : '🪜 Climb! ⤴ Jump the icy 🛝 steps · 🩷 gel = keep running · 🟤 goo = slow · ✋ hold Grab 1 s next to someone'), 700); }
+  if(ph !== 'play' && ph !== 'ready' && ph !== 'over') camShowAll();
+  if(ph === 'over' && G.puz != null) puzClose();
+  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' || o.st === 'target' || o.st === 'stairs' || o.st === 'maze' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : o.st === 'gravity' ? '🌀 Last drop!' : 'Time! ⏰'); UISound.play('success'); }
+  if(ph === 'vote') openVote();
+  if(ph === 'link'){ const V = G.views[G.k - 1], st = DBV[G.run.plan.order[G.k - 1].st], ex = st.exit(V.S0), I0 = islOf(G.k - 1), L = G.W.links[G.isl[G.k - 1]];
+    const sameIsl = G.isl[G.k] === G.isl[G.k - 1]; G.lk = null;
+    /* 🔗 db-r0b1: ⛵ 🐢 🪂 🎈 rides = walk to your seat → the car takes everyone across → step off · 🌉 🌀 = walk / bounce the path */
+    if(!sameIsl && L && L.ride){ G.lk = {L, st: 'board', t: 0}; L.place(0);
+      G.path = G.R.map((r, i) => { const pts = [[r.x, r.y, r.z]], e = H.local(I0.k, ex[0] + spr(i) * 0.7, ex[1], ex[2]), a = H.local(I0.k, EXIT[0] - 1.6, 0.33, spr(i) * 0.5), c = L.at(0), s = L.seat(i); leaveWay(st, V, I0, i, pts);
+        pts.push([e.x, e.y, e.z], [a.x, a.y, a.z]); if(L.kind === 'zip') pts.push([L.a.x - 3.4, 0.33, spr(i) * 0.3], [L.a.x - 1.2, 1.35, s[2]]); pts.push([c.x + s[0], c.y + s[1], c.z + s[2]]); return {pts, delay: i * 0.22, walk: true}; });
+      banner(DBE.LINKS[L.kind].icon + ' ' + DBE.LINKS[L.kind].name + ' to ' + DBE.ISLANDS[G.run.plan.chain[G.isl[G.k]]].icon + ' ' + DBE.ISLANDS[G.run.plan.chain[G.isl[G.k]]].name + '!'); }
+    else G.path = G.R.map((r, i) => { const pts = [[r.x, r.y, r.z]], e = H.local(I0.k, ex[0] + spr(i) * 0.7, ex[1], ex[2]); leaveWay(st, V, I0, i, pts); pts.push([e.x, e.y, e.z]);
+      if(!sameIsl && L){ const a = H.local(I0.k, EXIT[0] - 0.8, 0.33, spr(i) * 0.35); pts.push([a.x, a.y, a.z]); L.path.forEach(q => pts.push([q.x, q.y + 0.3, q.z + spr(i) * 0.3])); const b = H.local(I0.k + 1, ARRIVE[0] + 1.2, 0.33, spr(i) * 0.9); pts.push([b.x, b.y, b.z]); }
+      return {pts, delay: i * 0.22, walk: true}; });
+    G.views.forEach((V2, k) => { V2.root.visible = k === G.k || k === G.k - 1; }); showGoal(false); }
+  if(ph === 'final'){ G.run.sit = G.R.map(() => false); ghosts(); finalPhase(); } }   /* 🏆 everyone back in for the podium (no 👻 tags) */
+function leaveWay(st, V, I0, i, pts){ if(st.leave) st.leave(V.S0, i).forEach(q => { const w = D3.H.local(I0.k, q[0], q[1], q[2]); pts.push([w.x, w.y, w.z]); }); }   /* 🧭 db-r1b: out of the maze along its paths */
+/* 🧭 db-r1b2: with the camera low behind you, a friend standing between it and you is hidden for a moment (you always see yourself) */
+function camClear(c, Ic){ const me = G.R[G.me], cx = Ic.x + c.pos[0], cz = Ic.z + c.pos[2], mx = me.x - cx, mz = me.z - cz, L = Math.hypot(mx, mz) || 1;
+  G.R.forEach((r, i) => { if(!r.A || !r.A.root) return; let hide = false; if(i !== G.me){ const rx = r.x - cx, rz = r.z - cz, along = (rx * mx + rz * mz) / L, side = Math.abs(rx * mz - rz * mx) / L; hide = along > -0.3 && along < L + 0.15 && side < 0.75; }
+    if(r.A.root.visible === hide) r.A.root.visible = !hide; G.camHid = G.camHid || hide; }); }
+function camShowAll(){ if(G && G.camHid){ G.R.forEach(r => { if(r.A && r.A.root) r.A.root.visible = true; }); G.camHid = false; } }
+function hostSay(){ const o = cur(); if(o) banner('🐧 Dash: ' + DBE.STATIONS[o.st].icon + ' ' + DBE.STATIONS[o.st].goal); }
+function showGoal(on){ const el = $('db-goal'), o = cur(); el.classList.toggle('hidden', !on || !o); if(!on || !o) return; const st = DBE.STATIONS[o.st];
+  el.querySelector('.gi').textContent = st.icon; el.querySelector('.gn').textContent = st.name; el.querySelector('.gt').textContent = st.goal + (o.st === 'stairs' && G.S && G.S.rule ? ' · ' + stairsRule() : ''); }   /* 🪜 db-r1a3: the colour rule stays on screen */
+function big(text){ const el = $('db-big'); el.textContent = text; el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); }
+function say321(n){ try { UISound.play(n ? 'tap' : 'success'); } catch(e){} }
+function banner(t){ try { UI.banner && UI.banner(t, {icon: GAME_ICON, ms: 2600}); } catch(e){} }
+/* ---------- one frame of the run ---------- */
+function runFrame(dt, now){ if(!G) return; const K = D3.K;
+  if(G.paused){ K.render(D3.cam); return; }
+  G.t += dt; G.pt += dt; const H = D3.H, ph = G.ph;
+  if(ph === 'intro'){ const I = islOf(0); const f = Math.min(1, G.pt / 2.6);
+    camTo({pos: [-26 + f * 4, 26 - f * 16, -28 + f * 10], look: [-6 + f * 2, 0, 0], fov: D3.aspect < 0.8 ? 60 : 50}, I.c, dt, G.pt < 0.05);
+    idleAll(now, dt); if(G.pt > 2.8 || G.skip) setPhase('hop'); }
+  else if(ph === 'hop' || ph === 'link'){ const I = islOf(ph === 'link' ? G.k - 1 : G.k); let all = true;
+    if(ph === 'link' && G.lk) all = rideTick(now, dt);
+    else G.path.forEach((p, i) => { if(ph === 'hop' && i === G.me) return; if(!follow(G.R[i], p, ph === 'link' ? G.pt * 1.0 : G.pt, now, dt, G.skip)) all = false; });
+    if(ph === 'hop'){ if(!walkMe(dt, now)) all = false; }   /* 🏃 you walk the island yourself (Aowu 16:02) — your glowing ring = your start spot */
+    const me = G.R[G.me], base = new D3.T.Vector3(me.x, ph === 'link' ? Math.max(0, me.y - 0.4) * 0.85 : 0, me.z);
+    camTo(ph === 'link' ? {pos: [-1, 7.5, -9.5], look: [3.5, 0.4, 0], fov: 52} : {pos: [0, 7.4, -8.6], look: [0, 0.6, 2.6], fov: D3.aspect < 0.8 ? 62 : 52}, base, dt);
+    if(ph === 'link'){ const prog = Math.min(1, (me.x - G.W.isl[G.isl[G.k - 1]].c.x + 12) / (DBH.GAP)); setDay(dayAt(G.k - 1 + prog)); H.near = prog > 0.5 ? G.isl[G.k] : G.isl[G.k - 1]; }
+    if(all){ if(ph === 'link'){ G.views.forEach((V2, k) => { V2.root.visible = k === G.k; }); setPhase('hop'); } else setPhase('ready'); } }
+  else if(ph === 'ready'){ const n = Math.ceil(2.4 - G.pt); if(n !== G.cnt && n > 0){ G.cnt = n; big(String(n)); say321(n); }
+    poseStation(now, dt, true); if(G.pt >= 2.4) setPhase('play'); }
+  else if(ph === 'play'){ inputStation(); DBE.step(G.S, dt); DBE.events(G.S).forEach(onEvent); G.stT += dt; poseStation(now, dt);
+    if(G.S.over) setPhase('over'); }
+  else if(ph === 'over'){ poseStation(now, dt); if(G.pt > 1.4) finishStation(); }
+  else if(ph === 'vote'){ poseStation(now, dt); voteTick(dt); }
+  else if(ph === 'final'){ finalTick(now, dt); }
+  H.tick(G.t, dt); K.U.uTime.value = G.t; mazeMap(); mazeLockTip();
+  /* 🌑 shadows + 🏷️ tags under / over every runner */
+  G.R.forEach((r, i) => { r.apply(now, dt); if(r.lite) r.lod(D3.cam); const gy = groundY(r); G.blobs.put(i, r.x, gy, r.z, 0.95, 1 - Math.min(1, Math.max(0, r.y - gy) / 2.5));
+    G.tags.place(i, r.x, r.y + 2.0, r.z, D3.cam, now, ph === 'intro'); });
+  G.blobs.done(G.R.length); ringTick(now); hud(); if(!window.DB_NORENDER) K.render(D3.cam); }
+function groundY(r){ return r.y > 0.2 ? r.y - (r.air >= 0 ? Math.sin(r.air * Math.PI) * 0.7 : 0) : 0.33; }
+function dayAt(k){ const n = G.run.plan.order.length; return n <= 1 ? 0.1 : Math.min(0.97, 0.06 + 0.91 * k / (n - 1)); }   /* 🌅 sunrise at the first stop → 🌙 lantern night at the last (db-r0b1) */
+function idleAll(now, dt){ G.R.forEach(r => { r.pose = 'idle'; r.air = -1; }); }
+/* path follower: hop pad to pad (arc + the 3-beat jump), or walk / run (link rides) */
+function follow(r, p, t, now, dt, skip){ const pts = p.pts, n = pts.length - 1, seg = p.walk ? null : 0.58;
+  if(skip){ const e = pts[n]; r.set(e[0], e[1], e[2]); r.air = -1; r.pose = 'idle'; return true; }
+  if(p.walk){ if(!p.len){ p.len = [0]; for(let j = 1; j <= n; j++) p.len.push(p.len[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1], pts[j][2] - pts[j - 1][2])); }
+    const total = p.len[n], d = Math.max(0, t - p.delay) * 6.2; if(d >= total){ const e = pts[n]; r.set(e[0], e[1], e[2], Math.PI / 2); r.pose = 'idle'; r.air = -1; return true; }
+    let j = 1; while(j < n && p.len[j] < d) j++; const a = pts[j - 1], b = pts[j], u = (d - p.len[j - 1]) / Math.max(1e-6, p.len[j] - p.len[j - 1]);
+    r.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, Math.atan2(b[0] - a[0], b[2] - a[2])); r.pose = d > 0 ? 'run' : 'idle'; r.air = -1; return false; }
+  const tt = t - p.delay; if(tt <= 0){ r.pose = 'idle'; r.air = -1; return false; }
+  const j = Math.floor(tt / seg); if(j >= n){ const e = pts[n]; r.set(e[0], e[1], e[2], 0); r.pose = 'idle'; r.air = -1; return true; }
+  const a = pts[j], b = pts[j + 1], u = Math.min(1, (tt - j * seg) / (seg * 0.82)), h = 1.0 + Math.abs(b[1] - a[1]);
+  r.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * h, a[2] + (b[2] - a[2]) * u, Math.atan2(b[0] - a[0], b[2] - a[2])); r.air = u < 1 ? u : -1; r.pose = 'idle';
+  if(u >= 1 && !p['l' + j]){ p['l' + j] = 1; if(r === G.R[G.me]) try { UISound.play('pop'); } catch(e){} }   /* `hop` act: contact = arrive */
+  return false; }
+/* 🔗 db-r0b1 ride: board (walk to your seat) → ride (the car carries everyone, 3–5 s, ⤴ / tap skips) → off (step off onto the next island) */
+function rideTick(now, dt){ const Lk = G.lk, L = Lk.L; Lk.t += dt; let all = true;
+  if(Lk.st === 'board'){ G.path.forEach((p, i) => { if(!follow(G.R[i], p, Lk.t, now, dt, G.skip)) all = false; }); if(all){ Lk.st = 'ride'; Lk.t = 0; try { D3.K.tone(L.kind === 'zip' ? 880 : 520, 0.14, {type: 'triangle'}); } catch(e){} } return false; }
+  if(Lk.st === 'ride'){ const f = G.skip ? 1 : Math.min(1, Lk.t / L.dur), c = L.at(f); L.place(f);
+    G.R.forEach((r, i) => { const s = L.seat(i); r.set(c.x + s[0], c.y + s[1], c.z + s[2], Math.PI / 2); r.pose = i % 2 && L.pose === 'wave' ? 'wave' : L.pose === 'wave' ? 'idle' : L.pose; r.air = L.air != null ? L.air : -1; });
+    if(f >= 1){ Lk.st = 'off'; Lk.t = 0; const I1 = G.W.isl[G.isl[G.k]];
+      G.path = G.R.map((r, i) => { const b = H_.local(I1.k, ARRIVE[0] + 1.2, 0.33, spr(i) * 0.9), pts = [[r.x, r.y, r.z]]; if(L.kind === 'zip') pts.push([r.x + 0.8, 0.33, r.z]); pts.push([b.x, b.y, b.z]); return {pts, delay: i * 0.12, walk: true}; }); }
+    return false; }
+  G.path.forEach((p, i) => { if(!follow(G.R[i], p, Lk.t, now, dt, G.skip)) all = false; }); if(all) G.lk = null; return all; }
+const H_ = {local: (k, x, y, z) => D3.H.local(k, x, y, z)};
+/* 🎵 db-r0b1: each island plays its own music world (🏖️ beach · 🌴 jungle · 🌋 party · ❄️ snow · 🍭 sweets · 🏴‍☠️ sea · 🌙 space · ☁️ sky) — unless the kid picked a world in 🎵 Music */
+function islMusic(type){ const m = DBE.ISLANDS[type] || {}; if(!G || G.musicIsl === type) return; const first = !G.musicIsl; G.musicIsl = type;
+  if(!m.world || (G.mood && G.mood.pick && G.mood.pick.s)) return; if(first && G.mood && G.mood.world === m.world) return;
+  try { if(!(window.UISound && UISound.mood) || window.MOOD_TEST === false) return; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+    const h = UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}, {world: m.world}); if(h){ G.mood = h; if(G.paused && h.pause) h.pause(true); } } catch(e){} }
+/* the station draws + places every runner (island-local → world) */
+function poseStation(now, dt, still){ const o = G.run.plan.order[G.sk], V = G.views[G.sk], S0 = G.S && G.S === V.S0 ? G.S : V.S0, st = DBV[o.st], I = islOf(G.sk), C = {K: D3.K, P: D3.P, H: D3.H};
+  st.sync(V, S0, C, now, dt, G.me); if(st.trapFx) st.trapFx(V, S0, C, now);
+  G.R.forEach((r, i) => { const q = st.runnerAt(V, S0, i, now); r.set(I.c.x + q.x, q.y, I.c.z + q.z, q.yaw); r.pose = still ? 'idle' : q.pose; r.air = q.air; r.lie = q.lie || 0; r.sq = q.sq || 1; r.shake = q.shake || 0; r.spin = q.spin || 0; r.tx = q.tx || 0; r.tz = q.tz || 0;
+    if(q.emo && q.emo !== r.emo0){ G.tags.float(i, q.emo, 1.4, now); } r.emo0 = q.emo;
+    if(S0.twob && S0.twob[i] > 0){ r.shake = Math.max(r.shake, 0.9); r.tz += Math.sin(now * 11 + i) * 0.12; }   /* 🎈 teased = a wobble */
+    if(G.act[i] > 0){ G.act[i] -= dt; r.pose = 'wave'; } });
+  unstack(S0, dt);
+  if(S0.toss && S0.toss.length) S0.toss.forEach(q => { const a = G.R[q.from], b = G.R[q.to], u = Math.min(1, q.t / q.dur);   /* 🎈 the toss flies from the sitter to its target */
+    G.toss.put(q.kind, a.x + (b.x - a.x) * u, a.y + 1.5 + (b.y + 1.0 - a.y - 1.5) * u + Math.sin(u * Math.PI) * 2.2, a.z + (b.z - a.z) * u, u * 9); });
+  G.toss.done();
+  const c = st.cam(V, S0, G.me, D3.aspect, now); camTo(c, I.c, dt, G.ph === 'ready' && G.pt < 0.05);
+  if(o.st === 'maze') camClear(c, I.c);
+  const P0 = S0.run[G.me]; $('db-cover').classList.toggle('on', o.st === 'tiles' && P0.st === 'trap' && P0.trap.kind === 'confetti' && (S0.t - P0.trap.t0) < 1.8); }
+/* 👥 db-r0b4: 8 runners on one cup / box / spot ring = a visual nudge apart (≤ 0.45 m, never in the engine — the rules see the true spots) · 👻 ghosts may overlap */
+function unstack(S0, dt){ const R = G.R, n = R.length, gh = S0.ghost || [], ox = [], oz = [];
+  for(let i = 0; i < n; i++){ ox[i] = 0; oz[i] = 0; }
+  for(let it = 0; it < 3; it++) for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ if(gh[i] || gh[j]) continue; const a = R[i], b = R[j]; if(Math.abs(a.y - b.y) > 0.6) continue;
+    let dx = (b.x + ox[j]) - (a.x + ox[i]), dz = (b.z + oz[j]) - (a.z + oz[i]); const d = Math.hypot(dx, dz); if(d >= 0.62) continue;
+    if(d < 1e-4){ const k = (i * 7 + j * 3) % 8 / 8 * Math.PI * 2; dx = Math.cos(k); dz = Math.sin(k); } else { dx /= d; dz /= d; }
+    const push = (0.62 - Math.max(d, 1e-4)) / 2; ox[i] -= dx * push; oz[i] -= dz * push; ox[j] += dx * push; oz[j] += dz * push; }
+  const k = Math.min(1, dt * 12); R.forEach((r, i) => { const L = Math.hypot(ox[i], oz[i]), c = L > 0.45 ? 0.45 / L : 1; r.ux = (r.ux || 0) + (ox[i] * c - (r.ux || 0)) * k; r.uz = (r.uz || 0) + (oz[i] * c - (r.uz || 0)) * k; r.x += r.ux; r.z += r.uz; }); }
+function spreadNow(){ if(!G) return 0; let m = 1e9; const R = G.R, gh = (G.S || {}).ghost || []; for(let i = 0; i < R.length; i++) for(let j = i + 1; j < R.length; j++){ if(gh[i] || gh[j] || Math.abs(R[i].y - R[j].y) > 0.6) continue; m = Math.min(m, Math.hypot(R[i].x - R[j].x, R[i].z - R[j].z)); } return m; }   /* 🧪 tests */
+/* ---------- 🕹️ input → the station ---------- */
+const STICK_ST = ['rain', 'dodge', 'lava', 'dash', 'cups', 'gravity', 'target', 'stairs', 'maze'];   /* 🕹️ stick → the ground, camera-relative (🏃 side cam: screen right = forward) */
+function inputStation(){ if(window.DB_AUTO) return; const o = cur(), S0 = G.S, IN = G.IN, k = G.keys;
+  let sx = IN.m ? IN.sx * IN.m : 0, sy = IN.m ? IN.sy * IN.m : 0;
+  if(k.l) sx = -1; if(k.r) sx = 1; if(k.u) sy = -1; if(k.d) sy = 1;
+  if(STICK_ST.includes(o.st)){ const w = o.st === 'maze' ? mazeStick(sx, sy) : toWorld(sx, sy); DBE.ST[o.st].input(S0, G.me, o.st === 'target' ? {mx: w[0], mz: w[1], sx, sy} : o.st === 'dodge' ? {mx: w[0], mz: w[1], adir: aimDir(w, Math.hypot(sx, sy))} : {mx: w[0], mz: w[1]}); }   /* 🎯 also gets the raw stick: pull back = power · sideways = steer */   /* stick → the ground, camera-relative (screen up = away from the camera) */
+  if(o.st === 'tiles'){ const P0 = S0.run[G.me];
+    const want = sx > 0.55 ? 1 : sx < -0.55 ? -1 : 0; if(want !== G.aimX){ G.aimX = want; if(want) DBE.ST.tiles.input(S0, G.me, {aim: P0.aim + want}); }
+    if(sy < -0.6 && !G.upHeld){ G.upHeld = true; DBE.ST.tiles.input(S0, G.me, {hop: true}); } if(sy > -0.3) G.upHeld = false; } }
+/* 🎯 db-r1a4 dodge aim (Aowu 22:21 "click hold aim release"): a press on the court = aim at that spot · else the stick's direction · else the engine picks the nearest rival */
+function aimDir(w, m){ if(G.ptr){ const g = groundAt(G.ptr.x, G.ptr.y), P = G.S.run[G.me]; if(g){ const d = [g[0] - P.x, g[1] - P.z]; if(Math.hypot(d[0], d[1]) > 0.5) return d; } return null; } return m > 0.3 ? w : null; }
+function groundAt(cx, cy){ const I = islOf(G.k), rc = new D3.T.Raycaster(), y = (I.c.y || 0) + 0.3; rc.setFromCamera(new D3.T.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), D3.cam);
+  const r = rc.ray; if(Math.abs(r.direction.y) < 1e-4) return null; const k = (y - r.origin.y) / r.direction.y; if(k <= 0) return null; return [r.origin.x + r.direction.x * k - I.c.x - DBV.dodge.AX, r.origin.z + r.direction.z * k - I.c.z]; }
+function dodgeAim(on){ if(!G || G.ph !== 'play' || !cur() || cur().st !== 'dodge' || !G.S) return false; DBE.ST.dodge.input(G.S, G.me, {aim: on}); return true; }
+function actRelease(){ grabHold(false); if(!G || !G.ptr) dodgeAim(false); }
+function stickNow(){ const IN = G.IN, k = G.keys; let sx = IN.m ? IN.sx * IN.m : 0, sy = IN.m ? IN.sy * IN.m : 0; if(k.l) sx = -1; if(k.r) sx = 1; if(k.u) sy = -1; if(k.d) sy = 1; return [sx, sy]; }
+/* 🧭 db-r1b2: the maze camera turns with you → keep pushing the SAME way on the ground while you hold the stick the same way (no spinning in circles) */
+function mazeStick(sx, sy){ const m = Math.hypot(sx, sy), L = G.mzLatch; if(m < 0.3){ G.mzLatch = null; return toWorld(sx, sy); }
+  if(L && (sx * L.sx + sy * L.sy) / (m * L.m) > Math.cos(0.6)){ return [L.w[0] / L.m * m, L.w[1] / L.m * m]; }
+  const w = toWorld(sx, sy); G.mzLatch = {sx, sy, m, w}; return w; }
+function toWorld(sx, sy){ const f = new D3.T.Vector3(); D3.cam.getWorldDirection(f); f.y = 0; f.normalize(); return [-f.z * sx - f.x * sy, f.x * sx - f.z * sy]; }
+function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G.ph)){ G.skip = true; return; } if(G.ph === 'hop'){ if(!G.meReady && G.mv.jt < 0 && G.mv.sl <= 0){ G.mv.jt = 0; D3.K.tone(520, 0.08, {type: 'triangle'}); } return; }
+  if(G.ph !== 'play') return; const o = cur();
+  if(o.st === 'tiles') DBE.ST.tiles.input(G.S, G.me, {hop: true}); else DBE.ST[o.st].input(G.S, G.me, {jump: true}); }
+function slidePress(){ if(!G || G.paused) return; if(G.ph === 'hop'){ if(!G.meReady && G.mv.sl <= 0 && G.mv.slcd <= 0 && G.mv.jt < 0){ G.mv.sl = 0.45; G.mv.slcd = 0.95; D3.K.tone(300, 0.12, {type: 'sine'}); } return; }
+  if(G.ph !== 'play') return; const o = cur(); if(STICK_ST.includes(o.st)) DBE.ST[o.st].input(G.S, G.me, {slide: true}); }
+/* ✋ interact: 🐧 Dash talks · your ring = "I'm ready" · 🤾 throw in Dodge Ball · else a wave */
+const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🧭 Stuck in a maze dead end? Look for a 🔓 flower lock — or follow your 🌸 petals back!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🎯 Hold Throw to aim, let go to throw — wait for the red arrow for a super-fast ball!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🪜 Read the sign at the bottom of the stairs — that colour pair crumbles!', '🐧 Dash: ✋ See a ❗ over you? Somebody is reaching — jump!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
+function teaseMine(){ return !!(G && G.ph === 'play' && G.S && G.S.tease && G.S.ghost && G.S.ghost[G.me]); }
+function teaseTarget(){ const list = DBE.teaseTargets(G.S, G.me); if(!list.length) return null; const rows = DBE.standings(G.run); return rows.map(q => q.i).find(i => list.includes(i)); }   /* 🎈 the points leader first (party fun) */
+function actPress(){ if(!G || G.paused) return; const r = G.R[G.me], now = performance.now() / 1000;
+  if(teaseMine()){ const q = DBE.tease(G.S, G.me, teaseTarget()); if(!q){ UISound.play('error'); if(G.S.tcd[G.me] > 0) UI.toast('🎈 Ready again in ' + Math.ceil(G.S.tcd[G.me]) + ' s'); } return; }
+  if(G.ph === 'play' && cur().st === 'target'){ DBE.ST.target.input(G.S, G.me, {act: true}); return; }
+  { const lk = mazeLock(); if(lk >= 0){ puzOpen(lk); return; } }   /* 🔓 a flower lock right here */
+  if(grabHold(true)) return;
+  if(dodgeAim(true)) return;   /* 🎯 hold = aim · let go (actRelease) = throw */
+  if(G.ph === 'hop' && !G.meReady){ const h = G.host.position, d = Math.hypot(h.x - r.x, h.z - r.z), s = G.mySpot;
+    if(d < 3.2){ G.tip = ((G.tip || 0) + 1) % DASH_TIPS.length; banner(DASH_TIPS[G.tip]); G.tags.float(G.me, '💬', 1.2, now); D3.K.tone(880, 0.08, {type: 'square'}); G.hostHop = 0.6; return; }
+    if(Math.hypot(s[0] - r.x, s[2] - r.z) < 3.0){ r.set(s[0], s[1], s[2], 0); G.meReady = true; UISound.play('pop'); return; } }
+  if(G.mv){ G.mv.wave = 0.9; } G.tags.float(G.me, '👋', 1.2, now); }
+function actLabel(){ const st = G && G.ph !== 'hop' && cur() ? cur().st : '', dodge = st === 'dodge', tg = st === 'target', b = $('b-act');
+  if(teaseMine()){ const left = G.S.tcd[G.me] || 0, cd = Math.ceil(left), key = 'tease' + cd; try { if(UI.pad.cool) UI.pad.cool(b, left / DBE.TEASE.CD); } catch(x){}
+    if(b.dataset.lb !== key){ b.dataset.lb = key; try { UI.pad.dress(b, '🎈', cd > 0 ? cd + ' s' : 'Tease', '#FF5DA2'); } catch(x){ b.textContent = '🎈'; } padsFit(); } return; }   /* 🎈 the sitter's button: a cooldown sweep + seconds left */
+  if(st === 'stairs' && G.ph === 'play' && G.S && G.S.run[G.me]){ const P = G.S.run[G.me], left = P.gcd || 0, key = 'grab' + Math.ceil(left) + (P.gc > 0 ? 'h' : '');   /* ✋ db-r1a2: Grab + its cooldown sweep */
+    try { if(UI.pad.cool) UI.pad.cool(b, P.gc > 0 ? 1 - P.gc / DBE.ST.stairs.GRAB_T : left / DBE.ST.stairs.GRAB_CD); } catch(x){}
+    if(b.dataset.lb !== key){ b.dataset.lb = key; try { UI.pad.dress(b, '✋', left > 0 ? Math.ceil(left) + ' s' : P.gc > 0 ? 'Hold…' : 'Grab', '#9B5DE5'); } catch(x){ b.textContent = '✋'; } padsFit(); } return; }
+  if(st === 'maze'){ const lk = mazeLock(), key = lk >= 0 ? 'lock' + lk : 'mz'; if(b.dataset.lb !== key){ b.dataset.lb = key; try { if(UI.pad.cool) UI.pad.cool(b, 0); UI.pad.dress(b, lk >= 0 ? '🔓' : '✋', lk >= 0 ? 'Lock' : 'Hi', lk >= 0 ? '#FFB020' : '#9B5DE5'); } catch(x){ b.textContent = lk >= 0 ? '🔓' : '✋'; } padsFit(); } return; }   /* 🔓 db-r1b2 */
+  if(dodge && G.ph === 'play' && G.S && G.S.run[G.me] && G.S.run[G.me].aiming){ const P = G.S.run[G.me], pw = P.ach / DBE.ST.dodge.CHARGE, key = 'aim' + (pw >= 0.999 ? 'f' : '');   /* 🎯 aiming: power sweep + "Let go!" */
+    try { if(UI.pad.cool) UI.pad.cool(b, 1 - pw); } catch(x){}
+    if(b.dataset.lb !== key){ b.dataset.lb = key; try { UI.pad.dress(b, '🎯', pw >= 0.999 ? 'GO!' : 'Let go', pw >= 0.999 ? '#FF3B3B' : '#FF9A3C'); } catch(x){ b.textContent = '🎯'; } padsFit(); } return; }
+  const key0 = 'plain-' + (dodge ? 'd' : tg ? 't' : 'h');   /* dressed once per change (actLabel runs every frame in 🤾 / 🪜) */
+  if(b.dataset.lb !== key0){ const was = b.dataset.lb; b.dataset.lb = key0; try { if(UI.pad.cool) UI.pad.cool(b, 0); } catch(x){}
+    try { UI.pad.dress(b, dodge ? '🤾' : tg ? '🎯' : '✋', dodge || tg ? 'Throw' : 'Hi', dodge ? '#FF5A4D' : tg ? '#FF9F1C' : '#9B5DE5'); } catch(x){ b.textContent = dodge ? '🤾' : tg ? '🎯' : '✋'; } if(was) padsFit(); }
+  const sl = $('b-slide'); sl.style.opacity = G && G.ph === 'play' && cur() && cur().st === 'tiles' ? 0.45 : 1; }
+/* 🏃 you, free on the island: stick / keys · ⤴ jump · 🛝 slide · ✋ — reach your ring (or ✋ next to it) = ready */
+function walkMe(dt, now){ const r = G.R[G.me], mv = G.mv, I = islOf(G.k), s = G.mySpot; if(G.skip && !G.meReady){ r.set(s[0], s[1], s[2], 0); G.meReady = true; }
+  if(G.meReady){ r.pose = 'idle'; r.air = -1; r.lie = 0; return true; }
+  let [mx, mz] = window.DB_AUTO ? (() => { const dx = s[0] - r.x, dz = s[2] - r.z, L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; })() : toWorld(...stickNow());
+  let sp = 4.6; const m = Math.hypot(mx, mz); if(m > 1){ mx /= m; mz /= m; }
+  mv.slcd = Math.max(0, mv.slcd - dt); if(mv.sl > 0){ mv.sl -= dt; mx = Math.sin(r.yaw); mz = Math.cos(r.yaw); sp = 8.5; }
+  let x = r.x + mx * sp * dt, z = r.z + mz * sp * dt; const lx = x - I.c.x, lz = z - I.c.z, L = Math.hypot(lx, lz), R0 = DBH.RAD - 1.2; if(L > R0){ x = I.c.x + lx / L * R0; z = I.c.z + lz / L * R0; }
+  if(Math.hypot(mx, mz) > 0.08 && mv.sl <= 0) r.yaw = Math.atan2(mx, mz);
+  const gy = Math.hypot(s[0] - x, s[2] - z) < 2.6 ? s[1] : 0.33;
+  r.x = x; r.z = z; if(mv.jt >= 0){ mv.jt += dt; const u = mv.jt / 0.55; if(u >= 1){ mv.jt = -1; r.air = -1; r.y = gy; } else { r.air = u; r.y = gy + Math.sin(u * Math.PI) * 0.9; } } else { r.air = -1; r.y = gy; }
+  r.pose = mv.sl > 0 ? 'sit' : Math.hypot(mx, mz) > 0.08 ? 'run' : 'idle'; r.lie = mv.sl > 0 ? 0.6 : 0; r.sq = 1; r.shake = 0; r.spin = 0; r.tx = 0; r.tz = 0;
+  if(mv.wave > 0){ mv.wave -= dt; if(r.pose === 'idle') r.pose = 'wave'; }
+  if(Math.hypot(s[0] - r.x, s[2] - r.z) < 0.9 && mv.jt < 0){ r.set(s[0], s[1], s[2], 0); G.meReady = true; UISound.play('pop'); }
+  return G.meReady; }
+function ringTick(now){ const n = G.ph === 'hop' && !G.meReady && G.mySpot ? 1 : 0; if(n){ const s = G.mySpot; G.rings.put(0, s[0], s[1] + 0.05, s[2], 0.85 + 0.12 * Math.sin(now * 5), '#FFB800'); } G.rings.done(n);
+  if(G.hostHop > 0){ G.hostHop -= 1 / 60; G.host.position.y = Math.abs(Math.sin(G.hostHop * 10)) * 0.25; } }
+function tapWorld(e){ if(!G || G.ph !== 'play' || cur().st !== 'tiles') return; const S0 = G.S, P0 = S0.run[G.me], I = islOf(G.k), v = new D3.T.Vector3(), r = P0.row + 1; let best = -1, bd = 70;
+  if(r >= S0.rows){ DBE.ST.tiles.input(S0, G.me, {hop: true}); return; }
+  for(let l = 0; l < 4; l++){ v.set(I.c.x + DBV.tiles.laneX(l), DBV.tiles.TY, I.c.z + DBV.tiles.rowZ(r)).project(D3.cam); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, d = Math.hypot(x - e.clientX, y - e.clientY); if(d < bd){ bd = d; best = l; } }
+  if(best >= 0){ DBE.ST.tiles.input(S0, G.me, {aim: best, hop: true}); } }
+$('gl').addEventListener('pointerdown', e => { if(G && G.ph === 'play' && !G.paused && cur() && cur().st === 'dodge'){ G.ptr = {id: e.pointerId, x: e.clientX, y: e.clientY}; try { $('gl').setPointerCapture(e.pointerId); } catch(x){} dodgeAim(true); return; }   /* 🎯 press the court = aim there · drag · let go = throw */
+  if(G && G.ph === 'play') tapWorld(e); else if(G && ['intro', 'link'].includes(G.ph)) G.skip = true; });
+$('gl').addEventListener('pointermove', e => { if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr.x = e.clientX; G.ptr.y = e.clientY; } });
+['pointerup', 'pointercancel'].forEach(ev => $('gl').addEventListener(ev, e => { if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr = null; dodgeAim(false); } }));
+$('db-skip').addEventListener('pointerdown', e => { e.preventDefault(); if(G) G.skip = true; });
+(function controls(){ const st = $('stick'), kn = st.querySelector('.knob'); let TR = null, on = null; try { TR = UI.stickTracker(st, {player: CURRENT_PLAYER}); } catch(e){}
+  const mv = v => { kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)'; if(!G) return; const m = Math.min(1, v.m); if(m < 0.15){ G.IN.m = 0; return; } G.IN.sx = v.x / (v.m || 1); G.IN.sy = v.y / (v.m || 1); G.IN.m = m; };
+  const local = e => { const r = st.getBoundingClientRect(), R0 = r.width / 2, x = (e.clientX - r.left - R0) / R0, y = (e.clientY - r.top - R0) / R0, m = Math.hypot(x, y), k = m > 1 ? 1 / m : 1; return {x, y, m, fx: x * k, fy: y * k}; };
+  st.addEventListener('pointerdown', e => { on = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch(x){} mv(TR ? TR.start(e) : local(e)); e.preventDefault(); });
+  const move = e => { if(e.pointerId === on) mv(TR ? TR.at(e) : local(e)); }; if(UI.onFastMove) UI.onFastMove(st, move); else st.addEventListener('pointermove', move);
+  const up = e => { if(e.pointerId !== on) return; on = null; if(G) G.IN.m = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  try { if(UI.stickZone) UI.stickZone(st, null); } catch(e){}
+  try { UI.pad.dress($('b-jump'), '⤴', 'Jump', '#FFC93C', true); UI.pad.dress($('b-slide'), '🛝', 'Slide', '#2EC4B6'); UI.pad.dress($('b-act'), '✋', 'Hi', '#9B5DE5'); UI.pad.fan($('btns'), $('b-jump'), [$('b-slide'), $('b-act')]); }
+  catch(x){ $('b-jump').textContent = '⤴'; $('b-slide').textContent = '🛝'; $('b-act').textContent = '✋'; }
+  const press = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
+  press($('b-jump'), jumpPress); press($('b-slide'), slidePress);
+  $('b-act').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { $('b-act').setPointerCapture(e.pointerId); } catch(x){} actPress(); });   /* captured: a thumb that slides off the button still holds */
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('b-act').addEventListener(ev, actRelease));   /* ✋ let go = stop reaching · 🎯 let go = throw */
+  const KM = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd'};
+  addEventListener('keydown', e => { if(!G) return; if(e.code === 'Space' || e.code === 'Enter'){ if(!e.repeat){ if(G.ph === 'vote') votePass(); else jumpPress(); } e.preventDefault(); return; }
+    if(e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ'){ if(!e.repeat) slidePress(); e.preventDefault(); return; }
+    if(e.code === 'KeyE' || e.code === 'KeyF'){ if(!e.repeat) actPress(); e.preventDefault(); return; }
+    const k = KM[e.code]; if(k){ G.keys[k] = 1; e.preventDefault(); } });
+  addEventListener('keyup', e => { if(e.code === 'KeyE' || e.code === 'KeyF') actRelease(); const k = KM[e.code]; if(k && G) G.keys[k] = 0; });
+  document.addEventListener('contextmenu', e => { if(G) e.preventDefault(); }); })();
+/* ---------- events → sounds · FX · floaties (the act's CONTACT = the engine's event tick) ---------- */
+function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; if(e.type === 'toss' || e.type === 'teased') return teaseEvent(e); DBV[o.st].onEvent(V, G.S, C, e, G.t);
+  const mine = e.i === G.me, K = D3.K;
+  if(e.type === 'hop' && mine) K.tone(520, 0.08, {type: 'triangle'});
+  if(e.type === 'land' && mine) UISound.play('pop');
+  if(e.type === 'mark' && e.real) K.tone(880, 0.1, {type: 'sine'});
+  if(e.type === 'trap'){ const kn = DBE.ST.tiles.KINDS[e.kind]; if(mine){ UISound.play('error'); banner(kn.icon + ' ' + kn.name + (e.back ? ' — back to the start!' : '!')); } trapSound(e.kind); }
+  if(e.type === 'finish'){ if(mine){ UISound.play('success'); big('🏁 ' + placeWord(G.S.run.filter(P => P.done).length - 1)); } else K.tone(660, 0.12, {type: 'square'}); }
+  if(e.type === 'hit'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} } K.tone(180, 0.12, {type: 'square'}); }
+  if(e.type === 'land' && o.st === 'rain' && Math.random() < 0.35) K.tone(o.st === 'rain' && G.S.kind === 'snow' ? 300 : 220, 0.05, {type: 'sine'});
+  if(e.type === 'out' && mine) banner('😵 Out! Watch the others…');
+  if(e.type === 'slide' && mine) K.tone(300, 0.12, {type: 'sine'});
+  if(e.type === 'throw'){ K.tone(mine ? 420 : 360, 0.08, {type: 'triangle'}); }
+  if(e.type === 'pick' && mine){ K.tone(700, 0.06, {type: 'sine'}); if(o.st === 'dodge' && !G.aimTold){ G.aimTold = true; banner('🎯 Got it! HOLD 🤾 Throw (or press on the court) to aim · let go to throw · hold till the arrow goes red = super fast!'); } }
+  if(e.type === 'aim' && mine) K.tone(560, 0.05, {type: 'triangle'});
+  if(o.st === 'dodge' && e.type === 'hit'){ if(e.by === G.me) { UISound.play('success'); G.tags.float(G.me, '🎯', 1.2, G.t); } if(mine){ banner('😵 Out! Go to the 🟧 jail and keep throwing — a hit brings you back!'); } }
+  if(e.type === 'back' && e.i === G.me){ banner('🎉 Back in!'); UISound.play('success'); }
+  if(e.type === 'roundWin'){ const mineT = G.S.run[G.me].team === e.team; big((e.team ? '🩵' : '🩷') + ' ' + e.rounds[0] + ' : ' + e.rounds[1]); UISound.play(mineT ? 'success' : 'error'); banner(mineT ? '🎉 Your team wins the round!' : '😮 They win this round — next one!'); }
+  if(e.type === 'round') banner('🔁 Round ' + e.n + ' — everybody back in!');
+  /* 🌋 🏃 🎩 db-r0b2 */
+  if(e.type === 'fall'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'stairs' ? '🧱 Crumble! ' + (G.S.rule ? stairsRule() : 'That step was a trick') + ' — jump over it next time' : o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : o.st === 'gravity' ? '🌀 Wheee — into the net! Boing back up the spring pad' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
+  if(e.type === 'wobble'){ K.tone(150, 0.25, {type: 'sawtooth'}); if(!G.wobTold){ G.wobTold = true; banner('🐙 Wobbles shakes the floor! Hold on…'); } }
+  if(e.type === 'wave' && !G.waveTold){ G.waveTold = true; banner('🌊 A lava wave! ⤴ Jump it — or stand on a grey 🪨 rock'); }
+  if(e.type === 'warn' && o.st === 'lava') K.tone(520, 0.05, {type: 'sine'});
+  if(e.type === 'boing') K.tone(mine ? 300 : 260, 0.18, {type: 'triangle'}), mine && setTimeout(() => K.tone(900, 0.12, {type: 'sine'}), 90);
+  if(e.type === 'bonk'){ if(mine){ UISound.play('error'); } K.tone(180, 0.1, {type: 'square'}); }
+  if(o.st === 'cups') cupsEvent(e, mine);
+  if(o.st === 'gravity') gravityEvent(e, mine);
+  if(o.st === 'target') targetEvent(e, mine);
+  if(o.st === 'stairs') stairsEvent(e, mine);
+  if(o.st === 'maze') mazeEvent(e, mine); }
+/* 🪜 Trick Stairs (db-r1a): the colour rule · icy slips · rolling balls */
+function stairsRule(){ const r = G.S.rule, C = DBE.ST.stairs.COLS; return r ? C[r.A].e + ' then ' + C[r.B].e + ' = 💥' : ''; }
+function stairsEvent(e, mine){ const K = D3.K;
+  if(e.type === 'slip'){ K.tone(mine ? 420 : 360, 0.22, {type: 'sine'}); setTimeout(() => K.tone(220, 0.18, {type: 'sine'}), 120); if(mine){ UISound.play('error'); banner('🛝 Wheee — an icy step! ⤴ Jump OVER the shiny blue ones'); } }
+  if(e.type === 'bonk' && e.by === 'ball' && mine && !G.ballTold){ G.ballTold = true; banner('🎳 Bonk! Step up or down the screen to dodge the balls — or ⤴ hop them'); }
+  if(e.type === 'roll' && (e.w || 0) < 2) K.tone(110, 0.35, {type: 'triangle'});
+  if(e.type === 'block' && e.i === G.me){ K.tone(180, 0.08, {type: 'square'}); if(!G.blockTold){ G.blockTold = true; banner('🚧 A block wall! Go round through the open gap — balls bounce over the blocks'); } }
+  if(e.type === 'reach' && e.j === G.me){ K.tone(760, 0.07, {type: 'square'}); if(!G.reachTold){ G.reachTold = true; banner('❗ Someone is reaching for you — ⤴ jump to break free!'); } }
+  if(e.type === 'grab'){ if(e.i === G.me){ UISound.play('pop'); K.tone(640, 0.12, {type: 'triangle'}); } if(e.j === G.me){ UISound.play('error'); banner('✋ ' + ((G.R[e.i] && G.R[e.i].name) || 'A friend') + ' is holding you! Jump when you see ❗'); } if(e.i !== G.me && e.j !== G.me) K.tone(330, 0.06, {type: 'triangle'}); } }
+/* 🗺️ db-r1b the gardener's map (top left) — db-r1b2 (Aowu 09:05): it only draws the paths YOU walked, the rest is fog · 🏁 always marked · your arrow = where you face */
+function mazeMap(){ const cv = $('db-map'), on = !!(G && G.S && ['ready', 'play', 'over'].includes(G.ph) && cur() && cur().st === 'maze' && G.S.key === 'maze'); if(cv.classList.contains('hidden') === on) cv.classList.toggle('hidden', !on); if(!on) return;
+  const now = performance.now(); if(G.mapT && now - G.mapT < 80) return; G.mapT = now;
+  const S = G.S, E = DBE.ST.maze, dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.max(60, Math.round(cv.clientWidth * dpr)); if(cv.width !== px){ cv.width = px; cv.height = px; }
+  const c = cv.getContext('2d'), pad = px * 0.06, Wm = 2 * S.hw + 0.8, Dm = S.lawnZ - S.zN + 1.0, k = (px - 2 * pad) / Math.max(Wm, Dm), ox = pad + ((px - 2 * pad) - Wm * k) / 2 + 0.4 * k, oz = pad + ((px - 2 * pad) - Dm * k) / 2 + 0.4 * k,
+    X = x => ox + (x + S.hw) * k, Z = z => oz + (z - S.zN) * k, me = S.run[G.me], seen = id => id >= 0 && !!me.walked[id], cs = S.CS * k;
+  c.clearRect(0, 0, px, px); c.fillStyle = '#3E6B3A'; c.beginPath(); c.roundRect ? c.roundRect(pad * 0.4, pad * 0.4, px - pad * 0.8, px - pad * 0.8, px * 0.07) : c.rect(0, 0, px, px); c.fill();
+  c.fillStyle = '#7DA877'; c.fillRect(X(-S.hw), Z(S.zN), 2 * S.hw * k, (S.zS - S.zN) * k);   /* 🌫️ fog */
+  for(let id = 0; id < S.w * S.d; id++){ if(!seen(id)) continue; const q = E.centre(S, id); c.fillStyle = '#EAF6DA'; c.fillRect(X(q[0]) - cs / 2 - 0.5, Z(q[1]) - cs / 2 - 0.5, cs + 1, cs + 1); }
+  c.fillStyle = '#C9E8B0'; c.fillRect(X(-S.hw - 0.4), Z(S.zS), (2 * S.hw + 0.8) * k, (S.lawnZ - S.zS + 0.6) * k);   /* the front lawn */
+  c.lineCap = 'round'; S.segs.forEach(g => { if(!E.segShut(S, g)) return; const mx = (g.x1 + g.x2) / 2, mz = (g.z1 + g.z2) / 2, hz = Math.abs(g.z1 - g.z2) < 1e-6, a = E.cellId(S, mx + (hz ? 0 : 0.05), mz + (hz ? 0.05 : 0)), b = E.cellId(S, mx - (hz ? 0 : 0.05), mz - (hz ? 0.05 : 0));
+    const front = Math.abs(mz - S.zS) < 1e-6 && hz; if(!(seen(a) || seen(b) || front)) return;
+    c.strokeStyle = g.e >= 0 ? '#8E5BE0' : g.sk != null ? '#FFC93C' : '#2F7E40'; c.lineWidth = Math.max(2, cs * (g.e >= 0 || g.sk != null ? 0.26 : 0.2)); c.beginPath(); c.moveTo(X(g.x1), Z(g.z1)); c.lineTo(X(g.x2), Z(g.z2)); c.stroke(); });
+  const g0 = E.centre(S, S.goal); c.fillStyle = '#FFC93C'; c.strokeStyle = '#B07A00'; c.lineWidth = Math.max(1, px * 0.012); c.beginPath(); c.arc(X(g0[0]), Z(g0[1]), cs * 0.38, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.font = Math.round(cs * 0.55) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🏁', X(g0[0]), Z(g0[1]));
+  if(S.wob && (seen(E.cellId(S, S.wob.x, S.wob.z)) || Math.hypot(S.wob.x - me.x, S.wob.z - me.z) < S.CS * 2.2)){ c.fillStyle = '#9B5DE5'; c.beginPath(); c.arc(X(S.wob.x), Z(S.wob.z), cs * 0.3, 0, Math.PI * 2); c.fill(); }
+  S.run.forEach((P, i) => { if(i === G.me || P.out || !(seen(P.cell) || P.cell < 0)) return; c.fillStyle = S.ghost && S.ghost[i] ? 'rgba(160,200,255,.7)' : '#FFFFFF'; c.strokeStyle = '#24324A'; c.lineWidth = Math.max(1, px * 0.01); c.beginPath(); c.arc(X(P.x), Z(P.z), cs * 0.16, 0, Math.PI * 2); c.fill(); c.stroke(); });
+  const yaw = G.V && G.V.cy != null ? G.V.cy : Math.PI, fx = Math.sin(yaw), fz = Math.cos(yaw), r = Math.max(5, cs * 0.34), cx = X(me.x), cz = Z(me.z);   /* ▲ you, pointing where the camera faces */
+  c.fillStyle = '#FF5DA2'; c.strokeStyle = '#FFFFFF'; c.lineWidth = Math.max(1.5, px * 0.016); c.beginPath(); c.moveTo(cx + fx * r * 1.3, cz + fz * r * 1.3); c.lineTo(cx - fx * r * 0.8 + fz * r * 0.9, cz - fz * r * 0.8 - fx * r * 0.9); c.lineTo(cx - fx * r * 0.8 - fz * r * 0.9, cz - fz * r * 0.8 + fx * r * 0.9); c.closePath(); c.fill(); c.stroke(); }
+/* 🔓 db-r1b2 the flower lock (Aowu 09:09 + 09:11): stuck in a dead end? read the pattern → the hedge opens (a shortcut for everyone) — or run back, your choice. Its 🌸 1–3 = how hard (what it saves) */
+function mazeLock(){ if(!G || G.ph !== 'play' || !cur() || cur().st !== 'maze' || !G.S) return -1; return DBE.ST.maze.lockNear(G.S, G.me); }
+function puzOpen(k){ const S = G.S, q = S.secret[k]; if(!q || q.open) return; G.puz = k; S.run[G.me].solving = 1e9; S.run[G.me].ix = S.run[G.me].iz = 0; puzDraw(); $('db-puz').classList.remove('hidden'); UISound.play('pop'); S.events.push({type: 'solve', i: G.me, k}); }
+function puzClose(){ if(!G) return; if(G.S && G.S.run[G.me]) G.S.run[G.me].solving = 0; G.puz = null; $('db-puz').classList.add('hidden'); }
+function puzDraw(){ const q = G.S.secret[G.puz], z = q.pz; $('dz-h').textContent = '🔓 Flower lock ' + '🌸'.repeat(q.tier) + (q.need > 1 ? ' · ' + (q.step + 1) + ' of ' + q.need : '');
+  $('dz-seq').innerHTML = z.seq.map(x => '<span>' + x + '</span>').join('') + '<span class="q">❓</span>';
+  const o = $('dz-opts'); o.innerHTML = ''; z.opts.forEach((x, j) => { const b = document.createElement('button'); b.className = 'opt'; b.setAttribute('data-sound', 'none'); b.textContent = x; b.onclick = () => puzPick(j); o.appendChild(b); }); }
+function puzPick(j){ if(!G || G.puz == null) return; const k = G.puz, r = DBE.ST.maze.unlock(G.S, G.me, k, j);
+  if(r === true){ puzClose(); return; } if(r === 'step'){ UISound.play('success'); puzDraw(); return; }
+  UISound.play('error'); const c = document.querySelector('#db-puz .card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); setTimeout(() => { if(G && G.puz === k) puzDraw(); }, 450); }
+/* 🧭 Chase Maze (db-r1b): the gate clock · Wobbles' tickle · first steps in */
+function mazeEvent(e, mine){ const K = D3.K;
+  if(e.type === 'warn'){ K.tone(1320, 0.05, {type: 'sine'}); setTimeout(() => K.tone(990, 0.05, {type: 'sine'}), 160); }
+  if(e.type === 'flip'){ K.tone(260, 0.2, {type: 'triangle'}); setTimeout(() => K.tone(390, 0.14, {type: 'triangle'}), 110); if(!G.flipTold){ G.flipTold = true; banner('⏱️ Swish! The purple gates swing every 6 s — a closed way opens somewhere else'); } }
+  if(e.type === 'tickle'){ K.tone(700, 0.08, {type: 'square'}); setTimeout(() => K.tone(880, 0.08, {type: 'square'}), 90); setTimeout(() => K.tone(1040, 0.1, {type: 'square'}), 180);
+    if(mine){ puzClose(); UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(G.S.hard ? '🐙 Tickle! Out this time — watch where Wobbles walks' : '🐙 Hee hee! Wobbles hides in the wrong ways — back you go!'); } }
+  if(e.type === 'enter' && mine && !G.mazeTold){ G.mazeTold = true; K.tone(660, 0.08, {type: 'sine'}); }
+  if(e.type === 'secret'){ K.tone(520, 0.12, {type: 'triangle'}); setTimeout(() => K.tone(780, 0.12, {type: 'triangle'}), 120); setTimeout(() => K.tone(1040, 0.16, {type: 'triangle'}), 240);
+    banner(mine ? '🌿 The hedge opens — a gardener\'s shortcut! It stays open for everyone' : '🌿 ' + ((G.R[e.i] && G.R[e.i].name) || 'Someone') + ' opened a secret hedge!'); if(mine) UISound.play('success'); }
+  if(e.type === 'step' && mine) banner('✅ One right — one more pattern!');
+  if(e.type === 'nope' && mine) banner('🌸 Not that one — here is a new pattern'); }
+/* 🔓 the first time you stand at a flower lock: tell you what it is */
+function mazeLockTip(){ if(G && G.ph === 'play' && !G.lockTold && mazeLock() >= 0){ G.lockTold = true; banner('🔓 A flower lock! Tap 🔓 Lock to solve its pattern and open a shortcut — or run back'); } }
+function grabHold(on){ if(!G || G.ph !== 'play' || !cur() || cur().st !== 'stairs') return false; DBE.ST.stairs.input(G.S, G.me, {grab: on}); return true; }   /* ✋ db-r1a2: hold the action button (or E / F) */
+/* 🌀 Gravity Drop: the ⬆️ box · 3-2-1 · whoosh · safe! */
+function gravityEvent(e, mine){ const K = D3.K;
+  if(e.type === 'lit'){ K.tone(990, 0.12, {type: 'triangle'}); if(!G.litTold){ G.litTold = true; banner('🌀 That box has a glowing ⬆️ face — that face goes UP. Stand on its box!'); } }
+  if(e.type === 'count'){ big(String(e.n)); say321(e.n); }
+  if(e.type === 'tip'){ big('🌀 Whoosh!'); K.tone(140, 0.45, {type: 'sawtooth'}); setTimeout(() => K.tone(90, 0.3, {type: 'sine'}), 260); }
+  if(e.type === 'stay' && mine){ UISound.play('success'); G.tags.float(G.me, '⭐', 1.2, G.t); } }
+/* 🎯 Target Dash: new kit · hit · miss */
+const KIT_SAY = {bow: '🏹 A bow!', lance: '🔱 A lance — throw it!', ball: '⚽ A ball — kick it!', disc: '🥏 A frisbee!', water: '💦 A water balloon!'};
+function targetEvent(e, mine){ const K = D3.K, S0 = G.S;
+  if(e.type === 'bull'){ K.tone(1200, 0.1, {type: 'square'}); if(mine){ UISound.play('success'); big('🎯 Hit! ' + S0.run[G.me].hits + '/3'); } }
+  if(e.type === 'spot' && mine) banner('➡️ Spot ' + (e.k + 1) + ': ' + (KIT_SAY[e.kit] || ''));
+  if(e.type === 'miss'){ K.tone(220, 0.1, {type: 'sine'}); if(mine){ UISound.play('error'); banner(e.kit === 'water' ? '💦 Splash — missed! Grab another…' : '💨 Missed — grab another from the rack!'); } } }
+/* 🎩 Magic Cups: Wobbles talks · 3-2-1 · right / wrong */
+const CUP_ITEM = {ball: '⚪ ball', apple: '🍎', fish: '🐟', star: '⭐'};
+function cupsEvent(e, mine){ const K = D3.K, S0 = G.S;
+  if(e.type === 'show'){ const Q = S0.rounds[e.r]; banner(Q.twist ? '🐙 Wobbles: 🍎 🐟 ⭐ — remember who is where!' : S0.L === 4 ? '🐙 Wobbles: Two balls this time… watch!' : '🐙 Wobbles: Watch the ' + (S0.isl === 'ship' ? '🪙 coin' : S0.isl === 'lantern' ? '🫧 pearl' : '⚪ ball') + '!'); K.tone(660, 0.12, {type: 'triangle'}); }
+  if(e.type === 'swap') K.tone(e.fake ? 330 : 420 + (e.j % 3) * 60, 0.06, {type: 'sine'});
+  if(e.type === 'ask'){ const Q = S0.rounds[e.r]; big(Q.twist ? 'Find the ' + CUP_ITEM[e.target] + '!' : 'Where is it?'); banner(Q.twist ? '🐙 Wobbles: Where is the ' + CUP_ITEM[e.target] + '? Run to its ring!' : '🐙 Wobbles: Where is it? Run to the ring in front of the cup!'); UISound.play('pop'); }
+  if(e.type === 'count'){ big(String(e.n)); say321(e.n); }
+  if(e.type === 'lock') K.tone(880, 0.1, {type: 'square'});
+  if(e.type === 'right' && mine){ UISound.play('success'); big(e.rank === 0 ? '🎉 Right — first!' : '🎉 Right!'); }
+  if(e.type === 'wrong' && mine){ UISound.play('error'); big({bubble: '🫧 Pop!', chicken: '🐔 Bawk!', confetti: '🎊 Poof!'}[e.kind] || 'Oops!'); }
+  if(e.type === 'round' || e.type === 'back'){ /* walking back to the line */ } }
+function trapSound(k){ const K = D3.K, f = {bubble: [700, 1100], slime: [160, 120], stinky: [120, 90], trapdoor: [400, 150], banana: [600, 300], spring: [300, 900], ice: [1200, 1500], whoopee: [140, 100], confetti: [900, 1300], tickle: [800, 1000]}[k] || [440, 440];
+  K.tone(f[0], 0.12, {type: k === 'whoopee' || k === 'slime' ? 'sawtooth' : 'sine'}); setTimeout(() => K.tone(f[1], 0.14, {type: 'sine'}), 110); }
+const placeWord = p => ['1st!', '2nd!', '3rd!', '4th'][p] || (p + 1) + 'th';
+/* ---------- 🗳️ station result + Pass vote ---------- */
+/* 🎈 Tease Party events: a toss (the sitter waves it off) → it lands = a soft burst + a wobble, never an out */
+const TEASE_FX = {pillow: ['#FFFFFF', '#E8F1FF', '#FFFFFF'], balloon: ['#8FD0FF', '#39C6E8', '#FFFFFF'], confetti: ['#FF5DA2', '#FFC93C', '#39C6E8', '#7B5FE0', '#2EC4B6']};
+function teaseEvent(e){ const K = D3.K, now = performance.now() / 1000, T = DBE.TEASE;
+  if(e.type === 'toss'){ G.act[e.i] = 0.5; G.tags.float(e.i, '🎈', 1.0, now); try { K.tone(e.i === G.me ? 760 : 520, 0.08, {type: 'triangle'}); } catch(x){} if(e.i === G.me) actLabel(); return; }
+  const r = G.R[e.i]; G.W.fx.burst(r.x, r.y + 1.2, r.z, TEASE_FX[e.kind], e.kind === 'confetti' ? 26 : 14, {up: e.kind === 'balloon' ? 2.2 : 3.2, spread: 1.6, life: 0.8, size: e.kind === 'pillow' ? 0.13 : 0.09, puff: e.kind === 'pillow'});
+  G.tags.float(e.i, T.ICON[e.kind], 1.4, now); try { K.tone(e.kind === 'balloon' ? 240 : e.kind === 'pillow' ? 180 : 900, 0.12, {type: e.kind === 'confetti' ? 'square' : 'sine'}); } catch(x){}
+  if(e.i === G.me) banner(T.ICON[e.kind] + ' ' + T.NAME[e.kind] + ' from 👻 ' + (e.by === G.me ? 'you' : G.R[e.by].name) + '! Wobble wobble…'); }
+function finishStation(){ const o = cur(), res = DBE.ST[o.st].result(G.S), at = DBE.addResult(G.run, res); G.lastAt = at; G.lastRes = res; G.k = G.run.k; setPhase('vote'); }
+function openVote(){ const st = DBE.STATIONS[G.run.plan.order[G.k - 1].st], at = G.lastAt, res = G.lastRes;
+  G.vote = {t: 0, left: 10, votes: G.R.map((r, i) => r.bot ? 0.6 + Math.random() * 1.8 : -1), mine: false};
+  $('dv-h').textContent = st.icon + ' ' + st.name + (res.win === 0 ? ' — 🩷 Team Pink wins!' : res.win === 1 ? ' — 🩵 Team Blue wins!' : ' — results');
+  const rows = G.R.map((r, i) => ({i, p: at[i] == null ? 99 : at[i]})).sort((a, b) => a.p - b.p || a.i - b.i);   /* 👻 ghosts: no place → listed last */
+  $('dv-rows').classList.toggle('many', rows.length > 5);
+  $('dv-rows').innerHTML = rows.map(q => '<div class="r' + (q.i === G.me ? ' me' : '') + (q.p === 99 ? ' gh' : '') + '"><span class="md">' + (q.p === 99 ? '👻' : MEDAL[q.p]) + '</span><span class="nm">' + UI.esc(q.i === G.me ? (S.player || 'You') : '🤖 ' + G.R[q.i].name) + '</span>'
+    + '<span class="pt">+' + (q.p === 99 ? 0 : Math.round((DBE.PLACE_PTS[q.p] || 0) * (G.L.mult || 1))) + '</span><span class="vt" id="dv-v' + q.i + '">⏳</span></div>').join('');
+  const ko = G.run.kos[G.run.kos.length - 1]; $('dv-ko').classList.toggle('hidden', !(ko >= 0));   /* ⚡ Hard +: who sits out the next station */
+  if(ko >= 0) $('dv-ko').textContent = '👻 ' + (ko === G.me ? 'You sit' : G.R[ko].name + ' sits') + ' out the next station' + (G.run.mode === 'tease' ? ' — and gets 🎈 pillows to toss!' : ' as a ghost');
+  $('dv-pass').disabled = false; $('dv-pass').textContent = '✅ Pass'; $('db-vote').classList.remove('hidden'); G.tags.hide(true); document.body.classList.remove('db-ctl'); board();
+  if(at[G.me] === 0) try { UISound.play('success'); } catch(e){} }
+function votePass(){ if(!G || G.ph !== 'vote' || G.vote.mine) return; G.vote.mine = true; G.vote.votes[G.me] = 0; $('dv-pass').disabled = true; $('dv-pass').textContent = '✅ Passed!'; UISound.play('pop'); G.tags.float(G.me, '✅', 1.6, performance.now() / 1000); }
+$('dv-pass').addEventListener('click', votePass);
+function voteTick(dt){ const v = G.vote; v.t += dt; v.left = Math.max(0, 10 - v.t);
+  v.votes.forEach((s, i) => { const el = $('dv-v' + i); if(!el) return; const yes = i === G.me ? v.mine : s >= 0 && v.t >= s; if(yes && el.textContent !== '✅'){ el.textContent = '✅'; if(i !== G.me){ G.tags.float(i, '✅', 1.4, performance.now() / 1000); G.R[i].pose = 'wave'; } } });
+  $('dv-tm').textContent = '🗳️ ' + G.R.filter((r, i) => i === G.me ? v.mine : v.t >= v.votes[i]).length + ' / ' + G.R.length + ' passed · auto in ' + Math.ceil(v.left) + ' s';
+  const all = G.R.every((r, i) => i === G.me ? v.mine : v.t >= v.votes[i]);
+  if((all || v.left <= 0) && v.doneAt == null) v.doneAt = v.t + (all ? 0.45 : 0);
+  if(v.doneAt != null && v.t >= v.doneAt){ $('db-vote').classList.add('hidden'); G.tags.hide(false); if(G.run.done) setPhase('final'); else setPhase('link'); } }
+/* ---------- 🏆 the final podium ---------- */
+function finalPhase(){ const I = islOf(G.k - 1), rows = DBE.standings(G.run); G.final = rows; showGoal(false);
+  G.podium.position.copy(D3.H.local(I.k, PODIUM[0], 0, PODIUM[1])); G.podium.rotation.y = Math.PI; G.podium.visible = true; G.views.forEach(V => V.root.visible = false);
+  const spot = [[0, 1.0], [1.5, 0.7], [-1.5, 0.45], [-3.0, 0.25]];
+  const tie = {}, cnt = {}; let nb = 0; const nBack = rows.filter(q => q.place > 3).length; rows.forEach(q => { cnt[q.place] = (cnt[q.place] || 0) + 1; });
+  rows.forEach(q => { const r = G.R[q.i], back = q.place > 3, s = back ? [(nb++ - (nBack - 1) / 2) * 1.2, 0] : spot[q.place], t = back ? 0 : (tie[q.place] = (tie[q.place] || 0) + 1) - 1;   /* 👥 5th–8th cheer from a row behind · a shared place stands side by side */
+    const x = I.c.x + PODIUM[0] + s[0] + (back ? 0 : (t - (cnt[q.place] - 1) / 2) * 0.62), z = I.c.z + PODIUM[1] + (back ? 1.6 : 0); r.set(x, s[1] + 0.02, z, Math.PI); });
+  const W = G.W, P0 = D3.H.local(I.k, PODIUM[0], 1.2, PODIUM[1]); W.fx.burst(P0.x, 3, P0.z, ['#FF5DA2', '#39C6E8', '#FFC93C', '#7B5FE0', '#FFFFFF'], 80, {up: 7, spread: 3, life: 1.8, size: 0.12});
+  const myPl = rows.find(q => q.i === G.me).place; big(myPl === 0 ? '🏆 You win the party!' : placeWord(myPl)); UISound.play(myPl === 0 ? 'win' : 'success'); setDay(dayAt(G.k - 1)); }
+function finalTick(now, dt){ const I = islOf(G.k - 1); camTo({pos: [PODIUM[0] + Math.sin(G.pt * 0.3) * 2.5, 3.4, PODIUM[1] - 7.2], look: [PODIUM[0], 1.3, PODIUM[1]], fov: D3.aspect < 0.8 ? 62 : 46}, I.c, dt, G.pt < 0.05);
+  G.final.forEach(q => { const r = G.R[q.i]; r.pose = q.place === 0 ? 'jump' : q.place <= 1 ? 'wave' : q.place >= 3 ? 'sit' : 'idle'; r.air = -1; });
+  G.fw = (G.fw || 0) - dt; if(G.fw <= 0){ G.fw = 0.45; D3.H.fireworks(I.k); if(Math.random() < 0.5) try { D3.K.tone(300 + Math.random() * 500, 0.1, {type: 'triangle'}); } catch(e){} }   /* 🎆 db-r0b1: fireworks over the finale island */
+  if(G.pt > 3.2 && !G.done) finishGame(); }
+/* ---------- HUD ---------- */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leavePlay(), playing: () => !!(G && !G.done), onLeave: () => stopMood(),
+  pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true});
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+function hud(){ if(!G) return; const n = G.run.plan.order.length, k = Math.min(G.k + 1, n); BAR.score(G.run.pts[G.me]);
+  BAR.count('st', cur() ? DBE.STATIONS[cur().st].icon : '🏁', k + '/' + n, 'Station');
+  if(teaseMine() || $('b-act').dataset.lb || (G.ph === 'play' && cur() && (cur().st === 'stairs' || cur().st === 'dodge' || cur().st === 'maze'))) actLabel();
+  if(G.ph === 'play' && G.S){ const left = G.S.cap != null ? G.S.cap - G.S.t : G.S.dur - G.S.t;   /* 🫧 + 🤾 cap · 🌧️ duration */ BAR.left(Math.max(0, Math.round(left * 1000)), left < 8); } }
+let boardKey = '';
+function board(){ if(!G) return; const rows = DBE.standings(G.run), key = rows.map(q => q.i + ':' + q.pts).join(); if(key === boardKey) return; boardKey = key;
+  $('db-board').innerHTML = rows.map(q => '<div class="row' + (q.i === G.me ? ' me' : '') + '"><i>' + (q.pts ? MEDAL[q.place] : '·') + '</i>' + UI.esc(q.i === G.me ? 'You' : G.R[q.i].name) + '<b>' + q.pts + '</b></div>').join(''); }
+function startMood(){ try{ if(!(window.UISound && UISound.mood) || window.MOOD_TEST === false) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
+
+/* ================= 🏝️ LAB — ?page=dashboree&db3d=lab (or ⚙️ 🔍 See the 3D islands): every island · the bridge · the 10 traps · the 3 rain kinds · the runners ================= */
+const LABS = [['isl', '🏝️ Islands'], ['link', '🔗 Links'], ['day', '🌅 Day'], ['traps', '🫧 Traps'], ['rain', '🌧️ Rain'], ['st', '🎪 Stations'], ['runners', '🧑 Runners']];   /* db-r0b1: 🏝️ / 🔗 / 🌅 = tap again for the next one · db-r0b3: 🎪 = 🌋 🏃 🎩 🌀 🎯 played by 4 🤖 (tap again) */
+const LAB_ST = [['lava', 1], ['dash', 3], ['cups', 4], ['gravity', 7], ['target', 6], ['stairs', 5], ['maze', 2]];   /* station → the lab island it stands on (🌋 volcano · ❄️ snow · 🍭 candy · ☁️ sky · 🌙 lantern) */
+const LAB_ISL = ['beach', 'volcano', 'jungle', 'snow', 'candy', 'ship', 'lantern', 'sky'], LAB_LINK = ['rope', 'boat', 'zip', 'turtle', 'balloon', 'pads', 'rope'], LAB_DAY = [0.06, 0.35, 0.72, 0.97];
+let LB = null;
+function openLab(){ if(Cover) Cover.hide(); showScreen('play'); document.body.classList.remove('db-ctl'); $('gbar').style.visibility = 'hidden';
+  boot3d().then(ok => { if(!ok){ UI.toast('🧊 3D is not available on this device', 'err'); closeLab(); return; } endRun(); buildLab(); }); }
+function buildLab(){ const K = D3.K, P = D3.P, H = D3.H, W = H.build(LAB_ISL, LAB_LINK);
+  const mk = (st, isl, extra) => { const cfg = Object.assign({seed: 7, lvl: 2, n: 4, bots: [true, true, true, true], st}, extra || {}), S0 = DBE.setup(cfg), V = DBV[st].build({K, P, H}, S0, isl); V.S0 = S0; return V; };
+  const tiles = mk('tiles', 0), rain = mk('rain', 1, {kind: 'pillow'});
+  const R = [0, 1, 2, 3].map(i => { const rr = P.runner({look: i ? {teeTop: BOTS[i - 1].helm} : (D3.CH.lookOf(myAvatar()) || null), bot: i > 0, helm: i ? BOTS[i - 1].helm : null, k: i}); K.scene.add(rr.root); return rr; });
+  const blobs = P.blobs(8, K.scene); if(!blobs.mesh.parent) K.scene.add(blobs.mesh); const host = P.penguin(); K.scene.add(host); host.position.copy(H.local(0, -9.6, 0, 3.4)); host.rotation.y = -Math.PI / 2;
+  LB = {W, tiles, rain, R, blobs, host, view: 'isl', ii: 0, li: 0, di: 1, t: 0, yaw: 0.6, drag: null, kind: 0, rainKind: 0, auto: true};
+  const hid = []; Object.values(tiles.props).forEach(m => { m.visible = true; hid.push(m); }); try { const w = K.warm([D3.cam]); K.PERF.warmMs = w.ms; } finally { hid.forEach(m => m.visible = false); }
+  softLook();
+  $('dl-bar').innerHTML = '<button id="dl-back">◀ Back</button>' + LABS.map(([k, n]) => '<button data-k="' + k + '">' + n + '</button>').join('') + '<button id="dl-look">🎨 Look</button><button id="dl-meter">📊</button>';
+  $('dl-bar').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => labView(b.dataset.k)); $('dl-back').onclick = () => closeLab(); $('dl-meter').onclick = () => document.body.classList.toggle('db-meter');
+  const LOOKS = ['high', 'med', 'clay', 'off']; $('dl-look').onclick = () => { const k = LOOKS[(LOOKS.indexOf(D3.soft || 'high') + 1) % 4]; softLook(k); tip(); };
+  $('db-lab').classList.add('on'); document.body.classList.add('db3d', 'db-meter'); labView(QS.get('view') || 'beach'); LOOPFN = labFrame; }
+function labView(k){ const again = LB.view === k, si = LAB_ST.findIndex(q => q[0] === k);
+  if(si >= 0){ LB.si = si; k = 'st'; } else if(k === 'st' && again) LB.si = ((LB.si || 0) + 1) % LAB_ST.length; else if(k === 'st') LB.si = LB.si || 0;
+  if(k === 'st'){ labStation(LAB_ST[LB.si][0]); }
+  else if(LAB_ISL.includes(k)){ LB.ii = LAB_ISL.indexOf(k); k = 'isl'; } else if(k === 'bridge' || (DBE.LINKS[k] && k !== 'rope')){ LB.li = Math.max(0, LAB_LINK.indexOf(k === 'bridge' ? 'rope' : k)); k = 'link'; }
+  else if(k === 'isl' && again) LB.ii = (LB.ii + 1) % LAB_ISL.length; else if(k === 'link' && again) LB.li = (LB.li + 1) % (LAB_LINK.length - 1);
+  if(k === 'day'){ LB.di = (LB.di + 1) % LAB_DAY.length; k = LB.view === 'day' ? 'isl' : (LB.view || 'isl'); }
+  LB.view = k; LB.t = 0; LB.kind = 0; $('dl-bar').querySelectorAll('button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  if(k === 'rain'){ const kinds = ['pillow', 'fruit', 'snow']; LB.rainKind = (LB.rainKind + (LB.rainSeen ? 1 : 0)) % 3; LB.rainSeen = true; DBV.rain.dispose(LB.rain);
+    const cfg = {seed: 11, lvl: 3, n: 4, bots: [true, true, true, true], st: 'rain', kind: kinds[LB.rainKind]}, S0 = DBE.setup(cfg); LB.rain = DBV.rain.build({K: D3.K, P: D3.P, H: D3.H}, S0, 1); LB.rain.S0 = S0; }
+  tip(); }
+function tip(){ const k = LB.view, kn = DBE.ST.tiles.KINDS, keys = Object.keys(kn);
+  const lk = D3.soft ? ' · 🎨 ' + ({high: '🌟 Soft Cel High', med: '🌿 Soft Cel Med', clay: '🪶 Clay', off: 'old look'}[D3.soft] || D3.soft) : '';
+  const sq = LAB_ST[LB.si || 0], sm = DBE.STATIONS[sq[0]];
+  $('dl-tip').textContent = (k === 'st' ? sm.icon + ' ' + sm.name + ' ' + ((LB.si || 0) + 1) + '/' + LAB_ST.length + ' · 4 🤖 play it · tap 🎪 again for the next' + (LB.st && LB.st.S0 && LB.st.S0.kind ? ' · ' + LB.st.S0.kind : '') : k === 'traps' ? kn[keys[LB.kind]].icon + ' ' + (LB.kind + 1) + '/10 · ' + kn[keys[LB.kind]].name + ' · drag to turn' : k === 'rain' ? '🌧️ Rain Run · ' + ['🛏️ pillows', '🍎 fruit', '❄️ snowballs'][LB.rainKind] + ' · tap 🌧️ again for the next kind'
+    : k === 'runners' ? '🧑 you + 3 🤖 robots (helmets) · run · jump · wave · crouch · sit'
+    : k === 'link' ? DBE.LINKS[LAB_LINK[LB.li]].icon + ' ' + DBE.LINKS[LAB_LINK[LB.li]].name + ' ' + (LB.li + 1) + '/6 · tap 🔗 again for the next ride'
+    : DBE.ISLANDS[LAB_ISL[LB.ii]].icon + ' ' + DBE.ISLANDS[LAB_ISL[LB.ii]].name + ' ' + (LB.ii + 1) + '/8 · ' + ['🌅 sunrise', '☀️ noon', '🌇 sunset', '🌙 night'][LB.di] + ' · tap 🏝️ / 🌅 again') + lk; }
+function closeLab(quiet){ if(!LB){ if(!quiet){ $('db-lab').classList.remove('on'); $('gbar').style.visibility = ''; } return; } const K = D3.K;
+  DBV.tiles.dispose(LB.tiles); DBV.rain.dispose(LB.rain); if(LB.st && LB.st.V) DBV[LB.st.key].dispose(LB.st.V); LB.R.forEach(r => r.dispose()); if(LB.blobs.remove) LB.blobs.remove(); K.scene.remove(LB.blobs.mesh); K.scene.remove(LB.host); D3.H.dispose(); LB = null; LOOPFN = null;
+  $('db-lab').classList.remove('on'); $('gbar').style.visibility = ''; document.body.classList.remove('db3d', 'db-meter'); if(!quiet){ showScreen('menu'); renderSetup(); } }
+function labFrame(dt, now){ const K = D3.K, H = D3.H, L = LB; if(!L) return; L.t += dt; if(!L.drag) L.yaw += dt * 0.25;
+  const v = L.view, I0 = L.W.isl[0], I1 = L.W.isl[1], T = D3.T, Ik = L.W.isl[L.ii], LK = L.W.links[L.li]; let c = I0.c.clone(), dist = 30, hgt = 18, look = new T.Vector3();
+  L.tiles.root.visible = (v === 'isl' && L.ii === 0) || v === 'traps'; L.rain.root.visible = (v === 'isl' && L.ii === 1) || v === 'rain'; H.near = v === 'isl' ? L.ii : v === 'link' ? L.li : v === 'st' && L.st ? L.st.isl : 0;
+  if(L.st && L.st.V) L.st.V.root.visible = v === 'st';
+  if(v === 'isl'){ c = Ik.c.clone().add(new T.Vector3(0, 0, L.ii === 1 ? 4 : 2)); if(Ik.type === 'sky'){ hgt = 14; } }
+  if(v === 'link'){ c = LK.a.clone().add(LK.b).multiplyScalar(0.5).add(new T.Vector3(0, LK.kind === 'balloon' ? 3 : LK.kind === 'zip' ? 2 : 0, 0)); dist = 17; hgt = 8; }
+  if(v === 'traps' || v === 'runners'){ c = I0.c.clone().add(new T.Vector3(DBV.tiles.AX, 0, DBV.tiles.rowZ(1))); dist = 6.5; hgt = 3.8; }
+  if(v === 'rain'){ c = I1.c.clone(); dist = 17; hgt = 13; }
+  const Lst = v === 'st' && L.st && L.st.V ? L.st : null; if(Lst){ labStTick(L, Lst, dt, now); }
+  const asp = D3.aspect < 0.8 ? 1.45 : 1; if(Lst){ const Ic = L.W.isl[Lst.isl].c, cm = DBV[Lst.key].cam(Lst.V, Lst.S0, 0, D3.aspect, now); D3.cam.position.set(Ic.x + cm.pos[0], cm.pos[1], Ic.z + cm.pos[2]); D3.cam.lookAt(look.set(Ic.x + cm.look[0], cm.look[1], Ic.z + cm.look[2])); if(D3.cam.fov !== (cm.fov || 50)){ D3.cam.fov = cm.fov || 50; D3.cam.updateProjectionMatrix(); } } else { D3.cam.position.set(c.x + Math.sin(L.yaw) * dist * asp, hgt * asp, c.z - Math.cos(L.yaw) * dist * asp); D3.cam.lookAt(look.copy(c).add(new T.Vector3(0, v === 'traps' || v === 'runners' ? 1 : 0, 0)));
+  if(D3.cam.fov !== 50){ D3.cam.fov = 50; D3.cam.updateProjectionMatrix(); } }
+  const C = {K, P: D3.P, H};
+  /* 🫧 traps: the robot plays each of the 10 kinds on row 1 */
+  const St = L.tiles.S0; St.t += dt; const P0 = St.run[0], keys = Object.keys(DBE.ST.tiles.KINDS);
+  if(v === 'traps'){ if(!P0.trap || St.t > P0.trap.until + 0.5){ const kind = keys[L.kind % 10]; L.kind = P0.trap ? (L.kind + 1) % 10 : L.kind; const k2 = keys[L.kind];
+      const real = DBE.ST.tiles.realLanes(St, 0)[0], fake = [0, 1, 2, 3].find(l => !St.tiles[1][l].real);
+      P0.st = 'trap'; P0.row = 0; P0.lane = real; P0.trap = {kind: k2, t0: St.t, until: St.t + DBE.ST.tiles.KINDS[k2].sec, back: false, at: {row: 1, lane: fake}, ret: {row: 0, lane: real}};
+      DBV.tiles.onEvent(L.tiles, St, C, {type: 'trap', kind: k2, row: 1, lane: fake}, now); trapSound(k2); tip(); } }
+  else { P0.st = 'idle'; P0.trap = null; P0.row = -1; }
+  St.run.forEach((Q, i) => { if(i) { Q.st = 'idle'; Q.row = -1; Q.lane = i; } });
+  DBV.tiles.sync(L.tiles, St, C, now, dt, 0); DBV.tiles.trapFx(L.tiles, St, C, now); L.tiles.fx.tick(dt);
+  /* 🌧️ rain: 4 bots play it on a loop */
+  const onRain = v === 'rain' || (v === 'isl' && L.ii === 1), Sr = L.rain.S0; if(onRain){ DBE.step(Sr, dt); DBE.events(Sr).forEach(e => DBV.rain.onEvent(L.rain, Sr, C, e, now)); if(Sr.over){ Sr.t = 0; Sr.next = 1; Sr.over = false; Sr.drops = []; } }
+  DBV.rain.sync(L.rain, Sr, C, now, dt, 0);
+  /* 🧑 runners */
+  L.R.forEach((r, i) => { let q;
+    if(v === 'link'){ labRide(L, LK, r, i, dt); }
+    else if(Lst){ const Ic = L.W.isl[Lst.isl].c; q = DBV[Lst.key].runnerAt(Lst.V, Lst.S0, i, now); r.set(Ic.x + q.x, q.y, Ic.z + q.z, q.yaw); r.pose = q.pose; r.air = q.air; r.lie = q.lie || 0; r.sq = q.sq || 1; r.shake = q.shake || 0; r.spin = q.spin || 0; r.tx = q.tx || 0; r.tz = q.tz || 0; }
+    else if(onRain){ q = DBV.rain.runnerAt(L.rain, Sr, i, now); r.set(I1.c.x + q.x, q.y, I1.c.z + q.z, q.yaw); r.pose = q.pose; r.air = q.air; r.lie = 0; r.sq = q.sq; r.tx = q.tx || 0; r.shake = 0; r.spin = 0; }
+    else if(v === 'runners'){ const poses = ['run', 'jump', 'wave', 'crouch']; r.set(c.x + (i - 1.5) * 1.3, 0.33, c.z, Math.PI + Math.sin(L.t * 0.5) * 0.3); r.pose = poses[i]; r.air = i === 1 ? (L.t % 1.2) / 1.2 : -1; r.y = 0.33 + (i === 1 ? Math.sin(r.air * Math.PI) * 0.6 : 0); r.lie = 0; r.sq = 1; r.shake = 0; r.spin = 0; r.tx = 0; }
+    else { q = DBV.tiles.runnerAt(L.tiles, St, i, now); r.set(I0.c.x + q.x, q.y, I0.c.z + q.z, q.yaw); r.pose = q.pose; r.air = q.air; r.lie = q.lie || 0; r.sq = q.sq || 1; r.shake = q.shake || 0; r.spin = q.spin || 0; r.tx = q.tx || 0; r.tz = q.tz || 0; }
+    r.apply(now, dt); L.blobs.put(i, r.x, groundYLab(r), r.z, 0.95, 1); });
+  L.blobs.done(4); H.tick(L.t, dt); K.U.uTime.value = L.t; $('gl').style.background = H.day(v === 'isl' || v === 'link' ? LAB_DAY[L.di] : onRain ? 0.5 : 0.25, v === 'isl' ? Ik.type : v === 'link' ? L.W.isl[L.li].type : Lst ? L.W.isl[Lst.isl].type : onRain ? 'volcano' : 'beach'); K.render(D3.cam); }
+/* 🔗 lab ride loop: rides carry the 4 runners on the car (1.2 s pause at each end) · 🌉 / 🌀 = run the path */
+function labRide(L, LK, r, i, dt){ const cyc = (LK.dur || 3.6) + 1.2, tt = L.t % cyc, f = Math.max(0, Math.min(1, (tt - 0.6) / (LK.dur || 3.6)));
+  if(LK.ride){ LK.place(f); const c = LK.at(f), s = LK.seat(i); r.set(c.x + s[0], c.y + s[1], c.z + s[2], Math.PI / 2); r.pose = LK.pose === 'wave' && i % 2 ? 'wave' : LK.pose === 'jump' ? 'jump' : 'idle'; r.air = LK.air != null ? LK.air : -1; }
+  else { const pts = LK.path, u = Math.max(0, Math.min(1, f - i * 0.06)) * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(u)), a = pts[j], b = pts[j + 1], w = u - j;
+    r.set(a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w + 0.3, a.z + (b.z - a.z) * w + (i - 1.5) * 0.35, Math.PI / 2); r.pose = f > 0 && f < 1 ? 'run' : 'idle'; r.air = -1; }
+  r.lie = 0; r.sq = 1; r.shake = 0; r.spin = 0; r.tx = 0; r.tz = 0; }
+/* 🎪 lab stations (db-r0b3): load the part, build it on its island, 4 🤖 play it on a loop (a new seed each time it ends) */
+function labStation(key){ const isl = LAB_ST.find(q => q[0] === key)[1], my = (LB.stReq = (LB.stReq || 0) + 1);
+  needStations([key]).then(ok => { if(!LB || LB.stReq !== my || !ok || !DBV[key]) return; labStBuild(key, isl, 7); tip(); }); }
+function labStBuild(key, isl, seed){ const K = D3.K; if(LB.st && LB.st.V) DBV[LB.st.key].dispose(LB.st.V);
+  const S0 = DBE.setup({seed, lvl: 2, n: 4, bots: [true, true, true, true], st: key, isl: LAB_ISL[isl]}), V = DBV[key].build({K, P: D3.P, H: D3.H}, S0, isl); V.S0 = S0; LB.st = {key, isl, S0, V, seed, t: 0}; }
+function labStTick(L, Lst, dt, now){ const S0 = Lst.S0, C = {K: D3.K, P: D3.P, H: D3.H}; DBE.step(S0, dt); DBE.events(S0).forEach(e => DBV[Lst.key].onEvent(Lst.V, S0, C, e, now));
+  DBV[Lst.key].sync(Lst.V, S0, C, now, dt, 0); if(DBV[Lst.key].trapFx) DBV[Lst.key].trapFx(Lst.V, S0, C, now);
+  if(S0.over){ Lst.wait = (Lst.wait || 0) + dt; if(Lst.wait > 1.5){ labStBuild(Lst.key, Lst.isl, Lst.seed + 1); tip(); } } }
+function groundYLab(r){ return r.y > 0.36 ? 0.33 : r.y; }
+(function labDrag(){ let x0 = null; const el = $('gl');
+  el.addEventListener('pointerdown', e => { if(!LB) return; x0 = e.clientX; LB.drag = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch(x){} });
+  el.addEventListener('pointermove', e => { if(!LB || LB.drag !== e.pointerId) return; LB.yaw += (e.clientX - x0) * 0.008; x0 = e.clientX; });
+  ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, e => { if(LB && LB.drag === e.pointerId) LB.drag = null; })); })();
+
+/* ================= ⑦ END + SAVE ================= */
+function leavePlay(){
+  if(!G || G.done){ backToMenu(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '◀', title: 'Leave the party?', body: 'This run stops here (finished stations still count for your stats).', okText: 'Leave', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
+}
+function backToMenu(){ endRun(); document.body.classList.remove('db3d'); if(D3.K) D3.K.render(D3.cam); hideResult(); renderSetup(); showScreen('menu'); }
+function pauseGame(){ setPaused(true, 'lock'); }
+function finishGame(quiet){
+  if(!G || G.done) return; G.done = true; const thisGame = G, run = G.run, me = G.me, secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000)), rows = DBE.standings(run), mine = rows.find(q => q.i === me);
+  const full = run.done, stars = full ? DBE.stars(run, me) : 0, cleared = full && mine.place <= 1;
+  const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  const score = Math.round(run.pts[me] * (MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[0]).mult);
+  stopMood();
+  if(run.k > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].name : sizeOf().name, cleared,
+    stats: {stationsWon: run.won[me], runsWon: full && mine.place === 0 ? 1 : 0, perfectStations: run.perfect[me], falls: run.falls[me], games: 1}});
+  if(quiet) return;
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: mine.place === 0 ? '🏆' : GAME_ICON,
+      title: mine.place === 0 ? 'You won the party!' : 'Party place: ' + placeWord(mine.place).replace('!', ''),
+      sub: run.won[me] + ' station' + (run.won[me] === 1 ? '' : 's') + ' won · ' + run.pts[me] + ' party points', stars: full ? stars : null,
+      steps: GAME_STEPS, misses: run.falls[me], first: firstClear, score,
+      stats: [['🏅', run.won[me] + ' won'], ['🫧', run.falls[me] + ' falls'], ['⭐', run.perfect[me] + ' perfect'], ['⏱', secs + ' s']],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => { hideResult(); newRun(G ? G.lvl : PICK.lvl); },
+      next: cleared && G.lvl < LEVELS.length - 1 ? () => { hideResult(); const nx = thisGame.lvl + 1; if(canPlay(nx)){ PICK.lvl = nx; ls.set('lvl', nx); newRun(nx); } else backToMenu(); } : null,
+      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+  }, 200);
+}
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvlIdx, extra, tries){
+  tries = tries || 0; const name = S.player;
+  const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
+  google.script.run.withSuccessHandler(res => {
+      const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).withFailureHandler(err => {
+      if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function hideResult(){ $('result').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+addEventListener('pagehide', () => { try { endRun(); } catch(e){} });
+/* 🧪 tests: fast-forward the run (logic + poses at 30 Hz, no drawing) · auto = the careful auto-player plays for you and taps ✅ Pass */
+window.DB_FF = (sec, auto) => { if(!G) return null; const n = Math.round(sec * 30), now0 = performance.now() / 1000; window.DB_NORENDER = true; window.DB_AUTO = auto !== false;
+  try { for(let i = 0; i < n && G && !G.done; i++){ if(auto !== false && G.ph === 'play' && G.S && DBE.ST[G.S.key].auto) DBE.ST[G.S.key].auto(G.S, G.me); if(auto !== false && G.ph === 'vote') votePass(); runFrame(1 / 30, now0 + i / 30); } }
+  finally { window.DB_NORENDER = false; window.DB_AUTO = false; } return G ? {ph: G.ph, k: G.k, done: G.done} : null; };
+
+/* ================= ⑧ BOOT ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
+      flushPending();
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER);
+      else if(LAB && S.players.length) choosePlayer(S.players[0].Name);
+      else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+boot();
