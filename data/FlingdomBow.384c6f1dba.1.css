@@ -20,3 +20,20 @@
   .fb-end span{display:inline-block;min-width:1.6em;margin:0 2px;padding:1px 4px;border-radius:8px;background:#fff;color:#1C2440;}
   .fb-crank{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));pointer-events:auto;min-height:48px;border:0;border-radius:16px;padding:8px 20px;font:800 1.05rem 'Fredoka',sans-serif;background:#FFF8DC;color:#4A3A00;box-shadow:0 4px 0 #C9A227;}
   .fb-crank[hidden]{display:none;}
+  /* 🏹 fl-r2b archer turn: thumb ring · touch chip · eye blink · bow limb + string at the edges (you're INSIDE the archer) · ⏩ skip */
+  .fb-ring{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;opacity:0;transition:opacity .15s;
+    background:conic-gradient(#FFD23F calc(var(--d,0) * 1turn), rgba(255,255,255,.22) 0);-webkit-mask:radial-gradient(circle, transparent 31px, #000 32px);mask:radial-gradient(circle, transparent 31px, #000 32px);}
+  .fb-ring.on{opacity:1;} .fb-ring.full{filter:drop-shadow(0 0 10px #FFD23F);}
+  .fb-ring b{position:absolute;left:50%;top:100%;transform:translate(-50%, 6px);white-space:nowrap;font:800 .9rem 'Fredoka',sans-serif;color:#fff;text-shadow:0 1px 3px #0E1E42;}
+  .fb-tap{position:absolute;left:50%;bottom:calc(16% + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 22px;border-radius:999px;background:linear-gradient(#5FD68E,#2FA562);color:#fff;
+    font:800 1.05rem 'Fredoka',sans-serif;border:3px solid #0E1E42;box-shadow:0 4px 0 #0E1E42,0 0 18px rgba(255,210,63,.55);white-space:nowrap;animation:fbTap 1.1s ease-in-out infinite;}
+  .fb-tap[hidden]{display:none;} @keyframes fbTap{50%{transform:translateX(-50%) scale(1.07);}}
+  .fb-blink{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, transparent 30%, #0A101E 72%);opacity:0;transition:opacity .12s;}
+  .fb-blink.on{opacity:.92;}
+  .fb-limb{position:absolute;inset:0;opacity:0;transition:opacity .25s;}
+  .fb-limb.on{opacity:1;}
+  .fb-limb::before{content:'';position:absolute;left:-6%;top:-10%;bottom:-10%;width:18%;border-right:14px solid #5B3A1E;border-radius:0 60% 60% 0 / 0 50% 50% 0;filter:blur(5px);opacity:.85;}
+  .fb-limb::after{content:'';position:absolute;right:22%;top:-5%;bottom:-5%;width:3px;background:rgba(244,241,232,.75);filter:blur(2.5px);transform:rotate(4deg);}
+  .fb-skip{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:auto;min-height:44px;border:3px solid #0E1E42;border-radius:999px;
+    padding:6px 16px;font:800 .95rem 'Fredoka',sans-serif;background:#2E5BD8;color:#fff;box-shadow:0 3px 0 #0E1E42;}
+  .fb-skip[hidden]{display:none;}
