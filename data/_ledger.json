@@ -2,13 +2,19 @@
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
   "AvateerView3D.3c5561c322.1.js": "2026-12-06T16:53:18.116Z",
+  "Boxstery.8a85f1115f.1.css": "2026-12-06T17:47:28.773Z",
+  "Boxstery.8a85f1115f.2.js": "2026-12-06T17:47:28.773Z",
   "Boxstery.9365c4268f.1.css": "2026-12-06T15:24:41.609Z",
   "Boxstery.9365c4268f.2.js": "2026-12-06T15:24:41.609Z",
   "BoxsteryEngine.a64cd26da1.1.js": "2026-12-06T15:24:41.609Z",
+  "BoxsteryEngine.d07bb04f28.1.js": "2026-12-06T17:47:28.773Z",
   "BoxsteryParts.74631f828c.1.js": "2026-12-06T15:24:41.609Z",
+  "BoxsteryParts.afb9ae8b70.1.js": "2026-12-06T17:47:28.773Z",
   "BoxsteryStory.b0ee764d01.1.css": "2026-12-06T15:24:41.609Z",
   "BoxsteryStory.b0ee764d01.2.js": "2026-12-06T15:24:41.609Z",
   "BoxsteryZoo.0c86986f6e.1.js": "2026-12-06T15:24:41.609Z",
+  "BoxsteryZoo.5522d69f4c.1.js": "2026-12-06T17:47:28.773Z",
+  "BoxsteryZoo3.996ccb9771.1.js": "2026-12-06T17:47:28.773Z",
   "FlingdomBow.bd656bfc09.1.css": "2026-12-06T17:24:11.071Z",
   "FlingdomBow.bd656bfc09.2.js": "2026-12-06T17:24:11.071Z",
   "FlingdomEngine.de7927b6d7.1.js": "2026-12-06T17:24:11.071Z",
@@ -23,6 +29,7 @@
   "Taglight.8cc6f62863.2.js": "2026-12-06T15:16:11.110Z",
   "TaglightArena.195bd88ef9.1.css": "2026-12-06T15:16:11.110Z",
   "TaglightArena.195bd88ef9.2.js": "2026-12-06T15:16:11.110Z",
-  "TaglightEngine.048c4d4991.1.js": "2026-12-06T15:16:11.110Z"
+  "TaglightEngine.048c4d4991.1.js": "2026-12-06T15:16:11.110Z",
+  "TaglightEngine.ae6eb49dc9.1.js": "2026-12-06T17:47:28.773Z"
  }
 }
