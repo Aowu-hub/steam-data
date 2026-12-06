@@ -1,6 +1,8 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "Achievements.ac77d7dd77.1.css": "2026-12-06T08:30:18.502Z",
+  "Achievements.ac77d7dd77.2.js": "2026-12-06T08:30:18.502Z",
   "Flingdom.4081743572.1.css": "2026-12-06T06:34:07.700Z",
   "Flingdom.4081743572.2.js": "2026-12-06T06:34:07.700Z",
   "FlingdomBow.bc5c096ff8.1.css": "2026-12-06T06:34:07.700Z",
@@ -12,8 +14,6 @@
   "FlingdomKyudo.04dce1624e.2.js": "2026-12-06T06:34:07.700Z",
   "GaugeKit.e82131c14b.1.js": "2026-12-06T06:34:07.700Z",
   "IsoKit.573f23343f.1.js": "2026-12-06T05:41:03.625Z",
-  "NogshotField.6cb288377f.1.css": "2026-12-06T05:23:22.752Z",
-  "NogshotField.6cb288377f.2.js": "2026-12-06T05:23:22.752Z",
   "TDBook_coral.257468a476.1.js": "2026-12-06T05:41:03.625Z",
   "TDBook_farmer.ac304fee70.1.js": "2026-12-06T05:41:03.625Z",
   "Taglight.b0f060f811.1.css": "2026-12-06T05:55:03.208Z",
