@@ -2,6 +2,7 @@
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
   "AvateerView3D.1bc335a6b5.1.js": "2026-12-06T14:06:29.475Z",
+  "AvateerView3D.3c5561c322.1.js": "2026-12-06T16:53:18.116Z",
   "Boxstery.9365c4268f.1.css": "2026-12-06T15:24:41.609Z",
   "Boxstery.9365c4268f.2.js": "2026-12-06T15:24:41.609Z",
   "BoxsteryEngine.a64cd26da1.1.js": "2026-12-06T15:24:41.609Z",
@@ -11,8 +12,6 @@
   "BoxsteryZoo.0c86986f6e.1.js": "2026-12-06T15:24:41.609Z",
   "NogshotEngine.6caf188199.1.js": "2026-12-06T14:28:29.450Z",
   "NogshotEngine.a90d22fc2e.1.js": "2026-12-06T14:03:41.128Z",
-  "NogshotField.32da1c62d2.1.css": "2026-12-06T13:46:08.710Z",
-  "NogshotField.32da1c62d2.2.js": "2026-12-06T13:46:08.710Z",
   "NogshotField.76e0ca3e45.1.css": "2026-12-06T14:03:41.128Z",
   "NogshotField.76e0ca3e45.2.js": "2026-12-06T14:03:41.128Z",
   "Taglight.8cc6f62863.1.css": "2026-12-06T15:16:11.110Z",
