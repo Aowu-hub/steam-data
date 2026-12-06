@@ -1,0 +1,276 @@
+
+(function(){
+'use strict';
+function make(TK, GK){
+  const D2R = Math.PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const LEVELS = ['basic', 'beginner', 'intermediate', 'hard', 'extreme', 'hardcore'];
+  const LVN = {basic: '🌱 Basic', beginner: '🐣 Junior', intermediate: '🔦 Intermediate', hard: '⚡ Hard', extreme: '🌋 Extreme', hardcore: '💀 Hardcore'};
+  const lad = a => ({basic: a[0], beginner: a[1], intermediate: a[2], hard: a[3], extreme: a[4], hardcore: a[5]});
+  /* 🏅 the events (core plan §2.3 + §10 goal ladder) · vMax re-solved on the real ThrowKit so 3 ⭐ + 1 💚 at today's best angle ≈ the 💀 goal (node test)
+     World Athletics: javelin = 8 m arc · 28.96° sector from the arc's centre · shot + hammer circle Ø 2.135 m · discus Ø 2.50 m · sector 34.92° from the circle's centre */
+  const EVENTS = {
+    javelin: {k: 'javelin', icon: '🗡️', name: 'Javelin', kind: 'javelin', vMax: 18.4, goal: lad([15, 19, 23, 28, 32, 39]), rule: {arcR: 8, half: 14.48, runW: 4}, rel: {x: -(1.7 - 0.9), y: 0.35, z: 2.0}, a0: 34, aLo: 18, aHi: 60,
+      lesson: a => `💡 You found today's best angle: about <b>${a}°</b>. A javelin is a little wing — throw it LOWER than a ball and it glides further.`, foul: 'stepped over the arc'},
+    shot: {k: 'shot', icon: '⚫', name: 'Shot put', kind: 'shot', vMax: 9.6, goal: lad([5, 6, 7.5, 8.5, 9.5, 11.5]), rule: {arcR: 1.0675, half: 17.46, circle: true}, rel: {x: -0.35, y: 0.25, z: 2.0}, a0: 40, aLo: 20, aHi: 60,
+      lesson: a => `💡 Best angle today: about <b>${a}°</b> — a bit below 45°, because you let go up HIGH: the ball starts its flight already up there!`, foul: 'stepped out of the circle'},
+    hammer: {k: 'hammer', icon: '🔨', name: 'Hammer', kind: 'hammer', vMax: 19.5, goal: lad([16, 20, 25, 30, 34, 42]), rule: {arcR: 1.0675, half: 17.46, circle: true, cage: true}, rel: {x: -0.5, y: 0, z: 1.5}, a0: 43, aLo: 22, aHi: 62,
+      lesson: a => `💡 Let go and the ball flies straight off the circle — on the <b>tangent</b>. Nothing pulls it round any more! (best angle today ≈ ${a}°)`, foul: 'stepped out of the circle'},
+    discus: {k: 'discus', icon: '🥏', name: 'Discus', kind: 'disc', vMax: 16.7, goal: lad([12, 14.5, 18, 22, 25, 31]), rule: {arcR: 1.25, half: 17.46, circle: true, cage: true}, rel: {x: -0.45, y: 0.3, z: 1.5}, a0: 37, aLo: 18, aHi: 60,
+      lesson: a => `💡 A discus is a little wing — it flies further <b>INTO</b> the wind, like a kite! (best angle today ≈ ${a}°)`, foul: 'stepped out of the circle'}};
+  const WINDL = {basic: 0, beginner: 1, intermediate: 2, hard: 4, extreme: 5, hardcore: 6};
+  const HELP = {basic: 2, beginner: 2, intermediate: 1, hard: 1, extreme: 0, hardcore: 0};
+  const W = {start: 17, check: 7.5, block: 1.7};   /* 🗡️ run-up start · ✔ check mark · block foot (m behind the arc) */
+  const SIZES = [{n: 3, mult: 1}, {n: 5, mult: 1.25}, {n: 6, mult: 1.5}];
+  const BOTS = [{name: 'Robo', em: '🤖', look: {skin: 3, hair: 2, outfit: 1, outfitColor: 2, oc2: 5}}, {name: 'Bolt', em: '⚡', look: {skin: 0, hair: 4, outfit: 2, outfitColor: 6, oc2: 1}},
+    {name: 'Nova', em: '🌟', look: {skin: 2, hair: 11, outfit: 3, outfitColor: 1, oc2: 9}}];
+  /* 🎮 modes (core §11) · fl-c3a: the 4 throws + 🏅 Fling Four are live · fl-c3b: 🏹 Flingbow 🎯 Target live */
+  const MODES = [{k: 'javelin', g: 'field', icon: '🗡️', name: 'Javelin', type: 'A track-and-field game', sub: 'Run, plant and launch the javelin', live: true},
+    {k: 'shot', g: 'field', icon: '⚫', name: 'Shot put', type: 'A track-and-field game', sub: 'Glide and push the heavy shot', live: true},
+    {k: 'hammer', g: 'field', icon: '🔨', name: 'Hammer', type: 'A track-and-field game', sub: 'Spin, spin, spin — let go on time', live: true},
+    {k: 'discus', g: 'field', icon: '🥏', name: 'Discus', type: 'A track-and-field game', sub: 'Turn and fling the flying disc', live: true},
+    {k: 'four', g: 'field', icon: '🏅', name: 'Fling Four', type: 'A track-and-field game', sub: 'All 4 throws, one points total', live: true},
+    {k: 'target', g: 'bow', icon: '🎯', name: 'Target', type: 'An archery game', sub: 'Ends of 3 arrows · 10 to 50 m', live: true},   /* 🏹 fl-c3b */
+    {k: 'homing', g: 'bow', icon: '🧭', name: 'Homing', type: 'An archery game', sub: 'Steer your arrow through sky rings', live: true},   /* 🧭 fl-c4a */
+    {k: 'kyudo', g: 'bow', icon: '🎌', name: 'Kyudo', type: 'An archery game', sub: 'Eight calm steps · 28 m · ⚡ Enteki 60 m', live: true}];   /* 🎌 fl-c4b · fl-r2c Enteki */
+  const LW = lv => (GK.LEVELS[lv] || GK.LEVELS.intermediate).win;
+  const aimGrade = (ang, best, lv) => { const d = Math.abs(ang - best) / LW(lv); return d <= 2 ? 'P' : d <= 5 ? 'G' : d <= 9 ? 'g' : 'M'; };
+  const overRun = (lv, M, relGrade) => lv !== 'basic' && lv !== 'beginner' && M >= 0.85 && relGrade === 'M';   /* 💨 too fast + a late release = over the arc / out of the circle (🔦 and up) */
+  const bestOf = p => (p.throws || []).reduce((b, t) => t.foul ? b : Math.max(b, t.m), 0);
+  const rank = ps => ps.slice().sort((a, b) => { const A = a.throws.filter(t => !t.foul).map(t => t.m).sort((x, y) => y - x), B = b.throws.filter(t => !t.foul).map(t => t.m).sort((x, y) => y - x);
+    for(let i = 0; i < 6; i++){ const d = (B[i] || 0) - (A[i] || 0); if(Math.abs(d) > 1e-6) return d; } return 0; });
+  const order = (ps, size) => { const o = []; for(let n = 0; n < size; n++) ps.forEach(p => o.push({n, p})); return o; };   /* a real meet: everyone throws #1, then #2 … */
+  const MOF = {P: 0.95, G: 0.8, g: 0.6, M: 0.4}, BEATS = {P: 3, G: 2, g: 1, M: 0}, AERR = {P: 1, G: 3.5, g: 7, M: 12};
+  function botGrades(lv, seed, n){ const B = GK.bot(lv, (seed | 0) + n * 7), g = [B.press(), B.press(), B.press(), B.press()];
+    return {g, M: MOF[g[1]], beats: BEATS[g[1]], aimErr: AERR[g[0]] * (n % 2 ? 1 : -1), sign: n % 3 ? 1 : -1}; }
+  const stars = (best, form, lv, GOAL) => best <= 0 ? 1 : 1 + (best >= GOAL[lv] ? 1 : 0) + (best >= GOAL[lv] && form >= 16 ? 1 : 0);   /* ⭐ finish · ⭐⭐ goal · ⭐⭐⭐ goal + form ≥ 16 / 20 */
+
+  /* one event's engine — the SAME API for every throw */
+  function build(k){ const D = EVENTS[k], EV = {vMax: D.vMax, kind: D.kind}, GOAL = D.goal, RULE = D.rule, REL = D.rel;
+    const measure = (x, y) => Math.hypot(x + RULE.arcR, y) - RULE.arcR;   /* landing mark → inside of the arc / circle, along the line to its centre */
+    const inSector = (x, y) => Math.abs(Math.atan2(y, x + RULE.arcR)) <= RULE.half * D2R;
+    const fly = (s, wind, rel) => { const r = rel || REL; return TK.path(TK.launch(r.x, r.y, r.z, s.v0, s.ang, s.side, EV.kind), {wind: wind || {x: 0, y: 0}}); };
+    /* today's best angle (wind included) for a full-power throw — the honest aim grades against it */
+    function reach(wind, rel){ const at = a => { const P = fly({v0: EV.vMax, ang: a, side: 0}, wind, rel); return measure(P.land.x, P.land.y); };
+      let bA = D.a0, bD = -1; for(let a = D.aLo; a <= D.aHi; a += 1){ const d = at(a); if(d > bD){ bD = d; bA = a; } }
+      for(let a = bA - 1; a <= bA + 1; a += 0.25){ const d = at(a); if(d > bD){ bD = d; bA = a; } }
+      const P = fly({v0: EV.vMax, ang: bA, side: 0}, wind, rel); return {a: bA, d: bD, side: clamp(-Math.atan2(P.land.y, P.land.x + RULE.arcR) / D2R, -10, 10)}; }
+    /* §3: the aim decides ANGLE + SIDE only; speed = vMax × (0.65 + 0.35 M) × S% × beat (GaugeKit.power) · the release grade tips the angle + side */
+    function shot(aim, g, M, beats, sign){ const pw = GK.power({aim: g.aim, run: g.run, str: g.str, rel: g.rel}, M, beats), r = GK.release(g.rel || 'M', sign || 1);
+      return {v0: EV.vMax * pw.v, ang: aim.ang - r.sign * r.ang, side: aim.side + r.side, form: pw.form, pw}; }
+    function judge(land, lv, over){ if(!land) return {m: 0, foul: true, counts: true, out: true};
+      const d = measure(land.x, land.y), out = !inSector(land.x, land.y), foul = out || !!over || d <= 0, shown = lv === 'basic' || lv === 'beginner';   /* 🐣 fouls shown, not counted · 🌱 none */
+      return {m: Math.max(0, d), foul, counts: foul && !shown, out, cage: out && !!RULE.cage}; }
+    const theme = size => D.icon + ' ' + D.name + ' · ' + size + ' throws';
+    const BESTK = {javelin: 'javBest', shot: 'shotBest', hammer: 'hammerBest', discus: 'discBest'}[k];
+    /* fl-j2: javelin over20 / over30 = fair throws past 20 / 30 m (🎋 Bamboo · 🚀 Rocket unlocks) — javelin ONLY · fl-c3a: 🔨 tangent = a ⭐ release (the perfect spot on the circle) */
+    const feats = p => { const fair = (p.throws || []).filter(t => !t.foul && !t.shownFoul), o = {[BESTK]: +bestOf(p).toFixed(2), perfects: (p.throws || []).reduce((c, t) => c + (t.gs || []).filter(x => x === 'P').length, 0), games: 1};
+      if(k === 'javelin'){ o.over20 = fair.filter(t => t.m >= 20).length; o.over30 = fair.filter(t => t.m >= 30).length; }
+      if(k === 'hammer') o.tangent = (p.throws || []).filter(t => t.gs && t.gs[3] === 'P').length;
+      return o; };
+    /* 🧪 one whole throw without a screen (tests + 🤖): grades → physics → judge */
+    function simThrow(lv, g, M, beats, wind, opts){ opts = opts || {}; const R = reach(wind), aimAng = opts.ang != null ? opts.ang : R.a + (opts.aimErr || 0);
+      const s = shot({ang: lv === 'basic' ? R.a : aimAng, side: R.side}, {aim: g[0], run: g[1], str: g[2], rel: g[3]}, M, beats, opts.sign || 1);
+      const P = fly(s, wind), j = judge(P.land, lv, overRun(lv, M, g[3])); return Object.assign({s, P, R}, j, {form: s.form, gs: g}); }
+    const score = (best, mult, lv) => Math.round(best * 100 * (mult || 1) * (lv === 'hardcore' ? 3 : 1));   /* centimetres × size × 💀 ×3 */
+    return {k, D, LEVELS, LVN, EV, GOAL, WINDL, HELP, RULE, W, REL, SIZES, BOTS, MODES, measure, inSector, fly, reach, aimGrade, shot, overRun, judge, bestOf,
+      stars: (best, form, lv) => stars(best, form, lv, GOAL), rank, order, botGrades, score, theme, feats, simThrow, version: 'fl-c3a'}; }
+  const CACHE = {}; const ev = k => CACHE[k] || (CACHE[k] = build(EVENTS[k] ? k : 'javelin'));
+
+  /* 🏅 Fling Four (core §15): javelin → shot → hammer → discus · points per event = round(1000 · (m ÷ 💀 goal)^1.2), cap 1100 · ⭐⭐ = the level's total goal */
+  const FOUR = {order: ['javelin', 'shot', 'hammer', 'discus'], goal: lad([1100, 1500, 1900, 2500, 3000, 3800]), medals: [[3500, '🥇', 'Gold'], [2800, '🥈', 'Silver'], [2000, '🥉', 'Bronze']],
+    sizes: [{n: 1, mult: 1}, {n: 2, mult: 1.25}, {n: 3, mult: 1.5}]};
+  const fourPoints = (k, m) => m > 0 ? Math.min(1100, Math.round(1000 * Math.pow(m / EVENTS[k].goal.hardcore, 1.2))) : 0;
+  /* p.events = {javelin: [throws], shot: [...]} → {total, per: {k: {best, pts}}} */
+  const fourTotal = p => { const per = {}; let total = 0; FOUR.order.forEach(k => { const b = bestOf({throws: (p.events || {})[k] || []}), pts = fourPoints(k, b); per[k] = {best: b, pts}; total += pts; }); return {total, per}; };
+  const fourStars = (total, form, lv) => total <= 0 ? 1 : 1 + (total >= FOUR.goal[lv] ? 1 : 0) + (total >= FOUR.goal[lv] && form >= 16 ? 1 : 0);
+  const fourMedal = total => FOUR.medals.find(m => total >= m[0]) || null;
+  const fourScore = (total, mult, lv) => Math.round(total * (mult || 1) * (lv === 'hardcore' ? 3 : 1));
+  const fourTheme = n => '🏅 Fling Four · ' + n + ' each';
+  const fourRank = ps => ps.slice().sort((a, b) => fourTotal(b).total - fourTotal(a).total);
+  /* ================= 🏹 Flingbow 🎯 Target (fl-c3b · pitch §7 · core §3.2 + §16.1) =================
+     World Archery faces (all real sizes): 10 m → 80 cm · 18 m → 60 cm · 30 m → 80 cm · 50 m → 122 cm · gold centre 1.30 m above the ground · 10 rings (+ the inner X).
+     An end = 3 arrows. Score per arrow 10 (gold) … 1 (white), 0 = miss. ⭐⭐ = the level's average per arrow. The bow grows with you: 🌱🐣 Short · 🔦⚡ Long · 🌋💀 Composite. */
+  const BOW = {face: {10: 0.8, 18: 0.6, 30: 0.8, 50: 1.22}, centre: 1.3, arrows: 3, eye: 1.45,
+    dists: {basic: [10, 18], beginner: [10, 18, 30], intermediate: [18, 30], hard: [18, 30, 50], extreme: [30, 50], hardcore: [30, 50]},
+    bow: {basic: 'short', beginner: 'short', intermediate: 'long', hard: 'long', extreme: 'composite', hardcore: 'composite'},
+    goal: lad([5, 6, 7, 7.5, 8, 8.5]), sizes: [{n: 4, mult: 1}, {n: 6, mult: 1.25}, {n: 8, mult: 1.5}],
+    sway: lad([0, 0.0018, 0.0026, 0.0034, 0.0042, 0.005]),   /* rad of shake before the hold time runs out (grows after it) */
+    help: {basic: 2, beginner: 2, intermediate: 0, hard: 0, extreme: 0, hardcore: 0},   /* 2 = ghost dot with wind · 1 = drop only · 0 = none */
+    scope: {intermediate: 1, hard: 1, extreme: 1},   /* 🔭 fl-r2d (Aowu 21:28 "a drop guide in intermediate to extreme, like a scope in a sniper, so the player can calculate"): drop marks under the pin, one per distance (no wind) · 💀 bare pin */
+    botErr: lad([0.011, 0.009, 0.0068, 0.0052, 0.0042, 0.0034]), windErr: lad([0.6, 0.5, 0.4, 0.3, 0.25, 0.2])};
+  const bowOf = lv => TK.BOWS[BOW.bow[lv] || 'long'];
+  const endDist = (lv, i, ends) => { const D = BOW.dists[lv] || BOW.dists.intermediate; return D[Math.min(D.length - 1, Math.floor(i * D.length / Math.max(1, ends)))]; };
+  /* ring for a hit at (y, z) m from the gold centre on a face of size f (m) */
+  const ring = (y, z, f) => { const r = Math.hypot(y, z), R = f / 2; if(r > R) return {s: 0, X: false, r}; return {s: Math.min(10, 10 - Math.floor(r / (R / 10))), X: r <= R / 20, r}; };
+  /* 🏹 one arrow: from the bow hand `from` (ThrowKit coords: x forward, y side, z up) toward the aim point (D, ay, BOW.centre + az) · draw 0–1 = speed
+     → {hit: {y, z, t} from the centre | null, ring, P (flight points to the face), v0} */
+  function arrow(o){ const B = o.bow || bowOf('intermediate'), f = o.from || {x: 0, y: 0, z: BOW.eye}, D = o.dist, CZ = o.centre == null ? BOW.centre : o.centre, dx = D - f.x, dy = o.ay - f.y, dz = CZ + o.az - f.z;   /* 🎌 fl-c4b: o.centre / o.face = another target (the kyudo mato) */
+    const v0 = B.v * (0.55 + 0.45 * clamp(o.draw == null ? 1 : o.draw, 0, 1)), ang = Math.atan2(dz, Math.hypot(dx, dy)) / D2R, side = Math.atan2(dy, dx) / D2R, env = {wind: o.wind || {x: 0, y: 0}};
+    const L = TK.launch(f.x, f.y, f.z, v0, ang, side, B.body || 'arrow'), h = TK.toPlane(L, D, env), P = TK.path(L, env), face = o.face || BOW.face[D] || 0.8;
+    if(!h) return {hit: null, ring: {s: 0, X: false, r: 9}, P, v0, face};
+    const hit = {y: h.y, z: h.z - CZ, t: h.t}, pts = P.pts.filter(q => q.t < h.t); pts.push({x: D, y: h.y, z: h.z, t: h.t});
+    return {hit, ring: ring(hit.y, hit.z, face), P: {pts, land: null}, v0, face}; }
+  /* the aim offset (from the gold) that lands IN the gold — what a perfect archer aims at (drop + wind) */
+  /* 🔭 fl-r2d the scope: how far BELOW the line of sight the arrow falls at distance d (an angle, rad) — aimed level from the eye, no wind, this draw.
+     A mark that far under the pin = where the arrow lands if the target is d away → the kid reads the distance and holds the right mark on the gold. */
+  const DROPC = new Map();
+  function dropAngle(bow, from, draw, d){ const f = from || {x: 0, y: 0, z: BOW.eye}, dr = Math.round(clamp(draw == null ? 1 : draw, 0, 1) * 50) / 50, key = (bow && bow.k || bow && bow.v) + '|' + dr + '|' + d + '|' + f.z.toFixed(2);
+    if(DROPC.has(key)) return DROPC.get(key);
+    const hi = 0.5;   /* the angle up that still reaches d (a strong drop at 60 m: aim up until the arrow gets there) */
+    const at = up => { const a = arrow({dist: d, bow, wind: null, from: f, ay: f.y, az: Math.tan(up) * (d - f.x), centre: f.z, draw: dr}); return a.hit ? a.hit.z - Math.tan(up) * (d - f.x) : null; };
+    let z = at(0), up = 0; if(z == null){ for(up = 0.02; up < hi && z == null; up += 0.02) z = at(up); }
+    const v = z == null ? null : Math.max(0, -z / (d - f.x)); if(DROPC.size > 400) DROPC.clear(); DROPC.set(key, v); return v; }
+  const scopeOf = lv => !!(BOW.scope[lv]);
+  function ideal(dist, bow, wind, from, noWind, tg){ let ay = 0, az = 0; for(let i = 0; i < 6; i++){ const a = arrow(Object.assign({dist, bow, wind: noWind ? null : wind, from, ay, az, draw: 1}, tg || {})); if(!a.hit){ az += 1.5; continue; } ay -= a.hit.y; az -= a.hit.z; } return {ay, az}; }
+  const swayAt = (lv, bow, held) => (BOW.sway[lv] || 0) * bow.sway * (1 + Math.max(0, held - bow.hold) * 1.6);   /* rad · grows once you hold longer than the bow's hold time */
+  /* 🤖 bot arrow (and FL_AUTO kids): the ideal aim + an error (rad × distance) · seeded */
+  function botArrow(lv, seed, i, dist, bow, wind, from){ const r = TK.rng((seed | 0) * 31 + i * 7 + 3), g = () => { let a = 0; for(let k = 0; k < 4; k++) a += r(); return (a - 2) / 0.577; };   /* ≈ normal */
+    const I = ideal(dist, bow, wind, from), e = BOW.botErr[lv] || 0.006, w = 1 - (BOW.windErr[lv] || 0.3);
+    const W0 = ideal(dist, bow, null, from), ay = W0.ay + (I.ay - W0.ay) * w + g() * e * dist, az = W0.az + (I.az - W0.az) * w + g() * e * dist;
+    return {ay, az, draw: 1, hold: 0.8 + r() * 1.2}; }
+  const arrowsOf = p => (p.arrows || []);
+  const bowTotal = p => arrowsOf(p).reduce((t, a) => t + a.s, 0);
+  const bowAvg = p => { const n = arrowsOf(p).length; return n ? bowTotal(p) / n : 0; };
+  const bowTens = p => arrowsOf(p).filter(a => a.s === 10).length, bowXs = p => arrowsOf(p).filter(a => a.X).length;
+  const bowRank = ps => ps.slice().sort((a, b) => bowTotal(b) - bowTotal(a) || bowTens(b) - bowTens(a) || bowXs(b) - bowXs(a));   /* World Archery ties: 10s, then Xs */
+  const bowStars = (avg, tens, ends, lv) => avg <= 0 ? 1 : 1 + (avg >= BOW.goal[lv] ? 1 : 0) + (avg >= BOW.goal[lv] && tens >= ends ? 1 : 0);   /* ⭐⭐⭐ = goal + a 10 per end */
+  const bowScore = (total, mult, lv) => Math.round(total * 10 * (mult || 1) * (lv === 'hardcore' ? 3 : 1));
+  const bowTheme = n => '🎯 Target · ' + n + ' ends';
+  /* fl-c4a 🏹 Bow Rack ways: gold = the yellow rings (9 + 10) · gold50 = golds at 50 m · goldEnds = ends with 3 golds */
+  const golds = p => arrowsOf(p).filter(a => a.s >= 9);
+  const goldEnds = p => { const by = {}; arrowsOf(p).forEach(a => { by[a.end] = (by[a.end] || 0) + (a.s >= 9 ? 1 : 0); }); return Object.values(by).filter(n => n >= 3).length; };
+  const bowFeats = p => ({bowAvg: +bowAvg(p).toFixed(2), bullseyes: bowTens(p), xs: bowXs(p), arrows: arrowsOf(p).length, games: 1, gold50: golds(p).filter(a => a.d >= 50).length, goldEnds: goldEnds(p)});
+  /* ================= 🏹 Bow Rack (fl-c4a · pitch fl-c4 §2) — slow → fast: Short (free) → Longbow → Composite → Crossbow → Ballista
+     ways = the Collection line `bowrack` (4 steps = Longbow … Ballista, in RACK order) · the level's own bow is always yours to use · a pick you don't own → the level's bow */
+  const RACK = ['short', 'long', 'composite', 'crossbow', 'ballista'];
+  const RACKWAY = ['🎯 Average 7 in a Target round', '🎯 Hit a gold (9 or 10) at 50 m', '🎯 3 golds in one end', '🧭 Pass every ring in 3 Homing flights on 🔦 or harder'];
+  const bowsOwned = (ways, lv) => RACK.filter((k, i) => i === 0 || k === BOW.bow[lv] || !!(ways || [])[i - 1]);
+  const pickBow = (k, ways, lv) => k && bowsOwned(ways, lv).indexOf(k) >= 0 ? TK.BOWS[k] : bowOf(lv);
+  const BOWAPI = {dropAngle, scopeOf, BOW, bowOf, endDist, ring, arrow, ideal, swayAt, botArrow, bowTotal, bowAvg, bowTens, bowXs, bowRank, bowStars, bowScore, bowTheme, bowFeats, RACK, RACKWAY, bowsOwned, pickBow, goldEnds,
+    lesson: '💡 Arrows fall too! Aim a little <b>above</b> far targets — and lean into the wind.'};
+  /* ================= 🧭 Flingbow Homing (fl-c4a · pitch fl-c4 §3 · core §3.2 + §16.4) — a GAME arrow you steer through sky rings, then into a 🎯 face
+     Real arrows can't steer (the 💡 card says so). The cost is TRUE for birds + gliders: every turn costs speed — here every 10° of turn = −4 % · gravity always pulls ·
+     slower than 12 m/s = "out of puff" (no more steering, it drops) · the arrow-cam shows it at ¼ speed (⏱ badge) so a finger can keep up.
+     Points a flight = 5 a ring + the face ring (10 … 1, 0 miss) · ⭐⭐ = the level's average a flight · ⭐⭐⭐ = that + every ring in every flight (clean). */
+  const HOME = {rings: lad([3, 3, 4, 5, 5, 6]), ringR: lad([2.4, 2.0, 1.7, 1.45, 1.3, 1.1]), gap: [11, 15], last: 16, swing: lad([2.5, 3, 3.5, 4, 4.5, 5]), face: 0.8, centre: 1.3,
+    goal: lad([12, 15, 21, 26, 27, 30]), sizes: [{n: 3, mult: 1}, {n: 5, mult: 1.25}, {n: 8, mult: 1.5}], slow: 0.25, cost: 0.04, minV: 12, turn: 150,   /* turn = most °/s of game time */
+    guide: {basic: 2, beginner: 1, intermediate: 0, hard: 0, extreme: 0, hardcore: 0},   /* 2 = dotted line through the rings + big glow · 1 = next ring glows · 0 = none */
+    move: {extreme: 1, hardcore: 1}, windOn: {hard: 1, extreme: 1, hardcore: 1}, botErr: lad([4, 3.4, 2.8, 2.4, 2, 1.7]), botLag: lad([0.16, 0.13, 0.1, 0.08, 0.07, 0.06])};
+  /* the course: rings along a gentle snake (seeded) · each ring faces along the path · the face at the end on its boss (1.30 m up) */
+  function course(lv, seed){ const r = TK.rng((seed | 0) * 13 + 7), n = HOME.rings[lv] || 4, R = HOME.ringR[lv] || 1.6, sw = HOME.swing[lv] || 4, pts = [{x: 0, y: 0, z: BOW.eye}], rings = [];
+    let y = 0, z = BOW.eye, x = 0;   /* fits the stadium: x ≤ ≈ 105 m (the wall is at 110) · y −8 … 28 (the field's middle is y ≈ 12, the stands at ±34 round it) */
+    for(let i = 0; i < n; i++){ x += HOME.gap[0] + r() * (HOME.gap[1] - HOME.gap[0]); y = clamp(i ? y + (r() * 2 - 1) * sw + (y < 4 ? sw * 0.35 : 0) : 1 + r() * 3, -8, 28);
+      z = clamp(i ? z + (r() * 2 - 1) * sw * 0.6 : BOW.eye + 0.6 + r() * 1.2, 2, i === n - 1 ? 4 : 8); pts.push({x, y, z}); }
+    x += HOME.last; const end = {x, y, z: HOME.centre}; pts.push(end);   /* the face straight on from the last ring */
+    for(let i = 1; i <= n; i++){ const a = pts[i - 1], b = pts[i + 1], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1;
+      rings.push({x: pts[i].x, y: pts[i].y, z: pts[i].z, nx: (b.x - a.x) / d, ny: (b.y - a.y) / d, nz: (b.z - a.z) / d, r: R, ph: r() * 6.28}); }
+    const a = pts[n], d = Math.hypot(end.x - a.x, end.y - a.y) || 1;
+    return {lv, seed, rings, face: {x: end.x, y: end.y, z: end.z, nx: (end.x - a.x) / d, ny: (end.y - a.y) / d, nz: 0, f: HOME.face}, move: !!HOME.move[lv]}; }
+  const ringAt = (C, i, t) => { const g = C.rings[i]; if(!C.move) return g; return Object.assign({}, g, {y: g.y + Math.sin(t * 1.3 + g.ph) * 1.1, z: g.z + Math.cos(t * 0.9 + g.ph) * 0.5}); };
+  /* launch: the bow points at ring 1 (a little above it for the drop) · draw 0–1 = speed (bow table) */
+  function hLaunch(C, bow, draw){ const B = bow || bowOf('intermediate'), g = C.rings[0] || C.face, v = B.v * (0.55 + 0.45 * clamp(draw == null ? 1 : draw, 0, 1)), dx = g.x, dy = g.y, dz = g.z - BOW.eye, h = Math.hypot(dx, dy), tt = h / v;
+    const dz2 = dz + 0.5 * 9.81 * tt * tt, D = Math.hypot(h, dz2), u = {x: dx / D, y: dy / D, z: dz2 / D};
+    return {x: 0, y: 0, z: BOW.eye, vx: u.x * v, vy: u.y * v, vz: u.z * v, t: 0, kind: B.body || 'arrow', next: 0, rings: 0, hit: [], puff: false, done: null, turned: 0, v0: v}; }
+  /* one step of game time: steer = {yaw, pitch} in −1 … 1 (yaw + = right, pitch + = up) · turning costs speed · ThrowKit air + gravity + wind
+     → fills s.done = {why: 'face' | 'ground' | 'far' | 'time', face: {s, X, r} | null} when the flight ends */
+  function hStep(C, s, steer, dt, wind){ if(s.done) return s; const sp = Math.hypot(s.vx, s.vy, s.vz) || 1e-9;
+    if(!s.puff && steer && (steer.yaw || steer.pitch)){ const yw = clamp(steer.yaw || 0, -1, 1) * HOME.turn * dt * D2R, pt = clamp(steer.pitch || 0, -1, 1) * HOME.turn * dt * D2R;
+      const h = Math.hypot(s.vx, s.vy) || 1e-9; let az = Math.atan2(s.vy, s.vx) + yw, el = clamp(Math.atan2(s.vz, h) + pt, -1.3, 1.3);
+      const ang = Math.hypot(yw, pt) / D2R, k = Math.max(0, 1 - HOME.cost * ang / 10), v = sp * k; s.turned += ang;
+      s.vx = Math.cos(el) * Math.cos(az) * v; s.vy = Math.cos(el) * Math.sin(az) * v; s.vz = Math.sin(el) * v; }
+    const [ax, ay, az2] = TK.acc(s, {wind: wind || {x: 0, y: 0}}), px = s.x, py = s.y, pz = s.z;
+    s.vx += ax * dt; s.vy += ay * dt; s.vz += az2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.t += dt;
+    if(!s.puff && Math.hypot(s.vx, s.vy, s.vz) < HOME.minV) s.puff = true;
+    const cross = (g, f) => { const a = (px - g.x) * g.nx + (py - g.y) * g.ny + (pz - g.z) * g.nz, b = (s.x - g.x) * g.nx + (s.y - g.y) * g.ny + (s.z - g.z) * g.nz;
+      if(a < 0 && b >= 0){ const u = a / (a - b), q = {x: px + (s.x - px) * u, y: py + (s.y - py) * u, z: pz + (s.z - pz) * u}; return {q, d: Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z)}; } return null; };
+    if(s.next < C.rings.length){ const g = ringAt(C, s.next, s.t), c = cross(g); if(c){ const ok = c.d <= g.r; s.hit.push(ok); if(ok) s.rings++; s.next++; } }
+    else { const F = C.face, c = cross(F); if(c){ const lat = (c.q.x - F.x) * -F.ny + (c.q.y - F.y) * F.nx, up = c.q.z - F.z; s.done = {why: 'face', face: ring(lat, up, F.f), at: c.q}; return s; } }
+    if(s.z <= 0) s.done = {why: 'ground', face: null}; else if(s.t > 9) s.done = {why: 'time', face: null};
+    else { const g = s.next < C.rings.length ? C.rings[s.next] : C.face; if(Math.hypot(s.x - g.x, s.y - g.y) > 45 || s.x > C.face.x + 6) s.done = {why: 'far', face: null}; }
+    if(s.done && s.next < C.rings.length) while(s.hit.length < C.rings.length) s.hit.push(false);
+    return s; }
+  /* 🤖 the pilot (bots + FL_AUTO + 🌱 help): steer toward the next ring (a little above it, for the drop) · err = wobble · lag = how late it reacts (s) */
+  function pilot(C, s, lv, r, mem){ const tgt = s.next < C.rings.length ? ringAt(C, s.next, s.t) : C.face, dx = tgt.x - s.x, dy = tgt.y - s.y, h = Math.hypot(dx, dy), sp = Math.hypot(s.vx, s.vy, s.vz) || 1, tt = Math.max(0.05, h / sp);
+    const want = {az: Math.atan2(dy, dx), el: Math.atan2(tgt.z - s.z + 0.5 * 9.81 * tt * tt, Math.max(0.5, h))}, hv = Math.hypot(s.vx, s.vy) || 1e-9, now = {az: Math.atan2(s.vy, s.vx), el: Math.atan2(s.vz, hv)};
+    let ey = want.az - now.az; while(ey > Math.PI) ey -= 2 * Math.PI; while(ey < -Math.PI) ey += 2 * Math.PI; const ep = want.el - now.el, e = (HOME.botErr[lv] || 0.3);
+    mem.w = (mem.w || 0) * 0.92 + (r() * 2 - 1) * 0.3; const k = 9 / (1 + (HOME.botLag[lv] || 0.1) * 6);
+    return {yaw: clamp(ey * k + mem.w * e, -1, 1), pitch: clamp(ep * k + mem.w * e * 0.5, -1, 1)}; }
+  /* a whole flight, played by the pilot (node tests · bots) → {rings, of, face, pts, clean, why, t, v} */
+  function hFly(C, lv, seed, bow, wind, draw){ const r = TK.rng((seed | 0) * 7 + 3), s = hLaunch(C, bow, draw == null ? 1 : draw), mem = {}, dt = 1 / 120;
+    while(!s.done) hStep(C, s, pilot(C, s, lv, r, mem), dt, wind);
+    return hResult(C, s); }
+  function hResult(C, s){ const f = s.done && s.done.face || {s: 0, X: false}; return {rings: s.rings, of: C.rings.length, face: f.s, X: !!f.X, pts: s.rings * 5 + f.s, clean: s.rings === C.rings.length, why: s.done ? s.done.why : '', t: +s.t.toFixed(2), v: +Math.hypot(s.vx, s.vy, s.vz).toFixed(1)}; }
+  const flightsOf = p => (p.flights || []);
+  const homeTotal = p => flightsOf(p).reduce((t, f) => t + f.pts, 0);
+  const homeAvg = p => { const n = flightsOf(p).length; return n ? homeTotal(p) / n : 0; };
+  const homeRings = p => flightsOf(p).reduce((t, f) => t + f.rings, 0), homeClean = p => flightsOf(p).filter(f => f.clean).length;
+  const homeRank = ps => ps.slice().sort((a, b) => homeTotal(b) - homeTotal(a) || homeClean(b) - homeClean(a) || homeRings(b) - homeRings(a));
+  const homeStars = (avg, clean, n, lv) => avg <= 0 ? 1 : 1 + (avg >= HOME.goal[lv] ? 1 : 0) + (avg >= HOME.goal[lv] && clean >= n ? 1 : 0);
+  const homeScore = (total, mult, lv) => Math.round(total * 10 * (mult || 1) * (lv === 'hardcore' ? 3 : 1));
+  const homeTheme = n => '🧭 Homing · ' + n + ' flights';
+  const homeFeats = (p, lv) => ({homingRings: homeRings(p), homingClean: homeClean(p), homeCleanHard: LEVELS.indexOf(lv) >= 2 ? homeClean(p) : 0, homeAvg: +homeAvg(p).toFixed(2), games: 1});   /* homeCleanHard = clean flights on 🔦 or harder (🏰 Ballista way) */
+  const HOMEAPI = {HOME, course, ringAt, hLaunch, hStep, pilot, hFly, hResult, homeTotal, homeAvg, homeRings, homeClean, homeRank, homeStars, homeScore, homeTheme, homeFeats,
+    homeLesson: '💡 Real arrows can\'t steer. Birds and gliders can — and <b>every turn costs them speed</b>. Smooth lines fly furthest!'};
+
+  /* ================= 🎌 Kyudo (fl-c4b · pitch fl-c4 §4 + §4b lore card 🟡, Aowu ok 2026-12-05) — kyūdō close shooting (kinteki): a 36 cm kasumi mato at 28 m · HITS ONLY (no rings) ·
+     4 arrows = 2 pairs: haya (first) then otoya (second) · the shot = the 8 stages (shahō hassetsu): 5 play by themselves, the kid does 4 calm gauges:
+     ④ uchiokoshi = tap at the top of an in-breath · ⑤ hikiwake = 3 taps, one on each out-breath · ⑥ kai = a slow side needle (aim) · ⑦ hanare = let go when the breath ring is smallest.
+     🍃 calm 0–100 = how close each step was to its moment (the mean of the 4) · ⭐ all arrows shot · ⭐⭐ half of them hit (2 of 4) · ⭐⭐⭐ 3 of 4 hit + calm ≥ 80.
+     Card rules: plain dojo, no shrine shelf / torii / priests · near-silent (one soft bell, no cheering, no combo) · the kid's own avatar (no costume). */
+  const KYU = {dist: 28, mato: 0.36, centre: 0.5, eye: 1.45, sizes: [{n: 4, mult: 1}, {n: 8, mult: 1.25}], goal: lad([2, 2, 2, 2, 2, 2]),
+    breath: {inMs: 2600, outMs: 3200}, win: lad([1150, 950, 780, 650, 560, 480]),   /* ms off the right breath moment that still counts a little */
+    sway: lad([7, 6.2, 5.4, 4.8, 4.2, 3.8]), swayWin: lad([0.5, 0.42, 0.36, 0.32, 0.28, 0.25]),   /* the kai needle: seconds a swing (slower = easier) · the gold middle */
+    errV: lad([0.12, 0.18, 0.26, 0.34, 0.42, 0.5]), side: lad([0.3, 0.4, 0.5, 0.6, 0.7, 0.8]), base: lad([0, 0.01, 0.02, 0.03, 0.045, 0.06]),   /* m at the mato: calm 0 · needle at the edge · always */
+    botCalm: lad([0.45, 0.52, 0.6, 0.68, 0.75, 0.82]), help: {basic: 2, beginner: 2, intermediate: 0, hard: 0, extreme: 0, hardcore: 0}, scope: {intermediate: 1, hard: 1, extreme: 1},   /* 🔭 fl-r2d: 🌱🐣 the green landing dot (like 🎯) · 🔦⚡🌋 drop marks 28 · 60 m · 💀 bare pin */
+   
+    STAGES: [{k: 'ashibumi', n: 'Ashibumi', en: 'Feet', auto: 1}, {k: 'dozukuri', n: 'Dōzukuri', en: 'Body', auto: 1}, {k: 'yugamae', n: 'Yugamae', en: 'Bow ready', auto: 1},
+      {k: 'uchiokoshi', n: 'Uchiokoshi', en: 'Raise the bow'}, {k: 'hikiwake', n: 'Hikiwake', en: 'Draw apart'}, {k: 'kai', n: 'Kai', en: 'Full draw · aim'},
+      {k: 'hanare', n: 'Hanare', en: 'Release'}, {k: 'zanshin', n: 'Zanshin', en: 'Stay still', auto: 1}],
+    /* 🎌 fl-r2c (pitch fl-r2 §5, Aowu "go" = every ⭐): ⚡ 🌋 💀 shoot ENTEKI — the real long kyudo, a 1 m mato at 60 m (TRUE) with a big drop to aim over · 🌱 🐣 🔦 = Kinteki 28 m */
+    RANGES: {kinteki: {k: 'kinteki', n: 'Kinteki', dist: 28, mato: 0.36, centre: 0.5}, enteki: {k: 'enteki', n: 'Enteki', dist: 60, mato: 1.0, centre: 0.6, err: 1.5}},
+    /* 🏹 fl-r2c the archer phase ⑥⑦: the aim sways (rad) — harder than 🎯 (× 1.3), and the breaths of ④⑤ decide how much: sway = base × 1.3 × (1.6 − S) · S 1 = a slow small drift · S 0.3 = a quick wide wobble */
+    swayR: lad([0.0012, 0.0016, 0.0022, 0.0028, 0.0034, 0.004]), kaiMin: 1.0};
+  KYU.range = lv => (lv === 'hard' || lv === 'extreme' || lv === 'hardcore') ? KYU.RANGES.enteki : KYU.RANGES.kinteki;
+  const kyuBow = () => TK.BOWS.yumi || TK.BOWS.long, kyuTG = lv => { const g = KYU.range(lv); return {centre: g.centre, face: g.mato}; }, KTG = {centre: KYU.centre, face: KYU.mato};
+  const kyuIdeal = (from, lv) => { const g = KYU.range(lv); return ideal(g.dist, kyuBow(), null, from || {x: 0, y: 0, z: KYU.eye}, true, kyuTG(lv)); };
+  /* steadiness S (0–1) = how close ④ + ⑤ landed on their breath moments · the sway it gives at the kai (rad, before × dist) · held s = time at full draw (grows after the yumi's hold) */
+  const kyuSteady = c => (cl01(c.raise) + cl01(c.draw)) / 2;
+  const kyuSway = (lv, S, held) => (KYU.swayR[lv] || 0.002) * 1.3 * (1.6 - clamp(S, 0, 1)) * (1 + Math.max(0, (held || 0) - kyuBow().hold) * 1.6);
+  /* the kai calm: hold the full draw a breath (≥ 1 s) — rushing or holding far past the yumi's hold shakes the body */
+  const kyuKaiCalm = held => held < KYU.kaiMin ? clamp(held / KYU.kaiMin, 0, 1) : clamp(1 - Math.max(0, held - kyuBow().hold) / 3, 0, 1);
+  /* one arrow from the 4 calm steps: c = {raise, draw, aim (needle x −1…1), release} (0–1 each, aim signed) · seed → the direction of each wobble (fair, the same for a replay) */
+  function kyuShot(lv, c, seed, from){ const r = TK.rng((seed | 0) * 17 + 5), sg = () => r() < 0.5 ? -1 : 1, I = kyuIdeal(from, lv), cl = v => clamp(v == null ? 0 : v, 0, 1), g = KYU.range(lv), k = g.dist / 28 * (g.err || 1);   /* errors are angles: × dist (Enteki: × 1.5 more — the long flight wanders) */
+    const ev = (KYU.errV[lv] || 0.2) * k, b0 = (KYU.base[lv] || 0) * k, dz = (1 - cl(c.raise)) * ev * 0.6 * sg() + (1 - cl(c.release)) * ev * sg() + (r() * 2 - 1) * b0,
+      dy = clamp(c.aim || 0, -1, 1) * (KYU.side[lv] || 0.4) * k + (1 - cl(c.release)) * ev * 0.5 * sg() + (r() * 2 - 1) * b0;
+    return {ay: I.ay + dy, az: I.az + dz, draw: 0.9 + 0.1 * cl(c.draw)}; }   /* a rushed draw = a weak arrow that drops */
+  const kyuFly = (lv, s, from) => { const g = KYU.range(lv), a = arrow(Object.assign({dist: g.dist, bow: kyuBow(), wind: null, from: from || {x: 0, y: 0, z: KYU.eye}, ay: s.ay, az: s.az, draw: s.draw}, kyuTG(lv)));
+    const r = a.hit ? Math.hypot(a.hit.y, a.hit.z) : 9; return {hit: !!a.hit && r <= g.mato / 2, r, at: a.hit, P: a.P}; };
+  function kyuArrow(lv, c, seed, from){ const a = kyuFly(lv, kyuShot(lv, c, seed, from), from), calm = Math.round(100 * (cl01(c.raise) + cl01(c.draw) + (1 - Math.min(1, Math.abs(c.aim || 0))) + cl01(c.release)) / 4);
+    return Object.assign(a, {calm}); }
+  /* 🏹 fl-r2c the KID's arrow: aim = where the pin was at the lift (m on the mato plane, sway included) · c = {raise, draw, kai, release} · weak = a short draw (0–1)
+     → only the release still wobbles it (a release off the out-breath jerks the bow) */
+  function kyuAimArrow(lv, c, aim, seed, from, weak){ const r = TK.rng((seed | 0) * 17 + 5), sg = () => r() < 0.5 ? -1 : 1, g = KYU.range(lv), k = g.dist / 28 * (g.err || 1), ev = (KYU.errV[lv] || 0.2) * k * 0.7, rel = 1 - cl01(c.release);
+    const s = {ay: (aim.ay || 0) + rel * ev * 0.5 * sg(), az: (aim.az || 0) + rel * ev * sg(), draw: weak == null ? 1 : 0.55 + 0.45 * clamp(weak, 0, 1)};
+    const a = kyuFly(lv, s, from), calm = Math.round(100 * (cl01(c.raise) + cl01(c.draw) + cl01(c.kai) + cl01(c.release)) / 4); return Object.assign(a, {calm}); }
+  const cl01 = v => clamp(v == null ? 0 : v, 0, 1);
+  /* 🤖 a bot's (and FL_AUTO kids') 4 calm steps · seeded */
+  function kyuBot(lv, seed, i){ const r = TK.rng((seed | 0) * 29 + i * 11 + 1), m = KYU.botCalm[lv] || 0.7, g = () => clamp(m + (r() + r() - 1) * 0.35, 0, 1);
+    return {raise: g(), draw: g(), aim: (r() * 2 - 1) * (1 - g()) * 0.8, release: g()}; }
+  const kyuOf = p => p.kyu || [];
+  const kyuHits = p => kyuOf(p).filter(a => a.hit).length, kyuCalm = p => { const k = kyuOf(p); return k.length ? Math.round(k.reduce((t, a) => t + a.calm, 0) / k.length) : 0; };
+  const kyuTotal = p => kyuHits(p) * 100 + kyuCalm(p);   /* hits first, calm breaks the tie */
+  const kyuRank = ps => ps.slice().sort((a, b) => kyuTotal(b) - kyuTotal(a));
+  const kyuGoal = (lv, n) => Math.ceil((KYU.goal[lv] || 2) * (n || 4) / 4);
+  const kyuStars = (hits, calm, n, lv) => { const N = n || 4; return 1 + (hits >= kyuGoal(lv, N) ? 1 : 0) + (hits >= Math.ceil(N * 3 / 4) && calm >= 80 ? 1 : 0); };
+  const kyuScore = (total, mult, lv) => Math.round(total * 10 * (mult || 1) * (lv === 'hardcore' ? 3 : 1));
+  const kyuTheme = n => '🎌 Kyudo · ' + n + ' arrows';
+  const kaichu = p => { const k = kyuOf(p); let n = 0; for(let i = 0; i + 4 <= k.length; i += 4) if(k.slice(i, i + 4).every(a => a.hit)) n++; return n; };   /* kaichū = all 4 of a set hit */
+  const kyuFeats = p => ({kyudoHits: kyuHits(p), kyudoCalm: kyuCalm(p), kaichu: kaichu(p), games: 1});
+  const KYUAPI = {KYU, kyuScope: lv => !!KYU.scope[lv], kyuDrop: (from, draw, d) => dropAngle(kyuBow(), from || {x: 0, y: 0, z: KYU.eye}, draw, d), kyuBow, kyuIdeal, kyuShot, kyuArrow, kyuAimArrow, kyuSteady, kyuSway, kyuKaiCalm, kyuTG, kyuBot, kyuHits, kyuCalm, kyuTotal, kyuRank, kyuGoal, kyuStars, kyuScore, kyuTheme, kyuFeats, kaichu,
+    kyuLesson: '💡 Archers breathe slowly so their body stays still — <b>a calm body shoots straight</b>.'};
+  const J = ev('javelin');
+  return Object.assign({}, J, BOWAPI, HOMEAPI, KYUAPI, {EVENTS, ev, FOUR, fourPoints, fourTotal, fourStars, fourMedal, fourScore, fourTheme, fourRank, version: 'fl-r2d'}); }
+if(typeof window !== 'undefined' && window.ThrowKit && window.GaugeKit) window.FlingdomEngine = make(window.ThrowKit, window.GaugeKit);
+if(typeof window !== 'undefined') window.FlingdomEngineMake = make;
+if(typeof module !== 'undefined') module.exports = {make};
+})();
