@@ -1,0 +1,39 @@
+
+  .fk-ui{position:absolute;inset:0;z-index:62;pointer-events:none;}
+  .fk-ui.fk-hide{display:none;}
+  /* 🎌 fl-r2c the top strip, ONE row (pitch §5.3 fix 4): 2 arrows (haya · otoya, filled = shot) · 8 BEADS on a bowstring · 🍃 calm — the stage name under it · nothing overlaps on a 375 px phone */
+  .fk-strip{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(58,42,28,.8);border:1.5px solid #C9A46A;border-radius:12px;padding:4px 10px;
+    color:#F5EBD3;font:700 .85rem 'Fredoka',sans-serif;white-space:nowrap;box-shadow:0 2px 0 rgba(20,14,8,.35);}
+  .fk-ya{display:flex;gap:3px;align-items:center;} .fk-ya svg{width:12px;height:24px;} .fk-ya small{font-size:.72rem;opacity:.85;margin-left:3px;}
+  .fk-beads{position:relative;display:flex;gap:6px;align-items:center;padding:0 4px;}
+  .fk-beads::before{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:1.5px;background:#F5EBD3;opacity:.8;}   /* the bowstring (tsuru) */
+  .fk-beads i{position:relative;width:12px;height:12px;border-radius:50%;background:rgba(245,235,211,.18);box-shadow:inset 0 0 0 1.5px rgba(245,235,211,.6);transition:transform .3s;}
+  .fk-beads i.done{background:radial-gradient(circle at 35% 30%,#C89A63,#7A4E26 70%);box-shadow:none;}
+  .fk-beads i.now{background:radial-gradient(circle at 35% 30%,#FFF1C2,#E0B248 70%);box-shadow:0 0 0 2px rgba(255,241,194,.55),0 0 8px #F2D27A;transform:scale(1.25);}
+  .fk-calm{font-weight:700;}
+  .fk-name{position:absolute;left:50%;top:96px;transform:translateX(-50%);color:#F5EBD3;font:700 .92rem 'Fredoka',sans-serif;text-shadow:0 1px 3px rgba(20,14,8,.9);white-space:nowrap;text-align:center;}
+  .fk-name small{display:block;font-weight:600;font-size:.76rem;opacity:.85;}
+  /* 🎌 fl-r2c the hall plaque (was UiKit's bright banner): cream paper in a wooden frame, ink words, fades in + out */
+  .fk-plaque{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.96);background:#F5EBD3;border:4px solid #6E4B2A;outline:2px solid #C9A46A;outline-offset:-9px;border-radius:6px;
+    padding:12px 26px 10px;color:#2A2018;text-align:center;font:800 1.35rem 'Fredoka',sans-serif;opacity:0;transition:opacity .9s,transform .9s;box-shadow:0 5px 0 rgba(42,32,24,.35);white-space:nowrap;}
+  .fk-plaque small{display:block;font-size:.85rem;font-weight:700;color:#6E4B2A;margin-top:2px;} .fk-plaque.on{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  /* 🏹 fl-r2c the archer phase ⑥⑦: the pull ring · inside the eye (a soft vignette + the yumi's edge, blurred) · the pin · the breath ring round the sight · 🌱 a faint ring on the aim */
+  .fk-pull{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:3px solid rgba(245,235,211,.55);display:none;
+    background:conic-gradient(#F2D27A calc(var(--d,0)*360deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent 30px,#000 31px);mask:radial-gradient(circle,transparent 30px,#000 31px);}
+  .fk-pull.on{display:block;}
+  .fk-eye{position:absolute;inset:0;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 70px 28px rgba(24,18,12,.65);}
+  .fk-eye.on{opacity:1;} .fk-ui.fk-in .fk-name{display:none;}   /* inside the eye: the stage name steps aside (the pin + ring may sit high) */
+  .fk-eye i{position:absolute;left:24%;top:-5%;width:16px;height:110%;border-radius:8px;background:linear-gradient(90deg,#5A3A1A,#B98A4E 45%,#6E4B2A);filter:blur(3px);opacity:.8;}   /* the yumi, inside the eye: the mato sits just right of it */
+  .fk-eye b{position:absolute;left:calc(24% + 5px);top:44%;width:24px;height:16%;border-radius:4px;background:#F5EBD3;filter:blur(2.5px);opacity:.7;}   /* the grip wrap */
+  .fk-blink{position:absolute;inset:0;background:#120C06;opacity:0;transition:opacity .12s;} .fk-blink.on{opacity:.9;}
+  .fk-pin{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#F2D27A;box-shadow:0 0 0 2px #2A2018,0 0 6px #fff;display:none;}
+  .fk-pin.on{display:block;}
+  .fk-bring{position:absolute;border-radius:50%;border:2px solid rgba(245,235,211,.85);transform:translate(-50%,-50%);display:none;}
+  .fk-bring.gold{border-color:#D9A93A;border-width:1.5px;} .fk-bring.on{display:block;}
+  .fk-ghost{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);display:none;} .fk-ghost.on{display:block;}
+  .fk-word{position:absolute;transform:translateX(-50%);color:#F5EBD3;font:700 1.05rem 'Fredoka',sans-serif;text-shadow:0 1px 3px rgba(20,14,8,.9);display:none;} .fk-word.on{display:block;}
+  .fk-mark{position:absolute;left:50%;top:auto;bottom:calc(9% + env(safe-area-inset-bottom));transform:translateX(-50%);color:#2A2018;background:#F5F0E4;border:3px solid #5A3A1A;border-radius:12px;padding:4px 18px 6px;
+    font:800 1.7rem 'Fredoka',sans-serif;opacity:0;transition:opacity .5s;text-align:center;white-space:nowrap;box-shadow:0 4px 0 rgba(42,32,24,.35);}   /* 🩹 fl-r2-0: a plaque UNDER the mato, never on it */
+  .fk-mark small{display:block;font-size:.9rem;font-weight:700;}
+  .fk-mark.on{opacity:1;}
+  @media (max-height:460px){ .fk-name{top:88px;font-size:.85rem;} .fk-strip{top:54px;} .fk-plaque{top:36%;} }
