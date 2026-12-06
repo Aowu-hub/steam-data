@@ -1,0 +1,133 @@
+
+/* ---------- 🔁 finishers (ENG.finishers picks them · Parts' pinKnob asks here for the shape) ---------- */
+function finKnob(b, f, r, cap){ const {G: GE, M: MX} = K, PI = Math.PI;
+  if(f === 'turn'){   // 🔑 a brass key standing in its keyhole — a 2-lobed bow you turn round
+    b.add(GE.cyl8, '#24140C', MX(0, 0, 0.012, PI / 2, 0, 0, r * 0.32, 0.012, r * 0.32)); b.add(GE.cyl8, WOOD.brassD, MX(0, 0, 0.03, PI / 2, 0, 0, r * 0.36, 0.025, r * 0.36));
+    b.add(GE.box, WOOD.brassD, MX(0, 0, 0.09, 0, 0, 0, 0.035, 0.035, 0.12));
+    b.add(GE.box, cap, MX(0, -r * 0.16, 0.16, 0, 0, 0, r * 0.1, r * 0.34, 0.035)); [[-1, -0.22], [-1, -0.32]].forEach(([q, y]) => b.add(GE.box, cap, MX(r * 0.07, y * r, 0.16, 0, 0, 0, r * 0.1, r * 0.05, 0.035)));   // the blade + 2 teeth (seen from the front)
+    b.add(GE.cyl8, cap, MX(0, r * 0.1, 0.16, PI / 2, 0, 0, r * 0.34, 0.045, r * 0.34)); [[-1, 0.1], [1, 0.1], [0, 0.29]].forEach(([q, y]) => b.add(GE.cyl8, cap, MX(q * r * 0.19, y * r + (q ? 0.0 : 0), 0.158, PI / 2, 0, 0, r * 0.2, 0.04, r * 0.2)));   // ♣ trefoil bow
+    b.add(GE.cyl8, '#3A2418', MX(0, r * 0.12, 0.185, PI / 2, 0, 0, r * 0.13, 0.008, r * 0.13)); return; }
+  if(f === 'press'){   // 💎 a gem in a brass cup — press it in
+    b.add(GE.cyl8, WOOD.brassD, MX(0, 0, 0.05, PI / 2, 0, 0, r * 0.62, 0.09, r * 0.62)); b.add(GE.cyl8, '#24140C', MX(0, 0, 0.096, PI / 2, 0, 0, r * 0.5, 0.006, r * 0.5));
+    b.add(GE.oct, cap, MX(0, 0, 0.13, 0, 0, PI / 4, r * 0.44, r * 0.44, r * 0.3)); b.add(GE.ico1, '#FFFFFF', MX(-r * 0.08, r * 0.09, 0.17, 0, 0, 0, r * 0.08, r * 0.08, r * 0.04)); return; }
+  if(f === 'slide'){   // 🔩 a bolt with a ball handle — slide it across (▶ shows the way)
+    b.add(GE.box, '#24140C', MX(0, 0, 0.012, 0, 0, 0, r * 0.75, 0.06, 0.01));
+    b.add(GE.cyl8, WOOD.brass, MX(0, 0, 0.07, 0, 0, PI / 2, 0.075, r * 0.58, 0.075)); [-1, 1].forEach(s => b.add(GE.cyl8, WOOD.brassD, MX(s * r * 0.29, 0, 0.07, 0, 0, PI / 2, 0.09, 0.025, 0.09)));
+    b.add(GE.cyl8, WOOD.brassD, MX(0, 0, 0.11, PI / 2, 0, 0, 0.035, 0.07, 0.035)); b.add(GE.ico1, cap, MX(0, 0, 0.16, 0, 0, 0, r * 0.2, r * 0.2, r * 0.2));
+    b.add(GE.prism, WOOD.cream, MX(r * 0.42, 0, 0.07, 0, 0, -PI / 2, 0.06, 0.06, 0.02)); return; } }
+const FIN_WORD = {pull: ['⬆️ Pull the pin out', '⬆️ ดึงหมุดออก'], turn: ['🔑 Turn the key round', '🔑 หมุนกุญแจ'], press: ['💎 Press the gem in', '💎 กดอัญมณีลงไป'], slide: ['🔩 Slide the bolt across ▶', '🔩 เลื่อนกลอนไปทางขวา ▶']};
+function finTip(n){ const P = W.locks[n.lock], l = P && P.l; if(!l || !l.fin || l.fin === 'auto' || n.v !== l.fin || l.step < 1) return null; const mk = ENG.MAKERS[l.mod];
+  return l.own && mk ? mk.a + ' ' + mk.how : FIN_WORD[l.fin][0]; }
+function finCard(A){ if(!A || A.open || !A.fin || A.fin === 'auto' || A.step < 1) return null; const mk = ENG.makerOf(A.mod), own = A.own && ENG.MAKERS[A.mod], w = FIN_WORD[A.fin];
+  return {k: 'f' + A.id + A.fin, h: '<div class="tk fin"><b>' + (own ? mk.a + ' ' + UI.esc(own.how) : w[0]) + '</b><small>' + (own ? UI.esc(own.howTh) : w[1]) + '</small></div>'}; }
+function makerChip(mod, extra){ const m = ENG.MAKERS[mod]; if(!m) return '';
+  return '<div class="mk"><span class="ma">' + m.a + '</span><small><b style="display:inline;font-size:1em">' + UI.esc(m.n) + '</b> made this' + (extra || '') + ' · “' + UI.esc(m.line) + '”<i>' + UI.esc(m.th) + ' ทำล็อกนี้ · “' + UI.esc(m.lineTh) + '”</i></small></div>'; }
+
+/* ---------- 🐭 Pip, Toymaker Tock's box-mouse (pitch §9h: wants to find Tock · impatient → naps · twirls his tail when he has a hint · "Click-click, nearly there!") ---------- */
+const PIP_LINES = {
+  hi: ['🐭 Pip: These boxes have YOUR name on them! Toymaker Tock made them… let\'s find out where she went!', '🐭 Pip: Click-click! Another box from Tock\'s shelf — let\'s open it!'],
+  near: ['🐭 Pip: Click-click, nearly there!', '🐭 Pip: Click-click! Only a few more!'],
+  hint: '🐭 Pip twirls his tail — he has a hint! Tap him 💡',
+  nap: '🐭 Pip dozed off… 💤 A little break is OK — tap him when you are ready!',
+  wake: ['🐭 Pip: *yawn* …I\'m awake! Let\'s go!', '🐭 Pip: Huh? Oh! Click-click, back to work!'],
+  pet: ['🐭 Pip: Hee hee, that tickles!', '🐭 Pip: Tock used to say: patience opens anything.']};
+const pick1 = a => Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a;
+function pipMake(scene){ const {T, Bld, G: GE, M: MX} = K, PI = Math.PI, root = new T.Group(), body = new T.Group(), head = new T.Group();
+  const grey = '#B9B9C9', pink = '#FFB6C9';
+  const bb = new Bld(); bb.add(GE.ico1, grey, MX(0, 0.15, 0, 0, 0, 0, 0.3, 0.3, 0.34)); bb.add(GE.ico1, '#E6E6EF', MX(0, 0.13, 0.11, 0, 0, 0, 0.18, 0.2, 0.14));
+  [-1, 1].forEach(s => { bb.add(GE.ico1, pink, MX(s * 0.08, 0.02, 0.12, 0, 0, 0, 0.08, 0.05, 0.1)); bb.add(GE.ico1, grey, MX(s * 0.13, 0.17, 0.08, 0, 0, s * 0.6, 0.07, 0.12, 0.07)); });
+  body.add(bb.mesh(K.TOON, true)); root.add(body);
+  const hb = new Bld(); hb.add(GE.ico1, grey, MX(0, 0, 0, 0, 0, 0, 0.27, 0.25, 0.25)); hb.add(GE.ico1, '#E6E6EF', MX(0, -0.04, 0.1, 0, 0, 0, 0.14, 0.11, 0.1)); hb.add(GE.ico1, '#FF6F91', MX(0, -0.02, 0.16, 0, 0, 0, 0.05, 0.045, 0.045));
+  [-1, 1].forEach(s => { hb.add(GE.cyl8, grey, MX(s * 0.13, 0.13, -0.01, PI / 2, 0, 0, 0.19, 0.03, 0.19)); hb.add(GE.cyl8, pink, MX(s * 0.13, 0.13, 0.008, PI / 2, 0, 0, 0.12, 0.02, 0.12)); });
+  head.add(hb.mesh(K.TOON, true));
+  const eyes = []; [-1, 1].forEach(s => { const e = new T.Mesh(GE.ico1, new T.MeshBasicMaterial({color: 0x2A1A12})); e.scale.set(0.05, 0.06, 0.03); e.position.set(s * 0.06, 0.03, 0.11); e.userData.keepGeo = true; head.add(e); eyes.push(e);
+    const w = new T.Mesh(GE.ico1, new T.MeshBasicMaterial({color: 0xFFFFFF})); w.scale.setScalar(0.016); w.position.set(s * 0.06 + 0.012, 0.045, 0.125); w.userData.keepGeo = true; head.add(w); });
+  const wh = new T.Group(); [-1, 1].forEach(s => [0.01, -0.02].forEach(y => { const m = new T.Mesh(new T.BoxGeometry(0.11, 0.006, 0.006), new T.MeshBasicMaterial({color: 0x3A2418})); m.position.set(s * 0.09, y - 0.02, 0.14); m.rotation.z = s * y * 6; wh.add(m); })); head.add(wh);
+  head.position.set(0, 0.36, 0.04); body.add(head);
+  const tail = []; for(let i = 0; i < 7; i++){ const tb = new Bld(); tb.add(GE.ico1, i === 6 ? '#FFC845' : pink, MX(0, 0, 0, 0, 0, 0, i === 6 ? 0.07 : 0.045, i === 6 ? 0.07 : 0.045, i === 6 ? 0.07 : 0.045)); const tm = tb.mesh(K.TOON, false); body.add(tm); tail.push(tm); }
+  const spr = em => { const s = new T.Sprite(new T.SpriteMaterial({map: sgTex((g, w) => { g.font = (w * 0.8) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(em, w / 2, w * 0.55); }, 96, 96), transparent: true, depthWrite: false}));
+    s.scale.setScalar(0.24); s.visible = false; root.add(s); return s; };
+  const zz = spr('💤'), bulb = spr('💡'); zz.position.set(0.18, 0.66, 0); bulb.position.set(0, 0.72, 0);
+  root.scale.setScalar(1.4); scene.add(root); root.traverse(o => { o.userData.pip = true; });
+  return {root, body, head, eyes, tail, zz, bulb, st: 'idle', t: 0, hop: 0, nap: false, napSaid: false, said: {}, peeks: [], scene}; }
+function pipPlace(camD){ const p = W.pip, cam = W.cam; if(!p) return; const hw = Math.tan(cam.fov * Math.PI / 360) * cam.aspect * camD * 0.86;
+  if(W.upright) p.root.position.set(Math.min(1.1, hw * 0.46), -1.96, 0.85); else p.root.position.set(Math.min(2.35, Math.max(1.75, hw * 0.6)), -1.96, -0.15);   // beside the box on the table, clear of the 💡🔍 pad
+  p.root.rotation.y = -0.55; p.root.visible = W.zoom < 0.22 && !!G; }
+function pipState(){ if(!G || G.M.over || G.ending) return 'idle'; const nx = ENG.next(G.M); if(G.idle > 40 && !G.paused) return 'nap';
+  return G.idle > 9 && nx && !G.L.guided ? 'hint' : 'idle'; }
+function pipTick(dt, t){ const p = W.pip; if(!p) return; const st = pipState(), was = p.st; p.st = st;
+  if(st === 'nap' && was !== 'nap'){ p.nap = true; if(!p.napSaid){ p.napSaid = true; say(PIP_LINES.nap, 'small'); } }
+  if(st !== 'nap' && was === 'nap'){ p.nap = false; p.hop = 1; if(G && !G.M.over) say(pick1(PIP_LINES.wake), 'small'); }
+  if(st === 'hint' && was !== 'hint' && !p.said.hint){ p.said.hint = 1; say(PIP_LINES.hint, 'small'); }
+  p.t += dt; p.hop = Math.max(0, p.hop - dt * 1.6); const nap = st === 'nap', hp = Math.sin(Math.min(1, 1 - p.hop) * Math.PI) * (p.hop > 0 ? 1 : 0);
+  p.body.position.y = hp * 0.22; p.body.rotation.y = p.hop > 0 ? (1 - p.hop) * Math.PI * 2 : 0;
+  p.body.rotation.x = nap ? -0.95 : 0; p.body.position.z = nap ? -0.08 : 0; p.body.scale.y = 1 + Math.sin(p.t * (nap ? 1.6 : 3)) * (nap ? 0.05 : 0.025);
+  p.head.rotation.z = nap ? 0.3 : Math.sin(p.t * 0.7) * 0.12; p.head.rotation.x = nap ? 0.5 : -0.1;
+  const blink = nap || (p.t % 3.4) < 0.12; p.eyes.forEach(e => { e.scale.y = blink ? 0.012 : 0.06; });
+  const tw = st === 'hint'; p.tail.forEach((m, i) => { const k = i / 6, a = tw ? p.t * 7 + k * 5 : Math.sin(p.t * 2 + k * 3) * 0.6;
+    const R = tw ? 0.05 + k * 0.1 : 0.02 + k * 0.03; m.position.set(Math.sin(a) * R * (tw ? 1 : 0.6) + (tw ? 0 : k * 0.05), 0.06 + k * (tw ? 0.32 : 0.12) + (tw ? Math.cos(a) * R * 0.4 : 0), -0.16 - k * (tw ? 0.06 : 0.16)); });
+  p.zz.visible = nap && p.root.visible; if(nap){ p.zz.position.y = 0.5 + (p.t % 1.6) * 0.12; p.zz.material.opacity = 1 - (p.t % 1.6) / 1.6; }
+  p.bulb.visible = tw && p.root.visible; if(tw){ p.bulb.position.y = 0.74 + Math.sin(p.t * 4) * 0.03; }
+  p.peeks = p.peeks.filter(q => { q.t += dt; const k = q.t / 1.5, up = k < 0.25 ? k / 0.25 : k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3);
+    q.h.position.z = -0.1 + up * 0.3; q.h.rotation.z = Math.sin(q.t * 12) * 0.15 * up; q.h.visible = up > 0.02; if(k >= 1){ q.P.g.remove(q.h); return false; } return true; }); }
+function pipOn(e, P){ const p = W.pip; if(!p || !G) return;
+  if(e.type === 'open'){ p.hop = 1; G.pipOpen = (G.pipOpen || 0) + 1;
+    if(P && P.g && p.peeks.length < 2){ const h = p.head.clone(true); h.scale.setScalar(0.55); h.rotation.set(Math.PI / 2, 0, 0); h.position.set(0, 0, -0.1); P.g.add(h); p.peeks.push({h, P, t: 0}); }   // 🐭 Pip peeks out of the lock you opened
+    const left = G.M.locks.length - G.M.active; if(left > 0 && left <= 2 && !p.said.near){ p.said.near = 1; setTimeout(() => { if(G && !G.M.over) say(pick1(PIP_LINES.near), 'small'); }, 900); } } }
+function pipHit(e){ const p = W.pip; if(!p || !p.root.visible) return false; const r = cv.getBoundingClientRect(), {T} = K;
+  W.ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), W.cam);
+  if(W.ray.intersectObject(p.root, true).length) return true;
+  const c = screenOf(p.root, new T.Vector3(0, 0.3, 0)); return Math.hypot(e.clientX - c.x, e.clientY - c.y) < 34; }
+function pipTap(){ const p = W.pip; if(!p || !G || G.M.over) return; window.BX_PIP = (window.BX_PIP || 0) + 1; p.hop = 1; sfx('ctick');
+  if(p.st === 'nap'){ G.idle = 0; return; }   // wakes (pipTick says so)
+  if(p.st === 'hint'){ G.idle = 0; say('🐭 Pip whispers…', 'small'); setTimeout(() => doHint(), 250); return; }
+  G.idle = 0; say(pick1(PIP_LINES.pet), 'small'); }
+function storyStart(){ const p = W.pip; if(p){ p.said = {}; p.napSaid = false; p.st = 'idle'; p.peeks.forEach(q => q.P.g.remove(q.h)); p.peeks = []; }
+  if(!S.pipHi){ S.pipHi = 1; setTimeout(() => { if(G && !G.M.over) say(PIP_LINES.hi[0], 'small'); }, 1600); } else setTimeout(() => { if(G && !G.M.over && Math.random() < 0.5) say(PIP_LINES.hi[1], 'small'); }, 1600); }
+
+/* ---------- 🏁 maker stickers + 📖 Tock's diary (result card) ---------- */
+// chapters (Story Bible: ending designed first · every feeling once: curious → proud → stuck → helped → sad → hopeful → happy) · panels = 3 little scenes (💥 Comics chat may draw them later)
+const DIARY = {
+  1: {name: 'Meeting my friends', th: 'พบเพื่อน ๆ', pages: [
+    {t: 'Mitten the cat', p: ['🧓🧩', '🐱🧩', '🧩✨'], en: '100 winters ago a little cat sat on my puzzle and would not move. “Every piece has a home,” said Mitten — and put the last tile in!', th: 'เมื่อร้อยฤดูหนาวก่อน แมวน้อยนั่งทับจิ๊กซอว์ของฉันไม่ยอมลุก “ทุกชิ้นมีบ้านของมันนะ” มิทเทนว่า แล้ววางชิ้นสุดท้ายให้!'},
+    {t: 'Swirl the snail', p: ['🌧️🐌', '🐌🌀', '🔄😊'], en: 'A snail came in from the rain. Her shell turned and turned like a ring lock. Swirl showed me: go round slowly, and it lines up.', th: 'หอยทากหลบฝนเข้ามา เปลือกของเธอหมุนได้เหมือนวงแหวนกุญแจ สเวิร์ลสอนว่า ค่อย ๆ หมุน แล้วมันจะตรงกันเอง'},
+    {t: 'Magna the mole', p: ['📌🕳️', '🦔🧲', '📌✨'], en: 'My best pin fell between the floorboards. A mole popped up with a magnet: “Shh… listen for the click!” Magna found it in one minute.', th: 'หมุดอันโปรดตกร่องพื้น ตัวตุ่นโผล่มาพร้อมแม่เหล็ก “ชู่ว… ฟังเสียงคลิกนะ!” แม็กนาหาเจอในนาทีเดียว'},
+    {t: 'Coo the cuckoo', p: ['🕰️💤', '🐦⏰', '🧓😄'], en: 'My clock forgot the time. A cuckoo flew in, set it right, and sang to wake me up. Coo has never been late since.', th: 'นาฬิกาของฉันลืมเวลา นกกาเหว่าบินมาตั้งให้ตรง แล้วร้องเพลงปลุกฉัน ตั้งแต่นั้นคูไม่เคยสายเลย'},
+    {t: 'Ellie the elephant', p: ['📦❓📦', '🐘⚖️', '😂📦'], en: 'Two boxes — which is heavier? I guessed wrong. Ellie weighed them on her trunk and laughed: “Heavy thinking makes light work!”', th: 'กล่องสองใบ ใบไหนหนักกว่า ฉันเดาผิด เอลลี่ชั่งด้วยงวงแล้วหัวเราะ “คิดหนัก ๆ งานก็เบาลง!”'},
+    {t: 'Lumi the firefly', p: ['🌙🧓', '🪲💡', '💡💡💡'], en: 'One dark night I could not find my keyhole. A firefly lit the way. Lumi stayed — and the workshop was never dark again.', th: 'คืนหนึ่งมืดมาก ฉันหารูกุญแจไม่เจอ หิ่งห้อยส่องทางให้ ลูมิอยู่ต่อ และโรงงานก็ไม่เคยมืดอีกเลย'},
+    {t: 'Bram the beaver', p: ['🏞️💧', '🦫🚰', '🎡💦'], en: 'The stream by the hill was too lazy to turn my wheel. A beaver laid pipes, bend by bend: “Every drop finds its way!” Bram\'s wheel still spins.', th: 'ลำธารข้างเนินไหลเอื่อยจนหมุนกังหันไม่ได้ บีเวอร์ต่อท่อทีละโค้ง “น้ำทุกหยดหาทางไปได้เสมอ!” กังหันของแบรมยังหมุนอยู่ทุกวันนี้'},   // 📖 pb-zoo2b the batch-2 friends
+    {t: 'Kami the chameleon', p: ['🎨❓', '🦎🌈', '🟢😲'], en: 'I ran out of green paint. A chameleon sat in my yellow and my blue — and turned green! Kami taught me: two colours make a new one.', th: 'สีเขียวของฉันหมด กิ้งก่าคาเมเลียนนั่งลงในสีเหลืองกับสีน้ำเงิน — แล้วกลายเป็นสีเขียว! คามิสอนว่า สองสีผสมกันได้สีใหม่'},
+    {t: 'Hoot the owl', p: ['🌲🌙', '🦉✨', '🗺️⭐'], en: 'I got lost in the wood one night. An owl said, “Join the stars — the sky is a map!” Hoot showed me the Southern Cross, and we found home.', th: 'คืนหนึ่งฉันหลงในป่า นกฮูกบอกว่า “ลากเส้นต่อดาว — ท้องฟ้าคือแผนที่!” ฮูทชี้ดาวกางเขนใต้ให้ดู แล้วเราก็กลับบ้านได้'},
+    {t: 'Tap the woodpecker', p: ['🚪🔒', '🪶🤜', '🚪😄'], en: 'Tok, tok-toook, tok! A woodpecker knocked a secret code on my door. I knocked it back and he laughed. Now Tap guards our door with rhythms.', th: 'ต๊อก ต๊อก-ต๊อกกก ต๊อก! นกหัวขวานเคาะรหัสลับที่ประตู ฉันเคาะตาม เขาหัวเราะชอบใจ ตอนนี้แท็ปเฝ้าประตูด้วยจังหวะเคาะ'},
+    {t: 'Shelly the turtle', p: ['🪑😵', '🐢🫧', '🪑😊'], en: 'My table wobbled and every toy rolled off. A turtle brought a bubble level: “Slow and steady keeps it level!” Shelly is never in a hurry.', th: 'โต๊ะของฉันโยกเยก ของเล่นกลิ้งตกหมด เต่านำระดับน้ำมาให้ “ช้า ๆ แต่มั่นคง ก็ได้ระดับพอดี!” เชลลี่ไม่เคยรีบเลย'},
+    {t: 'Rolo the raccoon', p: ['🎲🎲', '🦝🧮', '🍪🍪'], en: 'A raccoon wanted my cookies. “Roll a seven,” I said. Rolo did not just roll — he counted the dots and turned the dice. Luck is just maths!', th: 'แรคคูนอยากได้คุกกี้ “ทอยให้ได้เจ็ดสิ” ฉันว่า โรโล่ไม่ได้ทอยเฉย ๆ เขานับจุดแล้วหมุนลูกเต๋า โชคก็คือคณิตศาสตร์!'},
+    {t: 'Flutter the butterfly', p: ['🪞🦋', '🦋🎨', '🦋✨'], en: 'A butterfly landed on my mirror and laughed at her twin. “Left and right — a mirror makes me whole!” Flutter painted both wings the same, spot for spot.', th: 'ผีเสื้อเกาะกระจกของฉันแล้วหัวเราะใส่ฝาแฝดในกระจก “ซ้ายกับขวา — กระจกทำให้ฉันครบ!” ฟลัตเตอร์ระบายปีกทั้งสองข้างให้เหมือนกันทุกจุด'},   // 🦓 pb-zoo2c
+    {t: 'Buzz the bee', p: ['🍯😟', '🐝🔢', '🍯🍯🍯'], en: 'Three bees argued over the honey. Buzz put the honey in a comb so every line had the same — and nobody argued again. That is how bees share!', th: 'ผึ้งสามตัวเถียงกันเรื่องน้ำผึ้ง บัซใส่น้ำผึ้งลงรังให้ทุกแถวได้เท่ากัน — ไม่มีใครเถียงอีกเลย ผึ้งแบ่งกันแบบนี้แหละ!'},
+    {t: 'Snap the crocodile', p: ['🔑❌', '🐊🪚', '🔑✅'], en: 'I lost the key to my tool chest. A crocodile peered into the keyhole for a long time, then filed a new key, tooth by tooth. “Look at the hole, then shape the key!” said Snap.', th: 'ฉันทำกุญแจหีบเครื่องมือหาย จระเข้มองรูกุญแจอยู่นาน แล้วตะไบกุญแจใหม่ทีละซี่ “ดูรูก่อน แล้วค่อยตัดกุญแจ!” สแนปบอก'},
+    {t: 'Rusty the fox', p: ['❄️🐾', '🦊↩️', '🏠🦊'], en: 'In the snow I followed little paw prints and found a fox den. Rusty grinned: “Some of my steps go backwards — so nobody finds me!” He showed me how to read them.', th: 'ในหิมะฉันเดินตามรอยเท้าเล็ก ๆ จนเจอโพรงจิ้งจอก รัสตี้ยิ้ม “บางก้าวฉันเดินถอยหลัง — จะได้ไม่มีใครหาเจอ!” แล้วสอนฉันอ่านรอยเท้า'}]},
+  2: {name: 'Building the workshop', th: 'สร้างโรงงานของเล่น', pages: [
+    {t: 'The hill-top workshop', p: ['🌲🔨', '🐘🪵', '🏠⚙️'], en: 'We built the workshop on the hill. Ellie carried the logs, Coo kept the time, and I drew the plans. I was so proud!', th: 'พวกเราสร้างโรงงานบนเนินเขา เอลลี่ขนท่อนไม้ คูบอกเวลา ฉันวาดแบบ ภูมิใจที่สุดเลย!'},
+    {t: 'Our first box', p: ['📦❓', '🐱🐌', '😵📦'], en: 'Our first puzzle box! Mitten made the tiles, Swirl made the rings. It was so hard that even WE got stuck.', th: 'กล่องปริศนาใบแรก! มิทเทนทำแผ่นเลื่อน สเวิร์ลทำวงแหวน ยากจนพวกเราเองยังติด'},
+    {t: 'A nap helps', p: ['😣💭', '🦔🪲', '💡😊'], en: 'I was cross and tired. Magna said, “Have a nap.” Lumi glowed beside me. After the nap I saw the answer at once.', th: 'ฉันหงุดหงิดและเหนื่อย แม็กนาบอก “งีบสักหน่อยสิ” ลูมิส่องแสงข้าง ๆ พองีบเสร็จ ฉันเห็นคำตอบทันที'},
+    {t: 'Hello, Pip', p: ['📦🐭', '🐭✨', '🧓❤️'], en: 'A tiny mouse climbed out of a box we had just opened. I called him Pip. When we are close, he clicks: click-click!', th: 'หนูตัวจิ๋วปีนออกจากกล่องที่เพิ่งเปิด ฉันเรียกเขาว่าพิป พอใกล้สำเร็จเขาจะร้อง คลิก ๆ!'},
+    {t: 'A box for every child', p: ['📦📦📦', '🏷️✍️', '🎁🌟'], en: 'We made a box for every child who will ever come. Inside each one: a gift that only a thinking kid can reach.', th: 'เราทำกล่องให้เด็กทุกคนที่จะมาในวันหน้า ข้างในมีของขวัญที่เด็กช่างคิดเท่านั้นจะไปถึง'}]},
+  3: {name: 'Why I went away', th: 'ทำไมฉันต้องจากไป', pages: [
+    {t: 'The clock slows down', p: ['🧓👓', '🕰️⏳', '😢'], en: 'My eyes are getting old, and my hands shake on the small pins. The big clock is winding down.', th: 'ตาของฉันเริ่มแก่ มือสั่นเวลาจับหมุดเล็ก ๆ นาฬิกาใหญ่ก็เริ่มเดินช้าลง'},
+    {t: 'A school by the sea', p: ['🌊🏫', '🧓💭', '🐾🐾'], en: 'Far away by the sea are children with no puzzles at all. A toy school there… with all my friends? Maybe!', th: 'ไกลออกไปริมทะเล มีเด็ก ๆ ที่ไม่มีของเล่นปริศนาเลย ถ้าเปิดโรงเรียนของเล่นที่นั่น… พร้อมเพื่อน ๆ ทุกตัวล่ะ?'},
+    {t: 'Waiting on the shelf', p: ['🐘🐦🐌', '🧳🧳', '🚪🍃'], en: 'The animals packed their tools. We left your boxes on the shelf with your names on them — not locked away, but waiting for you.', th: 'สัตว์ทุกตัวเก็บเครื่องมือ เราวางกล่องที่มีชื่อพวกเธอไว้บนชั้น ไม่ได้ขังไว้ แต่รอพวกเธออยู่'},
+    {t: 'Tock\'s letter', letter: true, p: ['✉️🗺️', '🌊🏫🧓', '🐭❤️'], en: 'Dear friend, if you are reading this, you opened them ALL. Patience and thinking open anything. Come to the toy school by the sea — and bring Pip! Love, Tock.', th: 'ถึงเพื่อนรัก ถ้าเธออ่านอยู่ แปลว่าเธอเปิดได้ครบ ความอดทนกับการคิดเปิดได้ทุกอย่าง มาหาฉันที่โรงเรียนของเล่นริมทะเลนะ พาพิปมาด้วย! รักนะ ต็อก'}]}};
+const SK = (n, p) => 'sp_boxstery_' + n + '_' + (p || 'me');
+function lsGet(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
+function lsPut(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function chapterOf(tier){ return tier <= 1 ? 1 : tier <= 3 ? 2 : 3; }
+function storyResult(M, L, cleared, player){   // → {rewards: [{icon, text}] (🏁 stickers), diary: html | ''} — and keeps the sticker book + the diary bookmark per player
+  const cnt = {}; M.locks.forEach(l => { if(!l.open) return; const k = ENG.MAKERS[l.mod] ? l.mod : 'tock'; cnt[k] = (cnt[k] || 0) + 1; });
+  const book = lsGet(SK('stickers', player), {}); Object.keys(cnt).forEach(k => { book[k] = (book[k] || 0) + cnt[k]; }); lsPut(SK('stickers', player), book);
+  const rewards = Object.keys(cnt).sort((a, b) => (a === 'tock') - (b === 'tock') || cnt[b] - cnt[a]).map(k => { const m = ENG.makerOf(k); return {icon: m.a, text: m.n.replace('Toymaker ', '') + ' ×' + cnt[k]}; });
+  if(!cleared) return {rewards, diary: '', page: null};
+  const tier = L.tier != null ? L.tier : 0, ch = chapterOf(tier), C = DIARY[ch], mark = lsGet(SK('diary', player), {}), seen = mark[ch] || 0;
+  const top = C.pages.length - (tier >= 5 ? 1 : C.pages.findIndex(p => p.letter) >= 0 ? 2 : 1), i = Math.min(seen, top), pg = C.pages[i], fresh = seen <= top && seen === i;   // the letter only comes out of a 💀 box
+  if(fresh){ mark[ch] = seen + 1; lsPut(SK('diary', player), mark); }
+  const h = '<div class="bx-diary' + (pg.letter ? ' letter' : '') + '" id="bx-diary"><div class="dh"><span>📖 Tock\'s diary · ' + (fresh ? 'NEW page!' : 'a page you know') + '</span><span>Ch ' + ch + ' · ' + (i + 1) + '/' + C.pages.length + '</span></div>' +
+    '<div class="dt">' + UI.esc(pg.t) + '</div><div class="dp">' + pg.p.map(x => '<span>' + x + '</span>').join('') + '</div><p>' + UI.esc(pg.en) + '</p><p class="th">' + UI.esc(pg.th) + '</p></div>';
+  return {rewards, diary: h, page: {ch, i, fresh, letter: !!pg.letter}}; }
