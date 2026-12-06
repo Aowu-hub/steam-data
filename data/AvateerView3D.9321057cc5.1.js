@@ -264,6 +264,88 @@ const FXW = (() => { const ringG = new T.RingGeometry(0.8, 1, 28); ringG.rotateX
       lp.forEach((o, i) => { if(!o) return; o.t += dt; o.x += (o.vx + Math.sin(o.t * 5 + o.ph) * 0.5) * dt; o.z += o.vz * dt; o.y -= 0.6 * dt; if(o.y < o.fy + 0.01 || o.t > 4){ lp[i] = null; LEAF.setMatrixAt(i, Z); c++; return; }
         q.setFromEuler(e.set(Math.sin(o.t * 4 + o.ph) * 0.9, o.t * 2 + o.ph, Math.cos(o.t * 3) * 0.6)); m4.compose(v.set(o.x, o.y, o.z), q, sc.set(1, 1, 1)); LEAF.setMatrixAt(i, m4); c++; });
       if(a){ RIP.instanceMatrix.needsUpdate = true; RIP.instanceColor.needsUpdate = true; } if(b) DROP.instanceMatrix.needsUpdate = true; if(c) LEAF.instanceMatrix.needsUpdate = true; }}; })();
+/* ---------- 💧 av-3d3j · WET FOOTPRINTS (Aowu: "wet footprints after water") ----------
+   2 instanced pools (👣 hero soles · 🐾 Pudding pads) = ≤ 2 calls, hidden when empty · per-print fade via one float (aA) · a print: hold 3 s → fade out by 9 s ·
+   wet = 1 when you leave the water → each step prints at 0.55 × wet, then wet −1/14 (Pudding −1/10) · standing still dries you in 25 s · drips 2.6 s · Pudding shakes after a swim. */
+const PRT = (() => { const CIR = new T.CircleGeometry(0.5, 14), PC = new T.Color(); CIR.rotateX(-Math.PI / 2);
+  const sole = (() => { const b = new Bld(); b.add(CIR, '#FFFFFF', M(0, 0, -0.05, 0, 0, 0, 0.075, 1, 0.09)); b.add(CIR, '#FFFFFF', M(0.008, 0, 0.025, 0, 0, 0, 0.088, 1, 0.1)); b.add(CIR, '#FFFFFF', M(0.003, 0, -0.012, 0, 0, 0, 0.07, 1, 0.08));
+      [[-0.03, 0.082, 0.026], [-0.006, 0.09, 0.022], [0.016, 0.088, 0.019], [0.034, 0.078, 0.016]].forEach(([x, z, d]) => b.add(CIR, '#FFFFFF', M(x, 0, z, 0, 0, 0, d, 1, d))); const g = b.geo(); g.scale(1.35, 1, 1.35); return g; })(),
+    pad = (() => { const b = new Bld(); b.add(CIR, '#FFFFFF', M(0, 0, 0, 0, 0, 0, 0.2, 1, 0.19)); for(const x of [-0.06, 0, 0.06]) b.add(CIR, '#FFFFFF', M(x, 0, 0.095 - Math.abs(x) * 0.25, 0, 0, 0, 0.045, 1, 0.032)); return b.geo(); })();
+  const mk = (g, n) => { const mat = new T.MeshBasicMaterial({color: '#FFFFFF', transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4});
+    mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aA;\nvarying float vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vA;'); };
+    if(g.getAttribute('color')) g.deleteAttribute('color');
+    const A = new T.InstancedBufferAttribute(new Float32Array(n), 1); A.setUsage(T.DynamicDrawUsage); g.setAttribute('aA', A);
+    const m = new T.InstancedMesh(g, mat, n), Z = new T.Matrix4().makeScale(0, 0, 0); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); for(let i = 0; i < n; i++){ m.setMatrixAt(i, Z); m.setColorAt(i, PC.set('#22302A')); }   /* 👣 av-3d3k: per-print colour (wet #22302A · dry dents = the ground's own dark) */
+    m.name = 'prints'; m.renderOrder = 1; m.visible = false; scene.add(m); return {m, A, L: [], i: 0}; };
+  const P = {foot: mk(sole, 40), pad: mk(pad, 28)}, m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), Z = new T.Matrix4().makeScale(0, 0, 0), HOLD = 3, LIFE = 9;
+  return {put(kind, x, y, z, yaw, mir, a, col, hold, life){ const o = P[kind]; o.L[o.i] = {x, y, z, yaw, mir, a, t: 0, hold: hold || HOLD, life: life || LIFE, dry: !!col}; o.m.setColorAt(o.i, PC.set(col || '#22302A')); o.m.instanceColor.needsUpdate = true; o.i = (o.i + 1) % o.m.count; },
+    step(dt){ for(const k in P){ const o = P[k]; let n = 0;
+        o.L.forEach((r, i) => { if(!r) return; r.t += dt; if(r.t >= r.life){ o.L[i] = null; o.m.setMatrixAt(i, Z); o.A.array[i] = 0; return; } n++;
+          m4.compose(v.set(r.x, r.y + 0.012, r.z), q.setFromAxisAngle(UPY0, r.yaw), sc.set(r.mir, 1, 1)); o.m.setMatrixAt(i, m4); o.A.array[i] = r.a * Math.min(1, r.t / 0.08) * (r.t < r.hold ? 1 : 1 - (r.t - r.hold) / (r.life - r.hold)); });
+        o.m.visible = n > 0; if(n || o.was){ o.m.instanceMatrix.needsUpdate = true; o.A.needsUpdate = true; } o.was = n > 0; } },
+    info: () => { const r = {}; for(const k in P){ const l = P[k].L.filter(x => x && !x.dry); r[k + 'Dry'] = P[k].L.filter(x => x && x.dry).length; r[k] = l.length; r[k + 'A'] = l.length ? +Math.max(...l.map(x => x.a)).toFixed(3) : 0; r[k + 'Min'] = l.length ? +Math.min(...l.map(x => x.a)).toFixed(3) : 0; r[k + 'Y'] = l.map(x => +x.y.toFixed(3)); } return r; }}; })();
+const UPY0 = new T.Vector3(0, 1, 0);
+/* ---------- 👣 av-3d3k · THE GROUND ANSWERS EACH STEP (Aowu: "ground answers each step") ----------
+   🎬 MotionGround is the brain (Motion rules §45–47, read only — its file is the Motion chat's): tile → Motion.GROUND → material · S = W × V × E × G = Motion.groundS → level 0–4 ·
+   the same answers as the 2.5D kit, drawn in 3D: 💨 puffs (loose: L ≥ 2 · a landing L ≥ 3 = a crown of 3) · 🫧 bits by material (L2 = 3 · L3 = 8 · L4 = 12: grains · blades / 🌸 petals · chips) ·
+   👣 dry dents where the material keeps prints (sand / path 4 s · grass 1.5 s) · 💧 wet feet: no dust, half the bits, the wet print wins. 2 instanced pools = ≤ 2 calls, hidden when empty. */
+const GFX = (() => { const MG = window.Motion, ok = !!(MG && MG.groundS && MG.groundMAT && MG.GROUND), Z = new T.Matrix4().makeScale(0, 0, 0);
+  const ST = {ok, n: {}, last: null, puffs: 0, bits: 0, dents: 0, lands: 0, heavyL: 0};
+  if(!ok) return {walk(){}, step(){}, info: () => ST};
+  const lump = (() => { const b = new Bld(); b.add(G.ico1, '#FFFFFF', M(0, 0, 0, 0, 0, 0, 1)); b.add(G.ico1, '#FFFFFF', M(0.36, -0.1, 0.1, 0.4, 0, 0, 0.74)); b.add(G.ico1, '#FFFFFF', M(-0.32, -0.08, -0.14, 0, 0.6, 0, 0.68)); b.add(G.ico1, '#FFFFFF', M(0.04, 0.26, -0.04, 0, 0, 0.5, 0.62)); return b.geo(); })();
+  const mk = (geo, n, fade, name) => { if(geo.getAttribute('color')) geo.deleteAttribute('color'); const mat = new T.MeshLambertMaterial({color: '#FFFFFF', transparent: fade, depthWrite: !fade}); let A = null;
+    if(fade){ mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aA;\nvarying float vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vA;'); };
+      A = new T.InstancedBufferAttribute(new Float32Array(n), 1); A.setUsage(T.DynamicDrawUsage); geo.setAttribute('aA', A); }
+    const m = new T.InstancedMesh(geo, mat, n), c = new T.Color('#FFFFFF'); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); for(let i = 0; i < n; i++){ m.setMatrixAt(i, Z); m.setColorAt(i, c); }
+    m.name = name; m.renderOrder = 2; m.visible = false; scene.add(m); return {m, A, L: [], i: 0, was: false}; };
+  const PUFF = mk(lump, 40, true, 'gpuffs'), BIT = mk(G.ico0.clone(), 96, false, 'gbits'), C = new T.Color(), C2 = new T.Color(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+  const mixc = (a, b, k) => '#' + C.set(a).lerp(C2.set(b), k).getHexString();
+  const add = (o, r) => { o.L[o.i] = r; o.m.setColorAt(o.i, C.set(r.col)); o.m.instanceColor.needsUpdate = true; o.i = (o.i + 1) % o.m.count; };
+  /* what is under a foot: a module floor / a raised top (hop stones · stairs) = stone · else the map's own tile (cellOf = the 2.5D map) · water = none (the wade FX answer it) */
+  function matAt(mx, my, gy){ const py = pondY(mx, my); if(py != null && py < WATER_Y) return null; let t = null;
+    for(const md of MODS.values()) if(md.hAt && md.hAt(mx, my) != null){ t = 'stone'; break; }
+    if(!t && gy - hAt(mx, my) > 0.16) t = 'stone';
+    if(!t){ const c = cellOf(Math.floor(mx), Math.floor(my)); t = c ? c.t : walkBar(mx, my) ? 'sand' : null; }
+    if(!t) return null; const mat = MG.GROUND[t] || 'hard', m = MG.groundMAT[mat] || MG.groundMAT.hard; return {t, mat, m, col: (TILE[t] && TILE[t].top) || m.col}; }
+  /* one moment: kind step | run | land · weight medium (hero) | heavy (🐘) → level by Motion.groundS → puffs + bits */
+  function fire(kind, at, x, y, z, yaw, wt, gait, levels, wet){ const {mat, m, col} = at, L = MG.groundS({weight: wt, gait, kind, levels, mat}).level;
+    ST.n[at.t] = (ST.n[at.t] || 0) + 1; ST.last = {kind, tile: at.t, mat, L, wt}; if(wt === 'heavy' && L > ST.heavyL) ST.heavyL = L; if(L < 2) return L;
+    const bx = -Math.sin(yaw), bz = -Math.cos(yaw), crown = kind === 'land', big = wt === 'heavy' ? 1.35 : 1;
+    if(m.puff && !wet){ const n = crown && L >= 3 ? 3 : 1; for(let i = 0; i < n; i++){ const a = i / n * 6.283 + Math.random(), ox = n > 1 ? Math.cos(a) * 0.13 : bx * 0.08, oz = n > 1 ? Math.sin(a) * 0.13 : bz * 0.08;
+        add(PUFF, {x: x + ox, y: y + 0.05, z: z + oz, vx: n > 1 ? Math.cos(a) * 0.3 : bx * 0.18, vz: n > 1 ? Math.sin(a) * 0.3 : bz * 0.18, r: (0.06 + 0.024 * L) * big, life: 0.55 + 0.12 * L, t: 0, ry: Math.random() * 6.28, a0: 0.88, col: mixc(col, '#FFFFFF', 0.22)}); ST.puffs++; } }
+    const bk = m.bit; if(!bk || bk === 'drop') return L; const nB = Math.round([0, 0, 3, 8, 12][L] * (wet ? 0.5 : 1) * (big > 1 ? 1.25 : 1));
+    for(let i = 0; i < nB; i++){ let a, sp, vy; if(crown){ a = i / nB * 6.283 + Math.random() * 0.5; sp = 0.4 + Math.random() * 0.5; vy = 1.4 + Math.random() * 1.1; } else { a = Math.atan2(bz, bx) + (Math.random() - 0.5) * 1.1; sp = 0.5 + Math.random() * 0.55; vy = 1 + Math.random() * 1; }
+      const leaf = bk === 'leaf', s = (bk === 'chip' ? 0.05 : leaf ? 0.11 : 0.038) * (0.75 + Math.random() * 0.6) * (big > 1 ? 1.15 : 1);
+      const c = leaf ? (at.t === 'flower' && Math.random() < 0.35 ? '#FF8CC6' : Math.random() < 0.5 ? m.col : m.lite) : Math.random() < 0.5 ? mixc(col, m.dark, 0.35) : mixc(col, m.dark, 0.7);
+      add(BIT, {x: x + bx * 0.05, y: y + 0.04, z: z + bz * 0.05, vx: Math.cos(a) * sp, vy: leaf ? vy * 0.85 : vy, vz: Math.sin(a) * sp, g: leaf ? 2.4 : 9.8, leaf, life: leaf ? 0.9 + Math.random() * 0.4 : 0.45 + Math.random() * 0.3, t: 0, s, spin: (Math.random() - 0.5) * 14, ph: Math.random() * 6.3, fy: y, col: c}); ST.bits++; }
+    return L; }
+  function dent(at, pud, side, x, y, z, yaw){ if(!at.m.print || at.m.liquid) return; const off = (pud ? 0.15 : 0.1) * side, px = x + Math.cos(yaw) * off, pz = z - Math.sin(yaw) * off;
+    PRT.put(pud ? 'pad' : 'foot', px, y, pz, yaw, pud ? 1 : -side, (at.mat === 'soft' ? 0.18 : at.t === 'sand' ? 0.5 : 0.38) * (pud ? 1.15 : 1), mixc(at.col, at.m.dark, at.mat === 'soft' ? 0.85 : 0.75), Math.min(1.2, at.m.print * 0.3), at.m.print); ST.dents++; }
+  /* one walker this frame (touchStep): its own stride → step / run · in the air → remember how high · touch down → 🦘 land */
+  function walk(w, key, mx, my, wx, wz, gy, yaw, run, air, inW){ const pud = key === 'pud', wt = pud ? 'heavy' : 'medium';
+    if(air > 0.05){ w.gAir = Math.max(w.gAir || 0, air); w.glx = null; return; }
+    if(inW){ w.gAir = 0; w.glx = null; w.gd = 0; return; }
+    const wet = w.wetK > 0.06;
+    if(w.gAir > 0.05){ const lv = w.gAir * 3; w.gAir = 0; w.gd = 0; w.glx = wx; w.glz = wz; const at = matAt(mx, my, gy); if(!at) return; ST.lands++;
+      if(fire('land', at, wx, gy, wz, yaw, wt, 'run', lv, wet) >= 1 && !wet){ dent(at, pud, 1, wx, gy, wz, yaw); dent(at, pud, -1, wx, gy, wz, yaw); } return; }
+    if(w.glx != null) w.gd = (w.gd || 0) + Math.hypot(wx - w.glx, wz - w.glz); w.glx = wx; w.glz = wz;
+    if((w.gd || 0) < (pud ? 0.5 : run ? 0.6 : 0.4)) return; w.gd = 0; w.gside = -(w.gside || 1); const at = matAt(mx, my, gy); if(!at) return;
+    const L = fire(run ? 'run' : 'step', at, wx, gy, wz, yaw, wt, run ? 'run' : 'walk', 0, wet); if(L >= 1 && !wet) dent(at, pud, w.gside, wx, gy, wz, yaw); }
+  function step(dt){ let n = 0;
+    PUFF.L.forEach((r, i) => { if(!r) return; r.t += dt; const k = r.t / r.life; if(k >= 1){ PUFF.L[i] = null; PUFF.m.setMatrixAt(i, Z); PUFF.A.array[i] = 0; return; } n++;
+      const s = r.r * 2 * (1 + 1.3 * (1 - Math.pow(1 - k, 3))); r.x += r.vx * dt * (1 - k); r.z += r.vz * dt * (1 - k); r.y += (0.16 + 0.12 * (1 - k)) * dt;
+      PUFF.m.setMatrixAt(i, m4.compose(v.set(r.x, r.y, r.z), q.setFromAxisAngle(UPY0, r.ry + k * 0.8), sc.set(s, s * 0.78, s))); PUFF.A.array[i] = r.a0 * Math.min(1, r.t / 0.06) * Math.pow(1 - k, 1.4); });
+    PUFF.m.visible = n > 0; if(n || PUFF.was){ PUFF.m.instanceMatrix.needsUpdate = true; PUFF.A.needsUpdate = true; } PUFF.was = n > 0; n = 0;
+    BIT.L.forEach((r, i) => { if(!r) return; r.t += dt; const k = r.t / r.life; if(k >= 1){ BIT.L[i] = null; BIT.m.setMatrixAt(i, Z); return; } n++;
+      r.vy -= r.g * dt; if(r.leaf){ const d = Math.max(0, 1 - 2.2 * dt); r.vx *= d; r.vz *= d; r.vy = Math.max(r.vy, -0.55); }
+      r.x += (r.vx + (r.leaf ? Math.sin(r.t * 7 + r.ph) * 0.25 : 0)) * dt; r.y += r.vy * dt; r.z += r.vz * dt; if(r.y < r.fy + 0.012){ r.y = r.fy + 0.012; r.vx *= 0.4; r.vz *= 0.4; r.vy = 0; r.spin *= 0.5; }
+      const s = r.s * (k > 0.7 ? (1 - k) / 0.3 : 1); q.setFromEuler(e.set(r.leaf ? Math.sin(r.t * 9 + r.ph) * 0.7 : r.spin * r.t * 0.6, r.spin * r.t, r.leaf ? 0 : r.spin * r.t * 0.3));
+      BIT.m.setMatrixAt(i, m4.compose(v.set(r.x, r.y, r.z), q, r.leaf ? sc.set(s * 0.45, s * 0.12, s) : sc.set(s, s * 0.8, s))); });
+    BIT.m.visible = n > 0; if(n || BIT.was) BIT.m.instanceMatrix.needsUpdate = true; BIT.was = n > 0; }
+  ST.live = () => ({livePuffs: PUFF.L.filter(x => x).length, liveBits: BIT.L.filter(x => x).length, calls: (PUFF.m.visible ? 1 : 0) + (BIT.m.visible ? 1 : 0)});
+  return {walk, step, matAt, fire, info: () => Object.assign({}, ST, ST.live())}; })();
 const TUFTG = (() => { const b = new Bld(); for(let k = 0; k < 3; k++){ const a = k * 2.1; b.add(G.cone4, '#FFFFFF', M(Math.cos(a) * 0.05, 0.11, Math.sin(a) * 0.05, Math.cos(a) * 0.3, a, Math.sin(a) * 0.3, 0.07, 0.24, 0.022)); } return b.geo(); })();
 const BUSHG = (() => { const b = new Bld(); b.add(G.ico1, '#4FAF5A', M(0, 0.42, 0, 0, 0, 0, 0.78, 0.62, 0.78)); for(let k = 0; k < 4; k++){ const a = k * 1.57 + 0.4; b.add(G.ico1, k % 2 ? '#3E9A4C' : '#5DBB63', M(Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3, 0, a, 0, 0.5, 0.44, 0.5)); }
   for(let k = 0; k < 5; k++){ const a = k * 1.26; b.add(G.ico0, k % 2 ? '#FFD24A' : '#FF9EC4', M(Math.cos(a) * 0.38, 0.5 + (k % 2) * 0.12, Math.sin(a) * 0.38, 0, 0, 0, 0.07)); } return b.geo(); })();
@@ -285,12 +367,25 @@ function touchLayer(L, grp, cells, PL, R, bushes){ const M0 = W0.M, tl = [], gri
   return out; }
 const TQ = new T.Quaternion(), TQ2 = new T.Quaternion(), TV = new T.Vector3(), TS = new T.Vector3(), TA = new T.Vector3(), TM = new T.Matrix4(), UPV = new T.Vector3(0, 1, 0), WADE = {};
 /* one walker touches the world this frame: key · map x/y · world x/z/y · speed m/s · running */
-function touchStep(t, dt, key, mx, my, wx, wz, sp, run){ const w = WADE[key] || (WADE[key] = {wet: false, rt: 0, st: 0, tree: {}}), s = SET[CUR], tv = s && s.grp.userData.touch, yaw = (BODY.get(key) || {}).yaw || 0;
+function touchStep(t, dt, key, mx, my, wx, wz, sp, run, air){ const w = WADE[key] || (WADE[key] = {wet: false, rt: 0, st: 0, tree: {}, wetK: 0, dist: 0, side: 1, drip: 0, dt2: 0, swam: false}), s = SET[CUR], tv = s && s.grp.userData.touch, yaw = (BODY.get(key) || {}).yaw || 0;
   /* 🌊 wading */
   const py = pondY(mx, my), inW = py != null && py < WATER_Y - 0.03;
   if(inW && !w.wet){ FXW.ring(wx, WATER_Y + 0.006, wz, 0.9, 1.0); for(let n = 0; n < 12; n++){ const a = n / 12 * 6.28, vv = 0.8 + Math.random() * 0.8; FXW.drop(wx, WATER_Y + 0.05, wz, Math.cos(a) * vv, 1.8 + Math.random() * 1.2, Math.sin(a) * vv, WATER_Y); } }
   if(inW){ w.rt -= dt; if(w.rt <= 0){ w.rt = sp < 0.3 ? 1.3 : run ? 0.16 : 0.34; FXW.ring(wx, WATER_Y + 0.006, wz, sp < 0.3 ? 0.45 : run ? 0.75 : 0.55, sp < 0.3 ? 1.6 : 0.9); }
     if(run && sp > 1){ w.st -= dt; if(w.st <= 0){ w.st = 0.06; for(let n = 0; n < 3; n++){ const a = yaw + (Math.random() - 0.5) * 1.8, vv = 1 + Math.random() * 1.3; FXW.drop(wx + Math.sin(yaw) * 0.25, WATER_Y + 0.06, wz + Math.cos(yaw) * 0.25, Math.sin(a) * vv, 1.5 + Math.random() * 1.6, Math.cos(a) * vv, WATER_Y); } } } }
+  /* 💧 av-3d3j: wet feet → footprints that fade + drips (+ 🐘 shake after a swim) */
+  const bd = BODY.get(key), gy = bd ? bd.y : 0, pud = key === 'pud';
+  if(inW){ w.wetK = 1; w.dist = 9; w.drip = 2.6; if(py < -0.26) w.swam = true; }
+  else { if(w.wet && w.swam && pud){ w.swam = false; for(let n = 0; n < 20; n++){ const a = n / 20 * 6.28 + Math.random() * 0.3, vv = 1.4 + Math.random() * 1.4; FXW.drop(wx + Math.cos(a) * 0.25, gy + 0.5, wz + Math.sin(a) * 0.25, Math.cos(a) * vv, 1.2 + Math.random() * 1.4, Math.sin(a) * vv, gy); } }
+    if(w.wet) w.swam = pud ? w.swam : false;
+    if(w.drip > 0){ w.drip -= dt; w.dt2 -= dt; if(w.dt2 <= 0){ w.dt2 = 0.12 + Math.random() * 0.1; FXW.drop(wx + (Math.random() - 0.5) * (pud ? 0.4 : 0.2), gy + (pud ? 0.45 : 0.4) + Math.random() * 0.2, wz + (Math.random() - 0.5) * (pud ? 0.4 : 0.2), 0, -0.3, 0, gy); } }
+    if(w.wetK > 0.06){ w.wetK = Math.max(0, w.wetK - dt / 25); if(w.lx != null && !(air > 0.05)) w.dist += Math.hypot(wx - w.lx, wz - w.lz);
+      const stride = pud ? 0.5 : run ? 0.6 : 0.4;
+      if(w.dist >= stride && !(air > 0.05) && (py == null || py > WATER_Y)){ w.dist = 0; w.side = -w.side; const off = (pud ? 0.15 : 0.1) * w.side, px = wx + Math.cos(yaw) * off, pz = wz - Math.sin(yaw) * off;
+        PRT.put(pud ? 'pad' : 'foot', px, gy, pz, yaw, pud ? 1 : -w.side, 0.55 * w.wetK); w.wetK -= pud ? 0.1 : 1 / 14; } } }
+  /* 👣 av-3d3k: the ground answers each step (🎬 MotionGround's rules) */
+  GFX.walk(w, key, mx, my, wx, wz, gy, yaw, run, air || 0, inW || (py != null && py < WATER_Y));
+  w.lx = wx; w.lz = wz;
   w.wet = inW; if(!tv) return;
   /* 🌱 tufts near you lean away */
   const ci = Math.floor(mx), cj = Math.floor(my), R2 = key === 'pud' ? 0.8 : 0.65;
@@ -302,12 +397,98 @@ function touchStep(t, dt, key, mx, my, wx, wz, sp, run){ const w = WADE[key] || 
   /* 🌳 run past a tree → a leaf or two */
   if(run && tv.trees) for(const tr of tv.trees){ if(Math.hypot(tr[0] - wx, tr[2] - wz) < 1.1 && !(w.tree[tr[3]] > t)){ w.tree[tr[3]] = t + 1.2; for(let n = 0; n < 2; n++) FXW.leaf(tr[0] + (Math.random() - 0.5) * 1.2, 2.2 + Math.random() * 0.6, tr[2] + (Math.random() - 0.5) * 1.2, n ? '#3E9A4C' : '#5DBB63', tr[1]); } } }
 /* the springs: tufts lean back with a little overshoot · bushes wobble and settle */
-function touchSettle(t, dt){ const s = SET[CUR], tv = s && s.grp.userData.touch; FXW.step(dt); if(!tv) return;
+function touchSettle(t, dt){ const s = SET[CUR], tv = s && s.grp.userData.touch; FXW.step(dt); PRT.step(dt); GFX.step(dt); if(!tv) return;
   if(tv.im && tv.lean.size){ for(const [idx, st] of tv.lean){ const acc = (st.tg - st.a) * 95 - st.v * 10; st.v += acc * dt; st.a += st.v * dt; st.tg = 0; const b = tv.tl[idx];
       TQ.setFromAxisAngle(TA.set(st.dz, 0, -st.dx).normalize(), st.a); TQ2.setFromAxisAngle(UPV, b[3]); TM.compose(TV.set(b[0], b[1], b[2]), TQ.multiply(TQ2), TS.set(b[4], b[4], b[4])); tv.im.setMatrixAt(idx, TM);
       if(Math.abs(st.a) < 0.004 && Math.abs(st.v) < 0.01) tv.lean.delete(idx); } tv.im.instanceMatrix.needsUpdate = true; }
   if(tv.bim){ let n = 0; tv.bush.forEach((b, i) => { if(b.a <= 0 && !b.moving) return; b.a = Math.max(0, b.a - dt * 1.6); b.moving = b.a > 0; const w2 = Math.sin(t * 21 + b.ph) * 0.13 * b.a, w3 = Math.cos(t * 17 + b.ph) * 0.1 * b.a;
       TQ.setFromEuler(new T.Euler(w2, b.ry, w3)); TM.compose(TV.set(b.x, b.y, b.z), TQ, TS.set(b.s * (1 + 0.04 * b.a), b.s * (1 - 0.07 * b.a), b.s * (1 + 0.04 * b.a))); tv.bim.setMatrixAt(i, TM); n++; }); if(n) tv.bim.instanceMatrix.needsUpdate = true; } }
+
+/* ---------- 🦘 av-3d3i · JUMP GATES in real 3D (the IsoLook_trail looks, built on Props.hops = where you really land) ----------
+   frame: local x = along the jump (hop 0 → last), z = across · a hop top = its z × ZK (the same lift the hero gets) · grey / ready read live from it.state each frame */
+const CYL18 = new T.CylinderGeometry(0.5, 0.5, 1, 18), UPY = new T.Vector3(0, 1, 0);
+function gateFrame(it){ const H = Props.hops(it), A = H[0], Z = H[H.length - 1], L0 = Math.hypot(Z.x - A.x, Z.y - A.y) || 1, ux = (Z.x - A.x) / L0, uy = (Z.y - A.y) / L0, mx = (A.x + Z.x) / 2, my = (A.y + Z.y) / 2, th = Math.atan2(-uy, ux);
+  const cx = TX(mx), cz = TZ(my), c = Math.cos(th), sn = Math.sin(th);
+  return {H, th, cx, cz, len: L0 * S, F: new T.Matrix4().makeRotationY(th).setPosition(cx, 0, cz),
+    P: H.map(h => ({x: ((h.x - mx) * ux + (h.y - my) * uy) * S, z: ((h.x - mx) * -uy + (h.y - my) * ux) * S, y: (h.z || 0) * ZK, mx: h.x, my: h.y})),
+    w: (x, z) => [cx + x * c + z * sn, cz - x * sn + z * c]}; }   /* local → world x / z */
+function gateRig(fr, grp){ const r = new T.Group(); r.position.set(fr.cx, 0, fr.cz); r.rotation.y = fr.th; r.name = 'gate'; grp.add(r); return r; }
+function ropeSeg(st, a, b, r, col){ const d = new T.Vector3().subVectors(b, a), L = d.length(); st(G.cyl6, col, new T.Matrix4().compose(new T.Vector3().addVectors(a, b).multiplyScalar(0.5), new T.Quaternion().setFromUnitVectors(UPY, d.normalize()), new T.Vector3(r, L, r))); }
+function rope(st, a, b, sag, r, col){ let q = a.clone(); for(let k = 1; k <= 8; k++){ const t = k / 8, n = new T.Vector3().lerpVectors(a, b, t); n.y -= sag * 4 * t * (1 - t); ropeSeg(st, q, n, r, col); q = n; } }
+const meshOf = (fill, ol) => { const b = new Bld(); fill(b); return b.mesh(null, ol); };
+function bird(){ const g = new T.Group(); g.add(meshOf(b => { b.add(G.ico1, '#2C3E7A', M(0, 0, 0, 0, 0, 0, 0.09, 0.07, 0.2)); b.add(G.ico1, '#F4EEE0', M(0, -0.02, 0.02, 0, 0, 0, 0.06, 0.04, 0.12)); b.add(G.cone4, '#24346A', M(0, 0, -0.15, -1.57, 0, 0, 0.07, 0.14, 0.02)); b.add(G.ico0, '#E2533C', M(0, 0.0, 0.1, 0, 0, 0, 0.035)); }, false));
+  const wg = meshOf(b => { for(const sx of [-1, 1]) b.add(G.box, '#24346A', M(sx * 0.13, 0, 0, 0, 0, 0, 0.24, 0.012, 0.09)); }, false); g.add(wg); g.userData.wings = wg; return g; }
+function flap(g, t){ const w = g.userData.wings, f = Math.sin(t * 22); w.scale.set(0.35 + 0.65 * Math.abs(f), 1, 1); w.position.y = f * 0.025; }
+const GATE3D = {
+  /* 🌧️ PUDDLE HOPS — a muddy lane after rain · 3 round puddles that mirror the sky · 2 grass tufts to land on · grey: a duckling naps head-tucked in the middle puddle · ready: it paddles round, the jump rhythm pulses 1 · 2 · 3 */
+  gate_jump_puddles(it, bb, grp, cells, R){ const fr = gateFrame(it), P = fr.P, st = (g, c, m, j) => bb.add(g, c, fr.F.clone().multiply(m), j), L = fr.len;
+    const n = Math.max(5, Math.round(L / 0.42)); for(let k = 0; k <= n; k++){ const x = -L / 2 + 0.12 + k * (L - 0.24) / n; st(CYL18, k % 2 ? '#8A6A48' : '#7E5F40', M(x, 0.008, (R() - 0.5) * 0.12, 0, R() * 3, 0, 0.78, 0.014, 0.74 + R() * 0.14)); }
+    const PD = []; for(let k = 0; k < P.length - 1; k++){ const a = P[k], b2 = P[k + 1], x = (a.x + b2.x) / 2, z = (a.z + b2.z) / 2 + (R() - 0.5) * 0.06, r = (0.36 + (k % 2) * 0.03) * S * 1.1; PD.push({x, z, r});
+      st(CYL18, '#5E4630', M(x, 0.018, z, 0, 0, 0, r * 2 + 0.12, 0.012, r * 1.8 + 0.12)); st(CYL18, '#A9DDF0', M(x, 0.026, z, 0, 0, 0, r * 2, 0.01, r * 1.8)); st(CYL18, '#86C9E4', M(x - 0.03, 0.028, z + 0.02, 0, 0, 0, r * 1.2, 0.008, r * 1.0));
+      st(G.ico1, '#FFFFFF', M(x + r * 0.3, 0.031, z - r * 0.25, 0, 0, 0, r * 0.7, 0.004, r * 0.36)); st(G.ico1, '#F2F8FF', M(x + r * 0.05, 0.032, z - r * 0.3, 0, 0, 0, r * 0.4, 0.004, r * 0.3)); }   /* a cloud in the water */
+    for(let k = 1; k < P.length - 1; k++){ const q = P[k]; st(G.ico1, '#76B947', M(q.x, q.y - 0.03, q.z, 0, R() * 3, 0, 0.5, 0.14, 0.46), 0.03); for(let b2 = 0; b2 < 7; b2++){ const a = b2 / 7 * 6.28 + R(); st(G.cone4, b2 % 2 ? '#8FD35A' : '#A8E070', M(q.x + Math.cos(a) * 0.18, q.y + 0.06, q.z + Math.sin(a) * 0.16, Math.cos(a) * 0.35, a, Math.sin(a) * 0.35, 0.06, 0.2, 0.02)); } }
+    st(G.cyl6, '#7A5232', M(P[0].x - 0.05, 0.35, 0.55, 0, 0, 0.08, 0.07, 0.7, 0.07)); st(G.box, '#E9D9B8', M(P[0].x - 0.05, 0.62, 0.59, 0, 0, 0, 0.3, 0.22, 0.03));
+    const rig = gateRig(fr, grp), duck = new T.Group(), head = new T.Group(); rig.add(duck);
+    duck.add(meshOf(b => { b.add(G.ico1, '#FFD84A', M(0, 0.07, 0, 0, 0, 0, 0.2, 0.13, 0.26)); b.add(G.cone4, '#F2C43A', M(0, 0.1, -0.14, -1.0, 0, 0, 0.08, 0.1, 0.05)); b.add(G.ico1, '#F7CF45', M(0.07, 0.09, -0.01, 0, 0, 0, 0.06, 0.05, 0.14)); b.add(G.ico1, '#F7CF45', M(-0.07, 0.09, -0.01, 0, 0, 0, 0.06, 0.05, 0.14)); }));
+    head.add(meshOf(b => { b.add(G.ico1, '#FFE36A', M(0, 0, 0, 0, 0, 0, 0.13)); b.add(G.box, '#F28C28', M(0, -0.01, 0.075, 0, 0, 0, 0.06, 0.025, 0.06)); for(const sx of [-1, 1]) b.add(G.ico0, '#2A2A2A', M(sx * 0.045, 0.02, 0.045, 0, 0, 0, 0.025)); })); duck.add(head);
+    const mid = PD[1] || PD[0]; let beat = -1;
+    return {kind: 'puddles', it, info: () => ({prop: it.prop, state: it.state, hops: P.length, puddles: PD.length, duck: [+duck.position.x.toFixed(2), +duck.position.z.toFixed(2)]}),
+      step(t, dt){ const on = it.state === 'ready', a = on ? t * 1.3 : 0.6, rr = on ? mid.r * 0.45 : 0.04;
+        duck.position.set(mid.x + Math.cos(a) * rr, 0.012 + (on ? Math.sin(t * 6) * 0.008 : 0), mid.z + Math.sin(a) * rr); duck.rotation.y = on ? -a : 0.9;
+        head.position.set(0, on ? 0.2 : 0.13, on ? 0.12 : 0.02); head.rotation.x = on ? Math.sin(t * 3) * 0.12 : 0.7; duck.scale.setScalar(on ? 1 : 0.95);
+        if(on){ const bt = Math.floor(t / 0.7); if(bt !== beat){ beat = bt; const q = PD[bt % PD.length], w = fr.w(q.x, q.z); FXW.ring(w[0], 0.034, w[1], q.r * 1.6, 0.9); } } }}; },
+  /* 🦘 STEPPING STONES — 3 flat stones rising out of the water · grey: a frog sleeps on the far stone · ready: it hops stone to stone and back, rings where it lands */
+  gate_jump_stones(it, bb, grp, cells, R, look){ look = look || {}; const fr = gateFrame(it), P = fr.P, st = (g, c, m, j) => bb.add(g, c, fr.F.clone().multiply(m), j), STN = [];
+    for(let k = 1; k < P.length - 1; k++){ const q = P[k], c = cells.get(Math.floor(q.mx) + ',' + Math.floor(q.my)), bot = c ? c.y - 0.05 : LV.water - 0.2, top = q.y, h = top - 0.03 - bot, ry = R() * 3;
+      if(look.stump){ st(G.cyl8, '#8E6238', M(q.x, bot + h / 2, q.z, 0, ry, 0, 0.5, h, 0.5), 0.03); st(G.cyl8, '#D9B27C', M(q.x, top - 0.02, q.z, 0, ry, 0, 0.47, 0.04, 0.47)); st(G.cyl8, '#B98A55', M(q.x, top - 0.005, q.z, 0, ry, 0, 0.28, 0.012, 0.28)); }
+      else { st(G.cyl8, '#8F8C80', M(q.x, bot + h / 2, q.z, 0, ry, 0, 0.56, h, 0.5), 0.05); st(G.ico1, '#B3AFA0', M(q.x, top - 0.035, q.z, 0, ry, 0, 0.64, 0.11, 0.58), 0.03); st(G.ico1, '#6FA64A', M(q.x + 0.1, top + 0.004, q.z - 0.08, 0, ry, 0, 0.22, 0.03, 0.17)); }
+      if(!c) for(let n = 0; n < 3; n++){ const a = R() * 6.28; st(G.ico0, '#9C988A', M(q.x + Math.cos(a) * 0.32, LV.water + 0.01, q.z + Math.sin(a) * 0.3, R(), R(), R(), 0.12)); }
+      STN.push({x: q.x, z: q.z, y: top, wet: !c}); }
+    const rig = gateRig(fr, grp), frog = new T.Group(); rig.add(frog);
+    frog.add(meshOf(b => { const C = look.stump ? '#E2533C' : '#6CC04A', C2 = look.stump ? '#C8402C' : '#5AAE3E'; b.add(G.ico1, C, M(0, 0.06, 0, 0, 0, 0, 0.17, 0.1, 0.19)); for(const sx of [-1, 1]){ b.add(G.ico1, C2, M(sx * 0.08, 0.035, -0.05, 0, 0, 0, 0.07, 0.05, 0.11)); b.add(G.ico1, C, M(sx * 0.045, 0.11, 0.05, 0, 0, 0, 0.06)); b.add(G.ico0, '#FFFFFF', M(sx * 0.045, 0.125, 0.068, 0, 0, 0, 0.035)); b.add(G.ico0, '#1E1E1E', M(sx * 0.045, 0.128, 0.083, 0, 0, 0, 0.018)); } }));
+    const far = STN[STN.length - 1], SEQ = [STN.length - 1]; for(let k = STN.length - 2; k >= 0; k--) SEQ.push(k); for(let k = 1; k < STN.length - 1; k++) SEQ.push(k); let last = -1;
+    return {kind: look.stump ? 'stumps' : 'stones', it, info: () => ({prop: it.prop, state: it.state, hops: P.length, stones: STN.map(q => +q.y.toFixed(3)), frog: [+frog.position.x.toFixed(2), +frog.position.z.toFixed(2)]}),
+      step(t, dt){ if(it.state !== 'ready'){ frog.position.set(far.x, far.y, far.z); frog.rotation.y = -1.57; frog.scale.set(1.05, 0.8 + Math.sin(t * 1.6) * 0.03, 1.05); return; }
+        const per = 1.0, cyc = t / per, i = Math.floor(cyc) % SEQ.length, k = cyc % 1, A = STN[SEQ[i]], B = STN[SEQ[(i + 1) % SEQ.length]], j = Math.min(1, k / 0.45);
+        frog.position.set(A.x + (B.x - A.x) * j, A.y + (B.y - A.y) * j + Math.sin(j * Math.PI) * 0.32, A.z + (B.z - A.z) * j); frog.rotation.y = Math.atan2(B.x - A.x, B.z - A.z); frog.scale.set(1, j < 1 ? 1.1 : 0.92 + 0.08 * Math.min(1, (k - 0.45) * 6), 1);
+        const id = Math.floor(cyc); if(j >= 1 && id !== last){ last = id; const w = fr.w(B.x, B.z); FXW.ring(w[0], B.wet ? LV.water + 0.012 : B.y + 0.01, w[1], 0.7, 1.0); } }}; },
+  gate_jump_stumps(it, bb, grp, cells, R){ return GATE3D.gate_jump_stones(it, bb, grp, cells, R, {stump: 1}); },
+  /* 🌉 ROPE-BRIDGE GAP — the village rope bridge with its middle planks gone: two decks · four posts · the back rope still sags across · the front rope snapped, ends dangling ·
+     one loose plank hangs from the back rope · ready: it swings, a swallow flies across the gap along the jump, a leaf drifts down */
+  gate_jump_gap(it, bb, grp, cells, R){ const fr = gateFrame(it), P = fr.P, st = (g, c, m, j) => bb.add(g, c, fr.F.clone().multiply(m), j), V = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(fr.F), D0 = 0.02;
+    const deck = (x0, x1) => { for(let x = x0; x < x1 - 0.1; x += 0.28) st(G.box, Math.round(x * 7) % 2 ? '#B07A45' : '#9C6A3A', M(x + 0.12, D0, (R() - 0.5) * 0.04, 0, (R() - 0.5) * 0.06, 0, 0.24, 0.06, 1.0), 0.02);
+      for(const xx of [x0 + 0.05, x1 - 0.05]) for(const zz of [-0.42, 0.42]) st(G.cyl6, '#6E4A2E', M(xx, (D0 + LV.water - 0.3) / 2, zz, 0, 0, 0, 0.1, D0 - LV.water + 0.3, 0.1)); st(G.box, '#6E4A2E', M((x0 + x1) / 2, D0 - 0.05, 0, 0, 0, 0, x1 - x0, 0.05, 0.08)); };
+    const xa = P[0].x - 0.2, xb = P[1].x + 0.06, xc = P[2].x - 0.06, xd = P[P.length - 1].x + 0.2; deck(xa, xb); deck(xc, xd);
+    for(const xx of [xa, xd]) for(const zz of [-0.56, 0.56]){ st(G.cyl6, '#7A5232', M(xx, 0.5, zz, 0, 0, 0, 0.13, 1.1, 0.13)); st(G.cone6, '#6E4A2E', M(xx, 1.1, zz, 0, 0, 0, 0.16, 0.12, 0.16)); }
+    const RY = 0.95, RC = '#C9A66B'; rope(st, new T.Vector3(xa, RY, -0.56), new T.Vector3(xd, RY, -0.56), 0.3, 0.035, RC);
+    rope(st, new T.Vector3(xa, RY, 0.56), new T.Vector3(xb + 0.15, RY - 0.12, 0.56), 0.05, 0.035, RC); ropeSeg(st, new T.Vector3(xb + 0.15, RY - 0.12, 0.56), new T.Vector3(xb + 0.2, RY - 0.55, 0.6), 0.03, RC);
+    rope(st, new T.Vector3(xc - 0.15, RY - 0.12, 0.56), new T.Vector3(xd, RY, 0.56), 0.05, 0.035, RC); ropeSeg(st, new T.Vector3(xc - 0.15, RY - 0.12, 0.56), new T.Vector3(xc - 0.22, RY - 0.5, 0.52), 0.03, RC);
+    for(const xx of [xb - 0.05, xc + 0.05]) st(G.box, '#8A5E36', M(xx + (xx < 0 ? 0.08 : -0.08), D0 - 0.01, 0.3, 0, 0.5, 0.2, 0.14, 0.04, 0.3));   /* splintered plank ends */
+    const rig = gateRig(fr, grp), gx = (xb + xc) / 2, hang = new T.Group(); hang.position.set(gx, RY - 0.3 + 0.02, -0.56); rig.add(hang);
+    hang.add(meshOf(b => { b.add(G.box, '#A87443', M(0, -0.3, 0, 0, 0, 0.12, 0.24, 0.58, 0.05)); b.add(G.cyl6, RC, M(0, 0.0, 0, 0, 0, 0, 0.03, 0.1, 0.03)); }));
+    const sw = bird(); rig.add(sw); let leafT = 1;
+    return {kind: 'gap', it, info: () => ({prop: it.prop, state: it.state, hops: P.length, gap: +(xc - xb).toFixed(2), swing: +hang.rotation.x.toFixed(3), bird: sw.visible}),
+      step(t, dt){ const on = it.state === 'ready'; hang.rotation.x = on ? Math.sin(t * 2.3) * 0.4 : 0.03; hang.rotation.z = on ? Math.sin(t * 1.7) * 0.08 : 0; sw.visible = on; if(!on) return;
+        const k = (t / 2.6) % 2, f = k < 1 ? k : 2 - k, A = P[1], B = P[2], x = A.x + (B.x - A.x) * f; sw.position.set(x - (B.x - A.x) * 0.1 + 0.2 * (f - 0.5) * 0, 0.5 + Math.sin(f * Math.PI) * 0.65, (A.z + B.z) / 2 + Math.sin(f * 6.28) * 0.15); sw.rotation.set(0, k < 1 ? 1.57 : -1.57, Math.sin(t * 3) * 0.2); flap(sw, t);
+        leafT -= dt; if(leafT <= 0){ leafT = 2.5 + Math.random() * 2; const w = fr.w(gx, 0); FXW.leaf(w[0], 1.4, w[1], '#5DBB63', LV.water); } }}; },
+  /* ☁️ CLOUD STONES — 4 laterite slabs, each riding its own little cloud · grey: drifted out of line (up / down, tilted), wobbling slowly ·
+     ready: wobble → SETTLE: they come into line on the hops; in turn each one wobbles then stops (a pulse ring = safe), a swallow flits cloud to cloud */
+  gate_jump_clouds(it, bb, grp, cells, R){ const fr = gateFrame(it), P = fr.P, st = (g, c, m, j) => bb.add(g, c, fr.F.clone().multiply(m), j), L = fr.len;
+    for(let k = 0; k < 9; k++){ const x = -L / 2 + 0.3 + k * (L - 0.6) / 8; st(G.ico1, k % 2 ? '#F4F8FF' : '#E8F0FA', M(x, -0.42 + R() * 0.08, (R() - 0.5) * 0.5, 0, R() * 3, 0, 0.7 + R() * 0.3, 0.3, 0.6 + R() * 0.3), 0.06); }   /* the soft cloud sea */
+    const proto = meshOf(b => { b.add(G.box, '#B5653A', M(0, -0.07, 0, 0, 0, 0, 0.66, 0.12, 0.58), 0.02); b.add(G.box, '#C9804E', M(0, -0.008, 0, 0, 0, 0, 0.6, 0.02, 0.52)); b.add(G.box, '#9E5530', M(0.14, -0.005, 0.1, 0, 0.3, 0, 0.18, 0.012, 0.03));
+      for(const [x, z, s2] of [[0, 0, 0.62], [-0.26, 0.12, 0.42], [0.27, -0.1, 0.44], [0.12, 0.22, 0.36], [-0.18, -0.2, 0.38]]) b.add(G.ico1, '#FFFFFF', M(x, -0.25, z, 0, 0, 0, s2, s2 * 0.55, s2 * 0.85)); });
+    const rig = gateRig(fr, grp), CL = [], OFF = [[0.35, 0.22], [-0.28, -0.2], [0.3, 0.18], [-0.32, -0.24], [0.25, 0.2]];
+    for(let k = 1; k < P.length - 1; k++){ const m = k === 1 ? proto : proto.clone(); rig.add(m); CL.push({m, q: P[k], o: OFF[(k - 1) % OFF.length], k: 1}); }
+    const sw = bird(); rig.add(sw); let turn = -1;
+    return {kind: 'clouds', it, info: () => ({prop: it.prop, state: it.state, hops: P.length, clouds: CL.length, off: +Math.max(...CL.map(c => Math.abs(c.m.position.y - c.q.y))).toFixed(3), bird: sw.visible}),
+      step(t, dt){ const on = it.state === 'ready', cur = Math.floor(t / 2.4) % CL.length, ph = (t / 2.4) % 1;
+        CL.forEach((c, i) => { c.k += ((on ? 0 : 1) - c.k) * Math.min(1, dt * 1.6); const wob = on ? (i === cur ? Math.sin(ph * 25) * 0.05 * (1 - ph) * (ph < 0.5 ? 1 : 0) : 0) : Math.sin(t * 0.9 + i * 1.7) * 0.08;
+          c.m.position.set(c.q.x, c.q.y + c.o[0] * c.k + wob, c.q.z + c.o[1] * 0.3 * c.k); c.m.rotation.set(c.o[1] * c.k + wob * 0.6, 0, c.o[0] * 0.6 * c.k); });
+        if(on && cur !== turn){ turn = cur; const c = CL[cur], w = fr.w(c.q.x, c.q.z); FXW.ring(w[0], c.q.y + 0.01, w[1], 0.8, 1.0); }
+        sw.visible = on; if(on){ const f = (t / 0.9) % CL.length, i = Math.floor(f), j = f % 1, A = CL[i].q, B = CL[(i + 1) % CL.length].q, back = i === CL.length - 1;
+          sw.position.set(A.x + (B.x - A.x) * j, Math.max(A.y, B.y) + 0.3 + Math.sin(j * Math.PI) * (back ? 0.9 : 0.35), A.z + (B.z - A.z) * j); sw.rotation.set(0, B.x > A.x ? 1.57 : -1.57, 0); flap(sw, t); } }}; }};
+const gateIsle = it => { const x = it.x + 0.5, y = it.y + 0.5, a = islAt(x, y); if(a[0]) return a[0]; let best = null, bd = 1e9; for(const L of I.islets){ const d = AvWorld.dOf(L, x, y); if(d < bd){ bd = d; best = L; } } return best; };   /* ☁️ a gate on a bar belongs to the nearest islet */
+function gateStep(t, dt){ for(const k in SET){ const g = SET[k].grp.userData.gates; if(g) for(const q of g) try { q.step(t, dt); } catch(e){ if(!q.warned){ q.warned = 1; console.warn('🦘 gate step', e); } } } }
 
 /* ---------- 🏝️ build ONE islet: 'full' | 'sil' → a Group (disposed when it leaves the set) ---------- */
 async function buildIsle(L, mode){ const grp = new T.Group(), sil = mode === 'sil', R = seeded(L.id.length * 31 + (L.cx | 0)), SH = AvWorld.shapeOf(L), out = [];
@@ -332,11 +513,13 @@ async function buildIsle(L, mode){ const grp = new T.Group(), sil = mode === 'si
   /* 🏷️ named props of this islet (family card · module shape · a module that drew it itself) */
   const ONE = new Bld(), named = (I.props || []).filter(r => islAt(r[1] + 0.5, r[2] + 0.5)[0] === L), BBS = [], SOLIDS = [];
   const DECK = k => k === 'chest' || k === 'rock' || k === 'flowers' || !!CODE[k] || !!MOD[k];
-  for(const [k, x, y, op] of named){ if(DECK(k) || k === 'elephant' || POND_K[k] || (inst && inst.skip && inst.skip(k))) continue;
+  for(const [k, x, y, op] of named){ if(DECK(k) || k === 'elephant' || POND_K[k] || (GATE3D[k] && window.Props && Props.DEFS[k]) || (inst && inst.skip && inst.skip(k))) continue;
     const f = famOf(k), own = MODC.props && MODC.props[k], bb = ONE, P = new T.Matrix4().makeRotationY((op && op.turn || 0) * Math.PI / 2).setPosition(TX(x + 0.5), hAtCells(cells, x, y), TZ(y + 0.5));
     const add = {add: (g, c, m, j) => bb.add(g, c, P.clone().multiply(m || new T.Matrix4()), j)};
     const n0 = ONE.P ? ONE.P.n : 0; if(own) own(add, {k, op, R, pal: PAL[L.id] || PAL.landing}); else { FAMB[f](add, PAL[L.id] || PAL.landing, BIG[k] || 1, k, R); if(f === 'thing') STAT.nofam.push(k); } STAT.named++;
     if(ONE.P && f !== 'cross' && f !== 'water' && !/^gate/.test(k)){ const a = ONE.P.a; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for(let q = n0; q < ONE.P.n; q += 3){ if(a[q + 1] < 0.08) continue; x0 = Math.min(x0, a[q]); x1 = Math.max(x1, a[q]); z0 = Math.min(z0, a[q + 2]); z1 = Math.max(z1, a[q + 2]); } if(x1 > x0) BBS.push({k, x0, x1, z0, z1}); } }
+  /* 🦘 av-3d3i: the jump gates of this islet, built on their real hops */
+  const GTS = grp.userData.gates = []; for(const it of (W0.gates || [])) if(GATE3D[it.prop] && Props.DEFS[it.prop] && gateIsle(it) === L) try { GTS.push(GATE3D[it.prop](it, ONE, grp, cells, R)); } catch(e){ console.warn('🦘 gate 3D ' + it.prop, e); }
   /* 🌳 decor */
   const CB = ONE, loads = [], rows = ((LKS[L.id] || {}).props || []).concat(named.filter(r => DECK(r[0]))), BUSHES = [], TREES = [];
   for(const [k, x, y, op] of rows){ const px = TX(x + 0.5), pz = TZ(y + 0.5), v = op && op.v, fy = hAtCells(cells, x, y); STAT.decor++;
@@ -553,7 +736,7 @@ K.loop((dt, raw, now) => { if(STOP || GG.battle) return; frames++; const t = now
   CH.poseAvatar(hero, air > 0.05 ? 'jump' : H.moving || sp > 0.6 ? ((H.spd || 3.1) > 4 ? 'run' : 'walk') : 'idle', t, dt);   /* 🏃 Shift / stick at the rim = run */
   const P = GG.P; petHold.visible = !!(P && P.on); if(P && P.on){ const pb = body('pud', petHold), ps = follow(pb, P.x, P.y, P.z || 0, dt); const pw = pondY(P.x, P.y), swim = pw != null && pw < -0.26; petHold.position.set(pb.x, swim ? Math.max(pb.y, WATER_Y - 0.32) + Math.sin(t * 3) * 0.02 : pb.y, pb.z); petHold.rotation.y = pb.yaw; CH.petPose(pet, swim || P.moving || ps > 0.5 ? 'walk' : 'idle', t, dt);   /* 🐘 av-3d3h: Pudding floats + paddles in her bath */
     touchStep(t, dt, 'pud', P.x, P.y, pb.x, pb.z, ps, ps > 3.2); }
-  touchStep(t, dt, 'hero', H.x, H.y, hb.x, hb.z, sp, (H.spd || 3.1) > 4 && sp > 2.5); touchSettle(t, dt);
+  touchStep(t, dt, 'hero', H.x, H.y, hb.x, hb.z, sp, (H.spd || 3.1) > 4 && sp > 2.5, air); touchSettle(t, dt); gateStep(t, dt);
   const near = [...FOLK.values()].map(f => [f, Math.hypot(TX(f.p.x) - hb.x, TZ(f.p.y) - hb.z)]).sort((a, c) => a[1] - c[1]); near.forEach(([f, d], i) => { f.A.root.visible = i < FOLKN && !farOff(TX(f.p.x), TZ(f.p.y)); });
   for(const [id, f] of FOLK){ const p = f.p; if(!f.A.root.visible) continue; follow(f.b, p.x, p.y, 0, dt, Math.atan2(hb.x - f.b.x, hb.z - f.b.z)); f.A.baseY = f.b.y; f.A.root.position.x = f.b.x; f.A.root.position.z = f.b.z; f.A.root.rotation.y = f.b.yaw; CH.poseAvatar(f.A, p.walkT ? 'walk' : 'idle', t + id.length, dt); }
   if(MODS.size){ const env = {hx: hb.x, hz: hb.z, hy: hb.y, night: nightK(), range: RANGE}; for(const m of MODS.values()) if(m.step) try { m.step(t, dt, env); } catch(e){ if(!m.warned){ m.warned = 1; console.warn('🧩 3D module step', e); } } }
@@ -561,12 +744,12 @@ K.loop((dt, raw, now) => { if(STOP || GG.battle) return; frames++; const t = now
 const info = () => ({calls: K.renderer.info.render.calls, tris: K.renderer.info.render.triangles, full: Object.keys(SET).filter(k => SET[k].mode === 'full'), sil: Object.keys(SET).filter(k => SET[k].mode === 'sil'),
   folk: [...FOLK.keys()], standees: STD.size, budget: BUDGET, tier: TIERS[TIER].n, auto: {on: AUTO.on, fps: Math.round(AUTO.fps), steps: AUTO.steps}, range: RANGE, fog: scene.fog ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null, crowd: CROWD.length, cur: CUR, mods: [...MODS.keys()], named: STAT.named, nofam: [...new Set(STAT.nofam)], modelMissing: STAT.modelMissing});
 const API = {K, cam, CAM, setTier, AUTO, trv: () => { const s0 = SET[CUR], g = s0 && s0.grp.userData, ov = []; if(g && g.bbs) for(const b of g.bbs) for(let j = Math.floor(FY(b.z0)); j <= Math.floor(FY(b.z1)); j++) for(let i = Math.floor(FX(b.x0)); i <= Math.floor(FX(b.x1)); i++){ const cx = TX(i + 0.5), cz = TZ(j + 0.5); if(cx > b.x0 + 0.35 && cx < b.x1 - 0.35 && cz > b.z0 + 0.35 && cz < b.z1 - 0.35 && W0.M.walk(i, j) && !PROT.has(i + ',' + j)) ov.push(b.k + '@' + i + ',' + j); }
-    return {cur: CUR, ponds: [...PONDS.values()].flat().map(q => ({k: q.k, cx: q.cx, cy: q.cy, rb: q.rb, deep: !!q.deep})), opened: g ? (g.opened || []).length : 0, blocked: g ? (g.blocked || []).length : 0, tufts: g && g.touch ? g.touch.tl.length : 0, bushes: g && g.touch ? g.touch.bush.length : 0, trees: g && g.touch && g.touch.trees ? g.touch.trees.length : 0, overlaps: ov, fx: FXW.live(), bushXY: g && g.touch ? g.touch.bush.map(b => [FX(b.x), FY(b.z), +b.a.toFixed(2)]) : [], leaning: g && g.touch ? g.touch.lean.size : 0, pondY, wade: WADE}; }, built: () => ({full: info().full, sil: info().sil}), info, mod: id => MODS.get(id), rebuild, hero: () => hero, BODY, PROT,
+    return {cur: CUR, ponds: [...PONDS.values()].flat().map(q => ({k: q.k, cx: q.cx, cy: q.cy, rb: q.rb, deep: !!q.deep})), opened: g ? (g.opened || []).length : 0, blocked: g ? (g.blocked || []).length : 0, tufts: g && g.touch ? g.touch.tl.length : 0, bushes: g && g.touch ? g.touch.bush.length : 0, trees: g && g.touch && g.touch.trees ? g.touch.trees.length : 0, overlaps: ov, fx: FXW.live(), bushXY: g && g.touch ? g.touch.bush.map(b => [FX(b.x), FY(b.z), +b.a.toFixed(2)]) : [], leaning: g && g.touch ? g.touch.lean.size : 0, pondY, wade: WADE, prints: PRT.info(), gfx: GFX.info(), gfxAt: (x, y) => { const a = GFX.matAt && GFX.matAt(x, y, hAt(x, y)); return a ? a.t : null; }, gates: Object.keys(SET).flatMap(k => (SET[k].grp.userData.gates || []).map(q => Object.assign({isle: k}, q.info())))}; }, built: () => ({full: info().full, sil: info().sil}), info, mod: id => MODS.get(id), rebuild, hero: () => hero, BODY, PROT,
   targets: () => { const out = []; for(const m of MODS.values()) if(m.targets) try { out.push(...m.targets()); } catch(e){} return out; }, toScreen, mapAt, hAt, TX, TZ, FX, FY, setFocus, frames: () => frames, busy: () => BUSY,
   stop(){ STOP = true; V0.toScreen = toScreen0; delete GG.scr2map; ROOT.style.display = 'none'; document.body.classList.remove('v3world'); K.LOOP.on = false; try { K.pause(); } catch(e){} }};
 window.AV3W = API; RESOLVE(API);
 })).catch(e => { console.error('🏝️ 3D world', e); document.body.classList.remove('v3world'); REJECT(e); });
 }); }
 
-window.Av3D = {world, isle, params, version: 'av-3d3h'};
+window.Av3D = {world, isle, params, version: 'av-3d3k'};
 });

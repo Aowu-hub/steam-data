@@ -1,7 +1,7 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "AvateerView3D.3c5561c322.1.js": "2026-12-06T16:53:18.116Z",
+  "AvateerView3D.5bb751fd3b.1.js": "2026-12-06T20:14:36.690Z",
   "AvateerView3D.99509a8dac.1.js": "2026-12-06T18:44:52.970Z",
   "Boxstery.8a85f1115f.1.css": "2026-12-06T17:47:28.773Z",
   "Boxstery.8a85f1115f.2.js": "2026-12-06T17:47:28.773Z",
