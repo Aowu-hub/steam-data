@@ -1,0 +1,15 @@
+
+  .fk-ui{position:absolute;inset:0;z-index:62;pointer-events:none;}
+  .fk-ui.fk-hide{display:none;}
+  .fk-stages{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;background:rgba(24,30,36,.62);border-radius:14px;padding:5px 10px;}
+  .fk-stages i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.25);box-shadow:0 0 0 1.5px rgba(255,255,255,.55);}
+  .fk-stages i.done{background:#C9B98E;} .fk-stages i.now{background:#F2D27A;box-shadow:0 0 0 2px #fff;}
+  .fk-name{position:absolute;left:50%;top:86px;transform:translateX(-50%);color:#fff;font:700 .95rem 'Fredoka',sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;}
+  .fk-name small{display:block;text-align:center;font-weight:600;font-size:.78rem;opacity:.85;}
+  .fk-calm{position:absolute;right:calc(12px + env(safe-area-inset-right));top:62px;background:rgba(24,30,36,.62);color:#E9F2D8;border-radius:12px;padding:4px 10px;font:700 .9rem 'Fredoka',sans-serif;}
+  .fk-arrow{position:absolute;left:calc(12px + env(safe-area-inset-left));top:62px;background:rgba(24,30,36,.62);color:#fff;border-radius:12px;padding:4px 10px;font:700 .9rem 'Fredoka',sans-serif;}
+  .fk-mark{position:absolute;left:50%;top:auto;bottom:calc(9% + env(safe-area-inset-bottom));transform:translateX(-50%);color:#2A2018;background:#F5F0E4;border:3px solid #5A3A1A;border-radius:12px;padding:4px 18px 6px;
+    font:800 1.7rem 'Fredoka',sans-serif;opacity:0;transition:opacity .5s;text-align:center;white-space:nowrap;box-shadow:0 4px 0 rgba(42,32,24,.35);}   /* 🩹 fl-r2-0: a plaque UNDER the mato, never on it */
+  .fk-mark small{display:block;font-size:.9rem;font-weight:700;}
+  .fk-mark.on{opacity:1;}
+  @media (max-height:460px){ .fk-name{top:80px;font-size:.85rem;} .fk-stages{top:56px;} }
