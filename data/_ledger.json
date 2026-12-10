@@ -1,9 +1,6 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "AvateerView3D.9321057cc5.1.js": "2026-12-07T05:19:59.673Z",
-  "Dashboree.20835bfb8d.1.css": "2026-12-07T04:19:48.899Z",
-  "Dashboree.20835bfb8d.2.js": "2026-12-07T04:19:48.899Z",
-  "DashboreeEngine.f5ed4451f3.1.js": "2026-12-07T04:19:48.899Z"
+  "BlasOff_play.273860b694.1.js": "2026-12-10T22:12:02.261Z"
  }
 }
