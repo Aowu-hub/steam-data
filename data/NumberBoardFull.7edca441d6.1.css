@@ -1,0 +1,12 @@
+
+  #full-card .big{font-size:2.2rem;}
+  .nbf-sheet h2{margin:0;} .nbf-sheet .lbl{margin-top:4px;}
+  .nbf-sheet .opt-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+  .nbf-sheet .o{border:2px solid transparent;border-radius:12px;padding:7px 10px;background:rgba(0,0,0,0.06);font:700 0.9rem SPThai,'Fredoka',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}
+  .nbf-sheet .o.on{border-color:#7A5CFA;background:#EDE4FF;}
+  .nbf-sheet .o canvas{width:28px;height:32px;}
+  .nbf-sheet .nbf-note{font-size:0.85rem;color:var(--ink-soft, #5B4F7A);}
+  .nbf-dual{display:flex;gap:10px;justify-content:center;}
+  .nbf-dual button{font:700 2rem 'Fredoka',sans-serif;width:72px;height:72px;border-radius:16px;border:0;background:#FFFDF6;box-shadow:0 4px 0 #CDBF9C;cursor:pointer;}
+  .rt.w2.nbf-du, .tile.w2.nbf-du{letter-spacing:-0.04em;}
+  .full-std .fs-row{display:flex;justify-content:space-between;gap:8px;font-size:0.85rem;color:var(--ink-soft, #5B4F7A);}
