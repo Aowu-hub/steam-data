@@ -1,0 +1,52 @@
+
+  body.lcw{--lw-walnut:#7A4B2A;--lw-walnut2:#9A6438;--lw-ink:#23254A;--lw-parch:#F6ECD6;--lw-wax:#C0392B;--lw-gilt:#D9A441;}
+  body.lcw .lw-lane{width:100%;max-width:520px;margin:4px auto 2px;display:block;border-radius:18px;box-shadow:0 4px 0 rgba(40,24,10,.3);overflow:hidden;}
+  body.lcw .lw-lane svg{display:block;width:100%;height:auto;}
+  body.lcw .lw-lit{animation:lwGlow 2.8s ease-in-out infinite alternate;}
+  @keyframes lwGlow{from{opacity:.75;}to{opacity:1;}}
+  @media (prefers-reduced-motion:reduce){ body.lcw .lw-lit{animation:none;} }
+  body.lcw #scr-menu .section-head{color:var(--lw-ink);}
+  /* 🎖️ level cards = guild badges: parchment + a wax seal (← 3 Time: guild ranks) */
+  body.lcw .levels .lvl.lw-badge{background:linear-gradient(175deg,#FBF4E4 0%,#EFE0C0 100%);border-color:#D8C39A;color:#2E2414;padding-top:10px;border-radius:10px 10px 18px 18px;box-shadow:0 4px 0 rgba(90,60,30,.25);}
+  body.lcw .levels .lvl.lw-badge .big{display:none;}
+  body.lcw .levels .lvl.lw-badge .lw-seal{display:block;margin:4px auto 2px;width:70px;height:70px;}
+  body.lcw .levels .lvl.lw-badge .lw-rank{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.72rem;color:#7A4B2A;letter-spacing:.3px;}
+  body.lcw .levels .lvl.lw-badge .lives,body.lcw .levels .lvl.lw-badge .best span{background:rgba(255,250,238,.75);}
+  body.lcw .levels .lvl.lw-badge.recommended{border-color:#2E8B57;}
+  body.lcw .levels .lvl.lw-badge.hardcore .lw-rank{color:#FFC2C2;}
+  /* 🪵 carved hanging signs: 👨‍👩‍👧 Family workshop · 📡 Two presses · 🏆 Guild Trial */
+  body.lcw .levels .lvl.together,body.lcw .levels #full-card{margin-top:14px;background:linear-gradient(170deg,var(--lw-walnut2) 0%,var(--lw-walnut) 70%,#5E391F 100%) !important;border:3px solid #4A2C16 !important;color:#FFF3DC !important;border-radius:12px !important;overflow:visible;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -3px 0 rgba(0,0,0,.2),0 4px 0 rgba(40,24,10,.35) !important;}
+  body.lcw .levels .lvl.together::before,body.lcw .levels #full-card::before{content:'';position:absolute;top:-16px;left:18%;right:18%;height:14px;border-left:2px solid #5A5048;border-right:2px solid #5A5048;}
+  body.lcw .levels .lvl.together *,body.lcw .levels #full-card *{color:#FFF3DC !important;}
+  body.lcw .levels .lvl.together .lives,body.lcw .levels #full-card .lives{background:rgba(255,240,210,.16) !important;}
+  /* 🎮 play: parchment table + walnut frame · a hanging sign for the turn line · ink note · world words */
+  body.lcw #scr-play .arena{background-color:#F6ECD6;background-image:radial-gradient(rgba(122,75,42,.06) 1px,transparent 1.5px),linear-gradient(rgba(35,37,74,.05) 1px,transparent 1px);background-size:9px 9px,100% 28px;}
+  body.lcw .board{box-shadow:0 0 0 4px var(--lw-walnut),0 6px 0 rgba(60,36,16,.35);}
+  body.lcw .turnbar,body.lcw #arena > .turnbar{background:linear-gradient(170deg,var(--lw-walnut2),var(--lw-walnut));color:#FFF3DC;border:2px solid #4A2C16;border-radius:8px;padding:1px 12px;box-shadow:0 2px 0 rgba(0,0,0,.25);}
+  body.lcw #side > .turnbar{width:max-content;max-width:100%;margin:0 auto;}
+  body.lcw .msg:not(.good):not(.bad):not(.bot){background:var(--lw-ink);color:#F6ECD6;}
+  body.lcw .msg.bot{background:#E2F2C9;color:#2F4A12;}
+  body.lcw .act .aw-lbl{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;}
+  body.lcw .act .ww{display:block;line-height:1.05;}
+  body.lcw .act .pw{display:block;font-size:.6rem;font-weight:700;opacity:.72;line-height:1;margin-top:1px;}
+  body.lcw:not(.lcw-kid) .act .pw.aw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  /* 📜 bg-3: the 3-panel intro (storm · guild · Munch) — once per player · tap the lane to see it again */
+  body.lcw .lw-intro{position:fixed;inset:0;z-index:430;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,18,40,.62);}
+  body.lcw .lw-in-card{width:100%;max-width:440px;background:var(--lw-parch);border:4px solid var(--lw-walnut);border-radius:20px;padding:12px 12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45);text-align:center;color:#2E2414;}
+  body.lcw .lw-in-card svg{display:block;width:100%;height:auto;border-radius:12px;}
+  body.lcw .lw-in-t{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.15rem;margin:10px 4px 2px;line-height:1.25;}
+  body.lcw .lw-in-th{font-size:.85rem;font-weight:700;color:#7A4B2A;margin:0 4px 8px;}
+  body.lcw .lw-in-dots{display:flex;justify-content:center;gap:6px;margin:4px 0 10px;} body.lcw .lw-in-dots i{width:9px;height:9px;border-radius:50%;background:#D8C39A;} body.lcw .lw-in-dots i.on{background:var(--lw-wax);}
+  body.lcw .lw-in-btns{display:flex;gap:8px;justify-content:center;} body.lcw .lw-in-btns button{min-height:46px;padding:8px 18px;font-size:1rem;}
+  body.lcw #lw-lane{cursor:pointer;}
+  /* 📜 bg-3: the result = a signed guild scroll + a wax seal that lands */
+  body.lcw .lw-scroll{position:relative;margin:2px auto 8px;max-width:330px;}
+  body.lcw .lw-scroll svg{display:block;width:100%;height:auto;}
+  body.lcw .lw-scroll svg.lw-wax{position:absolute;right:16px;bottom:10px;width:54px;height:54px;animation:lwSeal .55s cubic-bezier(.2,1.6,.4,1) .35s both;}
+  @keyframes lwSeal{0%{transform:scale(2.4) rotate(-20deg);opacity:0;}60%{transform:scale(.92) rotate(4deg);opacity:1;}100%{transform:scale(1) rotate(0);opacity:1;}}
+  @media (prefers-reduced-motion:reduce){ body.lcw .lw-scroll svg.lw-wax{animation:none;} }
+  /* 🏆 bg-3: the Guild Trial — twin hourglass clocks · a parchment "is it in the book?" strip */
+  body.lcw .br-ck{background:rgba(74,44,22,.9);}
+  body.lcw .br-trial{background:#FBF4E4;border-color:#B8862E;color:#3A2410;}
+  body.lcw .br-trial .br-ch{background:#7A4B2A;color:#FFF3DC;}
