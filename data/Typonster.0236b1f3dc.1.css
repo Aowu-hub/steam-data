@@ -1,10 +1,10 @@
 
   /* 🧩 your game's own colours: menus follow the player's look (themeGameMenus); the play screen keeps the game's art */
   :root{
-    --bg:#1B1F4A; --card:#FFFFFF; --panel:#EEF0FF; --ink:#24254A; --ink-soft:#5F628F;
+    --bg:#3A2A3E; --card:#FFFFFF; --panel:#EEF0FF; --ink:#24254A; --ink-soft:#5F628F;
     --gold:#FFC845; --sky:#3A2D7A; --grass:#3F8F57; --danger:#E5484D;
     --terracotta:#7C5CFF; --mustard:#FFC845; --dusty-blue:#5F628F; /* used by UiKit + the shared bar (--game-a / --game-b) */
-    --game-a:#7C5CFF; --game-b:#FFC845;
+    --game-a:#2F6FB5; --game-b:#F2B134;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html{height:100%;background:#F1F2FF;}
@@ -58,4 +58,11 @@
   .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(20,16,50,.55);padding:16px;overflow:auto;}
   .result::after{content:'';flex:0 0 var(--safe-b,18px);}
   .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .map.st .keys{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;} .map.st .keys i{font-style:normal;font-family:Georgia,serif;font-weight:700;font-size:.78rem;
+    width:22px;height:22px;border-radius:50%;background:#F5E9CC;border:2px solid #1E2A44;color:#1E2A44;display:inline-flex;align-items:center;justify-content:center;}
+  .map.st.locked{opacity:.55;filter:grayscale(.6);cursor:not-allowed;} .map .num{position:absolute;top:8px;left:10px;font-weight:700;font-size:.75rem;color:var(--ink-soft);} .map .badge{position:absolute;top:6px;right:8px;}
+  .size-row{margin-top:10px;}
+  .line-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px;} .line-row .chip{padding-right:40px;min-width:120px;} .map.st .keys i.th{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;font-weight:800;font-size:1.1rem;width:26px;height:26px;}   /* 👾 ty-r3 🇬🇧 / 🇹🇭 line */
+  .line-split{grid-column:1/-1;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.95rem;color:var(--ink-soft);margin:6px 4px 0;}   /* ty-r2: key stations | sentence stations */
+  .map.st .sent{font-size:.72rem;font-weight:800;color:#24578F;background:#F5E9CC;border:2px solid #1E2A44;border-radius:10px;padding:1px 8px;}
   .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}

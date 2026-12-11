@@ -1,0 +1,117 @@
+
+(function(){
+'use strict';
+const ROWS = ['qwertyuiop', 'asdfghjkl;', 'zxcvbnm,./'];
+const FINGER = {};
+['qaz', 'wsx', 'edc', 'rfvtgb', '', '', 'yhnujm', 'ik,', 'ol.', 'p;/'].forEach((s, f) => [...s].forEach(c => { FINGER[c] = f; }));
+FINGER[' '] = 5; FINGER.Backspace = 9;
+/* one colour per finger, mirrored: pinky 💜 · ring 💙 · middle 💚 · index 🧡 · thumb ⚪ */
+const FCOL = ['#9B6BE0', '#3D8FE0', '#3CB86A', '#F08A24', '#9AA3B5', '#9AA3B5', '#F08A24', '#3CB86A', '#3D8FE0', '#9B6BE0'];
+const FNAME = ['left pinky', 'left ring finger', 'left middle finger', 'left pointer', 'left thumb', 'right thumb', 'right pointer', 'right middle finger', 'right ring finger', 'right pinky'];
+const HOME = ['a', 's', 'd', 'f', ' ', ' ', 'j', 'k', 'l', ';'];
+const CODE = {Semicolon: ';', Comma: ',', Period: '.', Slash: '/', Space: ' ', Backspace: 'Backspace'};
+/* 🇹🇭 ty-r3 Kedmanee (เกษมณี): the SAME physical keys, Thai letters on them — read from KeyboardEvent.code, so it works with Windows / Mac set to English OR Thai (pitch pick 4).
+   PHYS = the physical key named by its English character · TH_KEYS[phys] = [plain, ⇧ shift]. The ⇧ layer is mapped (a Shift press types it) but no R3 station uses it (⇧ station = R4). */
+const TH_FONT = 'SPThai, Sarabun, "Leelawadee UI", Tahoma, Thonburi, "Noto Sans Thai", sans-serif';   /* 🇹🇭 Aowu 14:19 "font use Saraban extra bold" = UiKit's SPThai (Sarabun 800, gr-20) */
+const TH_KEYS = {
+  '1': ['ๅ', '+'], '2': ['/', '๑'], '3': ['-', '๒'], '4': ['ภ', '๓'], '5': ['ถ', '๔'], '6': ['ุ', 'ู'], '7': ['ึ', '฿'], '8': ['ค', '๕'], '9': ['ต', '๖'], '0': ['จ', '๗'], '-': ['ข', '๘'], '=': ['ช', '๙'],
+  q: ['ๆ', '๐'], w: ['ไ', '"'], e: ['ำ', 'ฎ'], r: ['พ', 'ฑ'], t: ['ะ', 'ธ'], y: ['ั', 'ํ'], u: ['ี', '๊'], i: ['ร', 'ณ'], o: ['น', 'ฯ'], p: ['ย', 'ญ'], '[': ['บ', 'ฐ'], ']': ['ล', ','], '\\': ['ฃ', 'ฅ'],
+  a: ['ฟ', 'ฤ'], s: ['ห', 'ฆ'], d: ['ก', 'ฏ'], f: ['ด', 'โ'], g: ['เ', 'ฌ'], h: ['้', '็'], j: ['่', '๋'], k: ['า', 'ษ'], l: ['ส', 'ศ'], ';': ['ว', 'ซ'], "'": ['ง', '.'],
+  z: ['ผ', '('], x: ['ป', ')'], c: ['แ', 'ฉ'], v: ['อ', 'ฮ'], b: ['ิ', 'ฺ'], n: ['ื', '์'], m: ['ท', '?'], ',': ['ม', 'ฒ'], '.': ['ใ', 'ฬ'], '/': ['ฝ', 'ฦ']};
+const ROWS_TH = ['1234567890-=', 'qwertyuiop[]', "asdfghjkl;'", 'zxcvbnm,./'];
+const CODE_TH = {Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0', Minus: '-', Equal: '=',
+  BracketLeft: '[', BracketRight: ']', Backslash: '\\', Quote: "'", Semicolon: ';', Comma: ',', Period: '.', Slash: '/'};
+const PHYS = {};   /* Thai char → its physical key (plain layer; shift layer marked with ⇧) */
+Object.keys(TH_KEYS).forEach(p => { PHYS[TH_KEYS[p][0]] = p; if(!(TH_KEYS[p][1] in PHYS)) PHYS[TH_KEYS[p][1]] = '⇧' + p; });
+/* the number row + [ ] ' \ fingers (touch typing): 1 L pinky · 2 L ring · 3 L middle · 4 5 L pointer · 6 7 R pointer · 8 R middle · 9 R ring · 0 - = [ ] ' \ R pinky */
+[['ShiftL', 0], ['ShiftR', 9], ['1', 0], ['2', 1], ['3', 2], ['4', 3], ['5', 3], ['6', 6], ['7', 6], ['8', 7], ['9', 8], ['0', 9], ['-', 9], ['=', 9], ['[', 9], [']', 9], ["'", 9], ['\\', 9]].forEach(([c, f]) => { FINGER[c] = f; });
+Object.keys(TH_KEYS).forEach(p => TH_KEYS[p].forEach(c => { if(!(c in FINGER) && /[฀-๿]/.test(c)) FINGER[c] = FINGER[p]; }));
+/* Thai marks that sit above / below the letter before them (+ ำ, which hangs its ring over it): drawn on a ◌ when alone, kept in one cluster on paper */
+const MARK = /[ัำ-ฺ็-๎]/;
+const glyph = c => c && MARK.test(c) ? '◌' + c : c;
+const clusters = s => { const out = []; [...String(s)].forEach((c, i) => { if(MARK.test(c) && out.length && out[out.length - 1].s !== ' ') { out[out.length - 1].s += c; out[out.length - 1].n++; } else out.push({s: c, i, n: 1}); }); return out; };
+function fromCode(code, line, shift){
+  if(!code) return null;
+  if(line === 'th'){ if(code === 'Space') return ' '; if(code === 'Backspace') return 'Backspace'; const p = /^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : CODE_TH[code]; return p && TH_KEYS[p] ? TH_KEYS[p][shift ? 1 : 0] : null; }
+  if(/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase(); return CODE[code] || null;
+}
+
+/* the tray: rows staggered like a typewriter, ⌫ at the end of the top row, a space bar below.
+   🇬🇧 3 rows × 10 · 🇹🇭 the Kedmanee rows (+ the number row once a station needs it: o.nums) — each key {c (what it types), p (physical key), …} */
+const OFF = [0, 0.3, 0.8], OFF_TH = [-0.5, 0, 0.3, 0.8];
+function layout(x, y, w, h, o){
+  o = o || {}; const th = o.line === 'th', rows = th ? ROWS_TH.slice(o.nums ? 0 : 1) : ROWS, off = th ? OFF_TH.slice(o.nums ? 0 : 1) : OFF;
+  const lo = Math.min.apply(null, off.concat(th ? [off[off.length - 1] - 1.1] : [])), ends = rows.map((r, i) => off[i] + r.length + (i ? 0 : 1)), GW = Math.max.apply(null, ends) - lo, GH = rows.length + 1.25;
+  const u = Math.max(8, Math.min(w / (GW + 0.4), h / (GH + 0.3))), U = Math.max(u, Math.min(w * 0.94 / (GW + 0.4), u * 1.45)),   /* U = the key's width unit: on a wide computer screen the keys grow sideways into the empty space (Aowu 14:48), never more than 1.45 × tall */
+    tw = U * (GW + 0.4), tht = u * (GH + 0.3), ox = x + (w - tw) / 2 + U * 0.2 - lo * U, oy = y + (h - tht) / 2 + u * 0.15, keys = [];
+  rows.forEach((r, ri) => [...r].forEach((p, i) => keys.push({c: th ? TH_KEYS[p][0] : p, c2: th ? TH_KEYS[p][1] : null, p, x: ox + (off[ri] + i) * U, y: oy + ri * u * 1.02, w: U * 0.94, h: u * 0.94, row: ri})));
+  if(th){ const bi = rows.length - 1, bo = off[bi], by = oy + bi * u * 1.02;   /* ⇧ ty-r3 (Aowu 14:29): a Shift key at each end of the bottom row = the second Thai letter set */
+    keys.push({c: 'ShiftL', p: 'ShiftL', x: ox + (bo - 1.1) * U, y: by, w: U * 0.94, h: u * 0.94, row: bi}, {c: 'ShiftR', p: 'ShiftR', x: ox + (bo + rows[bi].length) * U, y: by, w: U * 0.94, h: u * 0.94, row: bi}); }
+  keys.push({c: 'Backspace', p: 'Backspace', x: ox + (off[0] + rows[0].length) * U, y: oy, w: U * 0.94, h: u * 0.94, row: 0});
+  const R = rows.length; keys.push({c: ' ', p: ' ', x: ox + 2.6 * U, y: oy + R * u * 1.033, w: U * 5.8, h: u * 0.9, row: R});
+  return {x: ox + lo * U - U * 0.2, y: oy - u * 0.15, w: tw, h: tht, u, U, keys, line: th ? 'th' : 'en'};
+}
+function hit(T, x, y, shift){ if(!T) return null; const pad = T.u * 0.04; const k = T.keys.find(k => x >= k.x - pad && x <= k.x + k.w + pad && y >= k.y - pad && y <= k.y + k.h + pad);
+  if(!k) return null; if(k.c === 'ShiftL' || k.c === 'ShiftR') return 'Shift'; return shift && k.c2 ? k.c2 : k.c; }   /* ⇧ a tap on Shift flips the tray to the second set (one letter) */
+/* ⇧ a letter on the second set · the Shift key to use = the OTHER hand's pinky (touch typing) */
+const needsShift = c => !!(c && PHYS[c] && PHYS[c][0] === '⇧');
+const shiftFor = c => (FINGER[c] != null && FINGER[c] <= 4) ? 'ShiftR' : 'ShiftL';
+const key = (T, c) => T.keys.find(k => k.c === c);
+const keyP = (T, p) => T.keys.find(k => k.p === p);   /* by physical key (the home row + bumps are the same keys on both lines) */
+function rr(g, x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function draw(g, T, o){
+  o = o || {}; const u = T.u, t = o.t || 0, dim = o.dim || 0;
+  // brass tray
+  let gr = g.createLinearGradient(0, T.y, 0, T.y + T.h); gr.addColorStop(0, '#D9A63A'); gr.addColorStop(1, '#A8761C'); g.fillStyle = gr; rr(g, T.x, T.y, T.w, T.h, u * 0.35); g.fill();
+  g.strokeStyle = '#6B4A12'; g.lineWidth = Math.max(2, u * 0.05); g.stroke();
+  g.fillStyle = '#2B2B38'; rr(g, T.x + u * 0.12, T.y + u * 0.1, T.w - u * 0.24, T.h - u * 0.2, u * 0.28); g.fill();
+  const sv = !!o.shift, ns = T.line === 'th' && needsShift(o.next), sk = ns ? shiftFor(o.next) : null;   /* ⇧ sv = the tray shows the second set (Shift held / tapped) */
+  T.keys.forEach(k => {
+    const shk = k.c === 'ShiftL' || k.c === 'ShiftR', isNext = o.glow && (o.next === k.c || (ns && o.next === k.c2) || (ns && !sv && k.c === sk)), pr = o.press && o.press.c === k.c && t - o.press.t < 0.14, dip = pr ? u * 0.06 : 0, f = FINGER[k.c];
+    const cx = k.x + k.w / 2, cy = k.y + k.h / 2 + dip, sp = k.c === ' ', bk = k.c === 'Backspace' || shk;
+    if(isNext){ const a = 0.55 + 0.35 * Math.sin(t * 7); g.fillStyle = 'rgba(255,214,90,' + a + ')'; rr(g, k.x - u * 0.09, k.y - u * 0.09, k.w + u * 0.18, k.h + u * 0.18, u * 0.3); g.fill(); }
+    // key stem shadow + round cap (space = a long cap)
+    g.fillStyle = '#14141C'; rr(g, k.x + u * 0.04, k.y + u * 0.1, k.w - u * 0.08, k.h - u * 0.04, sp ? u * 0.3 : Math.min(k.w, k.h) / 2); g.fill();
+    g.fillStyle = pr && o.press.ok === false ? '#F7B2B2' : shk && sv ? '#FFD45A' : isNext ? '#FFF1BE' : '#F5E9CC'; g.strokeStyle = '#1E2A44'; g.lineWidth = Math.max(1.5, u * 0.045);
+    if(sp || bk) rr(g, k.x + u * 0.04, k.y + dip, k.w - u * 0.08, k.h - u * 0.1, u * 0.3); else { g.beginPath(); g.ellipse(cx, k.y + k.h / 2 - u * 0.04 + dip, k.w / 2 - u * 0.04, k.h / 2 - u * 0.04, 0, 0, 7); }
+    g.fill(); g.stroke();
+    // finger colour ring (finger guide on)
+    if(o.fingers && f != null && !sp){ g.strokeStyle = FCOL[f]; g.globalAlpha = isNext ? 1 : 0.55; g.lineWidth = Math.max(2, u * (isNext ? 0.09 : 0.06));
+      if(bk) rr(g, k.x + u * 0.1, k.y + u * 0.06 + dip, k.w - u * 0.2, k.h - u * 0.22, u * 0.25); else { g.beginPath(); g.ellipse(cx, k.y + k.h / 2 - u * 0.04 + dip, k.w / 2 - u * 0.13, k.h / 2 - u * 0.13, 0, 0, 7); } g.stroke(); g.globalAlpha = 1; }
+    // label
+    g.fillStyle = '#1E2A44'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if(sp){ g.font = '700 ' + Math.round(u * 0.3) + 'px Nunito, sans-serif'; g.fillText('space', cx, k.y + k.h / 2 - u * 0.05 + dip); }
+    else if(bk){ g.font = '700 ' + Math.round(u * 0.42) + 'px Nunito, sans-serif'; g.fillText(shk ? '⇧' : '⌫', cx, k.y + k.h / 2 - u * 0.05 + dip); }
+    else if(T.line === 'th'){ const big = sv ? k.c2 : k.c, small = sv ? k.c : k.c2;
+      g.font = '800 ' + Math.round(u * 0.6) + 'px ' + TH_FONT; g.fillText(glyph(big), cx, k.y + k.h / 2 + u * 0.04 + dip);   /* Aowu 14:20 "bigger" */
+      g.fillStyle = 'rgba(30,42,68,.45)'; g.font = '700 ' + Math.round(u * 0.2) + 'px Nunito, sans-serif'; g.fillText(k.p.toUpperCase(), cx - k.h * 0.24, k.y + k.h * 0.24 + dip);
+      if(small){ g.fillStyle = sv ? 'rgba(30,42,68,.45)' : 'rgba(176,110,20,.95)'; g.font = '800 ' + Math.round(u * 0.25) + 'px ' + TH_FONT; g.fillText(glyph(small), cx + k.h * 0.26, k.y + k.h * 0.25 + dip); } }   /* ⇧ the second set small in gold (like a Thai keyboard) */   /* 🇹🇭 the Thai letter big, its English key small (like the stickers on a Thai keyboard) */
+    else { g.font = '700 ' + Math.round(u * 0.46) + 'px Georgia, serif'; g.fillText(k.c.toUpperCase(), cx, k.y + k.h / 2 - u * 0.06 + dip); }
+    if(k.p === 'f' || k.p === 'j'){ g.fillStyle = '#1E2A44'; rr(g, cx - u * 0.12, k.y + k.h * 0.74 + dip, u * 0.24, u * 0.05, u * 0.03); g.fill(); }   /* the bumps */
+  });
+  if(dim > 0){ g.fillStyle = 'rgba(30,24,40,' + Math.min(0.75, dim) + ')'; rr(g, T.x, T.y, T.w, T.h, u * 0.35); g.fill(); }
+}
+/* the two ghost hands = the Avatar's hands: palms under the tray's bottom row, each finger on its home key; the finger for the next key reaches to it */
+function hands(g, T, o){
+  o = o || {}; const u = T.u, a = o.alpha == null ? 0.5 : o.alpha; if(a <= 0) return;
+  const skin = o.skin || '#F2C9A0', want = o.next != null ? FINGER[o.next] : null, t = o.t || 0, sk = T.line === 'th' && needsShift(o.next) ? shiftFor(o.next) : null, wantS = sk ? (sk === 'ShiftR' ? 9 : 0) : null;   /* ⇧ the other pinky holds Shift */
+  g.save(); g.globalAlpha = a; g.lineCap = 'round';
+  [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]].forEach((fs, side) => {
+    const kf = keyP(T, side ? 'j' : 'f'), kp = keyP(T, side ? ';' : 'a'), px = (kf.x + kp.x + kf.w) / 2 + (side ? u * 0.3 : -u * 0.3), py = key(T, ' ').y + u * 0.8;
+    // palm
+    g.fillStyle = skin; g.strokeStyle = 'rgba(60,40,30,.7)'; g.lineWidth = Math.max(1.5, u * 0.04);
+    g.beginPath(); g.ellipse(px, py, u * 0.95, u * 0.42, 0, 0, 7); g.fill(); g.stroke();
+    fs.forEach(f => {
+      const home = keyP(T, HOME[f]), target = f === want ? (T.keys.find(x => x.c === o.next || x.c2 === o.next) || null) : f === wantS ? key(T, sk) : null, k = target || home;
+      const tx = f === 4 || f === 5 ? px + (side ? -u * 0.9 : u * 0.9) : k.x + k.w / 2, ty = f === 4 || f === 5 ? key(T, ' ').y + u * 0.45 : k.y + k.h / 2 + u * 0.12;
+      const bx = px + (f === 4 || f === 5 ? (side ? -u * 0.6 : u * 0.6) : (f - (side ? 7.5 : 1.5)) * u * 0.42), by = py - u * 0.3;
+      const hot = f === want || f === wantS; g.strokeStyle = skin; g.lineWidth = u * (hot ? 0.24 : 0.17); g.beginPath(); g.moveTo(bx, by); g.lineTo(tx, ty); g.stroke();
+      g.strokeStyle = 'rgba(60,40,30,.35)'; g.lineWidth = Math.max(1, u * 0.03); g.stroke();
+      if(hot){ g.globalAlpha = Math.min(1, a + 0.35); g.fillStyle = FCOL[f]; g.beginPath(); g.arc(tx, ty, u * (0.2 + 0.03 * Math.sin(t * 8)), 0, 7); g.fill(); g.globalAlpha = a; }
+    });
+  });
+  g.restore();
+}
+const api = {ROWS, ROWS_TH, TH_KEYS, PHYS, TH_FONT, MARK, glyph, clusters, needsShift, shiftFor, FINGER, FCOL, FNAME, HOME, fromCode, layout, hit, draw, hands, VERSION: 'ty-r3'};
+if(typeof window !== 'undefined') window.TyponsterKeys = api; if(typeof module !== 'undefined') module.exports = api;
+})();
