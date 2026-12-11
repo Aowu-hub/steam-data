@@ -89,6 +89,10 @@
   .ty-hall .b3-start .sp-btn{background:linear-gradient(180deg,#E9BE58,#B9851F) !important;color:#1E2A44 !important;border:3px solid #6B4A12 !important;text-shadow:0 1px 0 rgba(255,255,255,.4);}   /* 🎫 the brass ticket punch */
   #scr-add .paper,#scr-add textarea{border:3px solid transparent;background:linear-gradient(#FFFDF6,#FFFDF6) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box;}
   #scr-add textarea{background:repeating-linear-gradient(#FFFDF6 0 30px,#D6E4F2 30px 31px) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box;line-height:31px;padding-top:6px;}
+  /* 📮 ty-r5c a reply letter from Pip waits: a red wax-seal tag on the ✍️ Story Desk card */
+  .ty-mailflag{position:absolute;right:8px;top:-9px;background:#C8323A;color:#FFF6E4;font-weight:800;font-size:.72rem;padding:3px 9px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:tyMail 1.6s ease-in-out infinite;pointer-events:none;white-space:nowrap;}
+  .ui-mbtn[data-k="desk"]{position:relative;overflow:visible;}
+  @keyframes tyMail{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.06)}}
   /* 📝 ty-r3c Family Texts: cards on the line (paper + the writer's name) · the ➕ add card · the grown-up tools · the add-a-text desk */
   .line-split.fam{display:flex;align-items:center;gap:8px;flex-wrap:wrap;} .line-split .fam-grown{margin-left:auto;font-size:.78rem;min-height:32px;padding:4px 12px;}
   .map.fam{background:linear-gradient(170deg,#FFFDF6,#F5E9CC) !important;border-color:rgba(30,42,68,.35) !important;color:#1E2A44 !important;} .map.fam,.map.add{min-width:0;}   /* a long first line never widens the grid column (phone) */
@@ -109,6 +113,60 @@
   #scr-add .paper{background:#FFFDF6;border:2px solid #1E2A44;border-radius:12px;padding:10px 14px;font-family:Georgia,SPThai,Sarabun,serif;font-size:1.02rem;line-height:1.6;color:#1E2A44;min-height:48px;transform:rotate(-.4deg);box-shadow:3px 4px 0 rgba(0,0,0,.12);word-break:break-word;}
   #scr-add .paper b{background:#FFD65A;border-radius:4px;padding:0 2px;font-weight:700;} #scr-add .paper .hint{color:#8A93A6;font-style:italic;}
   #scr-add .note{font-size:.8rem;font-weight:700;color:var(--ink-soft);}
+  /* 🌟 ty-r4f + 🎨 ty-r4f2 the Daily Postcard: Postmaster Pip's card of the day (airmail edge · postmark · the station as its stamp) + the 📮 family stamp album */
+  .ty-daily{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:12px;color:#1E2A44}
+  .ty-daily .dcard{position:relative;border:5px solid transparent;border-radius:8px;padding:14px 120px 12px 16px;background:linear-gradient(#FFFDF6,#FFFDF6) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box;box-shadow:0 4px 0 rgba(107,74,18,.3);transform:rotate(-.4deg)}
+  .ty-daily .dtitle{font-family:Georgia,serif;font-weight:800;font-size:19px;color:#1E2A44}
+  .ty-daily .dnote{font-family:Georgia,serif;font-style:italic;font-size:14px;line-height:1.45;margin:6px 0 8px;color:#3A3550;background:repeating-linear-gradient(transparent 0 20px,#D6E4F2 20px 21px)}
+  .ty-daily .dmine{display:inline-block;padding:6px 12px;border-radius:8px;background:#FFE9B0;border:2px solid #B07A14;font-weight:800;font-size:14px}.ty-daily .dmine.done{background:#DDF1D6;border-color:#3E8F6A}
+  .ty-daily .dstamp0{position:absolute;top:10px;right:12px;width:74px;height:86px;background:#F2B134;border:4px dotted #FFFDF6;outline:2px solid #B07A14;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(5deg);box-shadow:2px 3px 0 rgba(0,0,0,.15)}
+  .ty-daily .dstamp0 span{font-size:34px;line-height:1}.ty-daily .dstamp0 i{font-style:normal;font-size:9px;font-weight:800;text-align:center;line-height:1.1;margin-top:3px;color:#1E2A44;padding:0 3px}
+  .ty-daily .dpost{position:absolute;top:44px;right:60px;pointer-events:none;opacity:.8;transform:rotate(-12deg)}
+  .ty-daily .dpm{width:64px;height:64px;border:3px solid #6B4A6E;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#6B4A6E;font-family:Georgia,serif;line-height:1}
+  .ty-daily .dpm b{font-size:20px}.ty-daily .dpm span{font-size:10px;font-weight:800}.ty-daily .dpm i{font-style:normal;font-size:6.5px;font-weight:800;margin-top:2px;letter-spacing:.3px}
+  .ty-daily .dwave{position:absolute;left:58px;top:16px;width:60px;height:30px;background:repeating-linear-gradient(transparent 0 5px,#6B4A6E 5px 7px);-webkit-mask:radial-gradient(10px 6px at 50% 50%,#000 98%,transparent) 0 0/20px 100%;mask:radial-gradient(10px 6px at 50% 50%,#000 98%,transparent) 0 0/20px 100%;opacity:.6}
+  .ty-daily .dalbum{background:#2B4A3A;border:4px solid #6B4A12;border-radius:12px;padding:10px 12px 12px;box-shadow:inset 0 0 0 2px #3E6A52,0 4px 0 rgba(107,74,18,.35)}
+  .ty-daily .dah{color:#F5E9CC;font-weight:800;font-size:15px;margin-bottom:8px}
+  .ty-daily .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+  .ty-daily .dst{position:relative;min-width:0;background:#FFFDF6;border:5px dotted #2B4A3A;outline:2px solid #F5E9CC;outline-offset:-7px;padding:10px 6px 8px;text-align:center;box-shadow:0 0 0 1px #F5E9CC}
+  .ty-daily .dst:nth-child(odd){transform:rotate(-1.5deg)}.ty-daily .dst:nth-child(even){transform:rotate(1.2deg)}
+  .ty-daily .dst.me{background:#FFF1C4}.ty-daily .dst.top{background:#FFE08A}.ty-daily .dst.wait{background:transparent;border:2px dashed #9FC2AE;outline:none;box-shadow:none;color:#CFE3D6;transform:none}
+  .ty-daily .dlv{font-size:26px;line-height:1.1}.ty-daily .dnm{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ty-daily .dkp{font-size:12px;font-weight:700;opacity:.85}.ty-daily .dsr{font-size:12px;letter-spacing:-1px}
+  .ty-daily .dcrown{position:absolute;top:-16px;left:-8px;font-size:22px;transform:rotate(-18deg)}.ty-daily .dfire{position:absolute;top:-10px;right:-8px;background:#C8323C;color:#FFF;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:800}
+  .ty-daily .dnone{color:#CFE3D6;font-size:14px}
+  @media (max-width:520px){.ty-daily .dcard{padding:12px 66px 12px 12px}.ty-daily .dwave{display:none}.ty-daily .dstamp0{width:54px;height:64px;top:8px;right:8px}.ty-daily .dstamp0 span{font-size:24px}.ty-daily .dstamp0 i{display:none}
+    .ty-daily .dpost{top:76px;right:-2px;transform:rotate(-12deg) scale(.62)}.ty-daily .dtitle{font-size:16px}.ty-daily .dnote{font-size:13px}.ty-daily .dgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}}
+  /* 👻 ty-r4f2 the ghost chip = a see-through ticket (Qwerty's moonlight blue) */
+  #opt-list .chip.rival.ghost{background:repeating-linear-gradient(90deg,rgba(201,215,255,.9) 0 10px,rgba(221,230,255,.9) 10px 20px) !important;border:2px dashed #4A5C9A !important;color:#2A3360 !important}
+  /* 🔔 ty-r4g BELL RELAY — the driver rota board (ticket hall) · the bell card (Qwerty's cab at night, a brass bell, the next part under a cloth) */
+  .ty-rota{grid-column:1/-1;min-width:0;width:100%;background:#2B3A55;border:4px solid #6B4A12;border-radius:12px;padding:10px 12px 12px;box-shadow:inset 0 0 0 2px #45577A,0 4px 0 rgba(107,74,18,.35);color:#F5E9CC;box-sizing:border-box}
+  .ty-rota .rh{font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ty-rota .rh small{font-weight:700;color:#C9D7FF;font-size:12.5px}
+  .ty-rota .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:8px}
+  .ty-rota .rt{position:relative;min-width:0;border:none;background:#F5E9CC;color:#1E2A44;border-radius:6px;padding:6px 6px 8px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;
+    -webkit-mask:radial-gradient(7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;opacity:.62;transition:transform .15s,opacity .15s}
+  .ty-rota .rt canvas{width:54px;height:63px}.ty-rota .rt .rn{font-weight:800;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ty-rota .rt .ro{font-size:11px;font-weight:800;color:#7A3E1C}.ty-rota .rt.on{opacity:1;background:#FFE9B0;transform:translateY(-3px)}
+  .ty-rota .rt .rb{position:absolute;top:4px;right:6px;width:24px;height:24px;border-radius:50%;background:#B07A14;color:#FFF7DD;font-weight:900;font-size:13px;line-height:24px;text-align:center;box-shadow:0 2px 0 #6B4A12}
+  .ty-rota .rnote{margin-top:8px;font-size:12.5px;color:#C9D7FF;font-weight:700}
+  .ty-bell{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,16,32,.72);padding:12px;box-sizing:border-box}
+  .ty-bell .bc{position:relative;width:min(440px,100%);max-height:100%;overflow:hidden;background:linear-gradient(#1E2A44,#2B3A55);border:4px solid #B07A14;border-radius:16px;box-shadow:0 0 0 3px #1E2A44,0 10px 30px rgba(0,0,0,.5);color:#F5E9CC;text-align:center;padding:14px 16px 16px;box-sizing:border-box}
+  .ty-bell .bbell{font-size:54px;line-height:1;display:inline-block;transform-origin:50% 8%;animation:ty-ring 1.1s ease-in-out infinite}
+  @keyframes ty-ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}25%{transform:rotate(-15deg)}40%{transform:rotate(9deg)}50%{transform:rotate(-5deg)}}
+  .ty-bell .bleg{display:inline-block;margin:4px 0 6px;background:#F5E9CC;color:#7A3E1C;font-weight:900;font-size:13px;padding:3px 12px;border-radius:4px;letter-spacing:.4px}
+  .ty-bell .bdone{font-size:14px;font-weight:700;color:#C9D7FF;margin-bottom:8px}.ty-bell .bdone b{color:#FFE9B0}
+  .ty-bell .bnext{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px}.ty-bell .bnext canvas{width:72px;height:84px;background:#F5E9CC;border-radius:10px;border:3px solid #B07A14}
+  .ty-bell .bnext .bnm{font-size:24px;font-weight:900;color:#FFE9B0;text-align:left}.ty-bell .bnext .bnm small{display:block;font-size:12.5px;color:#C9D7FF;font-weight:700}
+  .ty-bell .bcloth{margin:6px 0 10px;padding:10px 8px;border-radius:8px;background:repeating-linear-gradient(45deg,#7A2E2E 0 10px,#8C3838 10px 20px);border:2px dashed #E8B7A0;font-weight:800;font-size:13.5px;color:#FFE6DA}
+  .ty-bell .brota{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ty-bell .brota span{font-size:12px;font-weight:800;padding:3px 8px;border-radius:4px;background:#45577A;color:#C9D7FF;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ty-bell .brota span.done{background:#3E6A52;color:#DDF1D6}.ty-bell .brota span.now{background:#FFE9B0;color:#1E2A44}
+  .ty-bell .btn{width:100%;font-size:18px}
+  @media (max-height:520px){.ty-bell .bbell{font-size:34px}.ty-bell .bnext canvas{width:52px;height:60px}.ty-bell .bcloth{padding:6px;margin:4px 0 6px}.ty-bell .bc{padding:8px 12px 10px}}
+  #result-card.ty-runsheet{background:repeating-linear-gradient(#FFFBEF 0 27px,#E6EEF7 27px 28px) !important;border:4px solid #6B4A12 !important;border-radius:10px !important;position:relative}
+  #result-card.ty-runsheet::before{content:'🔔 GUARD’S RUN SHEET · THE LETTER LINE';position:absolute;top:8px;left:10px;font-size:10.5px;font-weight:900;letter-spacing:.6px;color:#7A3E1C;border:2px solid #7A3E1C;border-radius:4px;padding:1px 6px;transform:rotate(-3deg);background:#FFF3D0;z-index:1}
+  #result-card.ty-runsheet .gf-r-stats{display:flex;flex-direction:column;gap:0;align-items:stretch;border:2px solid #B9A27A;border-radius:6px;background:#FFFDF6;margin:8px 4px 4px}
+  #result-card.ty-runsheet .gf-r-stats span{background:none !important;border-radius:0 !important;border-bottom:1px dashed #B9A27A;text-align:left;padding:4px 10px;color:#1E2A44}
+  #result-card.ty-runsheet .gf-r-stats span:last-child{border-bottom:none;font-size:.8rem;color:#7A3E1C;font-weight:700}
+  #result-card.ty-runsheet .gf-r-stats span:nth-child(-n+3){font-family:Georgia,serif;background:#FFF3D0 !important}
   /* 💡 ty-r3b WHY TIPS — Chirrup holds a little tip card beside the track (never over the letters) · folds to a 💡 dot · tap = open / fold */
   .ty-tip{position:absolute;z-index:3;display:flex;gap:8px;align-items:flex-start;background:#FFF8E8;border:2px solid #1E2A44;border-left:6px solid #F2B134;border-radius:12px;padding:7px 12px 8px 8px;
     box-shadow:0 4px 0 rgba(14,22,38,.25);color:#1E2A44;font-family:'Nunito',SPThai,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transform:rotate(-.8deg);overflow:hidden;box-sizing:border-box;}

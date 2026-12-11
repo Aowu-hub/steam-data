@@ -3,7 +3,7 @@
 const GAME_ID = 'typonster';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Typonster';
 const GAME_ICON = '👾';
-const GAME_VERSION = '0.6';           // shown on the cover footer — bump with each round of your game
+const GAME_VERSION = '0.9';           // shown on the cover footer — bump with each round of your game
 const GAME_GOAL = 'Feed Qwerty the right letters — every key lays one more rail!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['learn', 'rules', 'adapt', 'polish'];   // 🌟 b6b: the 2–4 of the 11 Steps of Creation this game trains (Game Pitch "Steps" · Motto.STEPS keys) — null = by its Gameroom group
 const MOOD_FAMILY = 'story';          // 🎵 UiKit mood family until the 🎵 lane gives your game its own recipe (think · detective · climb · arena · story · board · sport)
@@ -30,7 +30,7 @@ let G = null, rafId = 0, lockHandle = null;
 // 6 levels (pitch §4): each level = a later hour of the line's day. 🌱 Basic = guided, no clock, a wrong key types nothing (can't go wrong).
 const E = window.TyponsterEngine, K = window.TyponsterKeys, TX_EN = (window.TyponsterText || {}).en, TX_TH = (window.TyponsterText || {}).th;   /* ty-r2 🇬🇧 + ty-r3 🇹🇭 sentence stations */
 let TX = TX_EN;
-const BLURB = ['Single keys · can\'t go wrong', 'Little letter groups', 'Real words · ⌫ fixes a slip', 'Fix every slip · clock on', 'The tray dims · faster', 'Blind typing · ×3'];
+const BLURB = ['Single keys · can\'t go wrong', 'Little letter groups', 'Real words · ⌫ fixes a slip', 'Fix every slip · clock on', 'The tray dims · a slip = hiccup', 'Blind tray · hold Tab 👀 · ×3'];   /* ty-r4d */
 const LEVELS = E.LEVELS.map((L, i) => Object.assign({}, L, {emoji: L.em, blurb: BLURB[i], mult: L.mult}));
 // 🗺️ the Letter Line (pitch §1b ⏳ one route = one day): each station opens new keys and has people waiting for a letter (📖 reconnect the towns)
 const STATIONS_EN_ = E.STATIONS_EN.map((s, i) => Object.assign({}, s, [
@@ -98,13 +98,59 @@ const lsx = () => PICK.line === 'en' ? '' : '_' + PICK.line;   /* each line keep
 const isTh = () => PICK.line === 'th';
 const keyDisp = c => /[\u0E00-\u0E7F]/.test(c) ? K.glyph(c) : String(c).toUpperCase();   /* a Thai mark alone sits on ◌ */
 const SIZES = [{k: 's', icon: '✉️', name: 'Postcard', sub: '30 keys · ×1'}, {k: 'm', icon: '📨', name: 'Letter', sub: '60 keys · ×2'}, {k: 'l', icon: '📜', name: 'Long letter', sub: '120 keys · ×4'}, {k: 'xl', icon: '📦', name: 'Parcel', sub: '200 keys · ×6.7'}];
-const MODE_GROUPS = [{k: 'line', icon: '🛤️', en: 'The Letter Line', th: 'เส้นทางจดหมาย', c: '#2F6FB5'}, {k: 'challenge', icon: '🏁', en: 'Challenges', th: 'ท้าทาย', c: '#C98F1E'}];
+const MODE_GROUPS = [{k: 'line', icon: '🛤️', en: 'The Letter Line', th: 'เส้นทางจดหมาย', c: '#2F6FB5'}, {k: 'challenge', icon: '🏁', en: 'Challenges', th: 'ท้าทาย', c: '#C98F1E'}, {k: 'write', icon: '✍️', en: 'Write', th: 'เขียน', c: '#8A5A2E'}];   /* ✍️ ty-r5a */
 const MODES = [{k: 'line', g: 'line', icon: '🛤️', name: 'Letter Line', type: 'A typing journey', sub: 'Feed Qwerty the letters, deliver the message'},
-  {k: 'express', g: 'challenge', icon: '⚡', name: 'Express', type: 'A race', sub: 'Race Puff, Tweet or Zip to the station'},       /* ty-r2 pitch §2 */
+  {k: 'express', g: 'challenge', icon: '⚡', name: 'Express', type: 'A race', sub: 'Race Puff the handcar, Tweet the pigeon, Zip the drone — or 👻 your own best run'},       /* ty-r2 pitch §2 */
   {k: 'cargo', g: 'challenge', icon: '🥚', name: 'Careful Cargo', type: 'A careful run', sub: '3 eggs on board — a wrong key cracks one'},
-  {k: 'para', g: 'challenge', icon: '📄', name: 'Paragraph', type: 'A story page', sub: 'A whole story page from a station — from 🔦, typed in one go'}];   /* 📄 ty-r3b pitch §3e */
-window.MODE_TYPE = {line: 'A typing journey', express: 'A race', cargo: 'A careful run', para: 'A story page'};
-const RIVALS = ['puff', 'tweet', 'zip'];   /* 🐌 the slow handcar · 🐦 the pigeon post · 🚁 the mail drone (fast, drops letters you can see) */
+  {k: 'daily', g: 'challenge', icon: '🌟', name: 'Daily Postcard', type: 'The card of the day', sub: 'Postmaster Pip pins one card each morning — the whole family types it, your first try gets the stamp'},   /* 🌟 ty-r4f plan ty-r4p2 §5 */
+  {k: 'para', g: 'challenge', icon: '📄', name: 'Paragraph', type: 'A story page', sub: 'A whole story page from a station — from 🔦, typed in one go'},
+  {k: 'relay', g: 'challenge', icon: '🔔', name: 'Bell Relay', type: 'A team run', sub: '2–4 family drivers, one keyboard — each types a leg, then rings Qwerty’s bell for the next'},
+  {k: 'desk', g: 'write', icon: '✍️', name: 'Story Desk', type: 'Your own story', sub: 'The last car of the line: Qwerty is a typewriter again — your page rolls out, the words are yours'}];   /* ✍️ ty-r5a plan ty-r5p §2 */   /* 🔔 ty-r4g plan ty-r4p2 §6 */   /* 📄 ty-r3b pitch §3e */
+window.MODE_TYPE = {line: 'A typing journey', express: 'A race', cargo: 'A careful run', para: 'A story page', daily: 'The card of the day', relay: 'A team run', desk: 'Your own story'};
+/* 🌟 ty-r4f DAILY POSTCARD (plan ty-r4p2 §5): one message a day, the same for the whole family — a sentence station picked by the date (🇬🇧 G1–G14 · 🇹🇭 its ladder), seed = date + line, size 📨 Letter.
+   Each player picks a level (scores × level as usual; the words are the same, 🌱🐣 type . for ! and no tunnels). The FIRST finished try of the day is the stamp → TyponsterCode.gs saveTyponsterDaily
+   (tab Typing Daily) · later tries are practice · the 🌟 family board (today's stamps + 🔥 streaks) sits where the stations are. 📲 offline app = this device only (its own sheet). */
+const DAILY = {board: {}, busy: {}};
+const dailyLine = () => PICK.line === 'th' ? 'th' : 'en';
+const dayStr = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dailyNow(){ const ln = dailyLine(), B = DAILY.board[ln], date = B && B.date || dayStr(), T = ln === 'th' ? TX_TH : TX_EN, n = T && T.LADDER ? T.LADDER.length : 1;
+  const day = Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5), g = ((day % n) + n) % n; let h = 2166136261; for(const c of date + '|' + ln){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const ST = ln === 'th' ? STATIONS_TH_ : STATIONS_EN_; return {date, line: ln, g, st: ST.findIndex(s => s.g === g), seed: (h >>> 0) || 7}; }
+function dailyMake(lvl){ const D = dailyNow(), T = D.line === 'th' ? TX_TH : TX_EN, m = T.make({g: D.g, level: 3, size: 'm', seed: D.seed});   /* the same words for everyone */
+  if(lvl < 3) m.text = m.text.replace(/!/g, '.'); if(lvl < 2) m.switches = []; return m; }
+const dailyMineKey = () => 'daily_' + dailyNow().date + '_' + dailyLine();   /* this device remembers its stamp too (no internet / 📲 offline) */
+function dailyMine(){ const B = DAILY.board[dailyLine()]; if(B && B.mine) return B.mine; try{ const v = JSON.parse(ls.get(dailyMineKey()) || 'null'); return v && v.k != null ? v : null; }catch(e){ return null; } }
+function dailyLoad(force){ const ln = dailyLine(); if(DEMO || DAILY.busy[ln] || (DAILY.board[ln] && !force)) return; DAILY.busy[ln] = 1;
+  google.script.run.withSuccessHandler(r => { DAILY.busy[ln] = 0; if(r && r.ok){ DAILY.board[ln] = r; if(PICK.mode === 'daily' && dailyLine() === ln && $('ty-daily')) dailyDraw(); } })
+    .withFailureHandler(() => { DAILY.busy[ln] = 0; }).getTyponsterDaily(S.player, ln); }
+function dailySave(st, stars, score, lvl){ const D = dailyNow(), first = !dailyMine(), me = {name: S.player, lvl, k: st.kpm, a: st.acc, s: stars, score, sec: st.sec};
+  if(!first) return false; ls.set(dailyMineKey(), JSON.stringify(me)); const B = DAILY.board[D.line] = DAILY.board[D.line] || {ok: true, date: D.date, line: D.line, today: [], streak: {}};
+  B.mine = me; B.today = (B.today || []).filter(x => x.name !== S.player).concat([me]).sort((p, q) => q.score - p.score); B.streak = B.streak || {}; B.streak[S.player] = B.streak[S.player] || 1;
+  if(!DEMO) google.script.run.withSuccessHandler(r => { if(r && r.ok){ DAILY.board[D.line] = r; if(r.mine) ls.set(dailyMineKey(), JSON.stringify(r.mine)); } }).withFailureHandler(() => {})
+    .saveTyponsterDaily(S.player, {date: D.date, line: D.line, lvl, kpm: st.kpm, acc: st.acc, stars, score, sec: st.sec});
+  return true; }
+const dateNice = s => { try{ return new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'}); }catch(e){ return s; } };
+function dailyDraw(){ const el = $('ty-daily'); if(!el) return; const D = dailyNow(), th = D.line === 'th', S0 = (th ? STATIONS_TH_ : STATIONS_EN_)[D.st] || {}, B = DAILY.board[D.line] || {today: [], streak: {}}, mine = dailyMine();   /* 🎨 ty-r4f2 */
+  const names = (S.players || []).map(p => p.Name).filter(Boolean), stamped = (B.today || []).slice(), rest = names.filter(n => !stamped.some(x => x.name === n)), esc = UI.esc, fire = n => (B.streak || {})[n];
+  const pm = dateNice(D.date).split(' '), stamp = (x, i) => '<div class="dst' + (x.name === S.player ? ' me' : '') + (i === 0 ? ' top' : '') + '">' + (i === 0 ? '<span class="dcrown">👑</span>' : '') +
+    '<div class="dlv">' + LEVELS[x.lvl | 0].emoji + '</div><div class="dnm">' + esc(x.name) + '</div><div class="dkp">' + x.k + ' a min · ' + x.a + ' %</div><div class="dsr">' + '⭐'.repeat(x.s | 0) + '</div>' +
+    (fire(x.name) ? '<span class="dfire">🔥 ' + fire(x.name) + '</span>' : '') + '</div>';
+  el.innerHTML = '<div class="dcard"><div class="dpost"><div class="dpm"><b>' + esc(pm[1] || '') + '</b><span>' + esc((pm[2] || '').toUpperCase()) + '</span><i>LETTER LINE</i></div><div class="dwave"></div></div>' +
+    '<div class="dstamp0"><span>' + esc(S0.em || '✉️') + '</span><i>' + esc(S0.name || '') + '</i></div>' +
+    '<div class="dtitle">🌟 ' + (th ? 'โปสการ์ดประจำวัน' : 'Postcard of the day') + ' · ' + esc(dateNice(D.date)) + '</div>' +
+    '<div class="dnote">' + (th ? 'ถึงทุกคนในบ้าน — ' : 'Dear family — ') + 'Postmaster Pip pinned today’s card: a 📨 Letter for <b>' + esc((S0.who || '') + ' ' + (S0.name0 || '')) + '</b> · ' + esc(S0.why || '') + '. Everyone types the same words; your <b>first</b> try gets your stamp in the album.</div>' +
+    '<div class="dmine' + (mine ? ' done' : '') + '">' + (mine ? '✅ Your stamp is in the album: ' + LEVELS[mine.lvl | 0].emoji + ' ' + mine.k + ' a min · ' + mine.a + ' % ' + '⭐'.repeat(mine.s | 0) + ' — more runs are practice' : '✉️ No stamp yet — your FIRST try today goes in the album!') + '</div></div>' +
+    '<div class="dalbum"><div class="dah">📮 ' + (th ? 'สมุดแสตมป์ของบ้าน' : 'The family stamp album') + ' · ' + esc(dateNice(D.date)) + '</div><div class="dgrid">' +
+    stamped.map(stamp).join('') + rest.map(n => '<div class="dst wait"><div class="dlv">⏳</div><div class="dnm">' + esc(n) + '</div><div class="dkp">not yet</div>' + (fire(n) ? '<span class="dfire">🔥 ' + fire(n) + '</span>' : '') + '</div>').join('') +
+    (stamped.length || rest.length ? '' : '<div class="dnone">No stamps yet today — be the first! 📮</div>') + '</div></div>'; }
+const RIVALS = ['puff', 'tweet', 'zip'];
+/* 👻 ty-r4e Ghost Qwerty (plan ty-r4p2 §4): your best run per line · station · level · size (⌨️ / 🖐️ and 🖋️ Ink apart) is kept on this device, per player (≈ 1 KB of key times).
+   ⚡ Express gets a 4th chip 👻 You (a see-through Qwerty runs your best) · 💀 races Zip + your ghost together · beat it = your run is the new ghost + 🦗 Chirrup cheers. */
+const GHOST_B = {em: '👻', name: 'You'};
+const ghostKey = (o) => 'ghost' + (o.line === 'en' ? '' : '_' + o.line) + '_' + o.st + '_' + o.lvl + '_' + o.size + (o.thumb ? '_th' : '') + (o.lvl === 5 && o.ink ? '_ink' : '');
+const ghostPick = () => ({line: PICK.line, st: PICK.st, lvl: PICK.lvl, size: PICK.size, thumb: thumbOnly(), ink: PICK.ink});
+const ghostGet = o => (PICK.fam && PICK.mode !== 'para') ? null : E.ghostOf(ls.get(ghostKey(o || ghostPick())));
+const ghostRival = (gh, len) => ({k: 'ghost', B: GHOST_B, gh, len, run: {at: 0}, doneT: null, typo: -9});   /* 🐌 the slow handcar · 🐦 the pigeon post · 🚁 the mail drone (fast, drops letters you can see) */
 // 🌱 BORN SPLIT (📏 rule, 🧱 b6a): a big new piece (Paragraph, Story Desk, Thai text) is born as its own file — pitch §7 file list.
 const PART_OF = mode => null;
 function partReady(mode){ const f = PART_OF(mode); return !f || (typeof GameParts !== 'undefined' && GameParts.has(f)); }
@@ -122,11 +168,74 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'line', st: 0, size: 's', lvl: 0, fingers: true, bot: 'tweet', line: 'en', fam: null};   /* 📝 ty-r3c fam = the id of a family text (null = a station) */
-function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+const PICK = {mode: 'line', st: 0, size: 's', lvl: 0, fingers: true, bot: 'tweet', line: 'en', fam: null, ink: false};   /* 🖋️ ty-r4d Ink only (💀) */   /* 📝 ty-r3c fam = the id of a family text (null = a station) */
+/* 🔔 ty-r4g BELL RELAY (plan ty-r4p2 §6): PICK.crew = 2–4 family drivers in rota order · ONE letter (size = each leg × drivers) cut into legs at spaces ·
+   each leg = a normal run with the driver's avatar · between legs the 🔔 bell card · the 🏁 run sheet at the end. No level results, no ghost, no tunnels opened:
+   each driver gets 🔔 relays + keysTyped (+ 🇹🇭 thaiKeys) through saveFeats — personal kpm / accuracy records stay as they are. */
+const RELAY = {on: false, legs: [], i: 0, res: [], crew: [], lvl: 0, st: 0, size: 's', line: 'en'};
+PICK.crew = [];
+const crewOk = () => PICK.crew.filter(n => (S.players || []).some(p => p.Name === n));
+function relayCut(m, n){   /* cut one letter into n legs at spaces (never inside a tunnel word) · 🇹🇭 at the word ends when a line has no spaces */
+  const t = m.text, sw = m.switches || [], inSw = i => sw.some(w => i > w.at && i <= w.at + w.len + 1);
+  let cuts = []; for(let i = 1; i < t.length; i++) if(t[i - 1] === ' ' && t[i] !== ' ' && !inSw(i)) cuts.push(i);
+  if(cuts.length < n - 1) cuts = (m.words && m.words.length ? m.words : famWordEnds(t)).filter(i => i > 0 && i < t.length && !inSw(i));
+  const at = [0]; for(let k = 1; k < n; k++){ const want = Math.round(t.length * k / n); let best = null; cuts.forEach(c => { if(c > at[at.length - 1] + 2 && (best == null || Math.abs(c - want) < Math.abs(best - want))) best = c; }); if(best != null && best < t.length - 2) at.push(best); }
+  at.push(t.length);
+  const legs = []; for(let k = 0; k + 1 < at.length; k++){ const a = at[k], b0 = at[k + 1], txt = t.slice(a, b0).replace(/ +$/, ''), b = a + txt.length;
+    legs.push({text: txt, switches: sw.filter(w => w.at >= a && w.at + w.len <= b).map(w => Object.assign({}, w, {at: w.at - a})), words: (m.words || []).filter(i => i > a && i <= b).map(i => i - a)}); }
+  return legs; }
+function relayBegin(){ const crew = crewOk(), th = isTh(), lvl = PICK.lvl, st = PICK.st, SS = STATIONS[st], seed = (window.TY_SEED || (Date.now() >>> 0)) ^ 0x4e11, want = Math.min(400, E.SIZES[PICK.size] * crew.length);
+  const m = SS.g != null && TX ? TX.make({g: SS.g, level: lvl, size: want, seed}) : {text: E.textFor({line: PICK.line, words: th && TX_TH ? TX_TH.WORDS : null, station: st, level: lvl, size: want, seed}), switches: []};
+  Object.assign(RELAY, {on: true, legs: relayCut(m, crew.length), i: 0, res: [], crew, lvl, st, size: PICK.size, line: PICK.line});
+  while(RELAY.legs.length < crew.length) RELAY.legs.push(RELAY.legs[RELAY.legs.length - 1]);   /* a very short letter: the last drivers type the last leg again */
+  startGame(lvl); }
+function relayEnd(){ RELAY.on = false; RELAY.legs = []; RELAY.res = []; const b = $('ty-bell'); if(b) b.remove(); }
+function relayBell(){   /* 🔔 the hand-over card: who just drove · the next driver · the next leg under the cloth */
+  const i = RELAY.i, who = RELAY.crew[i], prev = RELAY.res[RELAY.res.length - 1], esc = UI.esc, n = RELAY.crew.length;
+  let el = $('ty-bell'); if(!el){ el = document.createElement('div'); el.id = 'ty-bell'; el.className = 'ty-bell'; document.body.appendChild(el); }
+  el.innerHTML = '<div class="bc"><div class="bbell">🔔</div><div><span class="bleg">LEG ' + (i + 1) + ' OF ' + n + ' · SIGNAL POST ' + i + ' → ' + (i + 1 === n ? '🏁 ' + esc(STATIONS[RELAY.st].name) : i + 1) + '</span></div>' +
+    (prev ? '<div class="bdone">✅ <b>' + esc(prev.name) + '</b> drove leg ' + i + ' · ' + prev.st.kpm + ' a min · ' + prev.st.acc + ' %</div>' : '') +
+    '<div class="brota">' + RELAY.crew.map((c, k) => '<span class="' + (k < i ? 'done' : k === i ? 'now' : '') + '">' + (k < i ? '✓ ' : k === i ? '🔔 ' : (k + 1) + ' ') + esc(c) + '</span>').join('') + '</div>' +
+    '<div class="bnext"><canvas width="144" height="168"></canvas><div class="bnm">' + esc(who) + '<small>takes the driver’s seat</small></div></div>' +
+    '<div class="bcloth">🧺 The next part of the letter is under the cloth — no peeking till the bell!</div>' +
+    '<button class="btn sp-btn sp-primary" id="btn-bell" data-sound="pop">Pass the bell to ' + esc(who) + ' ▶</button></div>';
+  try{ drawPreviewCanvas(el.querySelector('canvas'), myAvatar(who), {name: who, t: 1}); }catch(e){}
+  try{ UISound.play('unlock'); if(UISound.tone){ UISound.tone(1320, 0.18, {type: 'sine', gain: 0.18}); setTimeout(() => UISound.tone(1320, 0.25, {type: 'sine', gain: 0.14}), 260); } }catch(e){}
+  const go = () => { document.removeEventListener('keydown', key, true); el.remove(); startGame(RELAY.lvl); }, key = e => { if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); go(); } };
+  setTimeout(() => document.addEventListener('keydown', key, true), 500);   /* the last driver's keys don't skip the card */
+  $('btn-bell').onclick = () => { document.removeEventListener('keydown', key, true); go(); }; }
+function relayDone(){   /* 🏁 the guard's run sheet */
+  const R = RELAY.res, sum = k => R.reduce((a, r) => a + (r.st[k] || 0), 0), keys = sum('keys'), right = sum('right'), sec = Math.round(sum('sec') * 10) / 10, good = R.reduce((a, r) => a + r.st.kpm * r.st.sec / 60, 0);
+  const team = {keys, right, wrong: sum('wrong'), peeks: sum('peeks'), acc: keys ? Math.round(1000 * right / keys) / 10 : 100, kpm: sec ? Math.round(good / sec * 60) : 0, sec};
+  const stars = E.stars(team, RELAY.lvl, true), score = E.score(team, RELAY.lvl, E.SIZES[RELAY.size] * R.length), th = RELAY.line === 'th', SS = STATIONS[RELAY.st], NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
+  const jobs = R.map(r => ({name: r.name, stats: {keysTyped: r.st.right, relays: 1, thaiKeys: th ? r.st.right : 0, games: 1}}));
+  GF.result({wrap: $('result'), card: $('result-card'), win: true, icon: '🔔', title: 'Delivered together!', sub: SS.reply, stars, score, steps: GAME_STEPS, misses: team.wrong,
+    stats: [['⏱️', 'team time ' + sec + ' s'], ['🎯', team.acc + ' % right keys · the whole crew'], ['⚡', team.kpm + ' keys a minute · the whole crew']].concat(R.map((r, k) => [NUM[k] || '🔔', r.name + ' · ' + r.st.kpm + ' a min · ' + r.st.acc + ' % · ' + r.st.sec + ' s'])).concat([['🔔', 'a Bell Relay for each driver · personal records stay as they are']]),
+    save: DEMO ? null : 'Saving each driver’s keys…', buddy: {name: R[0].name, av: myAvatar(R[0].name)},
+    levels: () => backToMenu(), again: () => { hideResult(); relayBegin(); }, next: () => backToMenu(), nextText: '🔔 Driver rota ▶'});
+  const sheet = $('result-card'); if(sheet) sheet.classList.add('ty-runsheet');
+  if(DEMO) return; const notes = [];
+  jobs.forEach(j => google.script.run.withSuccessHandler(fe => { (fe && fe.newTitles || []).forEach(t => notes.push('🏷️ ' + UI.esc(j.name) + ': ' + t.icon + ' ' + UI.esc(t.name)));
+      (fe && fe.newBadges || []).forEach(b => notes.push(b.medal + ' ' + UI.esc(j.name) + ': ' + b.icon + ' ' + UI.esc(b.name))); const n2 = $('save-note'); if(n2) n2.innerHTML = '✅ Saved for ' + R.map(r => UI.esc(r.name)).join(' · ') + (notes.length ? '<br>' + notes.join('<br>') : ''); })
+    .withFailureHandler(() => { writePending(readPending().concat([{feats: true, name: j.name, stats: j.stats}])); }).saveFeats(j.name, GAME_ID, j.stats)); }
+function relayRota(){   /* 👥 4. the driver rota board (only for 🔔 Bell Relay) */
+  const box = $('players-box'), esc = UI.esc; box.innerHTML = ''; const crew = crewOk();
+  const d = document.createElement('div'); d.className = 'ty-rota'; d.id = 'ty-rota';
+  d.innerHTML = '<div class="rh">🔔 The driver rota <small>tap 2–4 drivers — the order you tap is the order they drive</small></div><div class="rgrid"></div><div class="rnote">' +
+    (crew.length >= 2 ? '🚂 ' + crew.length + ' legs · each driver types about ' + E.SIZES[PICK.size] + ' keys, then rings the bell' : '👥 Pick at least 2 drivers — one keyboard, one letter, one team') + '</div>';
+  const g = d.querySelector('.rgrid');
+  (S.players || []).forEach(p => { const k = crew.indexOf(p.Name), b = document.createElement('button'); b.className = 'rt' + (k >= 0 ? ' on' : ''); b.dataset.k = p.Name; b.setAttribute('data-sound', 'pop');
+    b.innerHTML = (k >= 0 ? '<span class="rb">' + (k + 1) + '</span>' : '') + '<canvas width="144" height="168"></canvas><div class="rn">' + esc(p.Name) + '</div><div class="ro">' + (k >= 0 ? ['1st', '2nd', '3rd', '4th'][k] + ' leg' : 'tap to join') + '</div>';
+    try{ drawPreviewCanvas(b.querySelector('canvas'), myAvatar(p.Name), {name: p.Name, t: 1}); }catch(e){}
+    b.onclick = () => { const c = crewOk(), j = c.indexOf(p.Name); if(j >= 0) c.splice(j, 1); else if(c.length >= 4){ UISound.play('error'); UI.toast('🔔 4 drivers at most — one bell, four seats'); return; } else c.push(p.Name);
+      PICK.crew = c; ls.set('crew', JSON.stringify(c)); relayRota(); markPicks(); };
+    g.appendChild(b); });
+  box.appendChild(d); }
+function myAvatar(name){ const a = S.avatars[name || (G && G.driver) || S.player];   /* 🔔 ty-r4g a relay leg draws its driver */ return a ? fixAv(a) : defaultAvatar(name || (G && G.driver) || S.player || GAME_ID); }
 function showScreen(name){
-  ['player', 'menu', 'play', 'add', 'why'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name)); document.documentElement.classList.toggle('ty-hall', name !== 'play');   /* 🚉 ty-r3c look 2 */
-  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+  ['player', 'menu', 'play', 'add', 'why', 'desk'].forEach(s => { const x = $('scr-' + s); if(x) x.classList.toggle('hidden', s !== name); });   /* ✍️ ty-r5a scr-desk is made by TyponsterDesk */
+  document.documentElement.classList.toggle('ty-hall', name !== 'play');   /* 🚉 ty-r3c look 2 */
+  $('back-btn').classList.toggle('hidden', name === 'play' || name === 'desk'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
 }
 function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
 function canPlay(i){ const u = progressOf(S.player).unlocked || 0; if(i >= 3 && thumbOnly()) return false; return i === 5 ? u >= 5 : i <= u; }
@@ -146,13 +255,25 @@ function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   setLine(ls.get('line')); PICK.st = Math.min(Number(ls.get('st' + lsx())) || 0, lineOpen()); PICK.size = SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 's';
-  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.fingers = ls.get('fingers') !== '0';
-  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'line'; PICK.bot = RIVALS.includes(ls.get('bot')) ? ls.get('bot') : LEVELS[PICK.lvl].bot;
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.fingers = ls.get('fingers') !== '0'; PICK.ink = ls.get('ink') === '1';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'line'; PICK.bot = RIVALS.includes(ls.get('bot')) || ls.get('bot') === 'ghost' ? ls.get('bot') : LEVELS[PICK.lvl].bot;   /* 👻 ty-r4e */
   PICK.fam = ls.get('fam') || null; famLoad();   /* 📝 ty-r3c */
+  try{ PICK.crew = JSON.parse(ls.get('crew') || 'null') || [name]; }catch(e){ PICK.crew = [name]; }   /* 🔔 ty-r4g */
   $('who-name').textContent = name; renderSetup(); showScreen('menu');
   if(MODE_LINK) startSetup(); else openCover();
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
+/* ✍️ ty-r5a STORY DESK (plan ty-r5p): the writing van lives in TyponsterDesk.html (window.TyDesk) — the page only opens it and takes the player back to the menu */
+function openDesk(){ if(!window.TyDesk){ UI.toast('✍️ The writing van is not here yet — reload the page'); return; } UISound.play('pop');
+  TyDesk.open({player: S.player, line: PICK.line === 'th' ? 'th' : 'en', server: !DEMO && !!(window.google && google.script && google.script.run), showScreen: () => showScreen('desk'), back: () => { MAIL.asked = false; renderSetup(); showScreen('menu'); }, feats: deskFeats}); }
+/* 📮 ty-r5c POST TO PIP: the desk sends its 🏅 feats here (saveFeats, kept for later when the network is down) · the 📮 flag on the Story Desk card when Pip wrote back */
+function deskFeats(st){ if(DEMO || !(window.google && google.script && google.script.run)) return; const name = S.player, stats = Object.assign({games: 0}, st);
+  google.script.run.withFailureHandler(() => { writePending(readPending().concat([{feats: true, name, stats}])); }).saveFeats(name, GAME_ID, stats); }
+const MAIL = {asked: false, n: 0};
+function deskFlag(){ const b = document.querySelector('#mode-box .ui-mbtn[data-k="desk"]'); if(!b) return; let f = b.querySelector('.ty-mailflag');
+  if(!MAIL.n){ if(f) f.remove(); return; } if(!f){ f = document.createElement('span'); f.className = 'ty-mailflag'; b.appendChild(f); } f.textContent = '📮 ' + (MAIL.n > 1 ? MAIL.n + ' letters' : 'a letter') + ' from Pip!'; }
+function deskFlagAsk(){ if(MAIL.asked || DEMO || !S.player || !(window.google && google.script && google.script.run)) return; MAIL.asked = true;
+  google.script.run.withSuccessHandler(r => { MAIL.n = r && r.replies || 0; deskFlag(); }).withFailureHandler(() => {}).getTyponsterReplyFlag(S.player); }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
 let Cover = null;
 function openCover(){
@@ -164,12 +285,15 @@ function openCover(){
   Cover.show();
 }
 function renderSetup(){
-  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { if(k === 'desk'){ openDesk(); return false; }   /* ✍️ ty-r5a the desk is its own van, not a setup */
+    PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
+  deskFlag(); deskFlagAsk();   /* 📮 ty-r5c */
   // 🗺️ 2. the station on the Letter Line (= which keys) + the message size
   if((numL() && (thumbOnly() || PICK.mode === 'para')) || (sigL() && PICK.mode === 'para')){ setLine('en'); PICK.st = Math.min(Number(ls.get('st')) || 0, lineOpen()); }   /* 📡 ty-r4a no story pages in Morse */   /* 🔢 ty-r3d a phone never lands on a number line */
   const lb0 = $('line-list'); lb0.innerHTML = '';   /* 🇬🇧 / 🇹🇭 ty-r3: one line a round (pitch §1) */
   if(PICK.mode === 'para' && STATIONS[PICK.st] && STATIONS[PICK.st].g == null && lineOpen() >= KEY_N) PICK.st = KEY_N;   /* 📄 ty-r3b a page comes from a sentence station */
-  LINES.forEach(l => { if((l.pc && (thumbOnly() || PICK.mode === 'para')) || (l.nopara && PICK.mode === 'para')) return; const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip line'; b.dataset.k = l.k; b.setAttribute('data-sound', 'pop'); b.textContent = l.icon + ' ' + l.name;
+  if((PICK.mode === 'daily' || PICK.mode === 'relay') && PICK.line !== 'en' && PICK.line !== 'th'){ setLine('en'); PICK.st = Math.min(Number(ls.get('st')) || 0, lineOpen()); }   /* 🌟 ty-r4f */
+  LINES.forEach(l => { if((l.pc && (thumbOnly() || PICK.mode === 'para' || PICK.mode === 'daily' || PICK.mode === 'relay')) || (l.nopara && (PICK.mode === 'para' || PICK.mode === 'daily' || PICK.mode === 'relay'))) return; const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip line'; b.dataset.k = l.k; b.setAttribute('data-sound', 'pop'); b.textContent = l.icon + ' ' + l.name;
     b.onclick = () => { if(PICK.line === l.k) return; setLine(l.k); ls.set('line', l.k); PICK.st = Math.min(Number(ls.get('st' + lsx())) || 0, lineOpen()); renderSetup(); }; lb0.appendChild(b); });
   const mb = $('map-list'); mb.innerHTML = ''; const open = lineOpen();
   STATIONS.forEach((s, i) => { const b = document.createElement('button'), on = i <= open; b.className = 'pick card map st' + (on ? '' : ' locked') + (PICK.mode === 'para' && s.g == null ? ' para-off' : ''); b.dataset.k = i; b.setAttribute('data-sound', on ? 'pop' : 'none');
@@ -181,7 +305,9 @@ function renderSetup(){
       (s.kind ? '<span class="sent">' + {price: '💰 12.50', phone: '📞 081-234-5678', score: '🏆 105 · 9.58'}[s.kind] + '</span>' : s.g != null ? '<span class="sent">' + (isTh() ? '✉️ ประโยคจริง' : '✉️ real sentences') + '</span>' : s.bin ? '<span class="sent">💡 ' + (s.bin === 4 ? '8 4 2 1 · 0–15' : '128 … 1 · 0–255') + '</span>' : s.read ? '<span class="sent">🌅 signal → letter</span>' : s.sig && s.keys.length > 6 ? '<span class="sent">📡 + ' + s.keys.toUpperCase().split('').join(' ') + '</span>' : s.sig ? [...s.keys].map(c => '<i class="sg">' + c.toUpperCase() + ' <b>' + sigShow(E.MORSE[c]) + '</b></i>').join('') : [...s.keys].map(c => '<i' + (isTh() ? ' class="th"' : '') + '>' + UI.esc(keyDisp(c)) + '</i>').join('')) + '</div><div class="sub">' + (on ? s.who + ' ' + UI.esc(s.en || s.why) : 'Tunnel closed — deliver to the station before') + '</div>';
     b.onclick = () => { if(PICK.mode === 'para' && s.g == null){ UISound.play('error'); UI.toast(isTh() ? '📄 Story pages come from the ✉️ sentence stations (ประโยคจริง)' : '📄 Story pages come from the ✉️ sentence stations'); return; }
       if(!on){ UISound.play('error'); UI.toast('🚇 This tunnel opens when you deliver to the station before it'); return; } PICK.st = i; ls.set('st' + lsx(), i); famPick(null); markPicks(); }; mb.appendChild(b); });
-  if(!numL() && !sigL() && PICK.mode !== 'para') famCards(mb);   /* 📝 ty-r3c the family's texts at the end of the line (🔢 not on the number lines) */
+  if(!numL() && !sigL() && PICK.mode !== 'para' && PICK.mode !== 'daily' && PICK.mode !== 'relay') famCards(mb);   /* 🔔 ty-r4g a relay letter comes from a station */
+  $('map-head').textContent = PICK.mode === 'daily' ? '🌟 2. Pip’s card of the day + the family stamp album' : '🗺️ 2. Station on the Letter Line';   /* 🌟 ty-r4f */
+  if(PICK.mode === 'daily'){ mb.innerHTML = '<div class="ty-daily" id="ty-daily"></div>'; dailyDraw(); dailyLoad(true); }   /* 📝 ty-r3c the family's texts at the end of the line (🔢 not on the number lines) */
   const sb = $('size-list'); sb.innerHTML = '';
   SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop'); b.textContent = m.icon + ' ' + m.name + ' · ' + m.sub;
     b.onclick = () => { PICK.size = m.k; ls.set('size', m.k); markPicks(); }; sb.appendChild(b); });
@@ -194,27 +320,36 @@ function renderSetup(){
       (kb ? 'Plug in a keyboard for this level' : L.hardcore && !ok ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
     b.onclick = () => { if(!ok){ UISound.play('error'); UI.toast(kb ? '⌨️ Plug in a keyboard for the full line — thumbs ride up to 🔦 Intermediate' : i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Clear the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
     lb.appendChild(b); });
-  $('players-sec').classList.add('hidden');
+  $('players-sec').classList.toggle('hidden', PICK.mode !== 'relay'); if(PICK.mode === 'relay') relayRota();   /* 🔔 ty-r4g the driver rota */
   // ⚙️ 5. options
   const ob = $('opt-list'); ob.innerHTML = '';
   const fg = document.createElement('button'); fg.className = 'sp-btn sp-secondary chip'; fg.id = 'opt-fingers'; fg.setAttribute('data-sound', 'pop');
   fg.onclick = () => { PICK.fingers = !PICK.fingers; ls.set('fingers', PICK.fingers ? 1 : 0); markPicks(); }; ob.appendChild(fg);
   const wb = document.createElement('button'); wb.className = 'sp-btn sp-secondary chip'; wb.id = 'opt-why'; wb.setAttribute('data-sound', 'pop'); wb.textContent = '🎴 Why book · ' + whyCount() + ' / ' + whyAll().length; wb.onclick = () => openWhy(); ob.appendChild(wb);   /* 🎴 ty-r3b */
+  if(PICK.lvl === 5){ const ib = document.createElement('button'); ib.className = 'sp-btn sp-secondary chip'; ib.id = 'opt-ink'; ib.setAttribute('data-sound', 'pop'); ib.title = 'Experts: no ⌫ — a wrong key stays as a bent plank. Its own 🖋️ badge + records.';
+    ib.onclick = () => { PICK.ink = !PICK.ink; ls.set('ink', PICK.ink ? 1 : 0); markPicks(); }; ob.appendChild(ib); }   /* 🖋️ ty-r4d Ink only switch (💀) */
   if(PICK.mode === 'express') RIVALS.forEach(k => { const B = E.BOTS[k], c = document.createElement('button'); c.className = 'sp-btn sp-secondary chip rival'; c.dataset.k = k; c.setAttribute('data-sound', 'pop');
     c.textContent = B.em + ' Race ' + B.name + ' · ' + B.kpm + ' a min'; c.onclick = () => { PICK.bot = k; ls.set('bot', k); markPicks(); }; ob.appendChild(c); });   /* ⚡ who you race */
+  if(PICK.mode === 'express'){ const c = document.createElement('button'); c.className = 'sp-btn sp-secondary chip rival ghost'; c.id = 'opt-ghost'; c.dataset.k = 'ghost'; c.setAttribute('data-sound', 'pop');
+    c.onclick = () => { if(!ghostGet()){ UISound.play('error'); UI.toast('👻 No ghost yet — finish this station once (this level + size), then race your best run!'); return; } PICK.bot = 'ghost'; ls.set('bot', 'ghost'); markPicks(); }; ob.appendChild(c); }   /* 👻 ty-r4e race your best run */
   markPicks();
 }
 function markPicks(){
   document.querySelectorAll('#line-list .line').forEach(b => gfPick(b, b.dataset.k === PICK.line));
-  const ft = PICK.mode === 'para' ? null : famCur(); document.querySelectorAll('#map-list .map.st').forEach(b => gfPick(b, !ft && Number(b.dataset.k) === PICK.st)); document.querySelectorAll('#map-list .map.fam').forEach(b => gfPick(b, !!ft && b.dataset.id === ft.id)); $('size-list').classList.toggle('off', !!ft || PICK.mode === 'para');
+  const ft = PICK.mode === 'para' ? null : famCur(); document.querySelectorAll('#map-list .map.st').forEach(b => gfPick(b, !ft && Number(b.dataset.k) === PICK.st)); document.querySelectorAll('#map-list .map.fam').forEach(b => gfPick(b, !!ft && b.dataset.id === ft.id)); $('size-list').classList.toggle('off', !!ft || PICK.mode === 'para' || PICK.mode === 'daily'); $('size-list').style.display = PICK.mode === 'daily' ? 'none' : '';
   document.querySelectorAll('#size-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.size));
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
-  document.querySelectorAll('#opt-list .rival').forEach(b => gfPick(b, b.dataset.k === PICK.bot));
+  const gh = ghostGet(), gc = $('opt-ghost'); if(gc){ gc.textContent = '👻 Race You · ' + (gh ? gh.sec.toFixed(1) + ' s' : 'no run yet');   /* 🎨 ty-r4f2 short: the pick ✓ sat on the end */ gc.style.opacity = gh ? '' : '.6'; gc.title = gh ? 'A see-through Qwerty runs your best run here' : 'Finish this station once (this level + size) to make your ghost'; }   /* 👻 ty-r4e */
+  document.querySelectorAll('#opt-list .rival').forEach(b => gfPick(b, b.dataset.k === (PICK.bot === 'ghost' && !gh ? LEVELS[PICK.lvl].bot : PICK.bot)));
   const fg = $('opt-fingers'); if(fg) fg.textContent = '🖐️ Finger colours: ' + (PICK.fingers ? 'On' : 'Off');
+  const ib = $('opt-ink'); if(ib){ ib.textContent = '🖋️ Ink only (no ⌫): ' + (PICK.ink ? 'On' : 'Off'); gfPick(ib, PICK.ink); }   /* ty-r4d */
   const L = LEVELS[PICK.lvl], s = STATIONS[PICK.st], z = SIZES.find(m => m.k === PICK.size), M = MODES.find(m => m.k === PICK.mode) || MODES[0];
-  $('btn-start').textContent = '▶ ' + (M.k === 'line' ? 'Start' : M.icon + ' ' + M.name) + (isTh() ? ' · 🇹🇭' : '') + ' · ' + (ft ? '📝 ' + ft.title : s.em + ' ' + s.name + (PICK.mode === 'para' ? '' : ' · ' + z.icon + ' ' + z.name)) + ' · ' + L.emoji + ' ' + L.name;
+  const dS = PICK.mode === 'daily' ? STATIONS[dailyNow().st] : null;   /* 🌟 ty-r4f */
+  const crewN = PICK.mode === 'relay' ? crewOk().length : 0;   /* 🔔 ty-r4g */
+  $('btn-start').textContent = (crewN ? '🔔 ' + crewN + ' drivers · ' : '') + '▶ ' + (M.k === 'line' ? 'Start' : M.icon + ' ' + M.name) + (isTh() ? ' · 🇹🇭' : '') + ' · ' + (dS ? dS.em + ' ' + dS.name + ' · 📨 Letter' + (dailyMine() ? ' · practice' : '') : ft ? '📝 ' + ft.title : s.em + ' ' + s.name + (PICK.mode === 'para' ? '' : ' · ' + z.icon + ' ' + z.name)) + ' · ' + L.emoji + ' ' + L.name + (PICK.lvl === 5 && PICK.ink ? ' · 🖋️ Ink' : '');
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
+  if(PICK.mode === 'relay'){ if(crewOk().length < 2){ UISound.play('error'); UI.toast('🔔 Pick 2–4 drivers on the rota — tap each family member in the order they drive'); const r = $('ty-rota'); if(r) r.scrollIntoView({block: 'center'}); return; } relayBegin(); return; }   /* 🔔 ty-r4g */
   if(PICK.mode === 'para' && PICK.lvl < 2){ UISound.play('error'); UI.toast('📄 Story pages start at 🔦 Intermediate — pick 🔦 or a higher level'); return; }   /* 📄 ty-r3b pitch §3e */
   if(PICK.mode === 'para' && (!STATIONS[PICK.st] || STATIONS[PICK.st].g == null)){ UISound.play('error'); UI.toast('📄 Deliver to the first ✉️ sentence station on the Letter Line to open story pages'); return; } startGame(PICK.lvl); }
 
@@ -363,7 +498,9 @@ addEventListener('keydown', e => {
   e.preventDefault(); if(e.repeat && c !== 'Backspace') return;
   try{ localStorage.setItem(KB_SEEN, '1'); }catch(x){} G.kbd++; G.kpad = /^Numpad/.test(e.code); feed(c);
 });
-cv.addEventListener('pointerdown', e => { if(!G || G.over || G.paused) return; const r = cv.getBoundingClientRect(), c = K.hit(V.T, e.clientX - r.left, e.clientY - r.top, G.shiftPage); if(c == null) return; e.preventDefault();
+cv.addEventListener('pointerdown', e => { if(!G || G.over || G.paused) return; const r = cv.getBoundingClientRect(), E2 = G.eyeR;
+  if(E2 && Math.hypot(e.clientX - r.left - E2.x, e.clientY - r.top - E2.y) <= E2.r + 6){ e.preventDefault(); G.peekId = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(x){} peekOn(); return; }   /* 👀 ty-r4d hold to peek */
+  const c = K.hit(V.T, e.clientX - r.left, e.clientY - r.top, G.shiftPage); if(c == null) return; e.preventDefault();
   if(c === 'Lamp'){ if(G.sig && !G.sig.hold){ G.sig.hold = {id: e.pointerId, t0: performance.now(), snd: UISound.isOn && UISound.isOn() && UISound.tone ? UISound.tone(SIG_HZ, 3, {type: 'sine', gain: 0.22}) : null}; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } return; }   /* 📡 ty-r4a the lamp beeps while held */
   if(c === 'Shift'){ G.shiftPage = !G.shiftPage; UISound.play('tap'); return; }   /* ty-r3 ⇧ 🖐️ tap ⇧ = the second set for ONE letter */
   G.taps++; G.shiftPage = false; G.kpad = null; feed(c); });
@@ -372,6 +509,7 @@ const SIG_HZ = 660, SIG_DASH = 0.24;
 function sigUp(e){ const H = G && G.sig && G.sig.hold; if(!H || (e && e.pointerId !== H.id)) return; G.sig.hold = null; if(H.snd) try{ H.snd.stop(); }catch(x){}
   if(G.over || G.paused) return; const d = (performance.now() - H.t0) / 1000; G.taps++; G.kpad = null; G.sig.quiet = !!H.snd; feed(d < SIG_DASH ? '.' : '-'); G.sig.quiet = false; }
 cv.addEventListener('pointerup', sigUp); cv.addEventListener('pointercancel', sigUp);
+['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, e => { if(G && G.peekId === e.pointerId){ G.peekId = null; peekOff(); } }));   /* 👀 ty-r4d */
 function sigBeep(c, ok){ const S2 = G.sig, len = c === '.' ? 0.1 : 0.3; S2.flash = G.t; S2.flen = len; if(!ok) return;
   if(!S2.quiet && UISound.tone) UISound.tone(SIG_HZ, len, {type: 'sine', gain: 0.22}); }
 const sigShow = code => String(code || '').replace(/\./g, '·').replace(/-/g, '−');
@@ -408,23 +546,28 @@ function scTick(A){ if(!A || !A.act) return; const f = A.act.run.at(G.t + 1e-7);
 function startGame(lvl){
   if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl));
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
-  const L = LEVELS[lvl], st = PICK.st, seed = (window.TY_SEED || (Date.now() >>> 0)) ^ 0x7e5d, SS = STATIONS[st], mode = PICK.mode;
-  const FT = mode === 'para' ? null : famCur();   /* 📝 ty-r3c · 📄 ty-r3b a page is never a family text */
-  const th = isTh(), m = mode === 'para' && SS.g != null && TX && TX.page ? TX.page({g: SS.g, level: lvl, seed}) : FT ? {text: famPlayText(FT), switches: [], words: famWordEnds(famPlayText(FT))} : SS.g != null && TX ? TX.make({g: SS.g, level: lvl, size: PICK.size, seed}) : sigL() ? Object.assign(E.sigMake({station: st, level: lvl, size: PICK.size, seed}), {switches: []}) : {text: E.textFor({line: PICK.line, words: th && TX_TH ? TX_TH.WORDS : null, station: st, level: lvl, size: PICK.size, seed}), switches: []}, text = m.text;
-  G = {page: m.kind === 'page' ? m : null, ends: m.ends || [], tip: null, fam: FT ? FT.id : null, line: PICK.line,   /* 📄 💡 ty-r3b */ nums: th && [...text].some(c => K.PHYS[c] && /^⇧?[0-9=\-]$/.test(K.PHYS[c])), shiftHeld: false, shiftPage: false,   /* ty-r3 ⇧ */ wordEnds: new Set(m.words || []), lvl, L, st, S: SS, size: PICK.size, text, mode, run: E.start(text, lvl, {switches: m.switches, cargo: mode === 'cargo' ? 3 : 0, caseFree: lvl < 3}),   /* ⇧ ty-r3c: from ⚡ Hard a capital needs Shift */ t: 0, slipT: -9, crackT: -9, levers: 0, go: 0, rival: null, last: performance.now(), pz: {}, paused: false, over: false, ended: false, done: false,
-    qx: 0, fx: [], press: null, chomp: -9, yuck: -9, spit: -9, chirp: -9, words: 0, wstreak: 0, wok: true, miss: {}, kbd: 0, taps: 0, arriveT: null, delivered: false,
+  const L = LEVELS[lvl], st = PICK.mode === 'daily' ? dailyNow().st : PICK.st,   /* 🌟 ty-r4f the day's station */ seed = (window.TY_SEED || (Date.now() >>> 0)) ^ 0x7e5d, SS = STATIONS[st], mode = PICK.mode;
+  const FT = mode === 'para' || mode === 'daily' ? null : famCur();   /* 📝 ty-r3c · 📄 ty-r3b a page is never a family text */
+  const RL = mode === 'relay' && RELAY.on ? RELAY.legs[RELAY.i] : null;   /* 🔔 ty-r4g this driver's leg */
+  const th = isTh(), m = RL ? {text: RL.text, switches: RL.switches, words: RL.words} : mode === 'daily' ? dailyMake(lvl) : mode === 'para' && SS.g != null && TX && TX.page ? TX.page({g: SS.g, level: lvl, seed}) : FT ? {text: famPlayText(FT), switches: [], words: famWordEnds(famPlayText(FT))} : SS.g != null && TX ? TX.make({g: SS.g, level: lvl, size: PICK.size, seed}) : sigL() ? Object.assign(E.sigMake({station: st, level: lvl, size: PICK.size, seed}), {switches: []}) : {text: E.textFor({line: PICK.line, words: th && TX_TH ? TX_TH.WORDS : null, station: st, level: lvl, size: PICK.size, seed}), switches: []}, text = m.text;
+  G = {page: m.kind === 'page' ? m : null, ends: m.ends || [], tip: null, fam: FT ? FT.id : null, line: PICK.line,   /* 📄 💡 ty-r3b */ nums: th && [...text].some(c => K.PHYS[c] && /^⇧?[0-9=\-]$/.test(K.PHYS[c])), shiftHeld: false, shiftPage: false,   /* ty-r3 ⇧ */ wordEnds: new Set(m.words || []), lvl, L, st, S: SS, size: PICK.size, text, mode, run: E.start(text, lvl, {switches: m.switches, cargo: mode === 'cargo' ? 3 : 0, caseFree: lvl < 3, ink: lvl === 5 && PICK.ink}),   /* 🖋️ ty-r4d */   /* ⇧ ty-r3c: from ⚡ Hard a capital needs Shift */ t: 0, slipT: -9, crackT: -9, levers: 0, go: 0, rival: null, last: performance.now(), pz: {}, paused: false, over: false, ended: false, done: false,
+    hicT: -9, peek: null, inkSaid: 0, peekSaid: 0,   /* ty-r4d */ qx: 0, fx: [], press: null, chomp: -9, yuck: -9, spit: -9, chirp: -9, words: 0, wstreak: 0, wok: true, miss: {}, kbd: 0, taps: 0, arriveT: null, delivered: false,
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}};
   if(m.kind === 'sig'){ G.sig = {plain: m.plain, map: m.map, flash: -9, flen: 0, hold: null, ans: -9, mode: m.mode, nums: m.nums, bits: m.bits, pi: -1, pat: null, patAt: 0}; }   /* 📡 ty-r4a */
   if(FT){ G.S = famStation(FT); G.size = famSize(text); }
+  if(RL){ G.driver = RELAY.crew[RELAY.i]; G.relay = {i: RELAY.i, n: RELAY.crew.length}; G.me.who = {name: G.driver, av: myAvatar(G.driver)}; }   /* 🔔 ty-r4g */
   if(G.page) G.size = famSize(text);   /* 📄 a page is its own size */   /* 📝 the paper says who wrote it (the ⚡ rival types the same text) */
-  if(mode === 'express'){ const k = PICK.bot, sw = m.switches;   /* ⚡ the rival types the same message on the far rail; it starts on the green light */
-    G.go = 3; G.rival = {k, B: E.BOTS[k], run: E.start(text, Math.max(2, lvl), {switches: sw, caseFree: lvl < 3}), b: E.bot(k, seed ^ 0x51), due: null, doneT: null, typo: -9}; }
+  G.gkey = !FT && !G.page && mode !== 'cargo' && mode !== 'daily' && mode !== 'relay' ? ghostKey({line: PICK.line, st, lvl, size: PICK.size, thumb: thumbOnly(), ink: lvl === 5 && PICK.ink}) : null; G.trace = [];   /* 👻 ty-r4e this run's key times */
+  if(mode === 'express'){ const sw = m.switches, gh = G.gkey ? E.ghostOf(ls.get(G.gkey)) : null, k = PICK.bot === 'ghost' && !gh ? L.bot : PICK.bot;   /* ⚡ the rival types the same message on the far rail; it starts on the green light */
+    const mk = k => k === 'ghost' ? ghostRival(gh, text.length) : {k, B: E.BOTS[k], run: E.start(text, Math.max(2, lvl), {switches: sw, caseFree: lvl < 3, hiccup: 0}),   /* 🌋 ty-r4d only Qwerty hiccups */ b: E.bot(k, seed ^ (k === 'zip' && G.rival ? 0x77 : 0x51)), due: null, doneT: null, typo: -9};
+    G.go = 3; G.rival = mk(k); if(lvl === 5 && (k !== 'ghost' ? gh : true)) G.rival2 = mk(k === 'ghost' ? 'zip' : 'ghost'); }   /* 💀 ty-r4e races Zip + your ghost together */
   BAR.level((mode === 'line' ? '' : MODES.find(x => x.k === mode).icon + ' ') + L.emoji + ' ' + L.name + ' · ' + G.S.em + ' ' + G.S.name, L.hardcore ? 'hc' : ''); BAR.score(0);
   showScreen('play'); BAR.fit(); layout(); hud();
   G.mood = startMood(); calloutSetup();
-  UI.banner && UI.banner(mode === 'express' ? '🚦 Wait for the green light — then race ' + G.rival.B.em + ' ' + G.rival.B.name + ' to ' + G.S.name0 + '!' :
+  UI.banner && UI.banner(G.relay ? '🔔 Leg ' + (G.relay.i + 1) + ' of ' + G.relay.n + ' — ' + G.driver + ' drives! Type your part, then ring the bell for ' + (G.relay.i + 1 < G.relay.n ? RELAY.crew[G.relay.i + 1] : 'the 🏁 ' + G.S.name) + '.' : mode === 'express' ? '🚦 Wait for the green light — then race ' + (G.rival2 ? '🚁 Zip + 👻 your ghost' : G.rival.k === 'ghost' ? '👻 your ghost (your best run)' : G.rival.B.em + ' ' + G.rival.B.name) + ' to ' + G.S.name0 + '!' :
     mode === 'cargo' ? '🥚 3 eggs on board — a wrong key cracks one. Slow and steady!' :
     G.page ? (th ? '📄 เรื่องทั้งหน้าถึง ' + G.S.name0 + ' — พิมพ์ให้จบในรวดเดียว!' : '📄 A whole story page for ' + G.S.name0 + ' — type it in one go!') :
+    mode === 'daily' ? (dailyMine() ? '🌟 Today’s postcard again — practice run (your stamp is safe)' : '🌟 Today’s postcard — your FIRST try is the family stamp!') :
     m.switches.length ? '🔀 Where the rail splits, type the tunnel that sounds right!' :
     G.sig ? (G.sig.mode === 'read' ? '🌅 The ship flashes a letter — type the LETTER its signal spells!' : G.sig.mode === 'bin' ? '💡 Lamp ON = 1, lamp OFF = 0 — light the lamps for every number!' : L.guided ? '📡 Tap the lamp for a dot ·, hold it for a dash − (or the . and - keys)' : '📡 ' + G.S.why + ' — send every letter by light!') :
     L.guided && G.line === 'pad' ? '🧮 Right hand on 4 5 6 — feel the bump on 5, thumb on 0!' : L.guided && G.line === 'num' ? '🔢 Fingers on the F and J bumps — reach up for the glowing number!' :
@@ -434,7 +577,12 @@ function startGame(lvl){
 function feed(c){
   if(!G || G.over) return;
   if(G.rival && G.t < G.go){ if(!G.waitSaid){ G.waitSaid = 1; say('Wait for the green light! 🚦', 'small'); } return; }   /* ⚡ no early start */
-  const want = G.text[G.run.at], r = E.press(G.run, c, G.t * 1000); G.press = {c, ok: r.ok || r.ev === 'spit', t: G.t, pad: G.kpad};
+  const want = G.text[G.run.at], at0 = G.run.at, r = E.press(G.run, c, G.t * 1000);
+  if(G.trace && G.run.at !== at0 && G.trace.length < 4000) G.trace.push({t: G.t - (G.rival ? G.go : 0), d: G.run.at - at0});   /* 👻 ty-r4e */
+  if(r.ev === 'hiccup'){ G.hicTap = G.t; return; }   /* 🌋 ty-r4d mid-hiccup: the keys are paused */
+  if(r.ev === 'ink'){ if(!G.inkSaid++) say('🖋️ Ink only — no ⌫! Keep going, the bent plank stays.', 'small'); UISound.play('error'); return; }
+  if(r.hic) G.hicT = G.t;   /* 🫧 hic! */
+  G.press = {c, ok: r.ok || r.ev === 'spit', t: G.t, pad: G.kpad};
   if(G.sig && (c === '.' || c === '-')) sigBeep(c, r.ok);
   else if(G.sig && G.sig.mode === 'bin' && (c === '0' || c === '1') && r.ok){ G.sig.flash = c === '1' ? G.t : -9; G.sig.flen = 0.15; if(UISound.tone) UISound.tone(c === '1' ? 880 : 330, c === '1' ? 0.09 : 0.05, {type: 'sine', gain: 0.2}); }   /* 💡 a lamp clicks on / off */   /* 📡 ty-r4a every dot / dash beeps + the lamp flashes the same rhythm */
   const lw = String(want || '').toLowerCase();
@@ -450,7 +598,7 @@ function feed(c){
     if(wordEnd){ G.words++; G.wstreak = G.wok ? G.wstreak + 1 : 0; G.wok = true; onEvent({type: 'word', streak: G.wstreak, quiet: lever, t: G.t}); }
     else if(!lever) onEvent({type: 'eat', t: G.t}); }
   famFree();   /* 📝 ty-r3c */
-  if(G.run.over && !G.over){ G.over = true; G.arriveT = G.t; }
+  if(G.run.over && !G.over){ G.over = true; G.arriveT = G.t; const GR = ghostR(); if(GR && GR.doneT == null && !G.run.failed){ G.chirp = G.t; G.ghostBeat = true; say('🦗 Chirrup: You beat your ghost! 👻 This run is your new ghost', 'big'); } }   /* 👻 ty-r4e */
   tipTick();   /* 💡 ty-r3b */
   hud();
 }
@@ -469,11 +617,15 @@ function loop(now){
 // tests: the careful auto-typist (the engine's own bot at the level's pace)
 function autoStep(){ if(G.rival && G.t < G.go) return; if(!G.auto){ G.auto = E.bot(window.TY_AUTO === true ? LEVELS[G.lvl].bot : window.TY_AUTO, 3); G.autoAt = G.t + 0.2; } if(G.t < G.autoAt) return; const s = G.auto.next(G.run); feed(s.key); G.autoAt = G.t + Math.min(0.25, s.dt / 1000); }
 // ⚡ the rival: the engine's bot types the same message on its own run (its typos show, then it fixes them)
-function rivalStep(){
-  const R = G.rival; if(!R || G.t < G.go || R.doneT != null) return;
+const ghostR = () => G && [G.rival, G.rival2].find(x => x && x.k === 'ghost') || null;   /* 👻 ty-r4e */
+function rivalStep(){ [G.rival, G.rival2].forEach(R => R && (R.k === 'ghost' ? ghostStep(R) : botStep(R))); }
+function ghostStep(R){ if(G.t < G.go || R.doneT != null) return; const at = E.ghostAt(R.gh, G.t - G.go, R.len); if(at < R.run.at) R.typo = G.t; if(at !== R.run.at){ R.run.at = at; hud(); }
+  if(at >= R.len){ R.doneT = G.go + E.ghostSec(R.gh, R.len); if(!G.over) onEvent({type: 'rivalIn', R, t: G.t}); } }
+function botStep(R){
+  if(G.t < G.go || R.doneT != null) return;
   if(!R.due){ R.due = R.b.next(R.run); R.at = G.go + R.due.dt / 1000; }
   let n = 0; while(R.doneT == null && G.t >= R.at && n++ < 20){ const e = E.press(R.run, R.due.key, R.at * 1000); if(e.ev === 'bump') R.typo = G.t;
-    if(R.run.over){ R.doneT = R.at; if(!G.over) onEvent({type: 'rivalIn', t: G.t}); break; } R.due = R.b.next(R.run); R.at += R.due.dt / 1000; }
+    if(R.run.over){ R.doneT = R.at; if(!G.over) onEvent({type: 'rivalIn', R, t: G.t}); break; } R.due = R.b.next(R.run); R.at += R.due.dt / 1000; }
   if(n) hud();
 }
 window.EVLOG = [];
@@ -485,11 +637,11 @@ function onEvent(e){
   if(e.type === 'eat'){ if(!G.sig || G.sig.mode === 'read') UISound.play('tap'); }
   if(e.type === 'bump' && e.crack){ scNow(G.me, 'cradle'); UISound.play('error'); burst(G.qx - V.P * 3, '#FFE7A0', 6);
     const left = G.run.cargo - G.run.cracks; if(!e.smash) say(left === 1 ? 'Last egg! 🥚 Slow and steady…' : 'Crack! 🥚 ' + left + ' eggs left', 'small'); }
-  else if(e.type === 'bump'){ scNow(G.me, 'bump'); UISound.play('error'); if(Math.random() < 0.35) say(G.L.wrong === 'wiggle' ? 'Bleh! Look for the glowing key 👀' : 'Yucky letter! ⌫ spits it out', 'small'); }
+  else if(e.type === 'bump'){ scNow(G.me, 'bump'); UISound.play('error'); if(Math.random() < 0.35) say(G.L.wrong === 'wiggle' ? 'Bleh! Look for the glowing key 👀' : G.run.ink ? 'Ink stays! 🖋️ Eyes on the next letter' : G.run.hic ? 'Hic! 🫧 Slow fingers are fast fingers' : 'Yucky letter! ⌫ spits it out', 'small'); }
   if(e.type === 'slip'){ tipShow('slip'); scNow(G.me, 'loop'); UISound.play('error'); say('Wrong tunnel! The gate shut — take the other one 🔀', 'small'); }
   if(e.type === 'lever'){ scNow(G.me, 'lever'); UISound.play('pop'); burst(G.qx, '#9BD3FF', 8); if(!e.slipped && Math.random() < 0.5) say('Right tunnel! 🔀', 'good'); }
   if(e.type === 'go'){ scNow(G.me, 'race'); UISound.play('success'); say('Go! 🚦', 'good'); }
-  if(e.type === 'rivalIn'){ say(G.rival.B.em + ' ' + G.rival.B.name + ' got there first — keep going!', 'small'); }
+  if(e.type === 'rivalIn'){ const R = e.R || G.rival; say(R.k === 'ghost' ? '👻 Your ghost got there first — keep going!' : R.B.em + ' ' + R.B.name + ' got there first — keep going!', 'small'); }
   if(e.type === 'smashed'){ UISound.play('error'); say('Oh no — all the eggs cracked! 🥚', 'big'); }
   if(e.type === 'spit'){ burst(G.qx + V.P * 0.6, '#C8323A', 5); }
   if(e.type === 'deliver'){ scNow(G.me, e.kind || 'deliver'); UISound.play('success'); burst(G.qx + V.P * 2, '#FFD447', 16); }
@@ -501,8 +653,10 @@ function hud(){
   BAR.count('acc', '🎯', st.keys ? Math.round(st.acc) + '%' : '—', 'Right keys (accuracy)', st.keys > 5 && st.acc < (G.L.acc3 || 0));
   if(!G.L.guided) BAR.count('kpm', '⚡', st.keys > 3 ? st.kpm : '—', 'Keys a minute');
   if(G.L.clock) BAR.time(Math.floor(G.t));
+  if(G.L.guide === 'blind') BAR.count('peek', '👀', G.run.peeks, 'Peeks at the tray (hold Tab) — any peek = max 2 ⭐', G.run.peeks > 0);   /* 💀 ty-r4d */
+  if(G.run.ink) BAR.count('ink', '🖋️', 'Ink', 'Ink only — no ⌫, a wrong key stays bent');
   if(G.run.cargo) BAR.count('eggs', '🥚', (G.run.cargo - G.run.cracks) + '/' + G.run.cargo, 'Eggs on board — a wrong key cracks one', G.run.cracks > 0);
-  if(G.rival) BAR.count('race', G.rival.B.em, Math.round(100 * G.rival.run.at / G.text.length) + '%', G.rival.B.name + ' on the far rail');
+  [G.rival, G.rival2].forEach((R, i) => { if(R) BAR.count(i ? 'race2' : 'race', R.B.em, Math.round(100 * R.run.at / G.text.length) + '%', R.k === 'ghost' ? 'Your 👻 ghost (your best run)' : R.B.name + ' on the far rail'); });   /* 👻 ty-r4e */
 }
 function burst(wx, col, n){ for(let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 80; G.fx.push({wx, y: 0, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, t: 0, col}); } }
 
@@ -549,7 +703,7 @@ function draw(t){
     g.fillStyle = BLUE2; g.font = '700 ' + Math.round(s * 0.62 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch === ' ' ? '␣' : keyDisp(ch), x + pw / 2, ty + 1);
   }
   open.forEach(s => drawSplit(s, sx, lead, gy, P, pw, t));
-  if(G.rival) drawRival(W, TH, gy, P, sx, lead, t);
+  if(G.rival) drawRival(W, TH, gy, P, sx, lead, t, G.rival, G.rival2 ? 0 : -1); if(G.rival2) drawRival(W, TH, gy, P, sx, lead, t, G.rival2, 1);   /* 💀 ty-r4e two far rails */
   // ✉️ the letter being written (📖 the people waiting): the whole message on paper in the sky — inked = fed to Qwerty, the next letter underlined, a bent plank = a red letter
   if(G.sig) sigLetter(W, TH, gy, qs, t); else drawLetter(W, TH, gy, qs, t);
   // mail car right behind Qwerty, the Avatar standing in it
@@ -563,14 +717,15 @@ function draw(t){
   g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + cw, cy + ch2 * 0.7); g.lineTo(qScreen - qs * 0.5, gy - qs * 0.4); g.stroke();
   if(G.sig) sigLamp(cx + cw * 0.92, cy + jolt, ch2, W, t);   /* 📡 the signal lamp on the mail car's mast */
   // Qwerty the Typonster (same look as the cover): chomps on a right key, a yucky face on a wrong one, spits on ⌫
-  drawQwerty(qScreen, gy, qs, t);
+  drawQwerty(qScreen, gy, qs, t); hicBubbles(qScreen, gy, qs);   /* 🌋 ty-r4d */
   // sparkles
   G.fx = G.fx.filter(p => (p.t += 1 / 60) < 0.7); G.fx.forEach(p => { p.vy += 200 / 60; const x = sx(p.wx) + p.vx * p.t, y = gy - qs * 0.55 + p.vy * p.t * 0.6 - 60 * p.t; g.globalAlpha = 1 - p.t / 0.7; g.fillStyle = p.col; g.beginPath(); g.arc(x, y, Math.max(2, P * 0.08), 0, 7); g.fill(); }); g.globalAlpha = 1;
   // the key tray (Qwerty's old typewriter keys) + the Avatar's ghost hands
   g.fillStyle = '#3A2A3E'; g.fillRect(0, TH, W, V.h - TH);
   const L = G.L, nx0 = G.over ? null : G.text[G.run.at], next = nx0 == null || atFork() ? null : nx0,   /* ⇧ ty-r3c: a capital stays a capital (Shift + key) */ thumb = G.taps > G.kbd || (thumbOnly() && G.kbd === 0);
-  const glow = L.guide === 'glow' || L.guide === 'key' || thumb, fingers = PICK.fingers && (L.guide === 'glow' || L.guide === 'key'), dim = L.guide === 'dim' && G.t > 3 ? 0.6 : L.guide === 'blind' ? 0.95 : 0;
+  const glow = L.guide === 'glow' || L.guide === 'key' || thumb, fingers = PICK.fingers && (L.guide === 'glow' || L.guide === 'key'), dim = L.guide === 'dim' && G.t > 3 ? 0.6 : 0;   /* 💀 ty-r4d the blind tray = a cloth cover (trayCover), 👀 lifts it */
   K.draw(g, V.T, {next, glow: G.sig ? L.guide === 'glow' : glow, fingers, dim, press: G.press, t: G.t, shift: G.shiftHeld || G.shiftPage, pad: !!G.padOn, flash: sigLit(), hold: sigHold()});
+  trayCover(L);   /* 💀 🌋 ty-r4d */
   if(G.sig && G.sig.mode !== 'read'){ if(L.guide === 'glow' && next != null){ g.font = '800 ' + Math.round(Math.max(12, V.T.u * 0.3)) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = '#FFF';
       g.fillText('👉 ' + (next === '.' ? 'dot · tap 📡 (or the . key)' : next === '-' ? 'dash · hold 📡 (or the - key)' : next === '1' ? 'lamp ON · 1' : next === '0' ? 'lamp OFF · 0' : next === ' ' ? (G.sig.mode === 'bin' ? 'space · next number' : 'space · next letter') : '/ · next word'), V.T.x + 6, V.T.y - 2); } }
   else if(!thumb && next != null) K.hands(g, V.T, {next, pad: !!G.padOn, skin: skinOf(), alpha: L.guide === 'glow' ? 0.3 : L.guide === 'key' ? 0.12 : 0, t: G.t});   /* ✋ look 3: more see-through */
@@ -776,15 +931,31 @@ function drawSplit(s, sx, lead, gy, P, pw, t){
       if(typeof emo === 'function') emo(g, '✖️', tx + th * 0.4, y - th * 0.75, Math.round(P * 0.42)); }
   });
 }
-function drawRival(W, TH, gy, P, sx, lead, t){
-  const R = G.rival, ry = gy + (TH - gy) * 0.5, rx = sx(R.run.at * P) + lead, k = Math.max(16, Math.min(P * 0.95, (TH - gy) * 0.75));
+function drawRival(W, TH, gy, P, sx, lead, t, R, lane){
+  R = R || G.rival; const two = lane >= 0, ry = gy + (TH - gy) * (two ? 0.3 + lane * 0.42 : 0.5), rx = sx(R.run.at * P) + lead, k = Math.max(14, Math.min(P * 0.95, (TH - gy) * (two ? 0.42 : 0.75)));
   g.strokeStyle = 'rgba(30,42,68,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, ry + k * 0.42); g.lineTo(W, ry + k * 0.42); g.stroke();   /* the far rail */
   const off = rx > W - k * 0.6 ? 1 : rx < k * 0.6 ? -1 : 0, vx = off > 0 ? W - k * 0.9 : off < 0 ? k * 0.9 : rx, bob = Math.sin(t * (R.k === 'zip' ? 14 : 6)) * k * 0.06;
-  if(R.k === 'puff'){ g.fillStyle = '#8A5A33'; g.strokeStyle = INK; g.lineWidth = 2; rr(vx - k * 0.5, ry + k * 0.05, k, k * 0.28, 4); g.fill(); g.stroke(); [-0.3, 0.3].forEach(f => { g.fillStyle = INK; g.beginPath(); g.arc(vx + k * f, ry + k * 0.36, k * 0.1, 0, 7); g.fill(); }); }
-  if(typeof emo === 'function'){ emo(g, R.B.em, vx, ry - (R.k === 'puff' ? k * 0.12 : k * 0.05) + bob, Math.round(k * (R.k === 'puff' ? 0.62 : 0.8))); if(R.k !== 'puff') emo(g, '✉️', vx + k * 0.32, ry + k * 0.18 + bob, Math.round(k * 0.36));
+  const gu = two ? (TH - gy) * 0.5 : Math.min(P * 1.6, (TH - gy) * 0.85), gb = two ? ry + k * 0.5 : TH - (TH - gy) * 0.06;   /* 👻 a ghost Qwerty big enough to read as Qwerty */
+  if(R.k === 'ghost') drawGhostQ(vx, gb, gu, t);   /* 👻 ty-r4e a see-through Qwerty */
+  else if(R.k === 'puff'){ g.fillStyle = '#8A5A33'; g.strokeStyle = INK; g.lineWidth = 2; rr(vx - k * 0.5, ry + k * 0.05, k, k * 0.28, 4); g.fill(); g.stroke(); [-0.3, 0.3].forEach(f => { g.fillStyle = INK; g.beginPath(); g.arc(vx + k * f, ry + k * 0.36, k * 0.1, 0, 7); g.fill(); }); }
+  if(typeof emo === 'function' && R.k !== 'ghost'){ emo(g, R.B.em, vx, ry - (R.k === 'puff' ? k * 0.12 : k * 0.05) + bob, Math.round(k * (R.k === 'puff' ? 0.62 : 0.8))); if(R.k !== 'puff') emo(g, '✉️', vx + k * 0.32, ry + k * 0.18 + bob, Math.round(k * 0.36));
     if(G.t - R.typo < 0.5) emo(g, '💢', vx + k * 0.45, ry - k * 0.45, Math.round(k * 0.42)); }   /* 🚁 Zip's typos you can see */
   g.font = '800 ' + Math.round(Math.max(11, k * 0.3)) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#FFFFFF'; g.strokeStyle = 'rgba(30,42,68,.7)'; g.lineWidth = 3;
-  const tag = (off > 0 ? R.B.name + ' ▶' : off < 0 ? '◀ ' + R.B.name : R.B.name) + (R.doneT != null ? ' 🏁' : ''); g.strokeText(tag, vx, ry - k * 0.42); g.fillText(tag, vx, ry - k * 0.42);
+  const nm = R.k === 'ghost' ? '👻 You' : R.B.name, tag = (off > 0 ? nm + ' ▶' : off < 0 ? '◀ ' + nm : nm) + (R.doneT != null ? ' 🏁' : '');
+  if(R.k === 'ghost'){ g.textAlign = off > 0 ? 'right' : 'left'; g.textBaseline = 'middle'; const tx = off > 0 ? vx - gu * 0.55 : vx + gu * 0.55, ty = gb - gu * 0.55; g.strokeText(tag, tx, ty); g.fillText(tag, tx, ty); return; }   /* 👻 the tag beside the ghost */ g.strokeText(tag, vx, ry - k * 0.42); g.fillText(tag, vx, ry - k * 0.42);
+}
+/* 👻 ty-r4e Ghost Qwerty: Qwerty's own shape (body · mouth · paper hat · eyes) in see-through moonlight blue, a wavy ghost hem instead of feet */
+function drawGhostQ(x, gy, u, t){
+  const fl = Math.sin(t * 3) * u * 0.04, bw = u * 0.9, bh = u * 0.56, top = gy - u * 0.16 - bh + fl, bx = x - bw / 2, lw = Math.max(1.5, u * 0.035);
+  g.save(); g.globalAlpha = 0.78; g.shadowColor = 'rgba(190,210,255,.9)'; g.shadowBlur = u * 0.25; g.lineWidth = lw; g.strokeStyle = '#4A5C9A';
+  g.fillStyle = '#C9D7FF'; g.beginPath(); g.moveTo(bx, top + u * 0.12); g.quadraticCurveTo(bx, top, bx + u * 0.12, top); g.lineTo(bx + bw - u * 0.12, top); g.quadraticCurveTo(bx + bw, top, bx + bw, top + u * 0.12);
+  const hy = top + bh + u * 0.1; g.lineTo(bx + bw, hy); for(let i = 4; i >= 1; i--){ const xx = bx + bw * (i - 1) / 4; g.quadraticCurveTo(xx + bw / 8, hy + u * 0.12 + Math.sin(t * 6 + i) * u * 0.04, xx, hy); } g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke();
+  const mx = x + u * 0.03, my = top + bh * 0.48, mw = bw * 0.76, mh = u * 0.1; g.fillStyle = '#3A3F6E'; g.beginPath(); g.ellipse(mx, my, mw / 2, mh, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#FFFFFF'; for(let i = 0; i < 6; i++){ g.beginPath(); g.arc(mx - mw * 0.36 + i * mw * 0.144, my - mh * 0.45, u * 0.035, 0, 7); g.fill(); }
+  const cy = top - u * 0.06; g.fillStyle = '#5A6496'; rr(bx - u * 0.04, cy - u * 0.05, bw + u * 0.08, u * 0.11, u * 0.05); g.fill(); g.stroke();
+  g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x - u * 0.3, cy - u * 0.04); g.lineTo(x - u * 0.27, cy - u * 0.38); g.quadraticCurveTo(x, cy - u * 0.43, x + u * 0.28, cy - u * 0.39); g.lineTo(x + u * 0.3, cy - u * 0.04); g.fill(); g.stroke();
+  [[-0.15, 0.1], [0.13, 0.12]].forEach(([f, r]) => { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x + u * f, cy - u * 0.18, u * r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2A3360'; g.beginPath(); g.arc(x + u * f + u * r * 0.3, cy - u * 0.17, u * r * 0.45, 0, 7); g.fill(); });
+  g.restore();
 }
 function drawSignal(W, TH, t){   /* 🚦 3 red lamps light one by one, then all green */
   const left = G.go - G.t, lit = left > 2 ? 1 : left > 1 ? 2 : 3, u = Math.min(TH * 0.12, W * 0.07), x = W / 2 - u * 1.9, y = TH * 0.3;
@@ -803,9 +974,36 @@ function drawEggs(cx, cy, cw, ch){
   }
 }
 function skinOf(){ try{ const v = typeof SKINS !== 'undefined' ? SKINS[myAvatar().skin] : null; return typeof v === 'string' ? v : '#F2C9A0'; }catch(e){ return '#F2C9A0'; } }   /* the ghost hands = the Avatar's own skin */
+/* ---------- ⚡→💀 ty-r4d: 💀 the blind tray (a cloth over Qwerty's keys; hold Tab or the 👀 button to peek — any peek = max 2 ⭐) · 🌋 the hiccup (keys pause 0.4 s) ---------- */
+const hicOn = () => G && G.t - G.hicT < (G.run.hic || 0) / 1000;
+function hicBubbles(x, gy, u){ if(!hicOn()) return; const hk = (G.t - G.hicT) / ((G.run.hic || 400) / 1000), my = gy - u * 0.22 - u * 0.62 * 0.54;   /* 🫧 3 bubbles float out of Qwerty's mouth + a hic! */
+  for(let i = 0; i < 3; i++){ const k = Math.min(1, hk * 0.8 + i * 0.12), bx = x + u * (0.5 + i * 0.16) + Math.sin(k * 8 + i * 2) * u * 0.05, by = my - k * u * (0.6 + i * 0.2), br = u * (0.07 + i * 0.035);
+    g.globalAlpha = 1 - k * 0.6; g.fillStyle = 'rgba(205,238,255,0.6)'; g.strokeStyle = '#5E9BD0'; g.lineWidth = Math.max(2, u * 0.018); g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(bx - br * 0.35, by - br * 0.35, br * 0.28, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = '#FFFFFF'; g.strokeStyle = INK; g.lineWidth = Math.max(3, u * 0.03); g.font = '900 ' + Math.round(u * 0.2) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.strokeText('hic!', x + u * 0.62, my - u * 0.62); g.fillText('hic!', x + u * 0.62, my - u * 0.62); }
+function trayCover(L){ const T = V.T; if(!T) return; G.eyeR = null;
+  if(L.guide === 'blind' && !G.peek && !G.over){ const u = T.u;
+    g.fillStyle = '#241A2C'; rr(T.x, T.y, T.w, T.h, u * 0.35); g.fill(); g.strokeStyle = '#5A4766'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = u * 0.12; for(let x = T.x - T.h; x < T.x + T.w; x += u * 0.45){ g.beginPath(); g.moveTo(x, T.y + T.h); g.lineTo(x + T.h, T.y); g.stroke(); }   /* cloth weave */
+    const fs = Math.round(Math.max(13, Math.min(26, u * 0.36))); g.fillStyle = '#FFE9E9'; g.font = '800 ' + fs + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('💀 Blind tray — your fingers know the way', T.x + T.w / 2, T.y + T.h * 0.4);
+    g.font = '700 ' + Math.round(fs * 0.7) + 'px Nunito, sans-serif'; g.fillStyle = '#FFB3BC'; g.fillText('hold Tab ⇥ or 👀 to peek · a peek = max 2 ⭐', T.x + T.w / 2, T.y + T.h * 0.4 + fs * 1.15);
+    const r = Math.max(18, Math.min(32, u * 0.42)), ex = T.x + T.w - r - 8, ey = T.y + r + 8; G.eyeR = {x: ex, y: ey, r};
+    g.fillStyle = '#6B0F1A'; g.strokeStyle = '#FFB3BC'; g.lineWidth = 2; g.beginPath(); g.arc(ex, ey, r, 0, 7); g.fill(); g.stroke(); g.font = Math.round(r * 1.05) + 'px sans-serif'; g.fillText('👀', ex, ey + 1); }
+  else if(G.peek){ g.strokeStyle = '#FFB3BC'; g.lineWidth = 3; rr(T.x - 2, T.y - 2, T.w + 4, T.h + 4, T.u * 0.35); g.stroke(); g.fillStyle = '#FFE9E9'; g.font = '800 ' + Math.round(Math.max(12, T.u * 0.28)) + 'px Nunito, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText('👀 peeking · max 2 ⭐', T.x + T.w - 6, T.y - 4); }
+  if(hicOn()){ const a = 1 - (G.t - G.hicT) / ((G.run.hic || 400) / 1000); g.fillStyle = 'rgba(160,200,230,' + (0.35 * a + 0.15) + ')'; rr(T.x, T.y, T.w, T.h, T.u * 0.35); g.fill();
+    g.fillStyle = '#FFFFFF'; g.font = '900 ' + Math.round(Math.max(16, T.u * 0.5)) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('hic! 🫧', T.x + T.w / 2, T.y + T.h * (L.guide === 'blind' ? 0.78 : 0.5)); } }
+function peekOn(){ if(!G || G.over || G.paused || G.L.guide !== 'blind' || G.peek) return; G.peek = {t0: G.t}; E.peek(G.run); UISound.play('tap');
+  if(!G.peekSaid++) say('👀 A peek! This run can win 2 ⭐ now — trust your fingers next time.', 'small'); hud(); }
+function peekOff(){ if(G && G.peek){ G.peek = null; } }
+addEventListener('keydown', e => { if(!G || e.key !== 'Tab' || G.L.guide !== 'blind') return; e.preventDefault(); if(!e.repeat) peekOn(); });
+addEventListener('keyup', e => { if(e.key === 'Tab') peekOff(); }); addEventListener('blur', peekOff);
 function drawQwerty(x, gy, u, t){
   const chomp = Math.max(0, 1 - (G.t - G.chomp) / 0.18), yuck = G.t - G.yuck < 0.45, spit = G.t - G.spit < 0.3;
-  const walk = G.over ? 1 : Math.min(1, Math.abs(G.run.at * V.P - G.qx) / V.P), bob = Math.abs(Math.sin(t * 9)) * u * 0.03 * walk, by = gy - u * 0.22 - bob;
+  const hk = hicOn() ? (G.t - G.hicT) / ((G.run.hic || 400) / 1000) : -1, hhop = hk >= 0 ? Math.sin(Math.min(1, hk * 2) * Math.PI) * u * 0.12 : 0;   /* 🌋 ty-r4d hic! */
+  const walk = G.over ? 1 : Math.min(1, Math.abs(G.run.at * V.P - G.qx) / V.P), bob = Math.abs(Math.sin(t * 9)) * u * 0.03 * walk + hhop, by = gy - u * 0.22 - bob;
+
   g.fillStyle = BLUE2; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.03);
   [-0.28, 0.24].forEach((f, i) => { rr(x + u * f - u * 0.08, by - u * 0.02, u * 0.17, u * 0.2, u * 0.05); g.fill(); g.stroke(); g.fillStyle = INK; rr(x + u * f - u * 0.11, by + u * 0.15, u * 0.23, u * 0.07, u * 0.03); g.fill(); g.fillStyle = BLUE2; });
   const bw = u, bh = u * 0.62, bx = x - bw / 2, top = by - bh;
@@ -851,41 +1049,58 @@ function leavePlay(){
   setPaused(true, 'leave');
   UI.confirm({icon: '◀', title: 'Leave this line?', body: 'Qwerty will wait at the signal. This message is not delivered yet.', okText: 'Leave', cancelText: 'Keep typing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToMenu(); });
 }
-function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ relayEnd(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
   if(!G || G.done) return; G.done = true; const thisGame = G, L = G.L, st = E.stats(G.run), mode = G.mode, failed = !!G.run.failed, R = G.rival;
   const won = !R || R.doneT == null || G.arriveT <= R.doneT, cleared = !failed && won;   /* ⚡ beat the rival · 🥚 keep at least one egg */
+  if(G.relay){ const st0 = E.stats(G.run); RELAY.res.push({name: G.driver, st: st0}); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}   /* 🔔 ty-r4g a leg ends: the bell or the run sheet */
+    if(quiet) return; RELAY.i++; setTimeout(() => { if(G !== thisGame) return; if(RELAY.i < RELAY.crew.length) relayBell(); else relayDone(); }, 600); return; }
+  const GR = ghostR(), beatGhost = !!GR && !failed && (GR.doneT == null || G.arriveT <= GR.doneT), R2 = G.rival2;   /* 👻 ty-r4e */
+  let ghostNew = false, ghostOld = null; if(!failed && G.gkey && G.trace.length){ ghostOld = E.ghostOf(ls.get(G.gkey)); const me = E.ghostOf(E.ghostPack(G.trace, G.text.length));
+    if(me && (beatGhost || E.ghostBetter(me, ghostOld))){ ls.set(G.gkey, E.ghostPack(G.trace, G.text.length)); ghostNew = true; } }
   const stars = failed ? 0 : mode === 'cargo' ? E.cargoStars(G.run) : E.stars(st, G.lvl, true), score = failed ? 0 : E.score(st, G.lvl, G.fam || G.page ? G.text.length : E.SIZES[G.size]);
   const thumb = G.taps > G.kbd, secs = Math.max(1, Math.round(st.sec)), firstClear = ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   const missed = Object.entries(G.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c === ' ' ? 'space' : G.sig && c === '.' ? '· dot' : G.sig && c === '-' ? '− dash' : keyDisp(c));
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(mode === 'line' && !G.fam) openStation(G.st + 1);   /* only the Letter Line opens tunnels; Express + Cargo are challenges on open stations */
-  const theme = (G.line === 'th' ? '🇹🇭 ' : G.line === 'num' ? '🔢 ' : G.line === 'pad' ? '🧮 ' : G.line === 'sig' ? '📡 ' : '') + (G.fam ? '📝 ' : '') + (G.page ? '📄 Page · ' : '') + (mode === 'express' ? '⚡ vs ' + R.B.name + ' · ' : mode === 'cargo' ? '🥚 Cargo · ' : '') + G.S.em + ' ' + G.S.name + ' · ' + G.size.toUpperCase() + ' · ' + (thumb ? '🖐️ thumbs' : '⌨️ keyboard');   /* 🖐️ thumb records stay apart from ⌨️ ones (pitch §6) */
-  if(!failed && G.fam) famBest(G.fam, st, stars);   /* 📝 ty-r3c best per text */
-  if(!failed) saveWin(G.lvl, {timeSec: secs, stars, score, theme, cleared, stats: {keysTyped: st.right, kpmBest: st.kpm, accBest: Math.round(st.acc), stationsDone: mode === 'line' && !G.fam ? 1 : 0, perfectLines: st.wrong ? 0 : 1, games: 1}});
+  const theme = (G.line === 'th' ? '🇹🇭 ' : G.line === 'num' ? '🔢 ' : G.line === 'pad' ? '🧮 ' : G.line === 'sig' ? '📡 ' : '') + (G.fam ? '📝 ' : '') + (G.page ? '📄 Page · ' : '') + (mode === 'daily' ? '🌟 Daily · ' : '') + (mode === 'express' ? '⚡ vs ' + (R.k === 'ghost' ? '👻 ghost' : R.B.name) + (R2 ? ' + ' + (R2.k === 'ghost' ? '👻' : R2.B.name) : '') + ' · ' : mode === 'cargo' ? '🥚 Cargo · ' : '') + G.S.em + ' ' + G.S.name + ' · ' + G.size.toUpperCase() + ' · ' + (thumb ? '🖐️ thumbs' : '⌨️ keyboard') + (G.run.ink ? ' · 🖋️ Ink' : '');   /* 🖋️ ty-r4d Ink only runs are scored apart */   /* 🖐️ thumb records stay apart from ⌨️ ones (pitch §6) */
+  if(!failed && G.fam) famBest(G.fam, st, stars);
+  const dFirst = mode === 'daily' && !failed ? dailySave(st, stars, score, G.lvl) : false, dMine = mode === 'daily' ? dailyMine() : null;   /* 🌟 ty-r4f the first try = the stamp */   /* 📝 ty-r3c best per text */
+  if(!failed) saveWin(G.lvl, {timeSec: secs, stars, score, theme, cleared, stats: {keysTyped: st.right, kpmBest: st.kpm, accBest: Math.round(st.acc), stationsDone: mode === 'line' && !G.fam ? 1 : 0, perfectLines: st.wrong ? 0 : 1, games: 1,
+    zipBeaten: [R, R2].some(X => X && X.k === 'zip' && (X.doneT == null || G.arriveT <= X.doneT)) ? 1 : 0, dailyDays: dFirst ? 1 : 0, thaiKeys: G.line === 'th' ? st.right : 0, accHard: G.lvl >= 3 ? Math.round(st.acc) : 0,   /* 🏅 ty-r4g feats */
+    enDone: mode === 'line' && !G.fam && G.line === 'en' && G.st === STATIONS.length - 1 ? 1 : 0, thDone: mode === 'line' && !G.fam && G.line === 'th' && G.st === STATIONS.length - 1 ? 1 : 0}});
   if(quiet) return;
   const hasNext = G.lvl < LEVELS.length - 1;
   setTimeout(() => {
     if(G !== thisGame) return;
     const rt = R && R.doneT != null ? Math.round((R.doneT - G.go) * 10) / 10 : null, mt = Math.round((G.arriveT - G.go) * 10) / 10, tun = G.run.sw.length;
-    const nst = cleared && !G.fam && G.st + 1 < STATIONS.length && G.st + 1 <= lineOpen() ? STATIONS[G.st + 1] : null,   /* 🚉 ty-r3b the next station on the line, same level */
+    const nst = cleared && !G.fam && mode !== 'daily' && G.st + 1 < STATIONS.length && G.st + 1 <= lineOpen() ? STATIONS[G.st + 1] : null,   /* 🚉 ty-r3b the next station on the line, same level */
       goSt = () => { hideResult(); PICK.st = G.st + 1; ls.set('st' + lsx(), PICK.st); PICK.fam = null; startGame(G.lvl); },
       lvlUp = hasNext && cleared ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null;
     const head = failed ? ['🥚', 'The eggs cracked!', 'Slow and steady — every right key keeps an egg safe. Try again?'] :
+      mode === 'express' && R.k === 'ghost' ? (won ? ['👻', 'You beat your ghost!', '🦗 Chirrup cheers — this run is your new ghost. ' + G.S.reply] : ['👻', 'Your ghost got there first', 'So close to your best! ' + G.S.reply]) :
       mode === 'express' ? (won ? ['🏁', 'You beat ' + R.B.name + '!', G.S.reply] : [R.B.em, R.B.name + ' got there first', 'So close! ' + G.S.reply]) :
       mode === 'cargo' ? ['🧺', G.run.cracks ? 'Eggs delivered!' : 'Every egg safe!', G.S.reply] :
-      G.page ? ['📄', 'Story page delivered!', G.S.reply] : ['📮', 'Letter delivered!', G.S.reply];
-    const extra = mode === 'express' ? [['🏁', 'you ' + mt + ' s · ' + R.B.em + ' ' + (rt == null ? 'still on the way' : rt + ' s')]] : mode === 'cargo' ? [['🥚', st.eggs + ' of ' + G.run.cargo + ' eggs safe']] : [];
+      mode === 'daily' ? (dFirst ? ['🌟', 'Today’s stamp!', G.S.reply] : ['📮', 'Practice postcard delivered!', G.S.reply]) :
+      G.page ? ['📄', 'Story page delivered!', G.S.reply] : G.run.ink ? ['🖋️', 'Delivered in ink!', G.S.reply] : ['📮', 'Letter delivered!', G.S.reply];
+    const rtOf = X => X.doneT != null ? Math.round((X.doneT - G.go) * 10) / 10 + ' s' : X.k === 'ghost' ? Math.round(E.ghostSec(X.gh, X.len) * 10) / 10 + ' s' : 'still on the way';   /* 👻 the ghost's time is known */
+    const extra = mode === 'express' ? [['🏁', 'you ' + mt + ' s · ' + R.B.em + ' ' + rtOf(R) + (R2 ? ' · ' + R2.B.em + ' ' + rtOf(R2) : '')]] : mode === 'cargo' ? [['🥚', st.eggs + ' of ' + G.run.cargo + ' eggs safe']] : [];
     if(G.fam) extra.push(['📝', famBestLine(G.fam)]);
+    if(mode === 'daily'){ const B = DAILY.board[G.line === 'th' ? 'th' : 'en'] || {}, rank = (B.today || []).findIndex(x => x.name === S.player), fire = (B.streak || {})[S.player];
+      extra.push(['🌟', dFirst ? 'Your stamp is in the family album' + (rank >= 0 ? ' · #' + (rank + 1) + ' of ' + B.today.length + ' today' : '') + (fire ? ' · 🔥 ' + fire + (fire === 1 ? ' day' : ' days in a row') : '') : dMine ? 'Practice — your stamp today: ' + dMine.k + ' a min · ' + dMine.a + ' %' : 'Practice']); }   /* 🌟 ty-r4f */
+    if(GR && GR !== R) extra.push(['👻', beatGhost ? 'You beat your ghost! 🦗 Your run is the new ghost' : 'Your ghost ' + rtOf(GR) + ' — race it again!']);
+    else if(ghostNew) extra.push(['👻', ghostOld ? 'New best run — your 👻 ghost is faster now' : 'Your 👻 ghost is saved — race it in ⚡ Express']);   /* 👻 ty-r4e */
+    if(G.L.guide === 'blind') extra.push(['👀', st.peeks ? st.peeks + (st.peeks === 1 ? ' peek' : ' peeks') + ' at the tray · max 2 ⭐' : 'no peeks — true blind typing!']);   /* 💀 ty-r4d */
+    if(G.run.ink) extra.push(['🖋️', 'Ink only badge · ' + (st.bent ? st.bent + ' bent plank' + (st.bent === 1 ? '' : 's') + ' left in ink' : 'not one bent plank!')]);
     if(tun) extra.push(['🔀', (tun - G.run.sw.filter(s => s.slips).length) + ' of ' + tun + ' tunnels right first time']);
     GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: head[0], title: head[1], sub: head[2], stars,
       steps: GAME_STEPS, misses: st.wrong, first: firstClear && cleared, score,
       stats: (failed ? [] : [['⚡', st.kpm + ' keys a minute']]).concat([['🎯', st.acc + ' % right keys']], extra, [['🩹', missed.length ? 'practise ' + missed.join(' · ') : 'no slips!']]),
       save: failed ? null : 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
-      next: nst ? goSt : lvlUp, extra: nst && lvlUp ? [{text: '⬆️ Next level', fn: lvlUp, id: 'btn-lvlup'}] : [],   /* 🚉 ty-r3b (Aowu 19:54 "next also move up the station? so its not repetitive") */
-      nextText: nst ? 'Next station ' + nst.em + ' ▶' : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+      next: mode === 'daily' ? () => backToMenu() : nst ? goSt : lvlUp, extra: nst && lvlUp ? [{text: '⬆️ Next level', fn: lvlUp, id: 'btn-lvlup'}] : [],   /* 🚉 ty-r3b (Aowu 19:54 "next also move up the station? so its not repetitive") */
+      nextText: mode === 'daily' ? '📮 Stamp album ▶' : nst ? 'Next station ' + nst.em + ' ▶' : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
     tipResult(stars);   /* 📄 the printed page + 💡 the tip of this run (ty-r3b) */
   }, 200);
 }
@@ -935,7 +1150,7 @@ window.TY_TIP = () => G && G.tip ? {mode: G.tip.mode, open: G.tip.open, why: G.t
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
 function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
-function flushPending(){ if(DEMO) return; const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function flushPending(){ if(DEMO) return; const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => { const r = google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))); if(w.feats) r.saveFeats(w.name, GAME_ID, w.stats); else r.saveLevelResult(GAME_ID, w.name, w.lvl, w.extra); }); }   /* 🔔 ty-r4g relay feats wait here too */
 function saveWin(lvlIdx, extra, tries){
   tries = tries || 0; const name = S.player;
   if(DEMO){ const p = progressOf(name); if(extra.cleared) p.unlocked = Math.max(p.unlocked || 0, lvlIdx + 1); try{ localStorage.setItem('sp_starter_prog:' + name, JSON.stringify(p)); }catch(e){} return; }
@@ -954,7 +1169,7 @@ function saveText(res){
   const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
   return h;
 }
-function hideResult(){ $('result').classList.add('hidden'); }
+function hideResult(){ $('result').classList.add('hidden'); $('result-card').classList.remove('ty-runsheet');   /* 🔔 ty-r4g */ }
 function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
 function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
 

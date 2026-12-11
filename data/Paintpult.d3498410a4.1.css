@@ -1,0 +1,221 @@
+
+  :root{
+    --bg:#5EB8EE; --card:#FFFFFF; --panel:#E7F4FF; --ink:#173A5C; --ink-soft:#4F6E8C;
+    --gold:#F5B731; --sky:#2B8FD6; --grass:#4CB963; --danger:#E5484D;
+    --terracotta:#2B8FD6; --mustard:#F5B731; --dusty-blue:#4F6E8C; /* used by UiKit + the shared bar (--game-a / --game-b) */
+    --game-a:#2B8FD6; --game-b:#F5B731;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;background:#EAF6FF;}
+  body{margin:0;min-height:100%;min-height:100dvh;background:#EAF6FF;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
+  .hidden{display:none !important;}
+  h1,h2,h3{font-family:SPThai,'Fredoka',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:none;border-radius:14px;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;padding:8px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.82rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+  .screen{max-width:920px;margin:0 auto;padding:62px 16px 24px;}
+  @media (max-height:500px) and (orientation:landscape){ .screen{padding-top:50px;} .title{gap:0;margin-bottom:4px;} .title p{display:none;} .who{margin-top:2px;padding:3px 10px;} .section-head{margin:8px 4px 5px;} }   /* 📱 sideways phones: every way-to-play box on the first screen (pp-r1) */
+  .title{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;}
+  .title .logo{font-size:2.6rem;animation:pp-bob 1.6s ease-in-out infinite;}
+  @keyframes pp-bob{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-8px) rotate(-6deg);}}
+  .title h1{font-size:1.9rem;} .title p{margin:0;color:var(--ink-soft);font-weight:700;}
+  .who{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:var(--card);border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.85rem;}
+  .who button{border:none;background:none;color:var(--terracotta);font-weight:800;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .pick{background:var(--card);border:3px solid transparent;border-radius:20px;padding:12px 10px;cursor:pointer;position:relative;display:flex;flex-direction:column;
+    align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,0.07);color:inherit;}
+  .pick:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,0.07);}
+  .pick .big{font-size:2rem;line-height:1;} .pick .nm{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1rem;} .pick .sub{font-size:0.75rem;color:var(--ink-soft);font-weight:700;}
+  .pick canvas{width:72px;height:84px;}
+  .section-head{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.12rem;margin:18px 4px 8px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  @media (max-width:560px){ .cards{grid-template-columns:1fr 1fr;} }
+  .card{min-height:76px;}
+  .lvl .num{position:absolute;top:8px;left:10px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.75rem;color:var(--ink-soft);}
+  .lvl .badge{position:absolute;top:6px;right:8px;font-size:1rem;}
+  .lvl .goal{font-size:0.7rem;font-weight:800;color:var(--terracotta);}
+  .lvl.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6);}
+  .lvl.hardcore{background:linear-gradient(160deg,#6B0F1A,#1A0507) !important;border-color:#C0283A !important;color:#FFE9E9 !important;}
+  .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
+  .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .b3-start{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
+  .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
+  #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  /* 🏝️ / 🌫️ island tabs (upright phones: the view flies between the two islands) + the hide-your-pieces bar */
+  .pp-tabs{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5;}
+  .pp-tabs button{border:none;border-radius:14px;padding:6px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.86rem;background:rgba(255,255,255,.82);color:#173A5C;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;}
+  .pp-tabs button.on{background:#F5B731;color:#3A2400;}
+  .pp-tabs button.out{opacity:.6;}
+  .pp-tabs button.rv{box-shadow:inset 0 0 0 3px var(--pc);}   /* 👥 pp-r3a: each rival's tab wears his paint colour */
+  .pp-tabs button.rv.on{background:var(--pc);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);}
+  /* 🎯 pp-r4a: the TARGET BAR (👥 3–4 islands, FB17960192203594 "make it more obvious") — one big face button per rival: pattern badge + critter + pieces left */
+  .pp-tabs.tgbar{gap:8px;}
+  .pp-tabs button.rv{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:52px;padding:6px 14px 6px 6px;font-size:1.15rem;border-radius:18px;box-shadow:inset 0 0 0 4px var(--pc),0 4px 0 rgba(0,0,0,.18);}
+  .pp-tabs button.rv::before{content:'';width:34px;height:34px;border-radius:50%;flex:none;background:var(--pt, var(--pc));box-shadow:0 0 0 3px #fff;}
+  .pp-tabs button.rv.on{transform:scale(1.12);box-shadow:0 0 0 4px #fff,0 0 18px 4px var(--pc),0 4px 0 rgba(0,0,0,.18);}
+  .pp-tabs button.rv:not(.on):not(.out){opacity:.82;}
+  @media (max-width:560px), (max-height:440px){ .pp-tabs button.rv{min-height:44px;font-size:1rem;padding:4px 10px 4px 4px;} .pp-tabs button.rv::before{width:28px;height:28px;} }
+  /* 🎨 pp-r4a: 12 paint swatches (each colour wears its pattern) · 🌍 world cards */
+  .pp-paints{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:560px;}
+  .pp-paints .pick{padding:6px 4px;border-radius:16px;gap:3px;}
+  .pp-paints .sw{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 2px 0 3px rgba(0,0,0,.12);}
+  .pp-paints .nm{font-size:.72rem !important;}
+  .pp-paints .pick.mine .nm::after{content:' 👕';}
+  .worlds .pick .tw{font-size:.68rem;font-weight:800;color:var(--terracotta);}
+  .worlds .pick.soon{opacity:.5;filter:grayscale(.5);}
+  @media (max-width:560px){ .pp-paints{grid-template-columns:repeat(4,minmax(0,1fr));} }
+  /* 📻 pp-r4a RADIO CALL (Aowu 18:52): your avatar radios "which square?" — letters pad on the LEFT, numbers pad on the RIGHT, the code in the middle, 🔥 Fire */
+  .pp-radio{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none;}
+  .pp-radio>*{pointer-events:auto;}
+  .pp-radio .rp-pad{display:grid;gap:5px;padding:7px;border-radius:18px;background:rgba(18,40,64,.78);box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,255,255,.18);}
+  .pp-radio .rp-pad button{width:var(--rk,42px);height:var(--rk,42px);border:none;border-radius:11px;font:800 1.12rem SPThai,'Fredoka',sans-serif;background:#F4F1EA;color:#173A5C;box-shadow:0 3px 0 #9BA9B8;cursor:pointer;padding:0;}
+  .pp-radio .rp-pad button.on{background:#FFD23F;color:#3A2400;box-shadow:0 3px 0 #C98F00;transform:translateY(-2px);}
+  .pp-radio .rp-pad button:active{transform:translateY(2px);box-shadow:0 1px 0 #9BA9B8;}
+  .pp-radio .rp-mid{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 10px;border-radius:18px;background:rgba(18,40,64,.78);color:#fff;min-width:118px;box-shadow:0 4px 0 rgba(0,0,0,.25);}
+  .pp-radio .rp-say{font:700 .78rem SPThai,'Fredoka',sans-serif;opacity:.9;max-width:150px;text-align:center;line-height:1.15;}
+  .pp-radio .rp-code{display:flex;gap:4px;font:800 1.7rem/1 'Fredoka',sans-serif;letter-spacing:1px;}
+  .pp-radio .rp-code span{min-width:34px;text-align:center;padding:4px 6px;border-radius:10px;background:#0B1E30;color:#7CFFB2;box-shadow:inset 0 0 8px rgba(124,255,178,.35);}
+  .pp-radio .rp-fire{border:none;border-radius:14px;min-height:44px;padding:6px 16px;font:800 1.05rem SPThai,'Fredoka',sans-serif;background:#FF5A5F;color:#fff;box-shadow:0 4px 0 #B8323A;cursor:pointer;}
+  .pp-radio .rp-fire:disabled{background:#6B7A8C;box-shadow:0 4px 0 #46525F;opacity:.75;}
+  .pp-radio.wait .rp-pad,.pp-radio.wait .rp-fire{opacity:.45;pointer-events:none;}
+  .pp-radio.tall{flex-wrap:wrap;}
+  .pp-radio.mid{justify-content:center;}
+  body.pp-rad .pads{display:none !important;}
+  .pp-radio.side{top:56px;left:8px;right:8px !important;}
+  .pp-radio.side #rp-l{position:absolute;left:0;bottom:0;}
+  .pp-radio.side #rp-r{position:absolute;right:0;top:0;}
+  .pp-radio.side .rp-mid{position:absolute;left:0;top:0;min-width:0;width:var(--rw);box-sizing:border-box;padding:6px 6px 7px;gap:3px;}
+  .pp-radio.side .rp-say{font-size:.62rem;white-space:normal;text-align:center;line-height:1.15;}
+  .pp-radio.side .rp-code{font-size:1.35rem;}
+  .pp-radio.side .rp-code span{min-width:28px;padding:3px 4px;}
+  .pp-radio.side>.rp-fire{position:absolute;right:0;bottom:0;width:var(--rw);min-height:62px;border-radius:20px;font-size:1.05rem;line-height:1.1;box-shadow:0 5px 0 #B8323A,0 0 0 3px rgba(255,255,255,.55);}
+  .pp-radio.side>.rp-fire:disabled{box-shadow:0 5px 0 #46525F,0 0 0 3px rgba(255,255,255,.3);}
+  /* 🎇 the dock (pp-r1): power balls in battle · 🎨 / 💧 tools in a puzzle — layout() puts it on a free spot near you */
+  .pp-dock{position:absolute;z-index:5;display:flex;gap:6px;align-items:center;}
+  .pp-ball{width:44px;height:44px;border-radius:50%;border:3px solid #fff;font-size:1.35rem;line-height:1;cursor:pointer;position:relative;padding:0;
+    background:conic-gradient(#FF5A5F,#F5B731,#4CB963,#2B8FD6,#9B5DE5,#FF5A5F);box-shadow:0 3px 0 rgba(0,0,0,.2);}
+  .pp-ball.on{transform:scale(1.15);border-color:#FFD447;box-shadow:0 0 0 4px rgba(255,212,71,.6),0 3px 0 rgba(0,0,0,.2);}
+  .pp-ball small{position:absolute;right:-6px;bottom:-6px;background:#173A5C;color:#fff;border-radius:10px;font-size:.7rem;padding:1px 5px;font-weight:800;}
+  .pp-ball-tip{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.8rem;color:#0F2E4A;background:rgba(255,255,255,.8);border-radius:12px;padding:5px 10px;}
+  .pp-tool{border:none;border-radius:14px;padding:8px 12px;min-height:44px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.92rem;background:rgba(255,255,255,.88);color:#173A5C;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;}
+  .pp-tool.on{background:#F5B731;color:#3A2400;}
+  /* 📖 pp-r3b: the Puzzle Book — page tiles on the setup page · the 💡 hint (on touch screens the dock keeps only 💡: the pads are 🎨 / 💧) */
+  #pp-dock.pp-touch .pp-tool:not(#tool-hint){display:none;}
+  #tool-hint{background:#FFF3C4;color:#5A3D00;} #tool-hint.out{opacity:.55;}
+  .pp-pages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:640px;}
+  @media (max-width:560px){ .pp-pages{grid-template-columns:repeat(4,minmax(0,1fr));} }
+  .pp-page{border:3px solid transparent;border-radius:16px;min-height:58px;background:var(--card);cursor:pointer;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;color:#173A5C;
+    box-shadow:0 3px 0 rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;}
+  .pp-page b{font-size:1.15rem;} .pp-page span{font-size:.66rem;letter-spacing:-1px;min-height:.9em;} .pp-page.locked{opacity:.5;} .pp-page.done{background:#E9F9EC;}
+  .pp-booknote{grid-column:1/-1;font-weight:700;font-size:.85rem;color:var(--ink-soft);}
+  #pads button.pp-on{filter:drop-shadow(0 0 6px #FFD447) drop-shadow(0 0 2px #FFD447);}
+  .pp-hide{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));display:flex;gap:10px;z-index:6;flex-wrap:wrap;justify-content:center;width:min(560px,94%);}
+  .pp-hide .sp-btn{flex:1 1 150px;min-height:52px;font-size:1.02rem;}
+  .pp-hide.has-flip .sp-btn{flex:1 1 0;padding-left:6px;padding-right:6px;}   /* 🧩 pp-r4b ↔ Flip (only with an L piece in the fleet): 3 buttons share one row */
+  .pp-hide .pp-tip{flex:1 1 100%;text-align:center;font-weight:800;color:#0F2E4A;background:rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;font-size:0.88rem;}
+  /* 🧊 pp-r2b: a sideways phone in 3D — the hide panel is a slim column on the LEFT, so your island gets the whole height */
+  @media (orientation: landscape) and (max-height: 520px){ body.pp3d .pp-hide{left:calc(10px + env(safe-area-inset-left, 0px));transform:none;width:184px;flex-direction:column;flex-wrap:nowrap;gap:7px;}
+    body.pp3d .pp-hide .sp-btn, body.pp3d .pp-hide.has-flip .sp-btn{flex:0 0 auto;min-height:46px;font-size:.95rem;} body.pp3d .pp-hide .pp-tip{flex:0 0 auto;font-size:.8rem;padding:5px 8px;} }
+  /* 🕹️ pads (pad rule §11c): a tap game — the field is the main control; 👉 the 🌸 ring = 🎯 Throw (main) + 🏝️ Switch island */
+  .pads{display:none;} body.touchy .pads{display:block;}
+  #pad-r{position:absolute;right:0;bottom:0;z-index:4;}
+  .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(10,40,70,.55);padding:16px;overflow:auto;}
+  .result::after{content:'';flex:0 0 var(--safe-b,18px);}
+  .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);position:relative;}
+  .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
+  /* 🏷️ PP LOGO (paintpult-r0): the code-drawn wordmark on the title rows + the 🏁 corner badge (sizes in PP_LOGO_CFG) */
+  .title.has-logo .logo{display:none;}
+  .title.has-logo h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  .title .ppl-word{display:none;height:var(--ppl-h,80px);width:auto;max-width:min(var(--ppl-maxw,520px),94vw);object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;}
+  .title.has-logo .ppl-word{display:block;}
+  .ppl-badge{position:absolute;top:-14px;left:-10px;width:var(--ppl-badge,56px);height:auto;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));}
+  #gbar .gb-ic img.ppl-ic{width:100%;height:100%;object-fit:contain;}
+
+  /* 🎨 pp-st START — 🗺️ the WAR TABLE (Story UI §1c): Captain's plank table on your island · a sea-chart sheet pinned on it · fog-map heads · splat-edged note cards · paint-can chips · ▶ Load the catapult · result = the painted chart pinned up */
+  html.pp-setup{background:#9A6235 !important;}   /* the planks only behind the setup page (showScreen sets pp-setup; no :has — it slowed the play screen) */
+  body.pp-story.pp-setup{background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 92px,rgba(60,30,10,.45) 92px 95px),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 3px,transparent 3px 17px),linear-gradient(180deg,#B97A45,#9A6235) !important;background-attachment:fixed !important;}
+  body.pp-story #scr-menu{position:relative;isolation:isolate;margin:46px auto 18px;padding:28px 22px 8px;border-radius:6px;
+    background:radial-gradient(circle at calc(94% + 0px) calc(6% + 0px),rgba(43,143,214,.5) 0 26px,transparent 27px),radial-gradient(circle at calc(94% + 21px) calc(6% + 14px),rgba(43,143,214,.5) 0 14px,transparent 15px),radial-gradient(circle at calc(94% + -23px) calc(6% + 10px),rgba(43,143,214,.5) 0 12px,transparent 13px),radial-gradient(circle at calc(94% + 5px) calc(6% + -25px),rgba(43,143,214,.5) 0 10px,transparent 11px),radial-gradient(circle at calc(94% + -42px) calc(6% + -5px),rgba(43,143,214,.5) 0 6px,transparent 7px),radial-gradient(circle at calc(94% + 39px) calc(6% + -18px),rgba(43,143,214,.5) 0 5px,transparent 6px),radial-gradient(circle at calc(94% + -10px) calc(6% + 39px),rgba(43,143,214,.5) 0 5px,transparent 6px),radial-gradient(circle at calc(5% + 0px) calc(96% + 0px),rgba(245,183,49,.55) 0 30px,transparent 31px),radial-gradient(circle at calc(5% + 24px) calc(96% + 16px),rgba(245,183,49,.55) 0 16px,transparent 18px),radial-gradient(circle at calc(5% + -27px) calc(96% + 12px),rgba(245,183,49,.55) 0 14px,transparent 14px),radial-gradient(circle at calc(5% + 6px) calc(96% + -28px),rgba(245,183,49,.55) 0 12px,transparent 13px),radial-gradient(circle at calc(5% + -48px) calc(96% + -6px),rgba(245,183,49,.55) 0 7px,transparent 8px),radial-gradient(circle at calc(5% + 45px) calc(96% + -21px),rgba(245,183,49,.55) 0 5px,transparent 6px),radial-gradient(circle at calc(5% + -12px) calc(96% + 45px),rgba(245,183,49,.55) 0 6px,transparent 7px),radial-gradient(circle at calc(97% + 0px) calc(70% + 0px),rgba(255,90,95,.35) 0 14px,transparent 15px),radial-gradient(circle at calc(97% + 11px) calc(70% + 8px),rgba(255,90,95,.35) 0 8px,transparent 9px),radial-gradient(circle at calc(97% + -13px) calc(70% + 6px),rgba(255,90,95,.35) 0 6px,transparent 7px),radial-gradient(circle at calc(97% + 3px) calc(70% + -13px),rgba(255,90,95,.35) 0 6px,transparent 7px),radial-gradient(circle at calc(97% + -22px) calc(70% + -3px),rgba(255,90,95,.35) 0 3px,transparent 4px),radial-gradient(circle at calc(97% + 21px) calc(70% + -10px),rgba(255,90,95,.35) 0 3px,transparent 4px),radial-gradient(circle at calc(97% + -6px) calc(70% + 21px),rgba(255,90,95,.35) 0 3px,transparent 4px),
+      linear-gradient(rgba(43,111,168,.09) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(43,111,168,.09) 1px,transparent 1px) 0 0/28px 28px,#F6F1E3;
+    box-shadow:0 0 0 1px rgba(90,60,30,.25),0 14px 30px rgba(40,20,5,.45);}
+  body.pp-story #scr-menu::before,body.pp-story #scr-menu::after{content:'';position:absolute;top:-9px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FF9A9C,#E5484D 60%,#9E2227);box-shadow:0 3px 3px rgba(0,0,0,.35);}
+  body.pp-story #scr-menu::before{left:14px;} body.pp-story #scr-menu::after{right:14px;}
+  body.pp-story .screen .title p{color:#FFF6E0 !important;background:#7A4A22;border-radius:6px;padding:4px 14px;box-shadow:inset 0 0 0 2px #5C3414,0 3px 0 rgba(0,0,0,.25);font-family:SPThai,'Fredoka',sans-serif;}
+  body.pp-story .screen .who{background:#FFFDF6 !important;color:#173A5C !important;border:2px dashed #2B8FD6;border-radius:4px;transform:rotate(-1deg);}
+  /* 🌫️ fog-map heads: a strip torn off the chart, the fog still rolling over its end */
+  body.pp-story .screen .section-head{display:table;position:relative;margin:20px 0 10px !important;padding:6px 64px 6px 16px;color:#fff !important;text-shadow:0 2px 0 rgba(10,40,70,.45);
+    background:radial-gradient(circle at calc(100% - 4px) 45%,#fff 0 15px,transparent 16px),radial-gradient(circle at calc(100% - 20px) 75%,rgba(255,255,255,.92) 0 12px,transparent 13px),radial-gradient(circle at calc(100% - 22px) 20%,rgba(255,255,255,.8) 0 10px,transparent 11px),radial-gradient(circle at calc(100% - 36px) 55%,rgba(255,255,255,.55) 0 9px,transparent 10px),radial-gradient(circle at calc(100% - 48px) 35%,rgba(255,255,255,.3) 0 7px,transparent 8px),
+      linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,#2B6FA8;
+    clip-path:polygon(0 6%,3% 0,30% 5%,55% 0,80% 6%,100% 0,100% 100%,78% 94%,52% 100%,26% 95%,4% 100%,0 92%);}
+  /* 📝 splat-edged cards: chart-paper notes with a wobbly paint edge + a drip */
+  body.pp-story .screen .pick,body.pp-story .screen .ui-mbtn,body.pp-story .screen .pp-page{background:radial-gradient(circle at 100% 0,var(--pp-sp) 0 16px,transparent 17px),radial-gradient(circle at calc(100% - 12px) 12px,var(--pp-sp) 0 9px,transparent 10px),radial-gradient(circle at calc(100% - 27px) 5px,var(--pp-sp) 0 5px,transparent 6px),radial-gradient(circle at calc(100% - 4px) 27px,var(--pp-sp) 0 4px,transparent 5px),radial-gradient(circle at calc(100% - 36px) 13px,var(--pp-sp) 0 2.5px,transparent 3.5px),#FFFDF6 !important;
+    border:3px solid var(--pp-sp) !important;border-radius:22px 30px 18px 34px / 30px 18px 32px 22px !important;box-shadow:0 4px 0 rgba(90,60,30,.28) !important;color:#173A5C !important;}
+  body.pp-story .screen .pick{--pp-sp:#2B8FD6;} body.pp-story .screen .pick:nth-child(5n+2){--pp-sp:#F5B731;} body.pp-story .screen .pick:nth-child(5n+3){--pp-sp:#4CB963;} body.pp-story .screen .pick:nth-child(5n+4){--pp-sp:#FF5A5F;} body.pp-story .screen .pick:nth-child(5n+5){--pp-sp:#9B5DE5;}
+  body.pp-story .screen .card::after{content:'';position:absolute;left:22%;bottom:-11px;width:7px;height:12px;border-radius:0 0 6px 6px;background:var(--pp-sp);pointer-events:none;}
+  body.pp-story .screen .ui-mbtn{--pp-sp:var(--mg,#2B8FD6);background:radial-gradient(circle at 100% 0,var(--pp-sp) 0 9px,transparent 10px),radial-gradient(circle at calc(100% - 13px) 3px,var(--pp-sp) 0 3.5px,transparent 4.5px),radial-gradient(circle at calc(100% - 3px) 14px,var(--pp-sp) 0 3px,transparent 4px),#FFFDF6 !important;}
+  body.pp-story .screen .ui-mgroup{background:repeating-linear-gradient(-45deg,transparent 0 10px,color-mix(in srgb,var(--mg) 7%,transparent) 10px 12px),rgba(255,255,255,.55) !important;border:2px dashed color-mix(in srgb,var(--mg) 70%,#000 0%) !important;border-radius:10px !important;}
+  body.pp-story .screen .gf-picked{background:radial-gradient(circle at 100% 0,#fff 0 6px,transparent 7px),color-mix(in srgb,var(--pp-sp) 30%,#FFFDF6) !important;--gf-pick:var(--pp-sp);}
+  body.pp-story .screen .lvl.hardcore{background:radial-gradient(circle at 100% 0,#C0283A 0 14px,transparent 15px),linear-gradient(160deg,#3A0A10,#14040A) !important;--pp-sp:#C0283A;color:#FFE9E9 !important;}
+  /* 🪣 paint-can chips: every colour is a can with a lid rim + a drip down the side */
+  body.pp-story .pp-paints .pick{background:#FFFDF6 !important;border-radius:14px !important;border-color:#C9B48F !important;}
+  body.pp-story .pp-paints .sw{position:relative;width:40px;height:44px;border-radius:5px 5px 9px 9px;box-shadow:inset 0 7px 0 -2px rgba(255,255,255,.65),inset 0 -5px 0 rgba(0,0,0,.18),0 0 0 3px #8E9AA6,0 3px 0 3px rgba(0,0,0,.18);}
+  body.pp-story .pp-paints .sw::after{content:'';position:absolute;left:6px;top:-6px;width:28px;height:10px;border:3px solid #8E9AA6;border-bottom:none;border-radius:16px 16px 0 0;}
+  body.pp-story .pp-paints .pick.gf-picked{border-color:#173A5C !important;}
+  /* 🧰 option chips = paper tags tied to the catapult kit */
+  body.pp-story .screen .opts .chip{background:#FFFDF6 !important;color:#173A5C !important;border:2px solid #C9B48F !important;border-radius:6px 16px 16px 6px !important;box-shadow:0 3px 0 rgba(90,60,30,.25) !important;}
+  body.pp-story .screen .opts .chip.on{--ink:#2B6FA8;--card:#fff;}
+  /* ▶ Load the catapult — a wooden plank button, paint dripping off the front */
+  body.pp-story #btn-start{background:radial-gradient(circle at 8% 20%,#F5B731 0 9px,transparent 10px),radial-gradient(circle at 92% 75%,#FF5A5F 0 7px,transparent 8px),repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 4px,transparent 4px 19px),linear-gradient(180deg,#C98A52,#8E5427) !important;
+    border:3px solid #FFF6E0 !important;color:#FFF6E0 !important;text-shadow:0 2px 0 #4A2608;border-radius:12px !important;box-shadow:0 5px 0 #5C3414,0 10px 22px rgba(0,0,0,.35) !important;}
+  body.pp-story #btn-cont,body.pp-story .result-card .sp-secondary{background:#FFFDF6 !important;color:#173A5C !important;border:2px solid #C9B48F !important;}
+  body.pp-story .top-btn{background:#FFFDF6 !important;color:#7A4A22 !important;}
+  /* 🎮 play: tabs + hide bar + tools as war-table bits (the 3D islands stay the star) */
+  body.pp-story .pp-tabs button:not(.rv){background:#FFFDF6;box-shadow:inset 0 0 0 2px #C9B48F,0 3px 0 rgba(90,60,30,.3);color:#173A5C;}   /* box-shadow, not border: the tab row height feeds the island fit */
+  body.pp-story .pp-tabs button:not(.rv).on{background:#F5B731;box-shadow:inset 0 0 0 2px #fff,0 3px 0 rgba(90,60,30,.3);}
+  body.pp-story .pp-hide .pp-tip{background:#F6F1E3;outline:2px dashed #2B8FD6;outline-offset:-3px;color:#173A5C;border-radius:6px;}
+  body.pp-story .pp-hide #btn-battle{background:linear-gradient(180deg,#C98A52,#8E5427) !important;border:3px solid #FFF6E0 !important;color:#FFF6E0 !important;box-shadow:0 5px 0 #5C3414 !important;}
+  body.pp-story .pp-hide .sp-secondary,body.pp-story .pp-tool{background:#FFFDF6 !important;box-shadow:inset 0 0 0 2px #C9B48F,0 3px 0 rgba(90,60,30,.3) !important;color:#173A5C !important;}
+  body.pp-story .pp-radio .rp-pad,body.pp-story .pp-radio .rp-mid{background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 4px,transparent 4px 17px),linear-gradient(180deg,#9A6235,#6E3F1C) !important;box-shadow:0 4px 0 #4A2608,inset 0 0 0 2px rgba(255,230,190,.35) !important;}
+  body.pp-story .pp-radio .rp-pad button{background:#FFFDF6;box-shadow:0 3px 0 #C9B48F;}
+  /* 🏁 result: the painted chart pinned to the war table */
+  body.pp-story .result{background:rgba(60,30,10,.55) !important;}
+  body.pp-story .result-card{--gf-rc-bg:#F6F1E3;border-radius:6px !important;
+    background:radial-gradient(circle at calc(94% + 0px) calc(5% + 0px),rgba(245,183,49,.7) 0 22px,transparent 23px),radial-gradient(circle at calc(94% + 18px) calc(5% + 12px),rgba(245,183,49,.7) 0 12px,transparent 13px),radial-gradient(circle at calc(94% + -20px) calc(5% + 9px),rgba(245,183,49,.7) 0 10px,transparent 11px),radial-gradient(circle at calc(94% + 4px) calc(5% + -21px),rgba(245,183,49,.7) 0 9px,transparent 10px),radial-gradient(circle at calc(94% + -35px) calc(5% + -4px),rgba(245,183,49,.7) 0 5px,transparent 6px),radial-gradient(circle at calc(94% + 33px) calc(5% + -15px),rgba(245,183,49,.7) 0 4px,transparent 5px),radial-gradient(circle at calc(94% + -9px) calc(5% + 33px),rgba(245,183,49,.7) 0 4px,transparent 5px),radial-gradient(circle at calc(5% + 0px) calc(95% + 0px),rgba(43,143,214,.55) 0 24px,transparent 25px),radial-gradient(circle at calc(5% + 19px) calc(95% + 13px),rgba(43,143,214,.55) 0 13px,transparent 14px),radial-gradient(circle at calc(5% + -22px) calc(95% + 10px),rgba(43,143,214,.55) 0 11px,transparent 12px),radial-gradient(circle at calc(5% + 5px) calc(95% + -23px),rgba(43,143,214,.55) 0 10px,transparent 11px),radial-gradient(circle at calc(5% + -38px) calc(95% + -5px),rgba(43,143,214,.55) 0 5px,transparent 6px),radial-gradient(circle at calc(5% + 36px) calc(95% + -17px),rgba(43,143,214,.55) 0 4px,transparent 5px),radial-gradient(circle at calc(5% + -10px) calc(95% + 36px),rgba(43,143,214,.55) 0 5px,transparent 6px),radial-gradient(circle at calc(92% + 0px) calc(94% + 0px),rgba(76,185,99,.5) 0 13px,transparent 14px),radial-gradient(circle at calc(92% + 10px) calc(94% + 7px),rgba(76,185,99,.5) 0 7px,transparent 8px),radial-gradient(circle at calc(92% + -12px) calc(94% + 5px),rgba(76,185,99,.5) 0 6px,transparent 7px),radial-gradient(circle at calc(92% + 3px) calc(94% + -12px),rgba(76,185,99,.5) 0 5px,transparent 6px),radial-gradient(circle at calc(92% + -21px) calc(94% + -3px),rgba(76,185,99,.5) 0 3px,transparent 4px),radial-gradient(circle at calc(92% + 20px) calc(94% + -9px),rgba(76,185,99,.5) 0 2px,transparent 3px),radial-gradient(circle at calc(92% + -5px) calc(94% + 20px),rgba(76,185,99,.5) 0 3px,transparent 4px),
+      linear-gradient(rgba(43,111,168,.09) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(43,111,168,.09) 1px,transparent 1px) 0 0/24px 24px,#F6F1E3 !important;
+    box-shadow:0 0 0 1px rgba(90,60,30,.3),0 18px 40px rgba(20,10,0,.55) !important;}
+  body.pp-story .result-card::before{content:'';position:absolute;top:-10px;left:50%;margin-left:-12px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FF9A9C,#E5484D 60%,#9E2227);box-shadow:0 3px 3px rgba(0,0,0,.35);z-index:3;}
+  body.pp-story .result-card .sp-primary{background:linear-gradient(180deg,#C98A52,#8E5427) !important;border:3px solid #FFF6E0 !important;color:#FFF6E0 !important;box-shadow:0 5px 0 #5C3414 !important;}
+  /* 🎨 pp-st END */
+  /* 🌍 pp-st2 START — the war table follows the picked world (🏝️ Sea = the pp-st planks; battle modes only, set in markPicks) */
+  html.pp-setup.pp-w-space{background:#141433 !important;}
+  body.pp-story.pp-w-space.pp-setup{background:radial-gradient(circle,rgba(255,255,255,.85) 0 1px,transparent 1.5px) 0 0/53px 61px,radial-gradient(circle,rgba(255,240,180,.6) 0 1.2px,transparent 2px) 20px 30px/89px 97px,repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 2px,transparent 2px 46px),linear-gradient(180deg,#26285A,#12122E) !important;background-attachment:fixed !important;}
+  body.pp-story.pp-w-space #scr-menu{background:radial-gradient(circle at 94% 6%,rgba(155,93,229,.45) 0 26px,transparent 27px),radial-gradient(circle at 90% 9%,rgba(155,93,229,.45) 0 12px,transparent 13px),radial-gradient(circle at 5% 96%,rgba(255,210,63,.5) 0 30px,transparent 31px),radial-gradient(circle at 9% 92%,rgba(255,210,63,.5) 0 11px,transparent 12px),linear-gradient(rgba(120,100,200,.13) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(120,100,200,.13) 1px,transparent 1px) 0 0/28px 28px,#F1EEFB;}
+  body.pp-story.pp-w-space #scr-menu::before,body.pp-story.pp-w-space #scr-menu::after{background:radial-gradient(circle at 35% 35%,#fff8,#FFD23F 60%,#22244A);}
+  body.pp-story.pp-w-space .screen .section-head{background:radial-gradient(circle at calc(100% - 4px) 45%,rgba(255,255,255,.9) 0 15px,transparent 16px),radial-gradient(circle at calc(100% - 20px) 75%,rgba(255,255,255,.9) 0 12px,transparent 13px),radial-gradient(circle at calc(100% - 22px) 20%,rgba(255,255,255,.9) 0 10px,transparent 11px),radial-gradient(circle at calc(100% - 36px) 55%,rgba(255,255,255,.9) 0 9px,transparent 10px),linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,#5B3FA8;}
+  body.pp-story.pp-w-space #btn-start{background:radial-gradient(circle at 8% 20%,#F5B731 0 9px,transparent 10px),radial-gradient(circle at 92% 75%,#FF5A5F 0 7px,transparent 8px),linear-gradient(180deg,#6A6FA0,#3A3D6E) !important;box-shadow:0 5px 0 #22244A,0 10px 22px rgba(0,0,0,.35) !important;}
+  html.pp-setup.pp-w-cave{background:#2A2622 !important;}
+  body.pp-story.pp-w-cave.pp-setup{background:radial-gradient(ellipse at 50% 0,rgba(255,200,110,.35),transparent 60%),radial-gradient(ellipse 60px 34px at 30% 40%,rgba(0,0,0,.12),transparent) 0 0/170px 130px,radial-gradient(ellipse 44px 26px at 70% 70%,rgba(255,255,255,.06),transparent) 0 0/130px 170px,repeating-linear-gradient(28deg,rgba(0,0,0,.06) 0 2px,transparent 2px 37px),linear-gradient(180deg,#4A433C,#2A2622) !important;background-attachment:fixed !important;}
+  body.pp-story.pp-w-cave #scr-menu{background:radial-gradient(circle at 94% 6%,rgba(255,170,60,.45) 0 26px,transparent 27px),radial-gradient(circle at 90% 9%,rgba(255,170,60,.45) 0 12px,transparent 13px),radial-gradient(circle at 5% 96%,rgba(76,185,99,.4) 0 30px,transparent 31px),radial-gradient(circle at 9% 92%,rgba(76,185,99,.4) 0 11px,transparent 12px),linear-gradient(rgba(80,90,110,.14) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(80,90,110,.14) 1px,transparent 1px) 0 0/28px 28px,#ECE8DF;}
+  body.pp-story.pp-w-cave #scr-menu::before,body.pp-story.pp-w-cave #scr-menu::after{background:radial-gradient(circle at 35% 35%,#fff8,#FFB347 60%,#2A2622);}
+  body.pp-story.pp-w-cave .screen .section-head{background:radial-gradient(circle at calc(100% - 4px) 45%,rgba(230,230,240,.85) 0 15px,transparent 16px),radial-gradient(circle at calc(100% - 20px) 75%,rgba(230,230,240,.85) 0 12px,transparent 13px),radial-gradient(circle at calc(100% - 22px) 20%,rgba(230,230,240,.85) 0 10px,transparent 11px),radial-gradient(circle at calc(100% - 36px) 55%,rgba(230,230,240,.85) 0 9px,transparent 10px),linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,#3E4A5C;}
+  body.pp-story.pp-w-cave #btn-start{background:radial-gradient(circle at 8% 20%,#F5B731 0 9px,transparent 10px),radial-gradient(circle at 92% 75%,#FF5A5F 0 7px,transparent 8px),linear-gradient(180deg,#7A7068,#4A433C) !important;box-shadow:0 5px 0 #2A2622,0 10px 22px rgba(0,0,0,.35) !important;}
+  html.pp-setup.pp-w-land{background:#C9A464 !important;}
+  body.pp-story.pp-w-land.pp-setup{background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 92px,rgba(110,80,30,.4) 92px 95px),repeating-linear-gradient(80deg,rgba(255,230,150,.25) 0 2px,transparent 2px 9px),linear-gradient(180deg,#E0BC78,#C9A464) !important;background-attachment:fixed !important;}
+  body.pp-story.pp-w-land #scr-menu{background:radial-gradient(circle at 94% 6%,rgba(76,185,99,.45) 0 26px,transparent 27px),radial-gradient(circle at 90% 9%,rgba(76,185,99,.45) 0 12px,transparent 13px),radial-gradient(circle at 5% 96%,rgba(255,90,95,.4) 0 30px,transparent 31px),radial-gradient(circle at 9% 92%,rgba(255,90,95,.4) 0 11px,transparent 12px),linear-gradient(rgba(76,140,60,.13) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(76,140,60,.13) 1px,transparent 1px) 0 0/28px 28px,#F4F2DF;}
+  body.pp-story.pp-w-land #scr-menu::before,body.pp-story.pp-w-land #scr-menu::after{background:radial-gradient(circle at 35% 35%,#fff8,#E5484D 60%,#5C3E14);}
+  body.pp-story.pp-w-land .screen .section-head{background:radial-gradient(circle at calc(100% - 4px) 45%,rgba(255,255,255,.9) 0 15px,transparent 16px),radial-gradient(circle at calc(100% - 20px) 75%,rgba(255,255,255,.9) 0 12px,transparent 13px),radial-gradient(circle at calc(100% - 22px) 20%,rgba(255,255,255,.9) 0 10px,transparent 11px),radial-gradient(circle at calc(100% - 36px) 55%,rgba(255,255,255,.9) 0 9px,transparent 10px),linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,#3F8A3A;}
+  body.pp-story.pp-w-land #btn-start{background:radial-gradient(circle at 8% 20%,#F5B731 0 9px,transparent 10px),radial-gradient(circle at 92% 75%,#FF5A5F 0 7px,transparent 8px),linear-gradient(180deg,#B98A4A,#7A5426) !important;box-shadow:0 5px 0 #5C3E14,0 10px 22px rgba(0,0,0,.35) !important;}
+  html.pp-setup.pp-w-sky{background:#7CC6F0 !important;}
+  body.pp-story.pp-w-sky.pp-setup{background:radial-gradient(circle at 40px 60px,#fff 0 26px,transparent 27px) 0 0/300px 240px,radial-gradient(circle at 75px 48px,#fff 0 34px,transparent 35px) 0 0/300px 240px,radial-gradient(circle at 112px 62px,#fff 0 24px,transparent 25px) 0 0/300px 240px,radial-gradient(ellipse 70px 18px at 76px 80px,#fff 0 99%,transparent) 0 0/300px 240px,radial-gradient(circle at 200px 170px,rgba(255,255,255,.8) 0 20px,transparent 21px) 0 0/300px 240px,radial-gradient(circle at 228px 160px,rgba(255,255,255,.8) 0 26px,transparent 27px) 0 0/300px 240px,linear-gradient(180deg,#A8DCF7,#6CBDEB) !important;background-attachment:fixed !important;}
+  body.pp-story.pp-w-sky #scr-menu{background:radial-gradient(circle at 94% 6%,rgba(43,168,232,.45) 0 26px,transparent 27px),radial-gradient(circle at 90% 9%,rgba(43,168,232,.45) 0 12px,transparent 13px),radial-gradient(circle at 5% 96%,rgba(245,183,49,.5) 0 30px,transparent 31px),radial-gradient(circle at 9% 92%,rgba(245,183,49,.5) 0 11px,transparent 12px),linear-gradient(rgba(43,143,214,.14) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(43,143,214,.14) 1px,transparent 1px) 0 0/28px 28px,#F7FBFE;}
+  body.pp-story.pp-w-sky #scr-menu::before,body.pp-story.pp-w-sky #scr-menu::after{background:radial-gradient(circle at 35% 35%,#fff8,#FF5A5F 60%,#1F6E9E);}
+  body.pp-story.pp-w-sky .screen .section-head{background:radial-gradient(circle at calc(100% - 4px) 45%,rgba(255,255,255,.95) 0 15px,transparent 16px),radial-gradient(circle at calc(100% - 20px) 75%,rgba(255,255,255,.95) 0 12px,transparent 13px),radial-gradient(circle at calc(100% - 22px) 20%,rgba(255,255,255,.95) 0 10px,transparent 11px),radial-gradient(circle at calc(100% - 36px) 55%,rgba(255,255,255,.95) 0 9px,transparent 10px),linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/14px 14px,#2EA8E8;}
+  body.pp-story.pp-w-sky #btn-start{background:radial-gradient(circle at 8% 20%,#F5B731 0 9px,transparent 10px),radial-gradient(circle at 92% 75%,#FF5A5F 0 7px,transparent 8px),linear-gradient(180deg,#8CC8EE,#3C93C9) !important;box-shadow:0 5px 0 #1F6E9E,0 10px 22px rgba(0,0,0,.35) !important;}
+  /* 🌍 pp-st2 END */
