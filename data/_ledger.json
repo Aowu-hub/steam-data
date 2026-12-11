@@ -1,11 +1,24 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "Achievements.97e43ec0ec.1.css": "2026-12-11T02:51:07.072Z",
+  "Achievements.97e43ec0ec.2.js": "2026-12-11T02:51:07.072Z",
+  "AvatarActs.cb37b106bd.1.js": "2026-12-11T02:51:07.072Z",
+  "CardArt.0a01e0a7d0.1.js": "2026-12-11T02:51:07.072Z",
+  "CardArt.0a01e0a7d0.2.js": "2026-12-11T02:51:07.072Z",
+  "Collection.8ef3cbdb6b.1.css": "2026-12-11T02:51:07.072Z",
+  "Collection.8ef3cbdb6b.2.js": "2026-12-11T02:51:07.072Z",
+  "Dashboree.16ca33b1d5.1.css": "2026-12-11T02:51:07.072Z",
+  "Dashboree.16ca33b1d5.2.js": "2026-12-11T02:51:07.072Z",
   "Dashboree.7509688e27.1.css": "2026-12-11T02:18:57.392Z",
   "Dashboree.7509688e27.2.js": "2026-12-11T02:18:57.392Z",
+  "DashboreeEngine.90823cd3a6.1.js": "2026-12-11T02:51:07.072Z",
   "DashboreeRoad.d031639496.1.js": "2026-12-11T02:18:57.392Z",
   "DashboreeRoad.d031639496.2.js": "2026-12-11T02:18:57.392Z",
   "FlingdomFair.3356e85b87.1.css": "2026-12-11T01:57:32.139Z",
-  "FlingdomFair.3356e85b87.2.js": "2026-12-11T01:57:32.139Z"
+  "FlingdomFair.3356e85b87.2.js": "2026-12-11T01:57:32.139Z",
+  "Gameroom.fdd9ec0cc4.1.css": "2026-12-11T02:51:07.072Z",
+  "Gameroom.fdd9ec0cc4.2.js": "2026-12-11T02:51:07.072Z",
+  "Gameroom.fdd9ec0cc4.3.js": "2026-12-11T02:51:07.072Z"
  }
 }
