@@ -115,24 +115,42 @@
     _renderLevels.apply(this, arguments);
     const box = $('level-list'), tg = $('together-card'); if(!box || $('full-card')) return;
     const f = document.createElement('button'); f.className = 'pick lvl together'; f.id = 'full-card'; f.setAttribute('data-sound', 'pop');
-    const saved = BR.loadMatch(matchKey());
-    f.innerHTML = '<div class="big">📕</div><div class="nm">Full rules</div><div class="lives">A-Math · 15 × 15 · 100 tiles · ⏱️ 22 min</div><div class="sub">' + (saved ? '⏩ A match is waiting — continue it' : 'The real tournament game — grown-up rules') + '</div>';
+    const saved = BR.loadMatch(myKey());
+    let tl = ''; try{ tour(); const L = BR.tour.lad(S.player), c = BR.tour.cupNow(), h = BR.tour.cupHist()[0]; tl = (L.n ? '🪜 ' + BR.tour.TOUR.ranks[BR.tour.rankOf(L.r)][1] + ' ' + L.r : '') + (c && !c.done ? ' · 🏆 Cup on' : h ? ' · 🏆 ' + h.win : ''); tl = tl.replace(/^ · /, ''); }catch(e){}   // 🏆 bg-4
+    f.innerHTML = '<div class="big">📕</div><div class="nm">Full rules</div><div class="lives">A-Math · 15 × 15 · 100 tiles · ⏱️ 22 min</div><div class="sub">' + (saved ? '⏩ A match is waiting — continue it' : 'The real tournament game — grown-up rules') + '</div>' + (tl ? '<div class="lives">' + UI.esc(tl) + '</div>' : '');
     f.onclick = openFull; box.insertBefore(f, tg || null);
   };
-  function matchKey(){ return 'numberboard:' + (S.player || ''); }
+  /* 🏆 bg-4: 🧑 My Ladder + 👨‍👩‍👧 Family Cup (BoardRules BR.tour). A Cup match saves under 'numberboard:cup' (CUPM = {id, a, b} of the Cup), a match id (MID) makes a result count once. */
+  let CUPM = null, CUPSEATS = null, MID = '';
+  function myKey(){ return 'numberboard:' + (S.player || ''); }
+  function matchKey(){ return CUPM ? 'numberboard:cup' : myKey(); }
+  const newMid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function tour(){ return BR.tour.setup({game: GAME_ID, settings: () => S.settings, players: () => (S.players || []).map(p => p.Name), me: () => S.player, title: 'Algebros', cupName: 'Weigh-Off Cup', icon: '⚖️',
+    botName: BOT_NAME, botFace: BOT_FACE, botLevels: BOT_LV.map(([e, i]) => [e, LEVELS[i].name]), drawAv: (cv, n) => drawPreviewCanvas(cv, myAvatar(n), {name: n, t: 1}),
+    play: (A, B, info) => { closeSheet(); $('sheet-card').classList.remove('nbf-sheet'); BR.clearMatch('numberboard:cup'); CUPM = info; CUPSEATS = [A, B]; startFull(null); },
+    saved: () => BR.loadMatch('numberboard:cup'), resume: () => { const sv = BR.loadMatch('numberboard:cup'); if(sv){ closeSheet(); $('sheet-card').classList.remove('nbf-sheet'); CUPM = sv.cup; CUPSEATS = null; startFull(sv); } }}); }
+  const openCup = () => { tour().cup(); }, openLadder = n => { tour().ladder(n || S.player); };
+  function tourChips(){
+    tour(); const L = BR.tour.lad(S.player), R = BR.tour.TOUR.ranks[BR.tour.rankOf(L.r)], c = BR.tour.cupNow();
+    return '<div class="opt-row" id="fu-tour"><button class="o" id="fu-lad" type="button">🪜 My Ladder' + (L.n ? ' · ' + R[1] + ' ' + L.r : '') + '</button><button class="o" id="fu-cup" type="button">🏆 ' + UI.esc(BR.tour && c && !c.done ? 'Weigh-Off Cup · on' : 'Family Cup') + '</button></div>';
+  }
+  function cupLine(r){ const c = r.cup, nm = i => (c.seats[i].bot ? BOT_FACE + ' ' : '') + c.seats[i].name;
+    if(c.done && c.win >= 0) return '<div class="br-lad-note">🏆 <b>' + UI.esc(nm(c.win)) + ' wins the Weigh-Off Cup!</b></div>';
+    const nx = BR.tour.cupModel.cupNext(c); return '<div class="br-lad-note">🏆 Weigh-Off Cup: result saved' + (nx ? ' · next: <b>' + UI.esc(nm(nx.a)) + '</b> vs <b>' + UI.esc(nm(nx.b)) + '</b>' : '') + '</div>'; }
   function saveFull(){ try{ localStorage.setItem('sp_numberboard_full:' + S.player, JSON.stringify(FULL)); }catch(e){} }
 
   function openFull(){
+    CUPM = null; CUPSEATS = null;   // 🏆 bg-4: this sheet = your own match
     const saved = BR.loadMatch(matchKey()), others = S.players.map(p => p.Name).filter(n => n !== S.player);
     if(FULL.opp === 'friend' && others.indexOf(FULL.friend) < 0) FULL.friend = others[0] || '';
     const draw = () => {
       const card = $('sheet-card'); card.classList.add('nbf-sheet');
       card.innerHTML = '<div class="big" style="font-size:2.4rem">📕</div><h2>Full rules · A-Math</h2>' +
         (saved ? '<button class="btn sp-btn sp-primary" id="fu-cont">⏩ Continue: ' + UI.esc(saved.players.map(p => p.name + ' ' + p.score).join(' · ')) + '</button>' : '') +
-        '<div class="lbl">Play against</div><div class="opt-row" id="fu-opp"><button class="o' + (FULL.opp === 'bot' ? ' on' : '') + '" data-o="bot">🤖 Robot</button>' + (others.length ? '<button class="o' + (FULL.opp === 'friend' ? ' on' : '') + '" data-o="friend">👥 Family (pass the device)</button>' : '') + '</div>' +
-        (FULL.opp === 'bot' ? '<div class="lbl">Robot strength</div><div class="opt-row" id="fu-bot">' + BOT_LV.map(([e, i]) => '<button class="o' + (FULL.blvl === i ? ' on' : '') + '" data-b="' + i + '">' + e + ' ' + LEVELS[i].name + '</button>').join('') + '</div>'
+        '<div class="lbl">Play against</div><div class="opt-row" id="fu-opp"><button class="o' + (FULL.opp === 'bot' ? ' on' : '') + '" data-o="bot">' + BOT_FACE + ' ' + BOT_NAME + '</button>' + (others.length ? '<button class="o' + (FULL.opp === 'friend' ? ' on' : '') + '" data-o="friend">👥 Family (pass the device)</button>' : '') + '</div>' +
+        (FULL.opp === 'bot' ? '<div class="lbl">' + BOT_NAME + '\'s strength</div><div class="opt-row" id="fu-bot">' + BOT_LV.map(([e, i]) => '<button class="o' + (FULL.blvl === i ? ' on' : '') + '" data-b="' + i + '">' + e + ' ' + LEVELS[i].name + '</button>').join('') + '</div>'
           : '<div class="lbl">Who?</div><div class="opt-row" id="fu-fr">' + others.map(n => '<button class="o' + (FULL.friend === n ? ' on' : '') + '" data-n="' + UI.esc(n) + '"><canvas width="56" height="64"></canvas>' + UI.esc(n) + '</button>').join('') + '</div>') +
-        '<div class="nbf-note">⏱️ 22 minutes each · ⚖️ plays are not checked — the other player may challenge · 💾 saved after every turn</div>' +
+        tourChips() + '<div class="nbf-note">⏱️ 22 minutes each · ⚖️ plays are not checked — the other player may challenge · 💾 saved after every turn</div>' +
         '<div class="res-btns"><button class="btn sp-btn ' + (saved ? 'sp-secondary' : 'sp-primary') + '" id="fu-go">▶ ' + (saved ? 'New match' : 'Start') + '</button><button class="btn soft sp-btn sp-secondary" id="fu-book">📖 Rules</button><button class="btn soft sp-btn sp-secondary" id="fu-x">Cancel</button></div>';
       card.querySelectorAll('#fu-opp .o').forEach(b => b.onclick = () => { FULL.opp = b.dataset.o; saveFull(); draw(); });
       card.querySelectorAll('#fu-bot .o').forEach(b => b.onclick = () => { FULL.blvl = Number(b.dataset.b); saveFull(); draw(); });
@@ -140,6 +158,7 @@
       if(saved) $('fu-cont').onclick = () => { closeSheet(); card.classList.remove('nbf-sheet'); startFull(saved); };
       $('fu-go').onclick = () => { if(FULL.opp === 'friend' && !FULL.friend) return; closeSheet(); card.classList.remove('nbf-sheet'); if(saved) BR.clearMatch(matchKey()); startFull(null); };
       $('fu-book').onclick = () => openBook();
+      $('fu-lad').onclick = () => openLadder(); $('fu-cup').onclick = () => openCup();   // 🏆 bg-4
       $('fu-x').onclick = () => { card.classList.remove('nbf-sheet'); closeSheet(); };
     };
     draw(); coverOff(); $('sheet').classList.remove('hidden');
@@ -149,11 +168,14 @@
   let RESUME = null;
   function fullLevel(saved){
     const seats = saved ? saved.players.map(p => ({name: p.name, bot: p.bot, blvl: p.blvl}))
-      : FULL.opp === 'friend' ? [{name: S.player}, {name: FULL.friend}] : [{name: S.player}, {name: 'Robot', bot: true, blvl: FULL.blvl}];
+      : CUPSEATS ? CUPSEATS.map(s => s.bot ? {name: BOT_NAME, bot: true, blvl: s.blvl} : {name: s.name})   // 🏆 bg-4 a Cup match
+      : FULL.opp === 'friend' ? [{name: S.player}, {name: FULL.friend}] : [{name: S.player}, {name: BOT_NAME, bot: true, blvl: FULL.blvl}];
     const two = seats.every(s => !s.bot);
     return {name: 'Full rules', emoji: '📕', n: 15, nums: 20, ops: ['+', '-', '*', '/'], blanks: 4, rounds: 9999, bot: 0.8, hints: 0, check: 'none', full: true, together: two, seats, prem: BR.board('amath')};
   }
-  function startFull(saved){ RESUME = saved; startGame(fullLevel(saved)); }
+  function startFull(saved){
+    MID = saved && saved.mid || newMid();   // 🏆 bg-4
+    RESUME = saved; startGame(fullLevel(saved)); }
 
   // after every startGame: dress the play screen for full rules (or undress it)
   const CHECK0 = {};
@@ -185,8 +207,8 @@
     const T = G.trial;
     if(T && !T.done && T.by !== G.cur && cur().bot){   // 🤖 the robot always checks a play — and challenges a wrong one
       T.done = true;
-      if(!T.ok){ G.clock.pause(); setMsg('⚖️ ' + THEMES[G.theme].bot + ' Robot challenges!', 'bad');
-        BR.verdict({ok: false, text: T.text, who: G.players[T.by].name, by: 'Robot', note: (T.wrong && T.wrong.msg ? T.wrong.msg + '. ' : '') + G.players[T.by].name + ' scores 0 and loses the turn — the tiles go back.'}).then(() => { undoTrial(); if(!afterTrial()) goTurn(first); });
+      if(!T.ok){ G.clock.pause(); setMsg('⚖️ ' + THEMES[G.theme].bot + ' ' + BOT_NAME + ' challenges!', 'bad');
+        BR.verdict({ok: false, text: T.text, who: G.players[T.by].name, by: BOT_NAME, note: (T.wrong && T.wrong.msg ? T.wrong.msg + '. ' : '') + G.players[T.by].name + ' scores 0 and loses the turn — the tiles go back.'}).then(() => { undoTrial(); if(!afterTrial()) goTurn(first); });
         return; }
       if(afterTrial()) return;
     }
@@ -234,7 +256,7 @@
     _commit.apply(this, arguments);
     G.turnScore = j.score;
     G.trial = {by: G.cur, ok: j.ok !== false, wrong: j.wrong, text: j.lines.map(l => l.text).join(' · '), score: j.score, pend: pend.map(p => ({i: p.i})), snap};
-    setMsg((P.bot ? THEMES[G.theme].bot + ' Robot played ' : '🕐 ') + '<b>' + G.trial.text + '</b> +' + j.score + (P.bot ? '' : ' — the other player may challenge'), P.bot ? 'bot' : '');
+    setMsg((P.bot ? THEMES[G.theme].bot + ' ' + BOT_NAME + ' played ' : '🕐 ') + '<b>' + G.trial.text + '</b> +' + j.score + (P.bot ? '' : ' — the other player may challenge'), P.bot ? 'bot' : '');
   };
   const _playMove = playMove; playMove = function(){
     if(!G || !G.full) return _playMove.apply(this, arguments);
@@ -258,6 +280,147 @@
   }
   window.nbSmartSwap = smartSwap;
   const _doSwap = doSwap; doSwap = function(P, ids){ if(G && G.full){ if(G.bag.length < R.exchangeMin) return; if(P.bot) ids = smartSwap(P); } return _doSwap.call(this, P, ids); };
+
+  /* ================= 🐒 bg-6: Tilt finds richer lines (Aowu 2026-12-11 "go") =================
+     The old robot list only knows a ○ b = c (whole numbers, no minus start). In full rules Tilt also builds lines from its own rack
+     (+ ONE tile already on the board, two when stuck): 3- and 4-number sides (2 + 3 × 4 = 14) · a sign on both sides (12 ÷ 4 = 1 + 2) ·
+     fractions (1 ÷ 2 = 3 ÷ 6) · a minus at the start (− 3 + 8 = 5, 2 − 9 = − 7) · many = (2 + 3 = 5 = 10 ÷ 2).
+     Each strength gets more of them (RICH_LV), so 🌱 … 💀 stay distinct; every level digs for rich lines when the old list finds nothing.
+     A hard time cap a turn (🔦 … ⚡ 0.65–0.9 s · 🌋 💀 1.2 s, the old list included) keeps it phone-fast; a slow phone just digs a little less. */
+  const RICH_LV = [
+    {ops: 1, neg: false, frac: false, multi: false, ms: 0},     // 🌱 old list first (rich lines only when stuck)
+    {ops: 1, neg: false, frac: false, multi: false, ms: 0},     // 🐣
+    {ops: 2, neg: false, frac: false, multi: false, ms: 70},    // 🔦 + 3-number sides
+    {ops: 2, neg: true, frac: true, multi: false, ms: 110},     // ⚡ + minus start · fractions
+    {ops: 2, neg: true, frac: true, multi: true, ms: 150},      // 🌋 + many =
+    {ops: 3, neg: true, frac: true, multi: true, ms: 200}       // 💀 + 4-number sides
+  ];
+  const RICH_STUCK = {ops: 2, neg: true, frac: true, multi: false, ms: 110}, RICH_STUCK2 = {ops: 2, neg: true, frac: true, multi: true, ms: 160, w: 2};   // still stuck: two board tiles
+  const TK = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '+', '-', '*', '/', '=', 'pm', 'md', '?'];
+  const TI = {}; TK.forEach((t, i) => { TI[t] = i; });
+  const T_PL = 21, T_MI = 22, T_MU = 23, T_DV = 24, T_EQ = 25, T_PM = 26, T_MD = 27, T_BL = 28, T_WILD = 99;
+  // the pool: rack counts · on = tokens on the board · w = how many tiles may come from the board (one)
+  function richPool(rack, w){
+    const c = new Int8Array(29), on = new Uint8Array(29); rack.forEach(x => { if(TI[x.t] != null) c[TI[x.t]]++; });
+    let any = false; G.cells.forEach(x => { if(x && TI[x.as] != null){ on[TI[x.as]] = 1; any = true; } });
+    return {c, on, w: any ? w : 0};
+  }
+  function take(P, i){   // → the slot used (for give) or -1
+    if(P.c[i] > 0){ P.c[i]--; return i; }
+    if(i >= T_PL && i <= T_DV){ const d = i <= T_MI ? T_PM : T_MD; if(P.c[d] > 0){ P.c[d]--; return d; } }
+    if(P.w > 0 && P.on[i]){ P.w--; return T_WILD; }
+    if(P.c[T_BL] > 0){ P.c[T_BL]--; return T_BL; }
+    return -1;
+  }
+  function give(P, s){ if(s === T_WILD) P.w++; else P.c[s]++; }
+  function takeAll(P, toks, used){ for(let k = 0; k < toks.length; k++){ const s = take(P, toks[k]); if(s < 0){ for(let q = used.length - 1; q >= 0; q--) give(P, used[q]); used.length = 0; return false; } used.push(s); } return true; }
+  function giveAll(P, used){ for(let q = used.length - 1; q >= 0; q--) give(P, used[q]); used.length = 0; }
+  // every number the pool can make: {v, t: token ids, m: digit run}. A 10–20 tile is one token; digit runs up to 3 (no leading 0) come from the rack only —
+  // a ★ or the one board tile only stands for a whole number tile (else the list explodes).
+  function richNums(P){
+    const out = [], used = [];
+    for(let v = 0; v <= 999; v++){
+      const forms = [];
+      if(v <= 9) forms.push([v]); else { const s = String(v); forms.push(s.split('').map(Number)); if(v <= 20) forms.push([v]); }
+      forms.forEach(f => { if(f.length > 1){ const bl = P.c[T_BL], w = P.w; P.c[T_BL] = 0; P.w = 0; const ok = takeAll(P, f, used); if(ok) giveAll(P, used); P.c[T_BL] = bl; P.w = w; if(ok) out.push({v, t: f, m: 1}); }
+        else if(takeAll(P, f, used)){ giveAll(P, used); out.push({v, t: f}); } });
+    }
+    return out;
+  }
+  const gcdR = (a, b) => { a = a < 0 ? -a : a; b = b < 0 ? -b : b; while(b){ const t = a % b; a = b; b = t; } return a || 1; };
+  // rack → token lines (strings, like equationList). opt = a RICH_LV row.
+  function richLines(rack, opt){
+    const t0 = performance.now(), end = t0 + opt.ms, P = richPool(rack, opt.w || 1), sides = [], idx = new Map(), used = [];
+    const noEq = !P.c[T_EQ] && !P.c[T_BL], w0 = P.w; if(noEq) P.w = w0 - 1;   // no = in the rack: one board tile must be the =
+    const nums = richNums(P);
+    let stop = false;
+    const OPS = [T_PL, T_MI, T_MU, T_DV];
+    const takeNum = N => { if(!N.m) return takeAll(P, N.t, used); const bl = P.c[T_BL], w = P.w; P.c[T_BL] = 0; P.w = 0; const ok = takeAll(P, N.t, used); P.c[T_BL] += bl; P.w += w; return ok; };
+    // one side: [−] n (op n){0..ops}. Value = sum (sn/sd) + term (tn/td), × ÷ first.
+    function side(toks, sn, sd, tn, td, nOps){
+      if(stop) return;
+      if((sides.length & 63) === 0 && (sides.length >= 60000 || performance.now() > end)){ stop = true; return; }
+      // close the side here
+      let vn = sn * td + tn * sd, vd = sd * td; const g = gcdR(vn, vd); vn /= g; vd /= g; if(vd < 0){ vn = -vn; vd = -vd; }
+      if(opt.frac || vd === 1){ const key = vn + '/' + vd, s = {t: toks.slice(), key, n: toks.length}; sides.push(s); let a = idx.get(key); if(!a) idx.set(key, a = []); a.push(s); }
+      if(nOps >= opt.ops || toks.length >= 6) return;   // a side longer than 7 tiles leaves no room for = and the other side
+      for(let o = 0; o < 4 && !stop; o++){
+        const so = take(P, OPS[o]); if(so < 0) continue; toks.push(OPS[o]);
+        for(let k = 0; k < nums.length && !stop; k++){
+          const N = nums[k], b = N.v;
+          if(o === 3 && b === 0) continue;
+          if(!takeNum(N)) continue; const u = used.slice(); used.length = 0;
+          if(o < 2){ let a = sn * td + tn * sd, c = sd * td; const gg = gcdR(a, c); a /= gg; c /= gg;   // + − : the term joins the sum, the new term is ±b
+            toks.push(...N.t); side(toks, a, c, o === 0 ? b : -b, 1, nOps + 1); toks.length -= N.t.length; }
+          else { let nn = o === 2 ? tn * b : tn, dd = o === 2 ? td : td * b; if(dd < 0){ nn = -nn; dd = -dd; } const gg = gcdR(nn, dd); nn /= gg; dd /= gg;   // × ÷ : the term grows
+            if(!opt.frac && dd !== 1){ giveAll(P, u); continue; }
+            toks.push(...N.t); side(toks, sn, sd, nn, dd, nOps + 1); toks.length -= N.t.length; }
+          giveAll(P, u);
+        }
+        toks.pop(); give(P, so);
+      }
+    }
+    for(let k = 0; k < nums.length && !stop; k++){
+      const N = nums[k];
+      if(takeNum(N)){ const u = used.slice(); used.length = 0; side(N.t.slice(), 0, 1, N.v, 1, 0); giveAll(P, u); }
+      if(opt.neg && N.v > 0){ const sm = take(P, T_MI); if(sm >= 0){ if(takeNum(N)){ const u = used.slice(); used.length = 0; side([T_MI].concat(N.t), 0, 1, -N.v, 1, 0); giveAll(P, u); } give(P, sm); } }
+    }
+    // pair the sides: L = R (= R2). Longest first — they use more tiles and score more; the short ones are in the old list already.
+    sides.sort((a, b) => b.n - a.n); P.w = w0;
+    const out = [], seen = new Set(), uL = [], uR = [], uR2 = [];
+    const emit = arr => { if(arr.length < 5 || arr.length > 9 || out.length >= 2000) return; const s = arr.map(i => TK[i]); const key = s.join(' '); if(seen.has(key)) return; seen.add(key); out.push(s); };
+    for(let a = 0; a < sides.length; a++){
+      if(out.length >= 2000 || ((a & 31) === 0 && performance.now() > end + opt.ms * 0.5)) break;
+      const L = sides[a]; if(!takeAll(P, L.t, uL)) continue;
+      const se = take(P, T_EQ);
+      if(se >= 0){
+        const grp = idx.get(L.key);
+        for(let b = 0; b < grp.length; b++){
+          const Rs = grp[b]; if(Rs === L && L.n < 2) continue; if(L.n + Rs.n + 1 > 9) continue;
+          if(L.n === 1 && Rs.n === 1) continue;
+          if(!takeAll(P, Rs.t, uR)) continue;
+          emit(L.t.concat([T_EQ], Rs.t));
+          if(opt.multi && L.n + Rs.n + 3 <= 9){ const s2 = take(P, T_EQ); if(s2 >= 0){ for(let c = 0; c < grp.length; c++){ const R2 = grp[c]; if(L.n + Rs.n + R2.n + 2 > 9) continue; if(takeAll(P, R2.t, uR2)){ emit(L.t.concat([T_EQ], Rs.t, [T_EQ], R2.t)); giveAll(P, uR2); } } give(P, s2); } }
+          giveAll(P, uR);
+        }
+        give(P, se);
+      }
+      giveAll(P, uL);
+    }
+    window.nbRichStat = {ms: Math.round(performance.now() - t0), sides: sides.length, lines: out.length, nums: nums.length};
+    return out;
+  }
+  window.nbRichLines = richLines;   // tests
+
+  let BOTLV = null, RICH = null;
+  let RICH_ONLY = false;   // a second dig: the old list already found nothing — scan only the new lines
+  const _equationList = equationList; equationList = function(cfg){ if(G && G.full && RICH && RICH_ONLY) return RICH; const base = _equationList.apply(this, arguments); return G && G.full && RICH && RICH.length ? RICH.concat(base) : base; };
+  const _findMoves = findMoves; findMoves = function(rack, limitMs){
+    if(!(G && G.full && BOTLV != null)) return _findMoves.apply(this, arguments);
+    const lv = RICH_LV[BOTLV] || RICH_LV[3], t0 = performance.now(), budget = BOTLV >= 4 ? 1200 : BOTLV >= 3 ? 900 : 650, left = () => Math.max(60, budget - (performance.now() - t0));
+    const dig = opt => { RICH = richLines(rack, Object.assign({}, opt, {ms: Math.min(opt.ms, left() * 0.3)})); RICH_ONLY = true; return _findMoves(rack, left()); };
+    try{
+      RICH = lv.ms ? richLines(rack, Object.assign({}, lv, {ms: lv.ms * budget / 650})) : null; RICH_ONLY = false; let moves = _findMoves(rack, left());
+      if(!moves.length && !lv.ms) moves = dig(RICH_STUCK);
+      if(!moves.length && performance.now() - t0 < budget) moves = dig(RICH_STUCK2);
+      if(BOTLV >= 3){ moves.forEach(m => { m.val = m.score + leaveVal(rack, m); }); moves.sort((a, b) => a.val - b.val || a.score - b.score); }
+      return moves;
+    } finally { RICH = null; RICH_ONLY = false; }
+  };
+  // ⚡+ think about the tiles they keep (the leave): one =, one or two signs, a few numbers, ★ blanks are gold. Bag empty → go out (rack-out bonus).
+  function leaveVal(rack, m){
+    const left = rack.map(x => x.t); m.pend.forEach(p => { const want = p.blank ? '?' : p.dual ? (p.t === '+' || p.t === '-' ? 'pm' : 'md') : p.t, k = left.indexOf(want); if(k >= 0) left.splice(k, 1); });
+    if(!G.bag.length) return left.length ? -left.length * 3 : 30;
+    const eqUsed = m.pend.filter(p => p.t === '=' && !p.blank).length;   // only 11 = in the bag: lines through a board = keep them
+    let eq = 0, op = 0, num = 0, bl = 0, big = 0; left.forEach(t => { if(t === '=') eq++; else if(t === '?') bl++; else if(OP(t) || t === 'pm' || t === 'md') op++; else { num++; if(BIG(t)) big++; } });
+    return (eq === 0 ? -8 : eq === 1 ? 2 : -4 * (eq - 1)) + (op === 0 ? -5 : op <= 2 ? 1 : -3 * (op - 2)) + (num === 0 ? -6 : num > 5 ? -2 * (num - 5) : 0) - 2 * Math.max(0, big - 1) + 4 * bl - 3 * eqUsed;
+  }
+  window.nbLeaveVal = leaveVal;
+  window.nbBotSetup = P => { BOTLV = P && P.bot && P.blvl != null ? P.blvl : P ? 3 : null; };   // tests + botTurn
+  const _botTurn = botTurn; botTurn = function(force){
+    if(!(G && G.full) || G.over) return _botTurn.apply(this, arguments);
+    window.nbBotSetup(cur()); try{ return _botTurn.apply(this, arguments); } finally { BOTLV = null; }
+  };
 
   const _endTurn = endTurn; endTurn = function(){
     if(!G || !G.full) return _endTurn.apply(this, arguments);
@@ -298,7 +461,7 @@
   /* 💾 save / resume */
   function saveNow(){
     if(!G || !G.full || G.over || G.lx) return;
-    BR.saveMatch(matchKey(), {v: 1, theme: G.theme, cur: G.cur, zeros: G.zeros, clock: G.clock.save(), cells: G.cells.map(c => c ? {as: c.as, pts: c.pts, blank: !!c.blank, dual: !!c.dual, by: c.by} : null),
+    BR.saveMatch(matchKey(), {v: 1, mid: MID, cup: CUPM, theme: G.theme, cur: G.cur, zeros: G.zeros, clock: G.clock.save(), cells: G.cells.map(c => c ? {as: c.as, pts: c.pts, blank: !!c.blank, dual: !!c.dual, by: c.by} : null),
       bag: G.bag.map(x => x.t), players: G.players.map(P => ({name: P.name, bot: !!P.bot, blvl: P.blvl, rack: P.rack.map(x => x.t), score: P.score, eqs: P.eqs, best: P.best, bingos: P.bingos}))});
   }
   function applyResume(sv){
@@ -319,20 +482,26 @@
     const end = BR.endScores('amath', {scores: base, racks, out: why === 'out' ? who : -1});
     const pen = g.players.map((P, k) => g.clock.penalty(k));
     g.players.forEach((P, k) => { P.endScore = end[k] - pen[k]; P.rackPts = end[k] - base[k]; P.pen = pen[k]; });
+    let tourNote = ''; const cupM = CUPM;   // 🏆 bg-4: 🧑 My Ladder (+ 👨‍👩‍👧 the Cup)
+    try{ tour(); g.ladder = BR.tour.report({id: MID || newMid(), cup: !!cupM, p: g.players.map(P => ({name: P.name, bot: !!P.bot, blvl: P.blvl, score: P.endScore}))}); tourNote = BR.tour.note(g.ladder);
+      if(cupM){ const r = BR.tour.cupRecord(cupM.id, cupM.a, cupM.b, g.players[0].endScore, g.players[1].endScore); if(r){ g.cupRes = r; tourNote += cupLine(r); } } }catch(e){}
     const order = g.players.slice().sort((a, b) => b.endScore - a.endScore), top = order[0].endScore, winners = order.filter(P => P.endScore === top);
     const me = g.players.find(P => P.name === S.player && !P.bot), meWon = me && winners.indexOf(me) >= 0 && winners.length === 1;
-    const title = winners.length > 1 ? 'A draw!' : winners[0].bot ? 'The robot won' : winners[0].name + ' wins!';
+    const title = winners.length > 1 ? 'A draw!' : winners[0].bot ? BOT_NAME + ' wins' : winners[0].name + ' wins!';
+    g.fullWin = {draw: winners.length > 1, name: winners[0].name, bot: !!winners[0].bot, me: !!meWon, scores: order.map(P => [P.name, P.endScore, !!P.bot])};   // 🏆 bg-5: NumberBoardWorld's weigh slip reads this
+    try{ window.dispatchEvent(new CustomEvent('br:matchend', {detail: Object.assign({game: GAME_ID, why, cup: !!cupM, done: !!(g.cupRes && g.cupRes.cup.done)}, g.fullWin)})); }catch(e){}   // 🏆 bg-5: 💥 / 📣 / 🎬 hook
     UISound.play(meWon || (!winners[0].bot && g.L.together) ? 'success' : 'pop'); say(title);
+    if(g.cupRes && g.cupRes.cup.done) setTimeout(() => confetti(['🏆', '⭐', '🎉', '👑'], 48), 1500);   // 🏆 bg-4 the Cup is won
     if(!winners[0].bot) confetti(['➗', '⭐', '🎉', '🏆'], 36);
     const whyTxt = {out: '🏁 ' + (g.players[who] ? g.players[who].name : '') + ' played the last tile', zero: '🏁 6 turns in a row with no points', time: '⏱️ ' + (g.players[who] ? g.players[who].name : '') + ' went 5 minutes over time'}[why] || '🏁';
     setTimeout(() => {
       if(G !== g) return;
       GF.result({wrap: $('result'), card: $('result-card'), win: !!meWon || (!winners[0].bot && g.L.together), icon: winners[0].bot ? THEMES[g.theme].bot : '🏆', title, sub: whyTxt,
         stats: [['⏱', fmt(elapsed())], ['✏️', g.players.map(P => P.eqs).join(' – ') + ' lines']], buddy: !winners[0].bot ? {name: winners[0].name, av: myAvatar(winners[0].name)} : null, confetti: false,
-        levels: () => backToMenu(), levelsText: '🎚️ Levels', again: () => startFull(null), againText: '🔁 New match', extra: [{text: '🕹️ Gameroom', fn: () => goGameroom()}]});
+        levels: () => backToMenu(), levelsText: '🎚️ Levels', again: () => cupM ? openCup() : startFull(null), againText: cupM ? '🏆 Back to the Cup' : '🔁 New match', extra: [{text: '🪜 Ladder', fn: () => openLadder()}, {text: '🕹️ Gameroom', fn: () => goGameroom()}]});
       b3More('<div class="standings full-std">' + order.map((P, k) => '<div class="' + (P.endScore === top ? 'win' : '') + '"><span>' + ['🥇', '🥈'][k] + ' ' + UI.esc(P.name) + '</span><span>' + P.endScore + '</span></div>' +
         '<div class="fs-row"><span>board ' + P.score + (P.rackPts ? ' · tiles ' + (P.rackPts > 0 ? '+' : '') + P.rackPts : '') + (P.pen ? ' · ⏱ −' + P.pen : '') + '</span><span>⚡ best ' + P.best + (P.bingos ? ' · 🌟 ' + P.bingos : '') + '</span></div>').join('') + '</div>' +
-        '<div class="save-note">📕 Full-rules matches count on 🧑 My Ladder from bg-4 (coming next).</div>');
+        tourNote);
       b3Done(g);
     }, 1400);
   }
