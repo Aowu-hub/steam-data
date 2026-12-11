@@ -1,0 +1,190 @@
+
+  /* 🧩 your game's own colours: menus follow the player's look (themeGameMenus); the play screen keeps the game's art */
+  :root{
+    --bg:#BFEDEA; --card:#FFFFFF; --panel:#E6F7F5; --ink:#163A3D; --ink-soft:#4F7275;
+    --gold:#FFC845; --sky:#9FDDF5; --sand:#F3DDAE; --danger:#E5484D;
+    --terracotta:#1fb5a8; --mustard:#ff7a59; --dusty-blue:#4F7275; /* used by UiKit + the shared bar (--game-a / --game-b) — 🐙 sea-glass teal + coral */
+    --game-a:#1fb5a8; --game-b:#ff7a59;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;background:#EAF8F6;}
+  body{margin:0;min-height:100%;min-height:100dvh;background:#EAF8F6;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
+  .hidden{display:none !important;}
+  h1,h2,h3{font-family:SPThai,'Fredoka',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:none;border-radius:14px;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;padding:8px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.82rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+  /* ---------- menus (section.screen = they wear the player's look) ---------- */
+  .screen{max-width:920px;margin:0 auto;padding:62px 16px 24px;}
+  .title{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;}
+  .title .logo{font-size:2.6rem;animation:st-bob 1.6s ease-in-out infinite;}
+  @keyframes st-bob{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-8px) rotate(8deg);}}
+  .title h1{font-size:1.9rem;} .title p{margin:0;color:var(--ink-soft);font-weight:700;}
+  .who{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:var(--card);border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.85rem;}
+  .who button{border:none;background:none;color:var(--terracotta);font-weight:800;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .pick{background:var(--card);border:3px solid transparent;border-radius:20px;padding:12px 10px;cursor:pointer;position:relative;display:flex;flex-direction:column;
+    align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,0.07);color:inherit;}
+  .pick:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,0.07);}
+  .pick .big{font-size:2rem;line-height:1;} .pick .nm{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1rem;} .pick .sub{font-size:0.75rem;color:var(--ink-soft);font-weight:700;}
+  .pick canvas{width:72px;height:84px;}
+  .section-head{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.12rem;margin:18px 4px 8px;}
+  /* big choice buttons, 2 a row on phones (Game Baseline §4) */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  @media (max-width:560px){ .cards{grid-template-columns:1fr 1fr;} }
+  .card{min-height:76px;}
+  .lvl .num{position:absolute;top:8px;left:10px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.75rem;color:var(--ink-soft);}
+  .lvl .badge{position:absolute;top:6px;right:8px;font-size:1rem;}
+  .lvl .goal{font-size:0.7rem;font-weight:800;color:var(--terracotta);}
+  .lvl.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6);}
+  .lvl.hardcore{background:linear-gradient(160deg,#6B0F1A,#1A0507) !important;border-color:#C0283A !important;color:#FFE9E9 !important;}
+  .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
+  .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
+  .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
+  #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(20,16,50,.55);padding:16px;overflow:auto;}
+  .result::after{content:'';flex:0 0 var(--safe-b,18px);}
+  .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  /* ---------- 🐙 play HUD: the sign above the targets (← ❓ every target has a reason) · 🪵 Table chip · 🍾 fact card ---------- */
+  .so-mount{position:absolute;inset:0;}
+  .so-sign{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 10px;border-radius:16px;
+    background:linear-gradient(#FFF7E6,#F6E3BF);border:3px solid #8E6238;box-shadow:0 4px 0 rgba(80,50,20,.35);font-family:SPThai,'Fredoka',sans-serif;font-weight:700;color:#4A2E16;white-space:nowrap;max-width:calc(100% - 20px);pointer-events:none;}
+  .so-sign .ic{font-size:1.9rem;line-height:1;} .so-sign .w{font-size:1.05rem;} .so-sign.pic .w{display:none;} .so-sign .pics{display:flex;gap:4px;} .so-sign .pics canvas{width:30px;height:30px;}
+  .so-sign.wig{animation:soWig .5s;} @keyframes soWig{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-4deg)}75%{transform:translateX(-50%) rotate(4deg)}}
+  .so-tchip{position:absolute;left:8px;bottom:8px;z-index:5;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.88);font-weight:800;font-size:.8rem;color:#6B4423;border:2px solid #C99A62;pointer-events:none;opacity:.0;transition:opacity .3s;}
+  .so-tchip.on{opacity:1;animation:st-bob 1.2s ease-in-out infinite;}
+  .so-fact{position:absolute;right:8px;bottom:8px;z-index:6;max-width:min(300px,70%);display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:16px;background:#FFFDF4;border:3px solid #1fb5a8;
+    box-shadow:0 6px 16px rgba(0,0,0,.2);font-weight:800;font-size:.82rem;color:#163A3D;transform:translateY(140%);transition:transform .35s;pointer-events:none;}
+  .so-fact.on{transform:translateY(0);} .so-fact .b{font-size:1.8rem;}
+  /* 🔍 Aowu 12:08 look closer: tap a thing → it grows + spins in 3D (Scene) · this card under it (portrait) / beside it (landscape) · ✋ Sort it = it waits in the air for a tap on its home */
+  .so-dim{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;} .so-dim.on{opacity:1;}
+  .so-look{position:absolute;z-index:8;left:50%;bottom:12px;transform:translate(-50%,130%);width:min(380px,calc(100% - 20px));padding:12px 14px;border-radius:18px;background:var(--sk-card,#FFFDF4);
+    border:3px solid var(--sk-fact,#1fb5a8);box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center;transition:transform .3s;pointer-events:none;font-family:SPThai,'Fredoka',sans-serif;}
+  .so-look.on{transform:translate(-50%,0);pointer-events:auto;}
+  @media (min-aspect-ratio:1/1){ .so-look{left:auto;right:4%;bottom:auto;top:50%;transform:translate(130%,-50%);} .so-look.on{transform:translate(0,-50%);} }
+  .so-look .nm{font-weight:800;font-size:1.35rem;color:#2A2140;} .so-look .nm2{font-size:.9rem;color:#6B6380;margin-top:-2px;}
+  .so-look .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 4px;} .so-look .tag{display:flex;flex-direction:column;align-items:center;font-size:.7rem;font-weight:800;color:#4A4260;}
+  .so-look .tag canvas{position:static;inset:auto;display:block;width:46px;height:46px;} .so-look .fx{font-size:.88rem;font-weight:700;color:#3A3350;margin:4px 2px 8px;} .so-look .fx:empty{display:none;}
+  .so-look .btns{display:flex;gap:8px;justify-content:center;} .so-look .btns .sp-btn{min-height:46px;} #so-look-go{flex:1;}
+  .so-door{position:relative;} .so-door .fr{position:absolute;top:6px;right:8px;font-size:1.1rem;}
+  .so-journey .card{min-height:92px;}
+  /* ---------- 🎨 every stop dresses the menu, cards + HUD from its OWN story origin (Aowu 09:42 "design the menu to your origin" · 11:23 "each game menu and all cards and UI
+     into its own story origin"). ONE set of rules, colours per stop (body.so-w-<stop>, set by skinWorld()) + each stop's own trims:
+     🌊 Tide Pool Shop (old cargo-crate shop): sand + sea band · chalk sign board with screws · crate planks · sun-bleached price tags
+     👕 Granny's house (wooden house, hand-sewn baskets, washboard): sky + washing line · gingham cloth · stitched linen sign hung by 2 pegs · pegged cloth tags · stitched cards
+     🛒 Uncle Kaeng's shop (3 generations, hand-painted shelf signs): striped awning · tile floor · yellow painted sign board · green shelf-sign tags · price-tag cards ---------- */
+  body.so-shop{--sk-board:#2F4F46;--sk-frame:#8E6238;--sk-frame-sh:#6B4423;--sk-h1:#F4F1E6;--sk-p:#F4F1E6;--sk-who:rgba(255,255,255,.14);--sk-who-b:#FFD7C9;
+    --sk-head:repeating-linear-gradient(#C99A62 0 9px,#B8834C 9px 10px);--sk-head-bd:#8E6238;--sk-head-sh:#6B4423;--sk-head-c:#FFF8EC;
+    --sk-card:#FFFDF4;--sk-card-bd:#E6C890;--sk-card-sh:#D9B97F;--sk-card-st:solid;
+    --sk-sign:linear-gradient(#FFF7E6,#F6E3BF);--sk-sign-bd:3px solid #8E6238;--sk-sign-sh:0 4px 0 rgba(80,50,20,.35);--sk-sign-c:#4A2E16;
+    --sk-fact:#1fb5a8;--sk-chip-bd:#C99A62;--sk-chip-c:#6B4423;--sk-res:#FFFDF4;--sk-res-bd:4px solid #C99A62;
+    background:linear-gradient(#FFE3C6 0,#BFEDEA 90px,#5FC9C0 90px,#2FA9A2 126px,#FFFFFF 126px,#FFFFFF 131px,#F3DDAE 131px) no-repeat,#F3DDAE;background-attachment:fixed;}
+  body.so-w-laundry{--sk-board:#FFF8EE;--sk-frame:#F3B6C6;--sk-frame-sh:#D98AA3;--sk-h1:#B8466B;--sk-p:#6B4A3A;--sk-who:rgba(231,143,169,.16);--sk-who-b:#B8466B;
+    --sk-head:#F28DAA;--sk-head-bd:#F28DAA;--sk-head-sh:#C9607F;--sk-head-c:#FFFFFF;
+    --sk-card:#FFFFFF;--sk-card-bd:#9CC9E8;--sk-card-sh:#CFE3F1;--sk-card-st:dashed;
+    --sk-sign:#FFFFFF;--sk-sign-bd:3px dashed #E78FA9;--sk-sign-sh:0 0 0 4px #FFFFFF,0 6px 0 4px rgba(184,70,107,.3);--sk-sign-c:#8A2F50;
+    --sk-fact:#E78FA9;--sk-chip-bd:#9CC9E8;--sk-chip-c:#335C7A;--sk-res:#FFFDF8;--sk-res-bd:3px dashed #E78FA9;
+    background:linear-gradient(#CFEAFB,#EAF7FF 92px,#A9825A 92px,#A9825A 95px,#EAF7FF 95px,#EAF7FF 118px,#F6C9D6 118px,#F6C9D6 121px) top/100% 121px no-repeat,
+      repeating-linear-gradient(0deg,rgba(255,120,160,.15) 0 16px,transparent 16px 32px),repeating-linear-gradient(90deg,rgba(255,120,160,.15) 0 16px,transparent 16px 32px),#FFF7F2;background-attachment:fixed;}
+  body.so-w-market{--sk-board:#FFD23F;--sk-frame:#2E7D4F;--sk-frame-sh:#1E5A37;--sk-h1:#D2322A;--sk-p:#3B2A12;--sk-who:rgba(46,125,79,.14);--sk-who-b:#2E7D4F;
+    --sk-head:#2E7D4F;--sk-head-bd:#1E5A37;--sk-head-sh:#164029;--sk-head-c:#FFF3C4;
+    --sk-card:#FFFEF8;--sk-card-bd:#F0B94A;--sk-card-sh:#D69A2A;--sk-card-st:solid;
+    --sk-sign:#FFD23F;--sk-sign-bd:3px solid #2E7D4F;--sk-sign-sh:0 4px 0 #1E5A37;--sk-sign-c:#C4271F;
+    --sk-fact:#2E7D4F;--sk-chip-bd:#F0B94A;--sk-chip-c:#7A4B10;--sk-res:#FFFEF5;--sk-res-bd:4px solid #2E7D4F;
+    background:radial-gradient(circle at 14px 0,#E8453C 13px,transparent 14px) 0 64px/56px 15px repeat-x,radial-gradient(circle at 14px 0,#FFF6E8 13px,transparent 14px) 28px 64px/56px 15px repeat-x,
+      repeating-linear-gradient(90deg,#E8453C 0 28px,#FFF6E8 28px 56px) top/100% 64px no-repeat,
+      linear-gradient(90deg,#E5D9BB 2px,transparent 2px) 0 0/44px 44px,linear-gradient(#E5D9BB 2px,transparent 2px) 0 0/44px 44px,#F7F0DD;background-attachment:fixed;}
+  body.so-shop #scr-menu .title,body.so-shop #scr-player .title{background:var(--sk-board);border:7px solid var(--sk-frame);border-radius:14px;padding:10px 14px 12px;color:var(--sk-h1);
+    box-shadow:0 6px 0 var(--sk-frame-sh),inset 0 0 0 2px rgba(255,255,255,.08);max-width:520px;margin:0 auto 14px;position:relative;}
+  body.so-shop #scr-menu .title::before,body.so-shop #scr-menu .title::after{content:'';position:absolute;top:6px;width:7px;height:7px;border-radius:50%;background:#C9CFD6;box-shadow:0 1px 0 #555;}
+  body.so-shop #scr-menu .title::before{left:8px;} body.so-shop #scr-menu .title::after{right:8px;}
+  body.so-shop .title h1{color:var(--sk-h1) !important;font-family:SPThai,'Fredoka',sans-serif;} body.so-shop .title p{color:var(--sk-p) !important;font-family:SPThai,'Fredoka',sans-serif;opacity:.9;}
+  body.so-shop .title .who{background:var(--sk-who);color:var(--sk-p);} body.so-shop .title .who button{color:var(--sk-who-b);}
+  body.so-shop .section-head{display:inline-block;position:relative;background:var(--sk-head);color:var(--sk-head-c);padding:5px 16px 6px;border-radius:6px;
+    border:2px solid var(--sk-head-bd);box-shadow:0 3px 0 var(--sk-head-sh);text-shadow:0 1px 0 var(--sk-head-sh);transform:rotate(-1deg);margin:18px 2px 10px;}
+  body.so-shop #scr-menu .card,body.so-shop #scr-player .pick{background:var(--sk-card);border-color:var(--sk-card-bd);border-style:var(--sk-card-st);box-shadow:0 5px 0 var(--sk-card-sh);}
+  body.so-shop #world-list .so-door{border-radius:46px 46px 16px 16px;padding-top:16px;border-width:3px;border-style:solid;}
+  /* 🚪 each open door wears ITS stop's colour, whatever skin is on */
+  body.so-shop #world-list .so-door[data-k=sea]{background:#FFE7A8;} body.so-shop #world-list .so-door[data-k=laundry]{background:#FFE1EA;} body.so-shop #world-list .so-door[data-k=market]{background:#DDF2CF;} body.so-shop #world-list .so-door[data-k=toys]{background:#DCE5F7;} body.so-shop #world-list .so-door[data-k=home]{background:#F4E2C8;} body.so-shop #world-list .so-door[data-k=space]{background:#D3DAE4;}
+  body.so-shop #world-list .so-door.locked{background:#E9DCC4;}
+  body.so-shop #world-list .so-door .fr{top:10px;right:14px;}
+  /* 👕 Granny's trims: linen sign with a stitched edge, hung on the line by 2 wooden pegs · cloth tags with a peg · dashed stitches */
+  body.so-w-laundry #scr-menu .title,body.so-w-laundry #scr-player .title{border-width:4px;border-style:dashed;outline:5px solid var(--sk-board);box-shadow:0 0 0 9px var(--sk-frame),0 12px 0 4px rgba(217,138,163,.35);margin-top:20px;}
+  body.so-w-laundry #scr-menu .title::before,body.so-w-laundry #scr-menu .title::after,body.so-w-laundry #scr-player .title::before,body.so-w-laundry #scr-player .title::after{content:'';position:absolute;top:-26px;width:10px;height:28px;border-radius:3px;
+    background:linear-gradient(90deg,#C99060,#E2B07E 50%,#C99060);box-shadow:0 2px 0 #9C6F3F;}
+  body.so-w-laundry #scr-menu .title::before,body.so-w-laundry #scr-player .title::before{left:22%;transform:rotate(-6deg);} body.so-w-laundry #scr-menu .title::after,body.so-w-laundry #scr-player .title::after{right:22%;left:auto;transform:rotate(5deg);}
+  body.so-w-laundry .section-head{border:2px dashed rgba(255,255,255,.9);outline:3px solid var(--sk-head);box-shadow:0 5px 0 1px var(--sk-head-sh);border-radius:4px 4px 12px 12px;margin-top:24px;}
+  body.so-w-laundry .section-head::before{content:'';position:absolute;left:50%;top:-16px;width:8px;height:20px;margin-left:-4px;border-radius:3px;background:linear-gradient(90deg,#C99060,#E2B07E 50%,#C99060);}
+  body.so-w-laundry #scr-menu .card,body.so-w-laundry #scr-player .pick{border-width:3px;}
+  /* 🛒 Uncle Kaeng's trims: painted sign hung by 2 ropes · shelf-sign tags cut like a price tag with a punch hole */
+  body.so-w-market #scr-menu .title,body.so-w-market #scr-player .title{border-radius:10px;margin-top:30px;}
+  body.so-w-market #scr-menu .title::before,body.so-w-market #scr-menu .title::after,body.so-w-market #scr-player .title::before,body.so-w-market #scr-player .title::after{content:'';position:absolute;top:-30px;width:4px;height:24px;border-radius:2px;background:#6B4423;box-shadow:none;}
+  body.so-w-market #scr-menu .title::before,body.so-w-market #scr-player .title::before{left:18%;} body.so-w-market #scr-menu .title::after,body.so-w-market #scr-player .title::after{right:18%;left:auto;}
+  body.so-w-market .title h1{text-shadow:2px 2px 0 #FFF6D6,3px 3px 0 rgba(0,0,0,.15);letter-spacing:.5px;}
+  body.so-w-market .section-head{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);padding-left:26px;border-radius:0 6px 6px 0;transform:rotate(0);box-shadow:none;border:0;}
+  body.so-w-market .section-head::before{content:'';position:absolute;left:11px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#FFF3C4;}
+  body.so-w-laundry #btn-start{background:linear-gradient(90deg,#F28DAA,#F6A97A);box-shadow:0 5px 0 #C9607F,0 8px 22px rgba(0,0,0,.25);}
+  body.so-w-market #btn-start{background:linear-gradient(90deg,#2E7D4F,#E8453C);box-shadow:0 5px 0 #1E5A37,0 8px 22px rgba(0,0,0,.25);}
+  /* 🧸 Bobo's toy room at bedtime (sort-b3): night sky + star band · Grandpa's painted chest as the sign board (wood + red band + brass corners) · alphabet-block heads · play-mat cards · night-light yellow HUD sign */
+  body.so-w-toys{--sk-board:#C98E5A;--sk-frame:#E8453C;--sk-frame-sh:#A8743F;--sk-h1:#FFF6E0;--sk-p:#FFF1DA;--sk-who:rgba(255,255,255,.16);--sk-who-b:#FFE14A;
+    --sk-head:#2F7FE8;--sk-head-bd:#1E5BB0;--sk-head-sh:#174A92;--sk-head-c:#FFFFFF;
+    --sk-card:#FFFDF6;--sk-card-bd:#8FD0E8;--sk-card-sh:#4E8FB0;--sk-card-st:solid;
+    --sk-sign:#FFF4C2;--sk-sign-bd:3px solid #5A4A8A;--sk-sign-sh:0 0 18px rgba(255,233,160,.8),0 4px 0 #3A2E5E;--sk-sign-c:#3A2E5E;
+    --sk-fact:#FFB400;--sk-chip-bd:#8FD0E8;--sk-chip-c:#2E5E7A;--sk-res:#FFFDF6;--sk-res-bd:4px solid #C98E5A;
+    background:radial-gradient(circle,#FFF4C2 1.5px,transparent 2px) 0 0/46px 38px,radial-gradient(circle,#FFFFFF 1px,transparent 1.5px) 23px 19px/46px 38px,
+      linear-gradient(#1C2148 0,#33386E 118px,#F4E3C6 118px,#F4E3C6 124px,transparent 124px) top/100% 124px no-repeat,
+      radial-gradient(circle,rgba(255,244,194,.9) 2px,transparent 2.5px) 0 0/60px 60px,#DCE5F7;background-attachment:fixed;}
+  body.so-w-toys #scr-menu .title,body.so-w-toys #scr-player .title{border-width:6px 6px 14px;box-shadow:0 6px 0 var(--sk-frame-sh),inset 0 10px 0 rgba(255,255,255,.12);background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(120,70,30,.18) 46px 48px),var(--sk-board);}   /* the chest's painted planks */
+  body.so-w-toys #scr-menu .title::before,body.so-w-toys #scr-menu .title::after,body.so-w-toys #scr-player .title::before,body.so-w-toys #scr-player .title::after{content:'';position:absolute;top:-6px;width:16px;height:16px;border-radius:3px;background:#E9C46A;box-shadow:inset 0 0 0 2px #B8892E;}
+  body.so-w-toys #scr-menu .title::before,body.so-w-toys #scr-player .title::before{left:-6px;} body.so-w-toys #scr-menu .title::after,body.so-w-toys #scr-player .title::after{right:-6px;left:auto;}
+  body.so-w-toys .title h1{text-shadow:2px 2px 0 #8A5A30;}
+  body.so-w-toys .section-head{border-radius:6px;transform:rotate(-2deg);box-shadow:3px 4px 0 var(--sk-head-sh);padding-left:40px;}
+  body.so-w-toys .section-head::before{content:'A';position:absolute;left:6px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:4px;background:#FFE14A;color:#E8453C;font:900 16px/24px sans-serif;text-align:center;box-shadow:inset 0 0 0 2px #fff;}
+  body.so-w-toys #scr-menu .card,body.so-w-toys #scr-player .pick{border-width:3px;border-radius:14px;}
+  body.so-w-toys #btn-start{background:linear-gradient(90deg,#5A4A8A,#2F7FE8 55%,#FFB400);box-shadow:0 5px 0 #3A2E5E,0 8px 22px rgba(0,0,0,.25);}
+  body.so-shop.so-w-toys .result-card{background:radial-gradient(circle,#FFE14A 3px,transparent 3.5px) 10px 7px/34px 14px repeat-x,linear-gradient(#33386E,#33386E) top/100% 16px no-repeat,var(--sk-res);padding-top:28px;}
+  /* 🚀 Zippo's cargo dock (sort-b3): starfield band + steel plates · the sign board = a riveted hull plate with hazard stripes · neon cargo labels · countdown-light result strip */
+  body.so-w-space{--sk-board:#2B3340;--sk-frame:#5C6878;--sk-frame-sh:#1A2029;--sk-h1:#FFE14A;--sk-p:#CFE3FF;--sk-who:rgba(127,232,255,.14);--sk-who-b:#7FE8FF;
+    --sk-head:#1B2450;--sk-head-bd:#7FE8FF;--sk-head-sh:#0B0F28;--sk-head-c:#7FE8FF;
+    --sk-card:#F2F5FA;--sk-card-bd:#8A96A8;--sk-card-sh:#5C6878;--sk-card-st:solid;
+    --sk-sign:#1B2450;--sk-sign-bd:3px solid #7FE8FF;--sk-sign-sh:0 0 14px rgba(127,232,255,.55),0 4px 0 #0B0F28;--sk-sign-c:#FFE14A;
+    --sk-fact:#FFE14A;--sk-chip-bd:#8A96A8;--sk-chip-c:#2B3340;--sk-res:#F2F5FA;--sk-res-bd:4px solid #5C6878;
+    background:radial-gradient(circle,#FFFFFF 1px,transparent 1.6px) 0 0/37px 29px,radial-gradient(circle,#BFE9FF 1.4px,transparent 2px) 18px 14px/53px 41px,
+      linear-gradient(#0B0F28 0,#1C234E 112px,transparent 112px) top/100% 112px no-repeat,
+      repeating-linear-gradient(-45deg,#FFD02E 0 14px,#2B2B33 14px 28px) 0 112px/100% 12px no-repeat,
+      linear-gradient(90deg,#B8C1CE 2px,transparent 2px) 0 0/80px 80px,linear-gradient(#B8C1CE 2px,transparent 2px) 0 0/80px 80px,#D3DAE4;background-attachment:fixed;}
+  body.so-w-space #scr-menu .title,body.so-w-space #scr-player .title{border-radius:6px;border-width:5px;background:repeating-linear-gradient(-45deg,#FFD02E 0 10px,#2B2B33 10px 20px) bottom/100% 8px no-repeat,var(--sk-board);padding-bottom:18px;}
+  body.so-w-space #scr-menu .title::before,body.so-w-space #scr-menu .title::after{background:#8A96A8;}
+  body.so-w-space .title h1{text-shadow:0 0 10px rgba(255,225,74,.55);letter-spacing:1px;}
+  body.so-w-space .section-head{border-radius:4px;transform:rotate(0);box-shadow:0 0 10px rgba(127,232,255,.45),0 3px 0 var(--sk-head-sh);letter-spacing:.5px;}
+  body.so-w-space #scr-menu .card,body.so-w-space #scr-player .pick{border-width:3px;border-radius:8px;}
+  body.so-w-space #btn-start{background:linear-gradient(90deg,#1B2450,#2F7FE8 60%,#7FE8FF);box-shadow:0 5px 0 #0B0F28,0 8px 22px rgba(0,0,0,.3);}
+  body.so-shop.so-w-space .result-card{background:radial-gradient(circle,#3DFF7A 5px,transparent 5.5px) 8px 5px/26px 20px repeat-x,linear-gradient(#2B3340,#2B3340) top/100% 20px no-repeat,var(--sk-res);padding-top:30px;}
+  /* 🏠 Moving Day (sort-b3): cardboard + parcel tape · the sign board = a moving box flap with crayon scribbles · moving-tag heads with a string hole · cards like box labels */
+  body.so-w-home{--sk-board:#D9B07A;--sk-frame:#B58650;--sk-frame-sh:#8C6438;--sk-h1:#2F4E8A;--sk-p:#4A3418;--sk-who:rgba(255,255,255,.3);--sk-who-b:#2F7FE8;
+    --sk-head:#FFF6E2;--sk-head-bd:#B58650;--sk-head-sh:#C9A26B;--sk-head-c:#8C4A1E;
+    --sk-card:#FFFDF6;--sk-card-bd:#D9B07A;--sk-card-sh:#B58650;--sk-card-st:solid;
+    --sk-sign:#FFF6E2;--sk-sign-bd:3px solid #B58650;--sk-sign-sh:0 4px 0 #8C6438;--sk-sign-c:#2F4E8A;
+    --sk-fact:#E8453C;--sk-chip-bd:#D9B07A;--sk-chip-c:#6B4423;--sk-res:#FFFDF6;--sk-res-bd:4px solid #D9B07A;
+    background:linear-gradient(#BFE6FA,#EEF8FD 70px,#E9D8B0 70px,#E9D8B0 84px,transparent 84px) top/100% 84px no-repeat,
+      linear-gradient(90deg,transparent calc(50% - 30px),rgba(233,216,176,.75) calc(50% - 30px) calc(50% + 30px),transparent calc(50% + 30px)),#F2ECE0;background-attachment:fixed;}
+  body.so-w-home #scr-menu .title,body.so-w-home #scr-player .title{border-radius:4px;border-width:5px;background:linear-gradient(90deg,transparent 44%,#E9D8B0 44% 56%,transparent 56%),var(--sk-board);}
+  body.so-w-home #scr-menu .title::before,body.so-w-home #scr-player .title::before{content:'';position:absolute;left:14px;top:12px;width:58px;height:8px;border-radius:4px;background:#E8453C;transform:rotate(-8deg);box-shadow:6px 14px 0 -1px #2F7FE8;}
+  body.so-w-home #scr-menu .title::after,body.so-w-home #scr-player .title::after{content:'';position:absolute;right:16px;top:14px;width:44px;height:8px;border-radius:4px;background:#3DBB4F;transform:rotate(10deg);}
+  body.so-w-home .section-head{border-radius:4px 14px 14px 4px;border-style:dashed;transform:rotate(-1.5deg);padding-left:30px;}
+  body.so-w-home .section-head::before{content:'';position:absolute;left:10px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#F2ECE0;box-shadow:inset 0 0 0 2px #B58650;}
+  body.so-w-home #scr-menu .card,body.so-w-home #scr-player .pick{border-width:3px;border-radius:6px;}
+  body.so-w-home #btn-start{background:linear-gradient(90deg,#B58650,#2F7FE8);box-shadow:0 5px 0 #8C6438,0 8px 22px rgba(0,0,0,.25);}
+  body.so-shop.so-w-home .result-card{background:linear-gradient(90deg,transparent 42%,#E9D8B0 42% 58%,transparent 58%) top/100% 18px no-repeat,linear-gradient(#D9B07A,#D9B07A) top/100% 18px no-repeat,var(--sk-res);padding-top:28px;}
+  /* 🐙 the HUD + 🏁 card wear the stop too */
+  body.so-shop .so-sign{background:var(--sk-sign);border:var(--sk-sign-bd);box-shadow:var(--sk-sign-sh);color:var(--sk-sign-c);}
+  body.so-shop .so-fact{border-color:var(--sk-fact);} body.so-shop .so-tchip{border-color:var(--sk-chip-bd);color:var(--sk-chip-c);}
+  body.so-shop .result-card{background:var(--sk-res);border:var(--sk-res-bd);}
+  body.so-w-market .result-card{background:repeating-linear-gradient(90deg,#E8453C 0 18px,#FFF6E8 18px 36px) top/100% 14px no-repeat,var(--sk-res);padding-top:26px;}
+  .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
