@@ -75,6 +75,36 @@
   .so-race .bar{width:10px;height:64px;border-radius:6px;background:#FFB020;position:relative;overflow:hidden;border:2px solid #fff;} .so-race .bar .f{position:absolute;left:0;right:0;top:0;height:50%;background:var(--so-me,#2F7FE8);transition:height .35s;}
   .so-race.lead-me .me b,.so-race.lead-hm .hm b{animation:st-bob 1s ease-in-out infinite;}
   #who-list .who-card .sub{font-size:.72rem;}
+  /* 👥 sort-b4b Together: player 2 + 🤝 / ⚔️ under the 👥 cards · the duo chip (left edge, like the race chip) in the two helpers' colours */
+  /* 🍾 sort-b4c — Daily Sort bottle (washed up on the sand) + the 7-day bottle shelf (a driftwood plank) + 🗄️ the Memory Shelf */
+  .so-daily{margin:4px 0 14px;padding:12px 12px 10px;border-radius:18px;background:linear-gradient(180deg,#CDEFEA 0%,#E9F7F2 46%,#F3DDAE 47%,#EFD29C 100%);border:3px solid #8A6448;box-shadow:0 5px 0 rgba(107,76,55,.35);color:#2B2D42;}
+  .so-daily .dl-top{display:flex;gap:10px;align-items:center;} .so-daily .dl-big{flex:0 0 auto;width:58px;animation:dl-bob 2.4s ease-in-out infinite;transform-origin:50% 90%;}
+  .so-daily .dl-big svg{width:58px;height:116px;display:block;filter:drop-shadow(0 3px 0 rgba(43,93,90,.25));}
+  @keyframes dl-bob{0%,100%{transform:rotate(-8deg) translateY(0);}50%{transform:rotate(6deg) translateY(-4px);}}
+  .so-daily .dl-tx{flex:1 1 auto;min-width:0;} .so-daily .dl-h{font-weight:900;font-size:1.02rem;} .so-daily .dl-m{margin:4px 0;padding:7px 9px;border-radius:10px;background:#FFF6DE;border:2px solid #D9B77A;font-weight:800;font-size:.9rem;line-height:1.25;font-family:'Architects Daughter','Fredoka',SPThai,sans-serif;}
+  .so-daily .dl-at{font-family:'Fredoka',SPThai,sans-serif;font-size:.78rem;font-weight:800;color:#5A4632;margin-top:3px;}
+  .so-daily .dl-s{font-size:.76rem;font-weight:700;opacity:.85;}
+  .so-daily .dl-shelf{display:flex;justify-content:space-between;align-items:flex-end;gap:2px;margin:10px 2px 0;padding:0 6px 7px;border-bottom:9px solid #9C8B76;border-radius:0 0 6px 6px;box-shadow:0 4px 0 #6B5A48;position:relative;}
+  .so-daily .dl-b{flex:1 1 0;min-width:0;text-align:center;font-size:.66rem;font-weight:900;color:#5A4632;} .so-daily .dl-b svg{width:26px;height:52px;display:block;margin:0 auto 1px;}
+  .so-daily .dl-b.today svg{filter:drop-shadow(0 0 6px #FFE45C);} .so-daily .dl-b.today{color:#2B2D42;}
+  .so-daily .dl-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;} .so-daily .dl-fam{font-size:.78rem;font-weight:800;}
+  .so-daily .dl-row .sp-btn{flex:0 0 auto;}
+  .so-mem{margin:2px 0 14px;padding:10px 10px 8px;border-radius:16px;background:rgba(255,255,255,.62);border:2px solid rgba(107,90,72,.45);}
+  .so-mem .mh{font-weight:900;font-size:.88rem;margin:0 0 6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center;}
+  .so-mem .ms{display:grid;grid-template-columns:repeat(6,1fr);gap:0;background:#9C8B76;border:5px solid #8A7A66;border-radius:8px;box-shadow:inset 0 0 0 2px #6B5A48,0 4px 0 #6B5A48;}
+  .so-mem .mc{min-width:0;overflow:hidden;aspect-ratio:1/1.05;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:3px 1px 2px;border-right:4px solid #8A7A66;background:linear-gradient(180deg,#7E6E5C,#A8977F);position:relative;}
+  .so-mem .mc:last-child{border-right:0;} .so-mem .mc .ic{font-size:1.7rem;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25));} .so-mem .mc .tg{font-size:.55rem;font-weight:900;background:#E9DDBF;color:#5A4632;border-radius:3px;padding:0 3px;margin-top:3px;white-space:nowrap;}
+  .so-mem .mc.off .ic{filter:grayscale(1) brightness(.35) opacity(.55);} .so-mem .mc.on::after{content:'';position:absolute;inset:4px;border-radius:6px;box-shadow:0 0 10px 2px rgba(255,228,92,.55) inset;pointer-events:none;}
+  .so-mem .sp-btn{padding:6px 12px;font-size:.85rem;}
+  #duo-box{display:none;margin:2px 0 12px;padding:10px;border-radius:16px;background:rgba(255,255,255,.62);border:2px dashed rgba(43,45,66,.28);}
+  #duo-box.on{display:block;} #duo-box .dh{font-weight:900;font-size:.84rem;margin:0 0 6px;} #duo-box .p2s{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  #duo-box .p2{width:96px;min-height:0;padding:6px 4px 18px;} #duo-box .p2 canvas{width:52px;height:61px;display:block;margin:0 auto;} #duo-box .p2 .nm{font-size:.8rem;}
+  #duo-box .modes{display:flex;flex-wrap:wrap;gap:8px;} #duo-box .mcard{flex:1 1 140px;min-height:0;padding:8px 8px 20px;} #duo-box .mcard .sub{font-size:.72rem;}
+  .so-duo{position:absolute;left:6px;top:30%;z-index:6;display:none;flex-direction:column;align-items:center;gap:4px;padding:6px 5px;border-radius:16px;background:rgba(255,253,244,.94);border:3px solid #2B2D42;box-shadow:0 3px 0 rgba(43,45,66,.35);font-weight:900;color:#2B2D42;pointer-events:none;}
+  .so-duo.on{display:flex;} .so-duo .p{display:flex;flex-direction:column;align-items:center;line-height:1.05;font-size:.68rem;padding:3px 4px;border-radius:10px;border:3px solid transparent;max-width:64px;}
+  .so-duo .p i{font-style:normal;font-size:1.1rem;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.9rem;} .so-duo .p b{font-size:1rem;} .so-duo .p .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58px;}
+  .so-duo .mid{font-size:1rem;} .so-duo .bar{width:10px;height:54px;border-radius:6px;position:relative;overflow:hidden;border:2px solid #fff;} .so-duo .bar .f{position:absolute;left:0;right:0;top:0;height:50%;transition:height .35s;}
+  .so-duo.team .bar{display:none;} .so-duo:not(.team) .mid{display:none;} .so-duo .p.turn{border-color:currentColor;animation:st-bob 1s ease-in-out infinite;} .so-duo .p .tt{display:none;font-size:.62rem;} .so-duo .p.turn .tt{display:block;}
   .so-tchip{position:absolute;left:8px;bottom:8px;z-index:5;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.88);font-weight:800;font-size:.8rem;color:#6B4423;border:2px solid #C99A62;pointer-events:none;opacity:.0;transition:opacity .3s;}
   .so-tchip.on{opacity:1;animation:st-bob 1.2s ease-in-out infinite;}
   .so-fact{position:absolute;right:8px;bottom:8px;z-index:6;max-width:min(300px,70%);display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:16px;background:#FFFDF4;border:3px solid #1fb5a8;

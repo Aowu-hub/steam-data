@@ -8,7 +8,7 @@ function build(root, opts, done){
   wrap.innerHTML = '<canvas class="so-gl" tabindex="0" aria-label="Sortopus beach"></canvas><div class="so-finger">👆</div>';
   root.appendChild(wrap);
   const cvs = wrap.querySelector('canvas'), FING = wrap.querySelector('.so-finger');
-ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washing up the beach', 'bob'], kindKey: 'sortopus3d', player: opts.player || '', page: 'Sortopus', meter: QS.get('debug') ? 'corner' : false}).then(K => {
+ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washing up the beach', 'bob'], kindKey: 'sortopus3d', player: opts.player || '', page: 'Sortopus', props: ['so', 'si'] /* ✂️ 3d-pr7: only these 3D pool families load */, meter: QS.get('debug') ? 'corner' : false}).then(K => {
   const {T, scene, Bld, G, M} = K, CH = window.ThreeChibi ? ThreeChibi.make(K) : null;
   if(!QS.get('debug') && K.MT) K.MT.heatAsked = true;
   const IT = window.SortopusItems && SortopusItems.init ? SortopusItems.init(K) : null;
@@ -242,6 +242,17 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   /* 🌑 shadows */
   const BL = K.blobs(64);
   if(AV) BL.follow(AV.root, 0.9); BL.follow(OCTO, 2.0); BL.follow(HERMY, 0.9);
+  /* 👥 sort-b4b Together: helper 2's chibi (made once, re-dressed when another kid plays) · each helper's colour = the thick line on the thing they hold,
+     their ring on the floor + their half of the 🪵 Table. P1 = the stop's own selection colour (🧊 Items SEL_COL), P2 = a second colour checked on the same ground. */
+  const COL1 = {sea: '#FF2E93', laundry: '#FF2E93', market: '#7B3CFF', toys: '#00D2F0', home: '#1F9BFF', space: '#FFE14A'}, COL2 = {sea: '#6A2CFF', laundry: '#6A2CFF', market: '#FF2E93', toys: '#FF2E93', home: '#00B86B', space: '#00E5FF'};
+  const colOf = pi => ((pi ? COL2 : COL1)[R && R.world ? R.world.k : 'sea']) || (pi ? '#6A2CFF' : '#FF2E93');
+  let AV2 = null, AV2key = '';
+  function av2Make(look){ const key = JSON.stringify(look || {}); if(AV2 && AV2key === key) return AV2; if(!CH) return null;
+    if(AV2){ if(AV2.blob) AV2.blob.remove(); scene.remove(AV2.up); AV2 = null; }
+    try { AV2 = CH.makeAvatar({preset: 'tee'}, {look: CH.lookOf(look || {})}); AV2.up = new T.Group(); scene.add(AV2.up); AV2.up.add(AV2.root); const bb = new T.Box3().setFromObject(AV2.root), h = Math.max(0.1, bb.max.y - bb.min.y); AV2.root.scale.setScalar(1.9 / h); AV2.pose = 'idle'; AV2.until = 0; AV2.blob = BL.follow(AV2.root, 0.9); AV2key = key; } catch(e){ console.warn('[sortopus] avatar 2', e); AV2 = null; }
+    return AV2; }
+  const PRING = [0, 1].map(pi => { const m = new T.Mesh(new T.RingGeometry(0.5, 0.62, 32), new T.MeshBasicMaterial({color: pi ? '#6A2CFF' : '#FF2E93', transparent: true, opacity: 0.85, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });   /* under each helper's feet */
+  const HRING = [0, 1].map(pi => { const m = new T.Mesh(new T.RingGeometry(0.3, 0.4, 24), new T.MeshBasicMaterial({color: pi ? '#6A2CFF' : '#FF2E93', transparent: true, opacity: 0.9, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });   /* under the thing each one holds */
 
   /* ================= 🏷️ stickers (SortopusItems.sticker, else a plain fallback drawn here) ================= */
   const TEXC = new Map();
@@ -384,10 +395,14 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     else for(let i = 0; i < nT; i++) L.T.push(V3((i - (nT - 1) / 2) * tx, 0, L.zT));
     L.D = V3(tall ? 2.2 : 2.9, R.world.k === 'market' ? 1.3 : 0, -3.25);
     if(SHELFD(M0.drop)){ const hw = L.cols * (CUB.w + CUB.t) / 2; L.D = tall ? V3(hw - 0.5, L.cubH + 0.06, L.zT - 0.1) : V3(hw + 0.95, 0, L.zT + 0.35); L.hw = hw; }   /* 📱 portrait: on top of the shelf (the screen is narrow) */   /* 🧺 the friend's basket stands by the shelf */   /* 🧺 the done pile (Granny's folded pairs · Uncle Kaeng's finished line-ups) beside Sortopus */
-    for(let i = 0; i < nS; i++){ const row = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, nS - row * perRow); L.S.push(V3((col - (inRow - 1) / 2) * sx, 0.2, L.zS + row * 1.05)); }
-    L.zB = L.zS + (rowsS - 1) * 1.05 + 1.65;
+    if(M0.p2){ const h = nS / 2, rws = tall && h > 2 ? 2 : 1, per = Math.ceil(h / rws), gap = 0.5;   /* 👥 two halves side by side (left = helper 1 · right = helper 2), each folds in 2 rows on a phone */
+      for(let i = 0; i < nS; i++){ const side = i < h ? 0 : 1, j = i % h, row = Math.floor(j / per), col = j % per, x = (col + 0.5) * sx + gap / 2;
+        L.S.push(V3(side ? x : -((per - 1 - col) + 0.5) * sx - gap / 2, 0.2, L.zS + row * 1.05)); }
+      L.splitX = 0; L.duoRows = rws; L.duoW = 2 * per * sx + gap; }
+    else for(let i = 0; i < nS; i++){ const row = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, nS - row * perRow); L.S.push(V3((col - (inRow - 1) / 2) * sx, 0.2, L.zS + row * 1.05)); }
+    const rS = M0.p2 ? L.duoRows : rowsS; L.zB = L.zS + (rS - 1) * 1.05 + 1.65;
     for(let i = 0; i < nB; i++) L.B.push(V3((i - (nB - 1) / 2) * 1.3, 0.02, L.zB));
-    L.tableW = Math.min(perRow, nS) * sx + 0.35; L.tableD = rowsS * 1.05 + 0.1; L.tableZ = L.zS + (rowsS - 1) * 0.525;
+    L.tableW = M0.p2 ? L.duoW + 0.25 : Math.min(perRow, nS) * sx + 0.35; L.tableD = rS * 1.05 + 0.1; L.tableZ = L.zS + (rS - 1) * 0.525;
     const bR = L.B.length ? L.B[L.B.length - 1].x : 0; L.H = V3(Math.max(L.tableW / 2 + 0.75, bR + 1.05), 0, tall ? L.zB - 0.2 : (L.tableZ + L.zB) / 2);   /* 🐚 Hermy's spot: the right end of the 🪵 Table, by his end of the belt */
     R.lay = L; return L;
   }
@@ -398,7 +413,10 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     const tb = new Bld(), W = R.world.table || {wood: '#C99A62', dark: '#9C6F3F'};
     tb.add(G.box, W.dark, M(0, 0.05, L.tableZ, 0, 0, 0, L.tableW + 0.12, 0.1, L.tableD + 0.12)).add(G.box, W.wood, M(0, 0.14, L.tableZ, 0, 0, 0, L.tableW, 0.1, L.tableD));
     for(let k = -2; k <= 2; k++) tb.add(G.box, W.dark, M(0, 0.192, L.tableZ + k * L.tableD / 5.2, 0, 0, 0, L.tableW * 0.98, 0.006, 0.025));
-    L.S.forEach(p => tb.add(G.cyl8, '#E9D2A6', M(p.x, 0.19, p.z, 0, 0, 0, 0.84, 0.02, 0.84)));
+    if(R.duo){ const half = (pi, a) => '#' + new T.Color('#E9D2A6').lerp(new T.Color(colOf(pi)), a).getHexString();   /* 👥 each half of the Table wears its helper's colour + a line down the middle */
+      L.S.forEach((p, i) => { const pi = SE.tableSide(R.M, i); tb.add(G.cyl8, half(pi, 0.55), M(p.x, 0.185, p.z, 0, 0, 0, 0.92, 0.02, 0.92)).add(G.cyl8, half(pi, 0.18), M(p.x, 0.195, p.z, 0, 0, 0, 0.74, 0.02, 0.74)); });
+      if(L.splitX != null) tb.add(G.box, '#FFFFFF', M(L.splitX, 0.2, L.tableZ, 0, 0, 0, 0.07, 0.012, L.tableD * 0.96)); }
+    else L.S.forEach(p => tb.add(G.cyl8, '#E9D2A6', M(p.x, 0.19, p.z, 0, 0, 0, 0.84, 0.02, 0.84)));
     L.B.forEach(p => tb.add(G.cyl8, R.world.belt || '#D7B77D', M(p.x, 0.0, p.z, 0, 0, 0, 1.1, 0.04, 1.1)));
     if(R.world.k !== 'sea'){ tb.add(G.cyl8, ({laundry: '#DDAE6E', toys: '#E8A15A', space: '#8A96A8', home: '#C9A26B'})[R.world.k] || '#C9A26B', M(L.D.x, L.D.y + 0.22, L.D.z, 0, 0, 0, 1.3, 0.44, 1.3)).add(G.cyl8, R.world.k === 'space' ? '#3E4756' : '#8C6440', M(L.D.x, L.D.y + 0.45, L.D.z, 0, 0, 0, 1.1, 0.02, 1.1)); }   /* the done basket / box */
     R.tableMesh = tb.mesh(undefined, false); R.tableMesh.name = 'table'; RND.add(R.tableMesh);
@@ -407,7 +425,9 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     if(AV){ AV.root.position.set(L.tall ? (R.y0 ? -1.75 : -1.9) : -2.6, 0, R.y0 && L.tall ? -2.95 : -3.35); AV.up.position.y = R.y0; }
     OCTO.position.set(0, 0, -3.7); OCTO.scale.setScalar(1);
     if(SHELFD(R.M.drop) && L.octP){ OCTO.position.set(L.octP.x, 0, L.octP.z + 0.12); OCTO.scale.setScalar(0.36); }   /* 🐙 sh-1b: Sortopus lives in the middle cubby, its head pops out */
-    if(SHELFD(R.M.drop)){ R.y0 = L.octP ? L.octP.y - 0.3 : L.cubH - 1.35;   /* (its arms tuck under the board, the head peeks out) */ if(AV){ if(L.tall){ AV.root.position.set(-Math.min(1.35, L.hw - 0.4), 0, L.zT - 0.95); AV.up.position.y = L.cubH - 0.95; } else { AV.root.position.set(-L.hw - 0.9, 0, L.zT + 0.55); AV.up.position.y = 0; } } }   /* 📱 portrait: the kid stands on the stocking step behind the shelf, next to Sortopus */   /* 🗄️ Sortopus peeks over the shelf · the kid stands beside it */   /* (a parent lifts the avatar: its pose owns root.y) */
+    if(R.duo && AV && L.H){ const ax = L.H.x - 0.2; AV.root.position.set(-ax, 0, L.H.z); AV.up.position.y = 0; if(AV2){ AV2.root.position.set(ax, 0, L.H.z); AV2.up.position.y = 0; } }   /* 👥 the two helpers stand at the two ends of the 🪵 Table */
+    if(SHELFD(R.M.drop)){ R.y0 = L.octP ? L.octP.y - 0.3 : L.cubH - 1.35;   /* (its arms tuck under the board, the head peeks out) */ if(AV){ if(L.tall){ AV.root.position.set(-Math.min(1.35, L.hw - 0.4), 0, L.zT - 0.95); AV.up.position.y = L.cubH - 0.95; } else { AV.root.position.set(-L.hw - 0.9, 0, L.zT + 0.55); AV.up.position.y = 0; } }
+      if(R.duo && AV && AV2){ AV2.root.position.set(-AV.root.position.x, 0, AV.root.position.z + (L.tall ? 0 : 1.1)); AV2.up.position.y = AV.up.position.y; } }   /* 👥 on the shelf wall helper 2 mirrors helper 1 (a step forward, clear of the basket) */   /* 📱 portrait: the kid stands on the stocking step behind the shelf, next to Sortopus */   /* 🗄️ Sortopus peeks over the shelf · the kid stands beside it */   /* (a parent lifts the avatar: its pose owns root.y) */
     fitCam();
   }
   /* 🎥 fixed ¾ camera, no orbit: moves back until every target, Table spot and belt spot is on screen (top band kept for the sign) */
@@ -417,12 +437,14 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     if(cubby) L.T.forEach(p => pts.push(V3(p.x - CUB.w / 2, p.y + CUB.h + 0.1, p.z - 0.3), V3(p.x + CUB.w / 2, p.y + CUB.h + 0.1, p.z - 0.3), V3(p.x - CUB.w / 2, p.y - 0.1, p.z + 0.5), V3(p.x + CUB.w / 2, p.y - 0.1, p.z + 0.5)));
     else L.T.forEach((p, i) => { const h = Math.max(1.35, (R.tg[i] && R.tg[i].userData.hTop) || 0), w = R.tg[i] && R.tg[i].userData.kind === 'step' ? 0.45 : Math.max(0.65, (R.tg[i] && R.tg[i].userData.halfW) || 0);   /* sort-b3: wide 🚀 holds · 🏠 rooms keep their whole width on screen */ pts.push(V3(p.x - w, h, p.z - 0.3), V3(p.x + w, h, p.z - 0.3), V3(p.x - w, 0, p.z + 0.6), V3(p.x + w, 0, p.z + 0.6)); });
     pts.push(V3(-L.tableW / 2, 0.2, L.tableZ - L.tableD / 2), V3(L.tableW / 2, 0.2, L.tableZ + L.tableD / 2), V3(-L.tableW / 2, 0.2, L.tableZ + L.tableD / 2));
+    pts.push(V3(-L.tableW / 2 - 0.06, 0, L.tableZ + L.tableD / 2 + 0.08), V3(L.tableW / 2 + 0.06, 0, L.tableZ + L.tableD / 2 + 0.08));   /* 📱 sort-b4d: the board's front-bottom edge (sideways phones cut it) */
     L.B.forEach(p => pts.push(V3(p.x - 0.6, 0.0, p.z + 0.6), V3(p.x + 0.6, 1.0, p.z)));
     pts.push(L.octP ? V3(L.octP.x, L.octP.y + 1, L.octP.z) : V3(0, 2.3 + (R.y0 || 0), -3.7));   /* Sortopus's eyes */
-    if(R.M && R.M.bot && L.H) pts.push(V3(L.H.x + 0.55, 1.5, L.H.z), V3(L.H.x + 0.55, 0, L.H.z + 0.5));   /* 🐚 Hermy (shell top + his toes) */
+    if(R.M && R.M.bot && L.H) pts.push(V3(L.H.x + 0.55, 1.5, L.H.z), V3(L.H.x + 0.55, 0, L.H.z + 0.5));
+    if(R.duo && AV && AV2){ [AV, AV2].forEach(a => { const p = a.root.position, y = a.up.position.y; pts.push(V3(p.x - 0.45, y + 1.95, p.z), V3(p.x + 0.45, y, p.z + 0.45)); }); }   /* 👥 both helpers whole */   /* 🐚 Hermy (shell top + his toes) */
     if(cubby) pts.push(V3(L.D.x + 0.6, L.D.y, L.D.z));   /* 🧺 the basket */
     const el = (cubby ? (L.tall ? 24 : 20) : (L.tall ? 54 : 46)) * Math.PI / 180, dir = V3(0, Math.sin(el), Math.cos(el)), c = V3(0, cubby ? L.cubH * 0.45 : 0.3, (L.zT + L.zB) / 2 - 0.2);   /* 🗄️ a shelf wall is seen from the front */
-    const topNdc = 1 - 2 * Math.min(0.2, 70 / h), botNdc = -0.97, v = new T.Vector3(), up = new T.Vector3();
+    const topNdc = 1 - 2 * Math.min(0.2, 70 / h), botNdc = h < 480 ? -0.93 : -0.97, v = new T.Vector3(), up = new T.Vector3();
     const aim = (d, off) => { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); up.setFromMatrixColumn(cam.matrixWorld, 1); cam.position.addScaledVector(up, off); cam.updateMatrixWorld(); };
     const span = () => { let top = -9, bot = 9, ok = true; pts.forEach(p => { v.copy(p).project(cam); if(v.x < -0.95 || v.x > 0.95 || v.z > 1) ok = false; top = Math.max(top, v.y); bot = Math.min(bot, v.y); }); return {top, bot, ok}; };
     let off = 0, d = 20;
@@ -434,7 +456,9 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     aim(d, off); R.camD = d;
   }
   function play(o){
-    R.o = o; R.M = o.M; R.world = o.world; R.held = null; R.sel = null; R.drag = null; R.hint = null; R.over = false; R.t = 0;
+    R.o = o; R.M = o.M; R.world = o.world; R.held = null; R.sel = null; R.drag = null; R.pend = null; R.hint = null; R.over = false; R.t = 0;
+    R.p2 = {held: null, sel: null, drag: null, pend: null}; R.duo = o.M.p2 ? {mode: o.M.p2.mode, mouse: !!(o.duo && o.duo.mouse)} : null; R.turn = (o.duo && o.duo.turn) || 0;   /* 👥 sort-b4b */
+    if(R.duo) av2Make(o.duo && o.duo.look2); if(AV2) AV2.up.visible = !!R.duo; P2MAT.clear(); PRING.forEach((m, pi) => { m.material.color.set(colOf(pi)); m.visible = !!R.duo; }); HRING.forEach((m, pi) => m.material.color.set(colOf(pi)));
     R.items.forEach(g => { if(g.userData.blob) g.userData.blob.remove(); }); R.items.clear(); RND.clear(); R.tg = []; R.tableMesh = null;
     const tm = (R.world.time || [])[o.lvl] || {}, sky = new T.Color((tm.sky || ['#9FDDF5'])[0]);
     scene.background = sky; scene.fog = new T.Fog(tm.fog || '#DDF3FA', 40, 120); SEA.material.color.set(tm.sea || '#33B7B0');
@@ -487,13 +511,13 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   const vplane = new T.Plane(new T.Vector3(0, 0, 1), 0);
   function pointerOnZ(cx, cy, z){ const r = cvs.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); vplane.constant = -z; return ray.ray.intersectPlane(vplane, hitP) ? hitP.clone() : null; }
   function scr(p){ const r = cvs.getBoundingClientRect(), v = p.clone().project(cam); return {x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height}; }
-  function zones(){ const L = R.lay, z = [];
+  function zones(P){ const L = R.lay, z = [], me = R.duo && P ? piOf(P) : -1;
     if(SHELFD(R.M.drop)) L.T.forEach((p, i) => z.push({kind: 'target', i, p: V3(p.x, p.y + 0.45, p.z + 0.3), r: 0.62}));
     else L.T.forEach((p, i) => { const st = R.tg[i].userData.kind === 'step'; z.push({kind: 'target', i, p: V3(p.x, R.tg[i].userData.top, p.z), r: st ? 0.42 : 0.95, p2: V3(p.x, st ? R.tg[i].userData.top : 0.45, p.z + 0.5)}); });
-    L.S.forEach((p, i) => z.push({kind: 'table', i, p: V3(p.x, 0.25, p.z), r: 0.56}));
+    L.S.forEach((p, i) => { if(me < 0 || SE.tableSide(R.M, i) === me) z.push({kind: 'table', i, p: V3(p.x, 0.25, p.z), r: 0.56}); });   /* 👥 only your own half of the 🪵 Table */
     return z; }
-  function zoneAt(cx, cy){
-    let best = null, bs = 1e9; zones().forEach(z => { const a = scr(z.p), e = scr(z.p.clone().add(V3(z.r, 0, 0))), rp = Math.max(40, Math.hypot(e.x - a.x, e.y - a.y) * 1.3);
+  function zoneAt(cx, cy, P){
+    let best = null, bs = 1e9; zones(P).forEach(z => { const a = scr(z.p), e = scr(z.p.clone().add(V3(z.r, 0, 0))), rp = Math.max(40, Math.hypot(e.x - a.x, e.y - a.y) * 1.3);
       let d = Math.hypot(cx - a.x, cy - a.y); if(z.p2){ const b = scr(z.p2); d = Math.min(d, Math.hypot(cx - b.x, cy - b.y)); }
       const s = d / rp; if(s < 1 && s < bs){ bs = s; best = z; } });
     return best;
@@ -501,19 +525,30 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   function pickables(){ const out = []; R.items.forEach((g, uid) => { const at = R.M.items[uid].at; if(!g.visible) return;
       if(at.kind === 'belt' || at.kind === 'table') out.push(g); else if(at.kind === 'target' && SHELFD(R.M.drop)){ if(!(R.M.targets[at.i].glass && R.M.sets < R.M.targets[at.i].glass)) out.push(g);   /* 🧺 all 3 spots (not behind a shut 🚪 glass door) */ }
       else if(at.kind === 'target'){ const b = R.M.bins[at.i]; if(b.indexOf(uid) >= b.length - 2) out.push(g); } }); return out; }
-  const selOn = (uid, on) => { const g = R.items.get(uid); if(g && IT && IT.select) try { IT.select(g.userData.inner, on); } catch(e){} };   /* 🧊 si-1b: the held item gets the thick gold line */
+  const P2MAT = new Map();
+  function p2Mat(base){ let m = P2MAT.get(base); if(m) return m; m = base.clone(); m.uniforms = Object.assign({}, base.uniforms, {uCol: {value: new T.Color(colOf(1))}}); P2MAT.set(base, m); return m; }
+  const selOn = (uid, on, pi) => { const g = R.items.get(uid); if(g && IT && IT.select) try { IT.select(g.userData.inner, on);
+      if(on && pi){ const it = g.userData.inner.userData.item; if(it) (it.lines || [it.line]).forEach(l => { if(l && l.material && l.material.uniforms && l.material.uniforms.uCol){ const m = p2Mat(l.material); m.uniforms.uCol.value.set(colOf(1)); l.material = m; } }); } } catch(e){} };   /* 👥 helper 2's thing wears THEIR colour */   /* 🧊 si-1b: the held item gets the thick gold line */
   /* 👆 kid-size picking in screen space: the nearest thing whose centre is within its own size × 1.35 (≥ 34 px); things in a target count a bit farther */
   function pickAt(cx, cy){ let best = null, bs = 1e9;
     pickables().forEach(g => { const uid = g.userData.uid, inBin = R.M.items[uid].at.kind === 'target', c = g.position.clone().add(V3(0, g.userData.h * g.scale.x * 0.5, 0)), a = scr(c), e = scr(c.clone().add(V3(g.scale.x * 0.55, 0, 0)));
-      const rp = Math.max(34, Math.hypot(e.x - a.x, e.y - a.y) * 1.35), d = Math.hypot(cx - a.x, cy - a.y) * (inBin ? 1.3 : 1); if(d < rp && d < bs){ bs = d; best = uid; } });
+      const rp = Math.max(34, Math.hypot(e.x - a.x, e.y - a.y) * 1.35); let d = Math.hypot(cx - a.x, cy - a.y) * (inBin ? 1.3 : 1);
+      const at = R.M.items[uid].at, B = at.kind === 'belt' && R.lay && R.lay.B[at.i]; if(B){ const h = scr(V3(B.x, c.y, B.z)); d = Math.min(d, Math.hypot(cx - h.x, cy - h.y) + 6); }   /* 📱 sort-b4e: still sliding in → its belt spot counts too */
+      if(d < rp && d < bs){ bs = d; best = uid; } });
     return best; }
-  function takeUid(uid){ if(R.held) return false; const ok = R.o.on('take', uid); if(!ok) return false; R.held = uid; selOn(uid, true); const hg = R.items.get(uid); if(hg){ hg.userData.spin = 0; hg.userData.turn = 0; hg.userData.turnNow = 0; } return true; }   /* 🔄 Aowu 11:55: a picked thing turns round once so its back shows */
-  function dropUid(uid, z){
-    const to = z ? {kind: z.kind, i: z.i} : {kind: 'back'}, res = R.o.on('put', {uid, to}); selOn(uid, false); R.held = null; R.sel = null; R.drag = null; return res; }
+  /* 👥 sort-b4b: R = 🧑 helper 1's hand ({held, sel, drag, pend}), R.p2 = 🧑 helper 2's. A finger belongs to the half of the screen it lands on (left = 1, right = 2);
+     a mouse / pen / the keys = whoever's turn it is (R.turn swaps after each thing). Solo = R only. */
+  const PS = () => R.duo ? [R, R.p2] : [R], piOf = p => p === R.p2 ? 1 : 0;
+  function pOfDown(e){ if(!R.duo) return R; if(e.pointerType === 'touch'){ const r = cvs.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? R : R.p2; } R.duo.mouse = true; return R.turn ? R.p2 : R; }
+  const pById = id => PS().find(p => (p.drag && p.drag.id === id) || (p.pend && p.pend.id === id)) || null;
+  function turnDrop(uid, z, P){ const r = dropUid(uid, z, P); if(R.duo && R.duo.mouse && (r === 'place' || r === 'table' || r === 'float')){ R.turn = R.turn ? 0 : 1; if(R.o) R.o.on('turn', R.turn); } return r; }
+  function takeUid(uid, P){ P = P || R; if(P.held) return false; const ok = R.o.on('take', uid, piOf(P)); if(!ok) return false; P.held = uid; selOn(uid, true, piOf(P)); const hg = R.items.get(uid); if(hg){ hg.userData.spin = 0; hg.userData.turn = 0; hg.userData.turnNow = 0; } return true; }   /* 🔄 Aowu 11:55: a picked thing turns round once so its back shows */
+  function dropUid(uid, z, P){ P = P || R;
+    const to = z ? {kind: z.kind, i: z.i} : {kind: 'back'}, res = R.o.on('put', {uid, to}, piOf(P)); selOn(uid, false); P.held = null; P.sel = null; P.drag = null; return res; }
   /* 👆 Aowu 12:08: a quick TAP = 🔍 look closer (the thing grows big, spins slowly, a finger spins it, the page shows its card) ·
      HOLD (0.28 s) or DRAG = pick it up straight away (drag-drop as before; a hold without moving = it waits in the air for a tap on its home) */
   const HOLD_S = 0.28, LOOK = {uid: null, g: null, grp: null, scrim: null, ang: 0, vel: 0, k: 0, drag: null, size: 1};
-  function lookOpen(uid){ const it = R.M && R.M.items[uid]; if(!it || LOOK.uid) return false;
+  function lookOpen(uid, P){ const it = R.M && R.M.items[uid]; if(!it || LOOK.uid) return false; LOOK.p = P || R;
     if(!cam.parent) scene.add(cam);
     if(!LOOK.grp){ LOOK.grp = new T.Group(); cam.add(LOOK.grp);
       LOOK.scrim = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshBasicMaterial({color: 0x10142A, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false, toneMapped: false})); LOOK.scrim.position.z = -4.6; LOOK.scrim.renderOrder = 5; LOOK.grp.add(LOOK.scrim); }
@@ -529,40 +564,44 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     LOOK.size = size / Math.max(0.3, big); LOOK.g.userData.inner.rotation.x = flat ? Math.PI / 2 : 0; LOOK.yOff = flat ? B.cz : -B.cy; LOOK.g.position.set(tall ? 0 : -vw * 0.16, tall ? vh * 0.12 : -vh * 0.02, -D); }
   function lookClose(pick){ const uid = LOOK.uid; if(!uid) return null; if(LOOK.g) LOOK.grp.remove(LOOK.g); LOOK.g = null; LOOK.uid = null; LOOK.drag = null; LOOK.grp.visible = false; LOOK.scrim.material.opacity = 0;
     if(R.o) R.o.on('look', {uid, on: false});
-    if(pick && takeUid(uid)) R.sel = uid; return uid; }
+    const P = LOOK.p || R; if(pick && takeUid(uid, P)) P.sel = uid; return uid; }
   function lookTick(rdt){ if(!LOOK.uid || !LOOK.g) return; LOOK.k = Math.min(1, LOOK.k + rdt / 0.3); const e = 1 - Math.pow(1 - LOOK.k, 3);
     if(!LOOK.drag){ LOOK.ang += LOOK.vel * rdt + 0.7 * rdt; LOOK.vel *= Math.pow(0.04, rdt); }   /* slow spin + the flick from the finger */
     const sc = LOOK.size * (0.35 + 0.65 * e); LOOK.g.rotation.set(0.12, LOOK.ang, 0); LOOK.g.scale.setScalar(sc); LOOK.g.userData.inner.position.y = LOOK.yOff || 0; }
-  let pend = null;
   cvs.addEventListener('pointerdown', e => {
     if(LOOK.uid){ e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch(x){} LOOK.drag = {id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false}; return; }
     if(!R.M || R.M.over || PAUSED) return; e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch(x){} if(R.o) R.o.on('poke');
+    const P = pOfDown(e); if(P.drag || P.pend) return;   /* 👥 that helper's hand is busy with another finger */
     const uid = pickAt(e.clientX, e.clientY);
-    if(R.sel){   /* tap-tap: an item is waiting in the air → this tap says where */
-      if(uid === R.sel){ dropUid(R.sel, null); return; }
-      const z = zoneAt(e.clientX, e.clientY); if(z){ dropUid(R.sel, z); return; }
-      if(!uid){ dropUid(R.sel, null); return; } dropUid(R.sel, null);
+    if(P.sel){   /* tap-tap: an item is waiting in the air → this tap says where */
+      if(uid === P.sel){ dropUid(P.sel, null, P); return; }
+      const z = zoneAt(e.clientX, e.clientY, P); if(z){ turnDrop(P.sel, z, P); return; }
+      if(!uid){ dropUid(P.sel, null, P); return; } dropUid(P.sel, null, P);
     }
-    if(uid) pend = {uid, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now()};
+    if(uid) P.pend = {uid, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now()};
   });
-  function pendTake(moved, cx, cy){ const p = pend; pend = null; if(!p || !takeUid(p.uid)) return; R.drag = {uid: p.uid, id: p.id, x0: p.x0, y0: p.y0, moved, cx, cy}; }
+  function pendTake(moved, cx, cy, P){ P = P || R; const p = P.pend; P.pend = null; if(!p || !takeUid(p.uid, P)) return; P.drag = {uid: p.uid, id: p.id, x0: p.x0, y0: p.y0, moved, cx, cy}; }
   cvs.addEventListener('pointermove', e => {
     const L = LOOK.drag; if(LOOK.uid && L && L.id === e.pointerId){ const dx = e.clientX - L.x, now = performance.now(); L.x = e.clientX; LOOK.ang += dx * 0.013; LOOK.vel = dx * 0.013 / Math.max(0.016, (now - L.t) / 1000); L.t = now; if(Math.hypot(e.clientX - L.x0, e.clientY - L.y0) > 10) L.moved = true; return; }
-    if(pend && pend.id === e.pointerId && Math.hypot(e.clientX - pend.x0, e.clientY - pend.y0) > 12){ pendTake(true, e.clientX, e.clientY); return; }
-    const d = R.drag; if(!d || d.id !== e.pointerId) return; d.cx = e.clientX; d.cy = e.clientY; if(Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 12) d.moved = true; });
+    const P = pById(e.pointerId); if(!P) return;
+    if(P.pend && P.pend.id === e.pointerId && Math.hypot(e.clientX - P.pend.x0, e.clientY - P.pend.y0) > 12){ pendTake(true, e.clientX, e.clientY, P); return; }
+    const d = P.drag; if(!d || d.id !== e.pointerId) return; d.cx = e.clientX; d.cy = e.clientY; if(Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 12) d.moved = true; });
   const up = e => {
     const L = LOOK.drag; if(LOOK.uid && L && L.id === e.pointerId){ LOOK.drag = null; if(!L.moved && e.type !== 'pointercancel') lookClose(false); return; }   /* a tap on the dim = close */
-    if(pend && pend.id === e.pointerId){ const p = pend; pend = null; if(e.type !== 'pointercancel') lookOpen(p.uid); return; }   /* 🔍 quick tap */
-    const d = R.drag; if(!d || d.id !== e.pointerId) return;
-    if(d.moved){ dropUid(d.uid, e.type === 'pointercancel' ? null : zoneAt(e.clientX, e.clientY)); }
-    else { R.sel = d.uid; R.drag = null; } };
+    const P = pById(e.pointerId); if(!P) return;
+    if(P.pend && P.pend.id === e.pointerId){ const p = P.pend; P.pend = null; if(e.type === 'pointercancel') return;
+      if(R.duo){ if(takeUid(p.uid, P)) P.sel = p.uid; return; }   /* 👥 Together: a quick tap picks it up (tap-tap) — the 🔍 card would pause the other helper too */
+      lookOpen(p.uid, P); return; }   /* 🔍 quick tap */
+    const d = P.drag; if(!d || d.id !== e.pointerId) return;
+    if(d.moved){ turnDrop(d.uid, e.type === 'pointercancel' ? null : zoneAt(e.clientX, e.clientY, P), P); }
+    else { P.sel = d.uid; P.drag = null; } };
   cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
   addEventListener('keydown', e => { if(LOOK.uid){ if(e.key === 'Escape') lookClose(false); else if(e.key === 'Enter' || e.key === ' ') lookClose(true); else if(/^[qe]$/i.test(e.key)) LOOK.vel += /q/i.test(e.key) ? 4 : -4; return; }
-    if(!R.M || R.M.over || PAUSED || !wrap.offsetParent) return; const k = e.key;
-    if(/^[1-8]$/.test(k) || k === 't' || k === 'T'){ if(!R.held){ const h = SE.hint(R.M); if(!h || !takeUid(h.uid)) return; R.sel = h.uid; }
-      const i = +k - 1; dropUid(R.held, k === 't' || k === 'T' ? {kind: 'table', i: R.M.table.indexOf(null)} : (i < R.M.targets.length ? {kind: 'target', i} : null)); e.preventDefault(); }
-    else if(k === 'Escape' && R.held){ dropUid(R.held, null); }
-    else if((k === 'q' || k === 'Q' || k === 'e' || k === 'E') && R.held){ const hg = R.items.get(R.held); if(hg) hg.userData.turn = (hg.userData.turn || 0) + (/q/i.test(k) ? 1 : -1) * Math.PI / 2; e.preventDefault(); } });
+    if(!R.M || R.M.over || PAUSED || !wrap.offsetParent) return; const k = e.key, P = R.duo ? (R.turn ? R.p2 : R) : R; if(R.duo) R.duo.mouse = true;   /* 👥 the keys play for whoever's turn it is */
+    if(/^[1-8]$/.test(k) || k === 't' || k === 'T'){ if(!P.held){ const h = R.duo && P === R.p2 ? SE.as(R.M, 'p2', () => SE.hint(R.M)) : SE.hint(R.M); if(!h || !takeUid(h.uid, P)) return; P.sel = h.uid; }
+      const i = +k - 1; turnDrop(P.held, k === 't' || k === 'T' ? {kind: 'table', i: R.duo ? -1 : R.M.table.indexOf(null)} : (i < R.M.targets.length ? {kind: 'target', i} : null), P); e.preventDefault(); }
+    else if(k === 'Escape' && P.held){ dropUid(P.held, null, P); }
+    else if((k === 'q' || k === 'Q' || k === 'e' || k === 'E') && P.held){ const hg = R.items.get(P.held); if(hg) hg.userData.turn = (hg.userData.turn || 0) + (/q/i.test(k) ? 1 : -1) * Math.PI / 2; e.preventDefault(); } });
 
   /* ================= 💡 hints · ✨ fx ================= */
   function hintSet(h, kind){ R.hint = h ? Object.assign({kind: kind || 'glow'}, h) : null; if(!h) FING.classList.remove('on'); }
@@ -573,7 +612,7 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   function burst(p, n, col){ let k = 0; for(const s of SPARK){ if(k >= n) break; if(s.userData.life > 0) continue; k++; s.visible = true; s.position.copy(p); const a = Math.random() * Math.PI * 2;
       s.userData.v.set(Math.cos(a) * (1 + Math.random()), 2.2 + Math.random() * 1.6, Math.sin(a) * (1 + Math.random())); s.userData.life = 0.8; s.material.color.set(col || '#FFFFFF'); } }
   const OCT = {mood: 'idle', until: 0, juggle: 0};
-  function fx(type, d){ d = d || {};
+  function fx(type, d){ d = d || {}; FXBY = d.by || null;
     if(type === 'place' && R.tg[d.i] && R.tg[d.i].userData.bin && IT && IT.gulp){ binHover(d.i, false); R.hov = -1; try { IT.gulp(R.tg[d.i].userData.bin); } catch(e){} }
     if(type === 'place' && R.tg[d.i]){ R.gulp[d.i] = R.tg[d.i].userData.bin ? 0 : 0.35; burst(V3(R.lay.T[d.i].x, R.tg[d.i].userData.top + 0.3, R.lay.T[d.i].z), 6); OCT.mood = 'happy'; OCT.until = R.t + 0.8;
       const k = R.tg[d.i].userData.kind; beats(k === 'peg' ? 'hang' : k === 'shelf' || k === 'step' || k === 'cubby' ? 'stock' : 'place'); }
@@ -583,9 +622,9 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     if(type === 'set' && SHELFD(R.M.drop) && R.tg[d.i]){ const p = R.lay.T[d.i]; burst(V3(p.x, p.y + 0.6, p.z + 0.4), 10, '#FFF2A8'); }   /* 🧺 a match sparkles in its cubby, then flies to the basket */
     if(type === 'up' && R.tg[d.i]){ const p = R.lay.T[d.i]; burst(V3(p.x, p.y + 0.5, p.z + 0.3), 5, '#FFFFFF'); }
     if(type === 'open' && R.tg[d.i]){ const p = R.lay.T[d.i]; burst(V3(p.x, p.y + 0.6, p.z + 0.5), 10, '#BFE9FF'); OCT.mood = 'happy'; OCT.until = R.t + 1.0; }
-    if(type === 'set'){ OCT.mood = 'happy'; OCT.until = R.t + 1.2; burst(V3(R.lay.D.x, 1.2, R.lay.D.z), 8, '#FFF2A8'); setTimeout(() => beats('set'), 500); }
+    if(type === 'set'){ OCT.mood = 'happy'; OCT.until = R.t + 1.2; burst(V3(R.lay.D.x, 1.2, R.lay.D.z), 8, '#FFF2A8'); const by = FXBY; setTimeout(() => beats('set', by), 500); }
     if(type === 'streak'){ OCT.juggle = R.t + 1.6; burst(V3(0, 3, -3.4), 10, '#FFD1F0'); }
-    if(type === 'win'){ OCT.juggle = R.t + 2.4; R.tg.forEach((g, i) => burst(V3(R.lay.T[i].x, 1.4, R.lay.T[i].z), 5)); if(AV){ AV.pose = 'jump'; AV.until = R.t + 1.4; } }
+    if(type === 'win'){ OCT.juggle = R.t + 2.4; R.tg.forEach((g, i) => burst(V3(R.lay.T[i].x, 1.4, R.lay.T[i].z), 5)); if(AV){ AV.pose = 'jump'; AV.until = R.t + 1.4; } if(R.duo && AV2){ AV2.pose = 'jump'; AV2.until = R.t + 1.5; } }
     if(type === 'take') beats('catch');
     /* 🐚 sort-b4a Hermy's acts (3–5 beats, one contact = the engine's bot event): go = scuttle sideways · take = claw opens → snaps shut (contact) → lifts ·
        place = reach → open → the place gulps (contact) → claw snap · oops = shell pops up, he ducks in, peeks out · miss = the kid was faster → shrug, claws up */
@@ -724,14 +763,16 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   const INK_THIN = (IT && IT.INK_THIN) || 0.55;
   /* ✏️ 3d-sel (cd603ab): the kit draws the thin line itself now (kit × 0.55 · rig × 0.8) → only an OLD kit without K.inkThin needs our own override (else lines go 0.3×) */
   function thinInk(){ if(K.inkThin) return; try { if(K.inkBold) K.inkBold(INK_THIN); } catch(e){} if(CH && CH.LINE && K.OUTU) CH.LINE.value = K.OUTU.uW.value * INK_THIN; }
-  function avAct(a, sec){ if(!AV || !CH || !CH.act) return; try { CH.act(AV, a, sec || 0.7); } catch(e){} }
+  function avAct(a, sec, av){ av = av || AV; if(!av || !CH || !CH.act) return; try { CH.act(av, a, sec || 0.7); } catch(e){} }
+  let FXBY = null;   /* 👥 the helper an fx belongs to (engine ev.by: 'p2' = helper 2) */
   /* 🎬 sort-b2 avatar acts = 3–5 beats, one contact (pitch §6). The CONTACT is the engine's own event (take · place · table · float · set); the beats around it are only looks.
      catch: look → reach → grab · place: aim → drop (the target gulps) → settle · hold: set on the 🪵 Table → pat · oops: peer → shrug ·
      👕 hang: reach up → clip the peg → nod · 🛒 stock: lean → put on the shelf → straighten the label · set: a pair / line-up is done → wave to the friend */
   const AVQ = [];
   const BEATS = {catch: [['peer', 0.3], ['pickup', 0.55]], place: [['putdown', 0.5], ['nod', 0.55]], hold: [['putdown', 0.45], ['use', 0.45]], oops: [['peer', 0.5], ['look', 0.55]],
     hang: [['use', 0.45], ['pickup', 0.35], ['nod', 0.5]], stock: [['putdown', 0.45], ['use', 0.4], ['nod', 0.4]], set: [['wave', 0.9], ['nod', 0.5]]};
-  function beats(name){ const b = BEATS[name]; if(!b || !AV) return; AVQ.length = 0; let at = R.t; b.forEach(([p, sec]) => { AVQ.push({at, p, sec}); at += sec; }); R.lastAct = name; }
+  function beats(name, by){ const b = BEATS[name], av = (by === undefined ? FXBY : by) === 'p2' && R.duo && AV2 ? AV2 : AV; if(!b || !av) return; for(let k = AVQ.length - 1; k >= 0; k--) if(AVQ[k].av === av) AVQ.splice(k, 1);
+    let at = R.t; b.forEach(([p, sec]) => { AVQ.push({at, p, sec, av}); at += sec; }); AVQ.sort((x, y) => x.at - y.at); R.lastAct = name; if(av === AV2) R.lastAct2 = name; }
 
 
   function hermyGoal(b, L){
@@ -768,10 +809,10 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   }
   /* ================= 🔁 the loop ================= */
   K.loop((rdt0, raw, now) => { if(SLEEP) return; const dt = PAUSED ? 0 : Math.min(0.05, rdt0), t = now / 1000; R.t += dt; lookTick(Math.min(0.05, rdt0));
-    if(pend && !PAUSED && performance.now() - pend.t0 > HOLD_S * 1000){ const p = pend; pendTake(false, p.x0, p.y0); }   /* ✋ held still = picked up */
+    PS().forEach(P => { if(P.pend && !PAUSED && performance.now() - P.pend.t0 > HOLD_S * 1000) pendTake(false, P.pend.x0, P.pend.y0, P); });   /* ✋ held still = picked up (each helper's own finger) */
     if(R.o && R.M) R.o.on('tick', dt);
     if(IT && IT.tick) try { IT.tick(dt); } catch(e){}   /* 🧊 si-1d: live bin lids */
-    if(R.M && R.lay){ const d = R.drag && R.drag.moved ? R.drag : null, z = d ? zoneAt(d.cx, d.cy) : null, hi = z && z.kind === 'target' ? z.i : -1;   /* 🗑️ the lid opens when a dragged thing comes near */
+    if(R.M && R.lay){ const P = PS().find(q => q.drag && q.drag.moved), d = P ? P.drag : null, z = d ? zoneAt(d.cx, d.cy, P) : null, hi = z && z.kind === 'target' ? z.i : -1;   /* 🗑️ the lid opens when a dragged thing comes near */
       if(hi !== R.hov){ binHover(R.hov, false); binHover(hi, true); R.hov = hi; } }
     if(R.M && R.lay){
       const L = R.lay;
@@ -779,7 +820,7 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
         if(at.kind === 'queue'){ g.visible = false; g.position.set(9, 0.05, L.zB); return; }
         g.visible = true; let tgt, sc = ITEM_S;
         if(at.kind === 'hand'){
-          const d = R.drag && R.drag.uid === uid && R.drag.moved ? R.drag : null;
+          const dP = PS().find(q => q.drag && q.drag.uid === uid && q.drag.moved), d = dP ? dP.drag : null;
           const cb = SHELFD(R.M.drop);
           if(d){ const p = cb ? pointerOnZ(d.cx, d.cy, L.zT + 0.8) : pointerOnPlane(d.cx, d.cy, 0.9); tgt = p ? (cb ? p.setY(Math.max(0.2, p.y - 0.2)) : p.setY(0.9)) : g.position.clone(); g.position.lerp(tgt, Math.min(1, dt * 22)); }   /* 🗄️ on a shelf wall the thing follows the finger up + down */
           else { const f = it.from || {kind: 'belt', i: 0}, base = f.kind === 'table' ? L.S[f.i] : f.kind === 'target' ? L.T[f.i] : L.B[f.i]; tgt = cb && f.kind === 'target' ? V3(base.x, base.y + 0.55 + Math.sin(t * 5) * 0.06, base.z + 0.85) : V3(base.x, 1.05 + Math.sin(t * 5) * 0.08, base.z); g.position.lerp(tgt, Math.min(1, dt * 12)); }
@@ -822,18 +863,39 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
       if(pointI >= 0 && (k === 0 || k === 7)){ const p = R.lay.T[pointI]; a.rotation.y = Math.atan2(p.x - OCTO.position.x, p.z - OCTO.position.z); u.up.rotation.x = 0.35; u.lo.rotation.x = 0.1; } else a.rotation.y = u.a; });
     OCTO.userData.head.rotation.y = pointI >= 0 ? clamp(R.lay.T[pointI].x * 0.12, -0.5, 0.5) : Math.sin(t * 0.7) * 0.15;
     if(!K.inkThin && K.OUTU && Math.abs(K.OUTU.uWb.value - K.OUTU.uW.value * INK_THIN) > 0.01) thinInk();   /* a Look / preset change resets the kit's bold → back to the thin line */
-    while(AVQ.length && R.t >= AVQ[0].at){ const q = AVQ.shift(); avAct(q.p, q.sec); }
+    while(AVQ.length && R.t >= AVQ[0].at){ const q = AVQ.shift(); avAct(q.p, q.sec, q.av); }
+    if(AV2 && CH && R.duo){ if(AV2.until && R.t > AV2.until){ AV2.pose = 'idle'; AV2.until = 0; } try { CH.poseAvatar(AV2, AV2.pose || 'idle', t, dt); if(CH.faceTo) CH.faceTo(AV2, cam.position.x * 0.3, cam.position.z); } catch(e){} }
+    if(R.duo){ [AV, AV2].forEach((a, pi) => { const m = PRING[pi]; if(!a){ m.visible = false; return; } m.visible = true; m.position.set(a.root.position.x, a.up.position.y + 0.03, a.root.position.z); m.scale.setScalar(1 + (R.turn === pi && R.duo.mouse ? Math.sin(t * 5) * 0.12 : 0)); });   /* 🖱️ the ring of whoever's turn it is pulses */
+      [R, R.p2].forEach((P, pi) => { const g = P.held && R.items.get(P.held), m = HRING[pi]; m.visible = !!g; if(g) m.position.set(g.position.x, 0.06, g.position.z); }); }
+    else { PRING[0].visible = PRING[1].visible = false; HRING[0].visible = HRING[1].visible = false; }
     if(AV && CH){ if(AV.until && R.t > AV.until){ AV.pose = 'idle'; AV.until = 0; } try { CH.poseAvatar(AV, AV.pose || 'idle', t, dt); if(CH.faceTo) CH.faceTo(AV, cam.position.x * 0.3, cam.position.z); } catch(e){} }
     SPARK.forEach(s => { const u = s.userData; if(u.life <= 0) return; u.life -= dt; s.position.addScaledVector(u.v, dt); u.v.y -= 6 * dt; s.material.opacity = Math.max(0, u.life / 0.8); if(u.life <= 0) s.visible = false; });
     SEA2.material.opacity = 0.5 + Math.sin(t * 1.3) * 0.25;
     if(YARD.visible) CLOUDS.forEach(c => { c.position.x += dt * 0.4; if(c.position.x > 24) c.position.x = -24; });
     if(TOYROOM.visible) TOYGLOW.forEach(o => { if(o.k === 'mobile') o.m.rotation.y += dt * 0.35; });   /* ⭐ the star mobile turns */
+    if(REO && window.SortopusReopen) try { SortopusReopen.tick(dt); } catch(e){ console.error('[sortopus] reopen', e); REO = null; }   /* 🎉 sort-b4c */
     const cx0 = cam.position.x, cy0 = cam.position.y; twTick(dt, t);
     K.render(cam); cam.position.x = cx0; cam.position.y = cy0;
   });
 
+  /* 🎉 sort-b4c — the Grand Reopening plays on the 🌊 Tide Pool Shop set (SortopusReopen.html drives it; souvenirs + Memory Shelf come from the 🗂️ 3D pool, family so) */
+  let REO = null, PRK = null;
+  function reopen(o){ S.stop(); R.items.forEach(g => { if(g.userData.blob) g.userData.blob.remove(); }); R.items.clear(); RND.clear(); R.tg = []; R.lay = null; R.y0 = 0; R.duo = null; hintSet(null); FING.classList.remove('on');
+    try { twReset(); } catch(e){} if(WAVE) WAVE.visible = false; Object.keys(WORLD_SET).forEach(k => { WORLD_SET[k].visible = k === 'sea'; }); CLOUDS.forEach(c => { c.visible = false; });
+    const tm = (WS.sea.time || [])[1] || {}; scene.background = new T.Color((tm.sky || ['#9FDDF5'])[0]); scene.fog = new T.Fog(tm.fog || '#DDF3FA', 40, 120); SEA.material.color.set(tm.sea || '#33B7B0');
+    if(K.hemi){ K.hemi.intensity = LIGHT0.hemi; K.hemi.color.set('#EAF6FF'); } if(K.sun){ K.sun.intensity = LIGHT0.sun; K.sun.color.set('#FFF1DA'); }
+    OCTO.position.set(0, 0, -3.5); if(AV){ AV.up.position.set(0, 0, 0); AV.pose = 'idle'; }
+    if(!PRK && window.ThreeProps) try { PRK = ThreeProps.make(K); } catch(e){ console.error('[sortopus] props', e); }
+    REO = window.SortopusReopen ? SortopusReopen.start({K, T, scene, cam, wrap, PR: PRK, HERMY, OCTO, AV, burst, place: L => { OCTO.position.x = 0; OCTO.position.z = -3.5; if(AV){ AV.root.position.x = L.av[0]; AV.root.position.z = L.av[1]; } },
+      octo: (m, sec) => { if(m === 'juggle') OCT.juggle = R.t + sec; else { OCT.mood = m; OCT.until = R.t + sec; } }, av: (p, sec) => { if(AV){ AV.pose = p; AV.until = R.t + sec; } }}, o) : null;
+    if(SOFTON) try { Bld.bake(); } catch(e){}
+    return !!REO; }
   const S = {K, cam, play, fx, hint: hintSet, fit: () => { K.resize(); placeRound(); thinInk(); lookFit(); if(LOOK.uid && R.o) R.o.on('look', Object.assign({uid: LOOK.uid, on: true, refit: true}, lookSpot())); }, look: uid => uid ? lookOpen(uid) : lookClose(false), lookPick: () => lookClose(true), lookUid: () => LOOK.uid, lookInfo: () => ({box: LOOK.box, size: LOOK.size, yOff: LOOK.yOff, rx: LOOK.g && LOOK.g.userData.inner.rotation.x, sc: LOOK.g && LOOK.g.scale.x, op: LOOK.scrim && LOOK.scrim.material.opacity, camIn: !!cam.parent}), pause: on => { PAUSED = !!on; }, sleep: on => { SLEEP = !!on; if(!on) S.fit(); },
-    stop: () => { R.o = null; R.M = null; hintSet(null); }, get R(){ return R; },
+    reopen, reopenState: () => window.SortopusReopen && SortopusReopen.state ? SortopusReopen.state() : null,
+    stop: () => { if(REO && window.SortopusReopen){ SortopusReopen.stop(); REO = null; } R.o = null; R.M = null; hintSet(null); if(AV2) AV2.up.visible = false; PRING.forEach(m => { m.visible = false; }); HRING.forEach(m => { m.visible = false; }); }, get R(){ return R; },
+    colours: () => [colOf(0), colOf(1)],   /* 👥 sort-b4b: the two helpers' colours (page chips) */
+    duo: () => R.duo ? {mode: R.duo.mode, turn: R.turn, mouse: !!R.duo.mouse, held: [R.held, R.p2.held], av2: !!(AV2 && AV2.up.visible), act2: R.lastAct2 || null,
+      avs: [AV, AV2].map(a => a ? Object.assign(scr(a.root.position.clone().add(V3(0, a.up.position.y + 1, 0))), {x3: +a.root.position.x.toFixed(2)}) : null)} : null,
     hermy: () => HERMY.visible ? Object.assign(scr(HERMY.position.clone().add(V3(0, 0.6, 0))), {x3: +HERMY.position.x.toFixed(2), z3: +HERMY.position.z.toFixed(2)}) : null,   /* 🧪 sort-b4a */
     screenOf(kind, i){ const L = R.lay; if(!L) return null; const p = kind === 'target' ? V3(L.T[i].x, R.tg[i].userData.top, L.T[i].z) : kind === 'table' ? L.S[i] : L.B[i]; return scr(p); },
     itemScreen(uid){ const g = R.items.get(uid); return g ? scr(g.position.clone().add(V3(0, 0.3, 0))) : null; },
@@ -842,9 +904,9 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   if(K.warm) try { K.warm([cam]); } catch(e){}
   if(SOFTON) try { Bld.bake(); K.preset('softcel', 'high'); K.softAuto && K.softAuto([cam]); } catch(e){}
   thinInk();
-  new ResizeObserver(() => { if(R.M) S.fit(); }).observe(wrap);
+  new ResizeObserver(() => { if(R.M) S.fit(); else if(REO && window.SortopusReopen){ K.resize(); SortopusReopen.fit(); } }).observe(wrap);
   done(S);
 }).catch(e => { console.error('[sortopus] scene', e); done(null); });
 }
-return {mount, version: 'sort-b4a'};
+return {mount, version: 'sort-b4e'};
 })();
