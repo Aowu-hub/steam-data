@@ -58,7 +58,11 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'classic', size: 's5', lvl: 0, st: 'tiles', tags: true, n: 4};
+const PICK = {mode: 'classic', size: 's5', lvl: 0, st: 'tiles', tags: true, n: 4, route: 'surprise', pat: 'ABC', mine: null, fin: null};   /* 📜 db-r1d1: route · pattern · my stations · 👑 finale (null = on from 7 stops) */
+const LOOK_R1D = /[?&]look=r1d\b/.test(location.search);   /* 🧪 db-r1d1 look test flag (db-r1d2: the ⏩ card + 🌟 poster are real now; ?look=r1d adds a sample saved party when none waits) */
+let RUNX = null;   /* ⏩ / 🌟 db-r1d2: the next newRun() starts a saved party ({save}) or Today's Party ({daily}) */
+const KEEP_DAYS = 7;
+const finOn = () => PICK.fin == null ? (sizeOf().n || 0) >= 7 : !!PICK.fin;
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
   ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
@@ -79,8 +83,11 @@ function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   PICK.mode = MODES.some(m => m.k === ls.get('mode') && !m.soon) ? ls.get('mode') : 'classic';
-  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.st = DBE.R0A.includes(ls.get('st')) ? ls.get('st') : 'tiles'; PICK.size = MAP_SIZES.some(m => m.k === ls.get('size') && !m.soon) ? ls.get('size') : 's5'; PICK.tags = ls.get('tags') !== '0';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.st = DBE.R0A.concat(DBE.TRY || []).includes(ls.get('st')) ? ls.get('st') : 'tiles'; PICK.size = MAP_SIZES.some(m => m.k === ls.get('size') && !m.soon) ? ls.get('size') : 's5'; PICK.tags = ls.get('tags') !== '0';
   PICK.n = Math.max(DBE.NMIN, Math.min(DBE.NMAX, Number(ls.get('n')) || 4));
+  PICK.route = DBE.ROUTES[ls.get('route')] ? ls.get('route') : 'surprise'; PICK.pat = DBE.PATTERNS.includes(ls.get('pat')) ? ls.get('pat') : 'ABC';
+  try { const m = JSON.parse(ls.get('mine') || 'null'); PICK.mine = Array.isArray(m) ? m.filter(k => DBE.R0A.includes(k)) : null; } catch(e){ PICK.mine = null; } if(!PICK.mine || PICK.mine.length < 2) PICK.mine = DBE.R0A.slice();
+  PICK.fin = ls.get('fin') === '1' ? true : ls.get('fin') === '0' ? false : null;
   if(MODE_LINK && MODES.some(m => m.k === MODE_LINK && !m.soon)) PICK.mode = MODE_LINK;
   $('who-name').textContent = name; renderSetup(); showScreen('menu');
   if(LAB) return openLab();
@@ -103,11 +110,12 @@ function renderSetup(){
     if(k === 'tease' && PICK.lvl < 3) UI.toast('🎈 Knock-outs start on ⚡ Hard — pick ⚡ Hard or up for the 👻 sitters to tease');
     renderSetup(); return false; }});
   const mb = $('map-list'); mb.innerHTML = ''; $('map-head').textContent = PICK.mode === 'pick' ? '🗺️ 2. Station' : '🗺️ 2. Stations';
-  if(PICK.mode === 'pick') DBE.R0A.forEach(k => { const st = DBE.STATIONS[k], b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = k; b.setAttribute('data-sound', 'pop');
-      b.innerHTML = '<div class="big">' + st.icon + '</div><div class="nm">' + st.name + '</div><div class="sub">' + st.goal + '</div>'; b.onclick = () => { PICK.st = k; ls.set('st', k); markPicks(); }; mb.appendChild(b); });
+  if(PICK.mode === 'pick') DBE.R0A.concat(DBE.TRY || []).forEach(k => { const st = DBE.STATIONS[k], b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = k; b.setAttribute('data-sound', 'pop');
+      b.innerHTML = '<div class="big">' + stIcon(k) + '</div><div class="nm">' + stName(k) + '</div><div class="sub">' + (st.try ? '🧪 NEW · ' : '') + st.goal + (BOOTH[k] ? '<span class="bsub">' + BOOTH[k].tile + '</span>' : '') + '</div>'; b.onclick = () => { PICK.st = k; ls.set('st', k); markPicks(); }; mb.appendChild(b); });
   else MAP_SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.soon ? ' locked lvl' : ''); b.dataset.k = m.k; b.setAttribute('data-sound', m.soon ? 'none' : 'pop');
       b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + m.sub + '</div>' + (m.n ? '<div class="chain">' + Array.from({length: Math.min(m.n, 13)}, () => '<i></i>').join('<b></b>') + '</div>' : '');
       b.onclick = () => { if(m.soon){ UISound.play('error'); UI.toast(m.icon + ' ' + m.name + ' comes in round ' + m.sub.replace(/.*· /, '')); return; } PICK.size = m.k; ls.set('size', m.k); markPicks(); }; mb.appendChild(b); });
+  renderRoute(); dailyPoster();
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
     b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
@@ -134,7 +142,8 @@ function markPicks(){
   invite();
   $('btn-start').textContent = (UI1 ? '📯 Blow the whistle! · 👥 ' : '▶ Start · 👥 ') + PICK.n + ' · ' + M.icon + ' ' + (PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].icon + ' ' + DBE.STATIONS[PICK.st].name : M.name + ' · ' + sizeOf().name) + ' · ' + L.emoji + ' ' + L.name;
 }
-function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
+  if(PICK.mode !== 'pick' && readParty() && !startSetup.sure){ startSetup.sure = true; UISound.play('error'); UI.toast('⏩ A saved party is waiting (top of the page) — tap 📯 again to start a new one instead'); return; } startSetup.sure = false; startGame(PICK.lvl); }
 
 /* ================= 🧊 3D BOOT — three.js (importmap) → ThreeKit → the shared world ================= */
 const D3 = {state: 'idle', boot: null, K: null, T: null, CH: null, P: null, H: null, cam: null, aspect: 1, cp: null, cl: null};
@@ -175,23 +184,26 @@ function camTo(c, base, dt, snap){ const T = D3.T, k = snap ? 1 : 1 - Math.exp(-
 /* ================= 🎉 THE RUN (G) ================= */
 const ARRIVE = [-12.6, 0], EXIT = [12.6, 0], PODIUM = [1, -11.2];
 function lerp2(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-function startGame(lvl){
+function startGame(lvl, sts){
   if(Cover) Cover.hide(); hideResult(); closeLab(true);
   showScreen('play'); BAR.level(LEVELS[lvl].emoji + ' ' + LEVELS[lvl].name, LEVELS[lvl].hardcore ? 'hc' : ''); BAR.score(0); BAR.fit(); if(!D3.K) try { UI.loading(GAME_ID); } catch(e){}   /* the play screen at once (no setup page under the 3D loader) */
-  boot3d().then(ok => ok ? needStations(window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A)) : false).then(ok => { try { UI.loaded(); } catch(e){} if(!ok){ failCard(); return; } newRun(lvl); });
+  boot3d().then(ok => ok ? needStations(sts || window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A)) : false).then(ok => { try { UI.loaded(); } catch(e){} if(!ok){ failCard(); return; } newRun(lvl); });
 }
 /* 📡 no 3D (no WebGL / the engine did not load): a friendly card on the play screen — 🔁 Try again · ◀ Back (Dashboree is 3D-only) */
 function failCard(){ const el = $('db-fail'); el.classList.remove('hidden'); el.querySelector('p').textContent = webglOk() ? 'The 3D party comes from the internet — check the Wi-Fi and try again.' : 'This browser has 3D pictures (WebGL) turned off — try another browser or device.';
   $('df-try').onclick = () => location.reload(); $('df-back').onclick = () => { el.classList.add('hidden'); showScreen('menu'); }; }
-function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H;
-  const seed = window.DB_SEED || ((Date.now() >>> 0) ^ 0x5eed), stations = window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A), me = 0, M = sizeOf();
-  const nR = Math.max(DBE.NMIN, Math.min(DBE.NMAX, window.DB_N || PICK.n || 4)), mode = window.DB_MODE || (PICK.mode === 'tease' ? 'tease' : 'classic');   /* 👥 db-r0b4: 4–8 runners · 🎈 Tease Party */
-  const runners = [{name: S.player || 'You', bot: false}].concat(BOTS.slice(0, nR - 1).map(b => ({name: b.name, bot: true, helm: b.helm})));
+function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H, X = RUNX; RUNX = null;   /* ⏩ / 🌟 db-r1d2 */
+  const DY = X && X.daily, SV = X && X.save, pick = PICK.mode === 'pick' && !DY && !SV;
+  const seed = DY ? DY.seed : window.DB_SEED || ((Date.now() >>> 0) ^ 0x5eed), stations = DY ? DBE.R0A : window.DB_STATIONS || (pick ? [PICK.st] : DBE.R0A), me = 0, M = DY ? {n: DY.n, mult: DY.mult} : sizeOf();
+  const nR = DY ? DY.guests : Math.max(DBE.NMIN, Math.min(DBE.NMAX, window.DB_N || PICK.n || 4)), mode = DY ? 'classic' : window.DB_MODE || (PICK.mode === 'tease' ? 'tease' : 'classic');   /* 👥 db-r0b4: 4–8 runners · 🎈 Tease Party */
+  const runners = SV ? SV.run.runners.map((r, i) => Object.assign({}, r, i === 0 ? {name: S.player || r.name} : {})) : [{name: S.player || 'You', bot: false}].concat(BOTS.slice(0, nR - 1).map(b => ({name: b.name, bot: true, helm: b.helm})));
   /* 🏝️ db-r0b1: a new island chain every run (never the last one) · 🎯 Pick = one island that fits the station · tests pin it with window.DB_CHAIN */
   const fitsIsl = Object.keys(DBE.ISLANDS).filter(k => (DBE.ISLANDS[k].fits || []).includes(PICK.st)), pickIsl = fitsIsl[Math.floor(Math.random() * fitsIsl.length)] || 'beach';
-  const run = DBE.newRun({seed, lvl, runners, stations, n: PICK.mode === 'pick' ? 1 : M.n, mult: PICK.mode === 'pick' ? 1 : M.mult, last: ls.get('chain') || '',
-    chain: window.DB_CHAIN ? window.DB_CHAIN.slice() : PICK.mode === 'pick' ? [pickIsl] : null, rope: !!window.DB_ROPE, mode});
-  if(PICK.mode !== 'pick') ls.set('chain', run.plan.chain.join('>'));
+  const run = SV ? DBE.load(SV.run) : DY ? DBE.newRun({seed, lvl, runners, stations, n: DY.n, mult: DY.mult, last: '', mode, route: DY.route, pattern: DY.pattern, finale: true, daily: DY.key})
+    : DBE.newRun({seed, lvl, runners, stations, n: pick ? 1 : M.n, mult: pick ? 1 : M.mult, last: ls.get('chain') || '',
+    chain: window.DB_CHAIN ? window.DB_CHAIN.slice() : pick ? [pickIsl] : null, rope: !!window.DB_ROPE, mode,
+    route: pick ? 'surprise' : window.DB_ROUTE || PICK.route, pattern: window.DB_PAT || PICK.pat, mine: PICK.mine, finale: !pick && (window.DB_FIN != null ? !!window.DB_FIN : finOn())});   /* 📜 db-r1d1 */
+  if(!pick && !SV && !DY) ls.set('chain', run.plan.chain.join('>'));
   const W = H.build(run.plan.chain, window.DB_LINKS || run.plan.links);
   /* every station of this run is built now (shaders + buffers warm before the first hop) */
   const views = run.plan.order.map((o, k) => { const cfg = Object.assign(DBE.stationCfg(Object.assign({}, run, {k})), window.DB_KIND && window.DB_KIND[o.st] ? {kind: window.DB_KIND[o.st]} : {}), S0 = DBE.setup(cfg), V = DBV[o.st].build({K, P, H}, S0, o.isl); V.S0 = S0; V.root.visible = k === 0; return V; });
@@ -205,19 +217,25 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H;
   const tags = P.tags(document.body); R.forEach((rr, i) => tags.add(i === me ? '⭐ ' + (S.player || 'You') : '🤖 ' + rr.name, i === me ? 'me' : ''));
   if(!PICK.tags) R.forEach((rr, i) => { if(i !== me) tags.el.children[i].classList.add('off'); });
   G = {run, lvl, L: LEVELS[lvl], W, views, isl, R, blobs, rings, host, podium, tags, toss, me, k: 0, act: Array(R.length).fill(0), sk: 0, ph: 'intro', t: 0, pt: 0, S: null, V: null, path: null, vote: null, keys: {}, IN: {sx: 0, sy: 0, m: 0}, aimX: 0, skip: false,
-    helm: runners.map((r, i) => i === me ? '#FF5DA2' : (r.helm || '#39C6E8')), myPl: [], t0: performance.now(), pz: {}, paused: false, mood: null, done: false, ended: false, day: 0};
+    helm: runners.map((r, i) => i === me ? '#FF5DA2' : (r.helm || '#39C6E8')), myPl: SV ? (SV.myPl || []).slice() : [], pick, t0: performance.now(), pz: {}, paused: false, mood: null, done: false, ended: false, day: 0};
   /* runners wait at the arrival arch of island 0 */
   R.forEach((rr, i) => { const p = H.local(0, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
   /* 🔥 warm: every shader of every station + trap prop + item now, not on the first trap */
   const hid = []; views.forEach(V => { if(!V.root.visible){ V.root.visible = true; hid.push(V.root); } Object.values(V.props || {}).forEach(m => { m.visible = true; hid.push(m); }); });
   podium.visible = true; R[R.length - 1].ghost(true); toss.all(true);   /* 👻 + 🎈 warmed too: the first knock-out / tease makes no new shader */
-  try { camTo({pos: [-20, 22, -24], look: [0, 0, 0]}, W.isl[0].c, 0, true); const w = K.warm([D3.cam]); K.PERF.warmMs = w.ms; } finally { hid.forEach(m => m.visible = false); podium.visible = false; views[0].root.visible = true; R[R.length - 1].ghost(false); toss.all(false); }
+  const seeW = R.slice(0, -1); seeW.forEach(rr => seeThru(rr, 0.5));   /* 🎥 db-r1e2: the see-through friend materials (db-fb1) warmed too — their first fade made 2 new shaders mid-run */
+  try { camTo({pos: [-20, 22, -24], look: [0, 0, 0]}, W.isl[0].c, 0, true); const w = K.warm([D3.cam]); K.PERF.warmMs = w.ms; } finally { seeW.forEach(rr => seeThru(rr, 1)); hid.forEach(m => m.visible = false); podium.visible = false; views[0].root.visible = true; R[R.length - 1].ghost(false); toss.all(false); }
   softLook();
   document.body.classList.add('db3d'); showScreen('play'); BAR.level(G.L.emoji + ' ' + G.L.name, G.L.hardcore ? 'hc' : ''); BAR.score(0); BAR.fit();
   G.mood = startMood(); islMusic(run.plan.chain[0]); H.near = 0; setDay(0); hud(); board();
-  setPhase('intro'); LOOPFN = runFrame; }
+  if(SV && run.k > 0) resumeAt(run.k); else setPhase('intro'); LOOPFN = runFrame; }
+/* ⏩ db-r1d2: back on the island of the next station — runners at its arrival arch, the day where it was, then the usual hop to the rings */
+function resumeAt(k){ const H = D3.H; G.k = G.sk = k; G.views.forEach((V, j) => { V.root.visible = j === k; }); const ik = G.isl[k];
+  G.R.forEach((rr, i) => { const p = H.local(ik, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
+  H.near = ik; setDay(dayAt(k)); islMusic(G.run.plan.chain[ik]); BAR.score(G.run.pts[G.me]); hud(); board();
+  banner('⏩ Welcome back! The lanterns waited for you — stop ' + (k + 1) + ' of ' + G.run.plan.order.length); setPhase('hop'); }
 function endRun(){ if(!G) return; stopMood(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
-  G = null; delete document.body.dataset.isl; $('db-hop').classList.add('hidden'); if(typeof dashHush === 'function') dashHush(); $('db-vote').classList.add('hidden'); $('db-goal').classList.add('hidden'); $('db-cover').classList.remove('on'); document.body.classList.remove('db-ctl'); }
+  G = null; delete document.body.dataset.isl; delete document.body.dataset.booth; $('db-hop').classList.add('hidden'); if(typeof dashHush === 'function') dashHush(); $('db-vote').classList.add('hidden'); $('db-goal').classList.add('hidden'); $('db-cover').classList.remove('on'); document.body.classList.remove('db-ctl'); }
 function cur(){ return G.run.plan.order[G.k]; }
 /* 👥 db-r0b4: spread 4–8 runners across a line (8 = a little closer) */
 function spr(i, n){ n = n || (G ? G.R.length : PICK.n) || 4; return (i - (n - 1) / 2) * (n > 4 ? 0.72 : 1); }
@@ -230,8 +248,16 @@ const ISL_DECO = {beach: '🐚 🌴 ☀️', volcano: '🔥 🪨 🌋', jungle: 
 function islTheme(type){ document.body.dataset.isl = type || ''; const m = DBE.ISLANDS[type] || {}, el = $('dv-isl'); if(el) el.innerHTML = '<span>' + (m.icon || '') + ' ' + UI.esc(m.name || '') + '</span><span class="dc">' + (ISL_DECO[type] || '') + '</span>'; }
 function setDay(f){ G.day = f; if(UI1) paperDay(f); const css = D3.H.day(f, G.run.plan.chain[G.isl[Math.min(G.k, G.isl.length - 1)]]); $('gl').style.background = css; }
 /* ---------- the phases ---------- */
+/* 🎪 db-uo1 booths (pitch db-uop): who built the station + its own words · `stamp` = its passport stamp · `icon`/`name` = the story name when it differs from the card */
+const BOOTH = {cups: {prop: '🎭', sign: 'Wobbles\' magic show!', tile: '🎭 Wobbles\' magic show', end: 'Ta-da! Curtain call', stamp: '🎩'},
+  road: {icon: '⚓', name: 'Harbour Dash', prop: '🔔', sign: 'Harbour docks!', tile: '⚓ The harbour docks', end: 'Harbour pass', stamp: '🔔'}};
+function stIcon(k){ return (BOOTH[k] && BOOTH[k].icon) || DBE.STATIONS[k].icon; }
+function stName(k){ return (BOOTH[k] && BOOTH[k].name) || DBE.STATIONS[k].name; }
+function stStamp(k){ return (BOOTH[k] && BOOTH[k].stamp) || DBE.STATIONS[k].icon; }
+function setBooth(k){ if(k && BOOTH[k]) document.body.dataset.booth = k; else delete document.body.dataset.booth; }
 function setPhase(ph){ G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = cur(), I = islOf(G.k);
-  document.body.classList.toggle('db-play', ph === 'play' || ph === 'ready'); if(UI1 && (ph === 'ready' || !PLAYING())){ DSAY.q.length = 0; if(ph === 'ready'){ DSAY.last = null; if(DSAY.on) dashFold(); } else { const ch = $('db-dchip'); if(ch) ch.classList.add('hidden'); } }   /* 💬 db-fb1: hop lines never spill into the station · the chip lives only in play */
+  setBooth(ph === 'vote' ? (G.run.plan.order[G.k - 1] || {}).st : o ? o.st : null);   /* 🎪 db-uo1 */
+  document.body.classList.toggle('db-play', ph === 'play' || ph === 'ready'); const tapSt = !!(o && o.st === 'track' && (ph === 'play' || ph === 'ready')); document.body.classList.toggle('db-tap', tapSt); $('db-focus').classList.toggle('hidden', !tapSt); if(tapSt && ph === 'ready'){ G.tapHint = 0; $('db-taps').querySelector('.hint').classList.remove('fade'); }   /* 👟 db-r1e1 */ if(UI1 && (ph === 'ready' || !PLAYING())){ DSAY.q.length = 0; if(ph === 'ready'){ DSAY.last = null; if(DSAY.on) dashFold(); } else { const ch = $('db-dchip'); if(ch) ch.classList.add('hidden'); } }   /* 💬 db-fb1: hop lines never spill into the station · the chip lives only in play */
   $('db-skip').classList.toggle('hidden', !['intro', 'hop', 'link'].includes(ph)); hopMap(['intro', 'hop', 'link'].includes(ph)); document.body.classList.toggle('db-ctl', ph === 'play' || ph === 'ready' || ph === 'hop'); padsFit();
   if(ph === 'intro'){ banner('🎉 Party time! ' + G.run.plan.order.map(x => DBE.STATIONS[x.st].icon).join(' → ')); hostSay(); }
   if(ph === 'hop'){ G.sk = G.k; ghosts(); islTheme(G.run.plan.chain[G.isl[G.k]]); islMusic(G.run.plan.chain[G.isl[G.k]]); H.near = I.k; G.host.position.copy(H.local(I.k, -9.6, 0, 3.4)); /* arrival → 3 base pads → each runner's start spot */
@@ -242,6 +268,9 @@ function setPhase(ph){ G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = 
       if(st.via) st.via(V.S0, i).forEach(q => { const w = H.local(I.k, q[0], q[1], q[2]); list.push([w.x, w.y, w.z]); });   /* 🧭 db-r1b: round the hedges, never through */
       list.push([sw.x, sw.y, sw.z]); return {pts: list, delay: i * 0.18}; });
     const ms = G.path[G.me].pts; G.mySpot = ms[ms.length - 1]; G.meReady = false; G.mv = {jt: -1, sl: 0, slcd: 0, wave: 0};
+    if(G.run.finale && DBE.isFinale(G.run, G.k)) setTimeout(() => { if(G && G.ph === 'hop') banner('👑 Last stop — it counts DOUBLE! Give it everything!'); }, 300);   /* 📜 db-r1d1 */
+    else if(G.k === 0 && G.run.route === 'gauntlet') setTimeout(() => { if(G && G.ph === 'hop') banner('🐙 Wobbles: My party today! Things FLY! Hee hee!'); }, 300);
+    else if(G.k === 0 && G.run.route === 'pattern') setTimeout(() => { if(G && G.ph === 'hop') banner('🔁 Today\'s pattern: ' + G.run.plan.order.slice(0, 6).map(q => DBE.KINDS[q.kind].icon).join(' ') + ' … what comes next?'); }, 300);
     if(!G.walkTold){ G.walkTold = true; setTimeout(() => { if(G && G.ph === 'hop') banner('🕹️ Walk to your glowing ring · ⤴ jump · 🛝 slide · ✋ say hi to 🐧 Dash'); }, 900); }   /* 💬 db-fb1: only while you still walk there */
     actLabel(); showGoal(true);
     const gi = (G.run.sit || []).indexOf(true); if(gi >= 0) setTimeout(() => { if(G && G.ph === 'hop') banner(gi === G.me ? '👻 You sit out this station — run along as a ghost' + (G.run.mode === 'tease' ? ' and 🎈 tease the others!' : ' and practise!') : '👻 ' + G.R[gi].name + ' sits out this station as a ghost' + (G.run.mode === 'tease' ? ' — watch out for 🎈 pillows!' : '')); }, 3600); }
@@ -250,11 +279,12 @@ function setPhase(ph){ G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = 
     if(o.st === 'gravity') setTimeout(() => banner('🌀 Watch for the glowing ⬆️ face — run onto THAT box before the cube turns!'), 700);
     if(o.st === 'target') setTimeout(() => banner('🎯 Run to spot 1 · 🕹️ pull back + let go = throw (or tap 🎯 when the ring sits on the target)'), 700);
     if(o.st === 'maze'){ const M0 = G.S; setTimeout(() => banner(M0.gates.length ? '🧭 Pick an arch and find the 🏁 fountain at the back! ⏱️ The purple gates swing every 6 s' + (M0.wob ? ' · 🐙 Wobbles hides in the wrong ways' : '') : M0.hint ? '🧭 Follow the 🌼 yellow arrows to the 🏁 fountain at the back!' : '🧭 Pick an arch and find the way to the 🏁 fountain at the back · 🗺️ your map draws where you walked'), 700); setTimeout(() => { if(G && ['ready', 'play'].includes(G.ph) && cur() && cur().st === 'maze') banner('👆 Drag the screen to look around · double-tap = look ahead'); }, 4200); }   /* the maze state caught now — a fast-forward can be on the next station 0.7 s later */
+    if(o.st === 'track') setTimeout(() => banner('🎀 Tap 👆 L · R · L · R to run! A steady beat is fastest · ⬆️ jump the fences · steer AWAY from the stalls to stay focused'), 700);   /* 👟 db-r1e1 */
     if(o.st === 'road') setTimeout(() => banner('⚓ Cross the harbour and ring the 🔔 lighthouse bell! 📯 A honk = a cart is coming · 🪵 hop onto the logs'), 700);   /* 🐸 db-r1c1 */
     if(o.st === 'stairs') setTimeout(() => banner(G.S.rule ? '🪜 The colour rule: ' + stairsRule() + ' · ⤴ jump the icy 🛝 steps · ✋ hold Grab 1 s to pull someone back' : '🪜 Climb! ⤴ Jump the icy 🛝 steps · 🩷 gel = keep running · 🟤 goo = slow · ✋ hold Grab 1 s next to someone'), 700); }
   if(ph !== 'play' && ph !== 'ready' && ph !== 'over') camShowAll();
   if(ph === 'over' && G.puz != null) puzClose();
-  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' || o.st === 'target' || o.st === 'stairs' || o.st === 'maze' || o.st === 'road' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : o.st === 'gravity' ? '🌀 Last drop!' : 'Time! ⏰'); UISound.play('success'); }
+  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' || o.st === 'target' || o.st === 'stairs' || o.st === 'maze' || o.st === 'road' || o.st === 'track' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : o.st === 'gravity' ? '🌀 Last drop!' : 'Time! ⏰'); UISound.play('success'); }
   if(ph === 'vote') openVote();
   if(ph === 'link'){ const V = G.views[G.k - 1], st = DBV[G.run.plan.order[G.k - 1].st], ex = st.exit(V.S0), I0 = islOf(G.k - 1), L = G.W.links[G.isl[G.k - 1]];
     const sameIsl = G.isl[G.k] === G.isl[G.k - 1]; G.lk = null;
@@ -290,7 +320,7 @@ function seeThru(r, a){ if(!r || !r.root) return; a = a > 0.97 ? 1 : a; if(a ===
     if(!m.userData.seeOf){ m.userData.seeOf = base; m.material = c; } c.opacity = c.userData.seeOp * a; if(c.userData.seeU) c.userData.seeU.value = a; }); }
 function hostSay(){ const o = cur(); if(o) banner('🐧 Dash: ' + DBE.STATIONS[o.st].icon + ' ' + DBE.STATIONS[o.st].goal); }
 function showGoal(on){ const el = $('db-goal'), o = cur(); el.classList.toggle('hidden', !on || !o); if(!on || !o) return; const st = DBE.STATIONS[o.st];
-  el.querySelector('.gi').textContent = st.icon; el.querySelector('.gn').textContent = st.name; el.querySelector('.gt').textContent = st.goal + (o.st === 'stairs' && G.S && G.S.rule ? ' · ' + stairsRule() : ''); }   /* 🪜 db-r1a3: the colour rule stays on screen */
+  el.querySelector('.gi').textContent = stIcon(o.st); el.querySelector('.gn').textContent = stName(o.st); el.querySelector('.gt').textContent = st.goal + (o.st === 'stairs' && G.S && G.S.rule ? ' · ' + stairsRule() : ''); }   /* 🪜 db-r1a3: the colour rule stays on screen */
 function big(text){ const el = $('db-big'); el.textContent = text; el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); }
 function say321(n){ try { UISound.play(n ? 'tap' : 'success'); } catch(e){} }
 function banner(t){ if(UI1) return dashSay(t); try { UI.banner && UI.banner(t, {icon: GAME_ICON, ms: 2600}); } catch(e){} }
@@ -378,6 +408,7 @@ function poseStation(now, dt, still){ lookKeys(dt); const o = G.run.plan.order[G
   G.toss.done();
   const c = st.cam(V, S0, G.me, D3.aspect, now); camTo(c, I.c, dt, G.ph === 'ready' && G.pt < 0.05);
   if(o.st === 'maze') camClear(c, I.c); else camSee(dt);
+  if(o.st === 'track') trackPill();
   const P0 = S0.run[G.me]; $('db-cover').classList.toggle('on', o.st === 'tiles' && P0.st === 'trap' && P0.trap.kind === 'confetti' && (S0.t - P0.trap.t0) < 1.8); }
 /* 👥 db-r0b4: 8 runners on one cup / box / spot ring = a visual nudge apart (≤ 0.45 m, never in the engine — the rules see the true spots) · 👻 ghosts may overlap */
 function unstack(S0, dt){ const R = G.R, n = R.length, gh = S0.ghost || [], ox = [], oz = [];
@@ -467,13 +498,22 @@ $('gl').addEventListener('pointerdown', e => { if(mazeLook()){ const t = perform
     if(L0 && t - L0.t < 320 && Math.hypot(e.clientX - L0.x, e.clientY - L0.y) < 30){ lookAhead(); G.look0 = null; }
     G.look = {id: e.pointerId, x: e.clientX, y: e.clientY}; try { $('gl').setPointerCapture(e.pointerId); } catch(x){} e.preventDefault(); return; }
   if(G && G.ph === 'play' && !G.paused && cur() && cur().st === 'dodge'){ G.ptr = {id: e.pointerId, x: e.clientX, y: e.clientY}; try { $('gl').setPointerCapture(e.pointerId); } catch(x){} dodgeAim(true); return; }   /* 🎯 press the court = aim there · drag · let go = throw */
+  if(G && G.ph === 'play' && cur() && cur().st === 'track'){ G.sw = {id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now()}; e.preventDefault(); return; }   /* 👟 a swipe starts */
   if(G && G.ph === 'play') tapWorld(e); else if(G && ['intro', 'link'].includes(G.ph)) G.skip = true; });
 $('gl').addEventListener('pointermove', e => { if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr.x = e.clientX; G.ptr.y = e.clientY; }
   if(G && G.look && e.pointerId === G.look.id){ const dx = e.clientX - G.look.x, dy = e.clientY - G.look.y; G.look.x = e.clientX; G.look.y = e.clientY; if(mazeLook()){ const s = 3.2 / Math.max(320, Math.min(innerWidth, innerHeight * 1.6)); lookBy(dx * s, dy * s * 0.6); } } });
 $('gl').addEventListener('wheel', e => { if(mazeLook()){ lookBy(0, Math.sign(e.deltaY) * 0.12); e.preventDefault(); } }, {passive: false});
-['pointerup', 'pointercancel'].forEach(ev => $('gl').addEventListener(ev, e => { if(G && G.look && e.pointerId === G.look.id) G.look = null; if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr = null; dodgeAim(false); } }));
+['pointerup', 'pointercancel'].forEach(ev => $('gl').addEventListener(ev, e => { if(G && G.sw && e.pointerId === G.sw.id){ const dx = e.clientX - G.sw.x, dy = e.clientY - G.sw.y, a = Math.max(Math.abs(dx), Math.abs(dy)); G.sw = null; if(ev === 'pointerup' && a > 28) swipe(dx, dy); }
+    if(G && G.look && e.pointerId === G.look.id) G.look = null; if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr = null; dodgeAim(false); } }));
 $('db-skip').addEventListener('pointerdown', e => { e.preventDefault(); if(G) G.skip = true; });
 $('db-dchip').addEventListener('pointerdown', dashAgain);   /* 💬 db-fb1 */
+/* 👟 db-r1e1: ⬆️ jump · ⬇️ slide · ⬅️➡️ lane · a long sideways flick (> 34 % of the screen) or one that starts on the far side = ↔️ cross the middle line */
+function swipe(dx, dy){ if(Math.abs(dy) > Math.abs(dx)) return trackIn(dy < 0 ? {jump: true} : {slide: true});
+  const P = G.S.run[G.me], toMid = (P.lane < 2 && dx > 0) || (P.lane >= 2 && dx < 0), far = Math.abs(dx) > innerWidth * 0.34;
+  if(toMid && (far || P.lane === 1 || P.lane === 2)) return trackIn({cross: true}); return trackIn({lane: dx > 0 ? 1 : -1}); }
+(function tapPads(){ const pad = (id, side) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(trackIn({tap: side})){ b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 80); } });
+    b.addEventListener('contextmenu', e => e.preventDefault()); }; pad('t-l', 'L'); pad('t-r', 'R');
+  $('t-h').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); trackIn({help: true}); }); })();
 (function controls(){ const st = $('stick'), kn = st.querySelector('.knob'); let TR = null, on = null; try { TR = UI.stickTracker(st, {player: CURRENT_PLAYER}); } catch(e){}
   const mv = v => { kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)'; if(!G) return; const m = Math.min(1, v.m); if(m < 0.15){ G.IN.m = 0; return; } G.IN.sx = v.x / (v.m || 1); G.IN.sy = v.y / (v.m || 1); G.IN.m = m; };
   const local = e => { const r = st.getBoundingClientRect(), R0 = r.width / 2, x = (e.clientX - r.left - R0) / R0, y = (e.clientY - r.top - R0) / R0, m = Math.hypot(x, y), k = m > 1 ? 1 / m : 1; return {x, y, m, fx: x * k, fy: y * k}; };
@@ -488,7 +528,9 @@ $('db-dchip').addEventListener('pointerdown', dashAgain);   /* 💬 db-fb1 */
   $('b-act').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { $('b-act').setPointerCapture(e.pointerId); } catch(x){} actPress(); });   /* captured: a thumb that slides off the button still holds */
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('b-act').addEventListener(ev, actRelease));   /* ✋ let go = stop reaching · 🎯 let go = throw */
   const KM = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', KeyZ: 'tl', KeyC: 'tr'};   /* 🎥 Z / C turn the maze camera */
-  addEventListener('keydown', e => { if(!G) return; if(e.code === 'Space' || e.code === 'Enter'){ if(!e.repeat){ if(G.ph === 'vote') votePass(); else jumpPress(); } e.preventDefault(); return; }
+  const TK = {KeyA: {tap: 'L'}, KeyL: {tap: 'R'}, KeyJ: {tap: 'L'}, KeyK: {tap: 'R'}, KeyW: {jump: true}, ArrowUp: {jump: true}, KeyS: {slide: true}, ArrowDown: {slide: true}, ArrowLeft: {lane: -1}, ArrowRight: {lane: 1}, Space: {cross: true}, KeyH: {help: true}, KeyE: {help: true}};   /* 👟 Tap Track: A / L (or J / K) taps · W jump · S slide · ← → lanes · Space = cross the middle */
+  addEventListener('keydown', e => { if(G && G.ph === 'play' && cur() && cur().st === 'track' && TK[e.code]){ if(!e.repeat) trackIn(TK[e.code]); e.preventDefault(); return; }
+    if(!G) return; if(e.code === 'Space' || e.code === 'Enter'){ if(!e.repeat){ if(G.ph === 'vote') votePass(); else jumpPress(); } e.preventDefault(); return; }
     if(e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ'){ if(!e.repeat) slidePress(); e.preventDefault(); return; }
     if(e.code === 'KeyE' || e.code === 'KeyF'){ if(!e.repeat) actPress(); e.preventDefault(); return; }
     const k = KM[e.code]; if(k){ G.keys[k] = 1; e.preventDefault(); } });
@@ -525,8 +567,30 @@ function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; 
   if(o.st === 'target') targetEvent(e, mine);
   if(o.st === 'stairs') stairsEvent(e, mine);
   if(o.st === 'maze') mazeEvent(e, mine);
-  if(o.st === 'road') roadEvent(e, mine); }
+  if(o.st === 'road') roadEvent(e, mine);
+  if(o.st === 'track') trackEvent(e, mine); }
 /* ⚓ Harbour Dash (db-r1c1): 📯 honk · 💦 splash → 🦭 · 🔔 ring */
+/* 👟 db-r1e1 Tap Track: sounds + Dash's tips (each once) */
+function trackEvent(e, mine){ const K = D3.K;
+  if(e.type === 'help' && (mine || e.j === G.me)){ UISound.play('success'); const nm = i => (G.R[i] || {}).name || 'a friend'; banner(mine ? '🤝 You helped ' + nm(e.j) + ' up — focus for you both! 💛' : '🤝 ' + nm(e.i) + ' helped you up! 💛'); return; }
+  if(!mine) { if(e.type === 'ribbon'){ K.tone(1046, 0.25, {type: 'triangle'}); } return; }
+  if(e.type === 'tap'){ K.tone(e.side === 'L' ? 330 : 392, 0.04, {type: 'triangle', vol: 0.5}); G.tapHint = (G.tapHint || 0) + 1; if(G.tapHint === 12) $('db-taps').querySelector('.hint').classList.add('fade'); }
+  if(e.type === 'stumble'){ K.tone(150, 0.1, {type: 'square'}); if(!G.trStumTold){ G.trStumTold = true; banner('👆👆 Left, then right! The same finger twice = a little stumble'); } }
+  if(e.type === 'shimmer'){ K.tone(1320, 0.12, {type: 'sine'}); setTimeout(() => K.tone(1568, 0.12, {type: 'sine'}), 110); if(!G.trLureTold){ G.trLureTold = true; banner('✨ Ooh, a stall! It pulls you over — steer AWAY (⬅️ ➡️) to stay focused 🎯'); } }
+  if(e.type === 'fight'){ UISound.play('pop'); if(!G.trFightTold){ G.trFightTold = true; banner('🎯 Focus back! Not now, candy — the ribbon is waiting'); } }
+  if(e.type === 'stop'){ K.tone(523, 0.12, {type: 'sine'}); setTimeout(() => K.tone(440, 0.18, {type: 'sine'}), 140); if(!G.trStopTold){ G.trStopTold = true; banner('😋 A candy break… oops! Next time steer away when it shimmers'); } }
+  if(e.type === 'trip'){ K.tone(110, 0.25, {type: 'sawtooth'}); if(!G.trTripTold){ G.trTripTold = true; banner(e.ob === 'cart' ? '🛒 A cart rolled in! Flick across the middle (Space) to the other half' : e.ob === 'banner' ? '🎏 Swipe ⬇️ (S) to slide under the banners!' : '🚧 Swipe ⬆️ (W) to jump the fences and traps!'); } }
+  if(e.type === 'jump') K.tone(520, 0.08, {type: 'triangle'});
+  if(e.type === 'slide') K.tone(300, 0.1, {type: 'sine'});
+  if(e.type === 'cross') K.tone(660, 0.08, {type: 'sine'});
+  if(e.type === 'gate'){ K.tone(784, 0.08, {type: 'sine'}); setTimeout(() => K.tone(1175, 0.14, {type: 'sine'}), 70); if(!G.trGateTold){ G.trGateTold = true; banner('🌟 Shortcut gate — whoosh! Cross ↔️ the middle line to catch the next one'); } }
+  if(e.type === 'syrup'){ K.tone(196, 0.2, {type: 'sine'}); if(!G.trSyrTold){ G.trSyrTold = true; banner('🍯 Sticky syrup! Cross ↔️ to the other half to keep your speed'); } }
+  if(e.type === 'zone'){ K.tone(880, 0.1, {type: 'sine'}); setTimeout(() => K.tone(1175, 0.15, {type: 'sine'}), 100); banner('✨ In the zone! Full focus = a little faster'); }
+  if(e.type === 'ribbon'){ UISound.play('success'); banner('🎀 SNAP! You broke the ribbon — the candles are lit! 🕯️'); } }
+function trackPill(){ const P = G && G.S && G.S.run && G.S.run[G.me]; if(!P || P.focus == null) return; const E = DBE.ST.track;
+  $('t-h').classList.toggle('hidden', !(G.ph === 'play' && E.canHelp(G.S, G.me) >= 0));   /* 🤝 */
+  if(!G.trCartTold && G.ph === 'play' && P.st === 'run' && G.S.obs.some(ob => ob.k === 'cart' && P.z - ob.z > 0 && P.z - ob.z < E.CARTSEE && ob.h === E.half(P.lane))){ G.trCartTold = true; UISound.play('pop'); banner('🛒 A candy cart is rolling into your half — flick across the middle ↔️ (Space)!'); } const el = $('db-focus'); el.querySelector('i').style.width = Math.round(Math.max(0, P.focus) * 100) + '%'; el.classList.toggle('low', P.focus < 0.35 && P.st === 'run'); el.classList.toggle('zone', !!P.zone); }
+function trackIn(o){ if(!G || G.paused || G.ph !== 'play' || !cur() || cur().st !== 'track' || !G.S) return false; DBE.ST.track.input(G.S, G.me, o); return true; }
 function roadEvent(e, mine){ const K = D3.K;
   if(e.type === 'honk' && G.S && G.S.run[G.me] && Math.abs(G.S.lanes[e.k].z0 - G.S.run[G.me].z) < 3.4) K.tone(392, 0.09, {type: 'square'}), setTimeout(() => K.tone(330, 0.12, {type: 'square'}), 110);
   if(e.type === 'boing' && mine && !G.roadBoingTold){ G.roadBoingTold = true; banner('🛒 Boing! Wait for the gap — listen for the 📯 honk'); }
@@ -626,10 +690,10 @@ function teaseEvent(e){ const K = D3.K, now = performance.now() / 1000, T = DBE.
   const r = G.R[e.i]; G.W.fx.burst(r.x, r.y + 1.2, r.z, TEASE_FX[e.kind], e.kind === 'confetti' ? 26 : 14, {up: e.kind === 'balloon' ? 2.2 : 3.2, spread: 1.6, life: 0.8, size: e.kind === 'pillow' ? 0.13 : 0.09, puff: e.kind === 'pillow'});
   G.tags.float(e.i, T.ICON[e.kind], 1.4, now); try { K.tone(e.kind === 'balloon' ? 240 : e.kind === 'pillow' ? 180 : 900, 0.12, {type: e.kind === 'confetti' ? 'square' : 'sine'}); } catch(x){}
   if(e.i === G.me) banner(T.ICON[e.kind] + ' ' + T.NAME[e.kind] + ' from 👻 ' + (e.by === G.me ? 'you' : G.R[e.by].name) + '! Wobble wobble…'); }
-function finishStation(){ const o = cur(), res = DBE.ST[o.st].result(G.S), at = DBE.addResult(G.run, res); G.myPl.push(at[G.me] == null ? 99 : at[G.me]); G.lastAt = at; G.lastRes = res; G.k = G.run.k; setPhase('vote'); }
+function finishStation(){ const o = cur(), res = DBE.ST[o.st].result(G.S), at = DBE.addResult(G.run, res); G.myPl.push(at[G.me] == null ? 99 : at[G.me]); G.lastAt = at; G.lastRes = res; G.k = G.run.k; saveParty(); setPhase('vote'); }   /* ⏩ db-r1d2: saved after every stamp */
 function openVote(){ const st = DBE.STATIONS[G.run.plan.order[G.k - 1].st], at = G.lastAt, res = G.lastRes;
   G.vote = {t: 0, left: 10, votes: G.R.map((r, i) => r.bot ? 0.6 + Math.random() * 1.8 : -1), mine: false};
-  $('dv-h').textContent = st.icon + ' ' + st.name + (res.win === 0 ? ' — 🩷 Team Pink wins!' : res.win === 1 ? ' — 🩵 Team Blue wins!' : ' — results');
+  const vk = G.run.plan.order[G.k - 1].st; $('dv-h').textContent = (BOOTH[vk] ? BOOTH[vk].stamp + ' ' + BOOTH[vk].end : st.icon + ' ' + st.name) + (res.win === 0 ? ' — 🩷 Team Pink wins!' : res.win === 1 ? ' — 🩵 Team Blue wins!' : BOOTH[vk] ? '' : ' — results');
   const rows = G.R.map((r, i) => ({i, p: at[i] == null ? 99 : at[i]})).sort((a, b) => a.p - b.p || a.i - b.i);   /* 👻 ghosts: no place → listed last */
   $('dv-rows').classList.toggle('many', rows.length > 5);
   $('dv-rows').innerHTML = rows.map(q => '<div class="r' + (q.i === G.me ? ' me' : '') + (q.p === 99 ? ' gh' : '') + '"><span class="md">' + (q.p === 99 ? '👻' : MEDAL[q.p]) + '</span><span class="nm">' + UI.esc(q.i === G.me ? (S.player || 'You') : '🤖 ' + G.R[q.i].name) + '</span>'
@@ -677,8 +741,9 @@ function board(){ if(!G) return; const rows = DBE.standings(G.run), key = rows.m
 const MC = ['#E8B10E', '#9AA6B8', '#C47A3A', '#39C6E8', '#39C6E8', '#39C6E8', '#39C6E8', '#39C6E8'];   /* stamp ink = your medal colour */
 function ppHtml(big){ const ord = G.run.plan.order, n = ord.length, k = Math.min(G.myPl.length, n - 1), W = big ? 7 : 5, a = Math.max(0, Math.min(k - Math.floor(W / 2), n - W)), b = Math.min(n, a + W);
   let h = a > 0 ? '<span class="mo">+' + a + '</span>' : '';
-  for(let i = a; i < b; i++){ const ic = DBE.STATIONS[ord[i].st].icon, pl = G.myPl[i], dn = i < G.myPl.length, now = i === G.myPl.length;
-    h += '<span class="sl' + (dn ? ' dn' : now ? ' now' : '') + '" style="--mc:' + (dn ? (pl === 99 ? '#B9C2D4' : MC[pl] || MC[3]) : '#D7B77A') + '">' + (dn ? (pl === 99 ? '👻' : ic) : now ? ic : '') + '</span>'; }
+  for(let i = a; i < b; i++){ const ic = i < G.myPl.length ? stStamp(ord[i].st) : stIcon(ord[i].st), pl = G.myPl[i], dn = i < G.myPl.length, now = i === G.myPl.length;
+    const kc = G.run.route === 'pattern' && ord[i].kind ? DBE.KINDS[ord[i].kind].col : '', fin = G.run.finale && i === n - 1;
+    h += '<span class="sl' + (dn ? ' dn' : now ? ' now' : '') + (kc ? ' k' : '') + (fin ? ' fin' : '') + '" style="--mc:' + (dn ? (pl === 99 ? '#B9C2D4' : MC[pl] || MC[3]) : '#D7B77A') + (kc ? ';--kc:' + kc : '') + '">' + (dn ? (pl === 99 ? '👻' : ic) : now ? ic : '') + '</span>'; }
   return h + (b < n ? '<span class="mo">+' + (n - b) + '</span>' : ''); }
 function passport(){ if(!G.ppEl || !G.ppEl.isConnected){ G.ppEl = G.ppEl || document.createElement('div'); G.ppEl.className = 'db-pp'; G.ppEl.title = 'Party passport'; BAR.custom('pp', G.ppEl); BAR.hide('st'); }
   const key = G.k + ':' + G.myPl.join(); if(G.ppKey === key) return; G.ppKey = key; G.ppEl.innerHTML = ppHtml(false); }
@@ -695,36 +760,81 @@ function flags(rows){ const el = $('db-flags'), narrow = innerWidth < 560, mine 
   let pick = rows.map((q, k) => k); if(narrow && rows.length > 4) pick = mine <= 3 ? [0, 1, 2, 3] : [0, 1, 2, -1, mine];
   el.innerHTML = pick.map(k => { if(k < 0) return '<span class="fl gap">…</span>'; const q = rows[k], me = q.i === G.me, nm = me ? 'You' : G.R[q.i].name, top = q.pts && q.place < 3;
     return '<span class="fl' + (me ? ' me' : '') + '" style="--fc:' + (top ? MC[q.place] : G.helm[q.i]) + '"><span class="pn"><i>' + (top ? MEDAL[q.place] : '·') + '</i>' + UI.esc(nm.slice(0, me ? 3 : 1)) + '</span><span class="pt">' + q.pts + '</span></span>'; }).join(''); }
+/* 📜 db-r1d1 Dash's Party Programs: the route boards + 🔁 pattern + ⭐ my stations + 👑 finale (pitch db-r1dp §2) */
+function patDots(pat, reps){ const L = {A: 'run', B: 'think', C: 'skill'}; return DBE.patternSeq(pat, reps * pat.length).map(k => '<i class="kd" style="--kc:' + DBE.KINDS[k].col + '" title="' + DBE.KINDS[k].name + '"></i>').join(''); }
+function renderRoute(){ const box = $('route-list'), more = $('route-more'), fold = $('route-fold'); if(!box) return; fold.style.display = PICK.mode === 'pick' ? 'none' : '';
+  box.innerHTML = ''; Object.keys(DBE.ROUTES).forEach(k => { const R = DBE.ROUTES[k], b = document.createElement('button'); b.className = 'pick card map route ' + k; b.dataset.k = k; b.setAttribute('data-sound', 'pop');
+    const brd = k === 'pattern' ? patDots(PICK.pat, 2) : k === 'gauntlet' ? DBE.GAUNTLET.filter(x => DBE.R0A.includes(x)).map(x => DBE.STATIONS[x].icon).join('') : k === 'mine' ? PICK.mine.slice(0, 6).map(x => DBE.STATIONS[x].icon).join('') + (PICK.mine.length > 6 ? '…' : '') : '🎲🎲🎲';
+    b.innerHTML = '<div class="big">' + R.icon + '</div><div class="nm">' + R.name + '</div><div class="sub">' + R.sub + '</div><div class="board">' + brd + '</div>';
+    b.onclick = () => { PICK.route = k; ls.set('route', k); renderRoute(); markPicks(); }; box.appendChild(b); });
+  let h = '';
+  if(PICK.route === 'pattern') h += '<div class="lbl">🔁 Pick the pattern · ' + Object.values(DBE.KINDS).map(K2 => '<i class="kd" style="--kc:' + K2.col + '"></i> ' + K2.icon + ' ' + K2.name).join(' · ') + '</div><div class="row">'
+    + DBE.PATTERNS.map(p2 => '<button class="pat' + (p2 === PICK.pat ? ' on' : '') + '" data-p="' + p2 + '" data-sound="pop"><b>' + p2 + '</b>' + patDots(p2, p2.length === 2 ? 2 : 2) + '</button>').join('') + '</div>';
+  if(PICK.route === 'mine') h += '<div class="lbl">⭐ Tap the stations you want (2 or more)</div><div class="row">' + DBE.R0A.map(k => '<button class="mst' + (PICK.mine.includes(k) ? ' on' : '') + '" data-m="' + k + '" data-sound="pop" title="' + DBE.STATIONS[k].name + '">' + DBE.STATIONS[k].icon + '</button>').join('') + '</div>';
+  h += '<div class="row"><button class="fin' + (finOn() ? ' on' : '') + '" id="opt-fin" data-sound="pop">👑 Big finale: ' + (finOn() ? 'On · last stop ×2' : 'Off') + '</button></div>';
+  more.innerHTML = h;
+  more.querySelectorAll('.pat').forEach(b => b.onclick = () => { PICK.pat = b.dataset.p; ls.set('pat', PICK.pat); renderRoute(); markPicks(); });
+  more.querySelectorAll('.mst').forEach(b => b.onclick = () => { const k = b.dataset.m, on = PICK.mine.includes(k); if(on && PICK.mine.length <= 2){ UISound.play('error'); UI.toast('⭐ Keep 2 stations or more'); return; }
+    PICK.mine = on ? PICK.mine.filter(x => x !== k) : DBE.R0A.filter(x => x === k || PICK.mine.includes(x)); ls.set('mine', JSON.stringify(PICK.mine)); renderRoute(); markPicks(); });
+  $('opt-fin').onclick = () => { PICK.fin = !finOn(); ls.set('fin', PICK.fin ? 1 : 0); renderRoute(); markPicks(); };
+  box.querySelectorAll('.route').forEach(b => gfPick(b, b.dataset.k === PICK.route)); }
+/* 🌟 Today's Party (look test): Dash's notice-board poster — same islands for the whole family, changes at 00:00 Bangkok */
+function dailyLine(){ const d = DBE.daily(), R = DBE.ROUTES[d.route]; return R.icon + ' ' + R.name + (d.pattern ? ' ' + d.pattern : '') + ' · ' + d.n + ' stops 👑'; }
+function dailyPoster(){ const el = $('db-daily'); if(!el) return; if(PICK.mode === 'pick'){ el.classList.add('hidden'); return; }
+  const d = DBE.daily(), P2 = DBE.plan(d.seed, {route: d.route, pattern: d.pattern, n: d.n}), R = DBE.ROUTES[d.route], fam = ((S.dashDaily && S.dashDaily.today === d.key && S.dashDaily.fam) || []).slice(0, 3);
+  const best = fam.length ? '🏆 Best today: ' + fam.map((f, k) => ['🥇', '🥈', '🥉'][k] + ' ' + UI.esc(f.name) + ' ' + f.score + ' ' + ((LEVELS[f.lvl] || {}).emoji || '')).join(' · ') : '🏆 Best today: be the first! · the same party for the whole family';
+  let h = '';
+  const sv = readParty(); if(sv || LOOK_R1D){ const r = sv ? sv.run : null, k = r ? r.k : 3, n = r ? r.plan.order.length : 7, isl = r ? DBE.ISLANDS[r.plan.chain[r.plan.order[k].isl]] : DBE.ISLANDS.candy;
+    const pl = r ? DBE.standings(r).find(q => q.i === 0) : {place: 1}, rt = r ? DBE.ROUTES[r.route || 'surprise'] : DBE.ROUTES.pattern;
+    h += '<div class="cont"><b>⏩ Continue your party</b><span>' + isl.icon + ' ' + UI.esc(isl.name) + ' · stop ' + (k + 1) + ' / ' + n + ' · you\'re ' + (['🥇', '🥈', '🥉'][pl.place] || placeWord(pl.place).replace('!', '')) + ' · ' + rt.icon + (r && r.daily ? ' 🌟' : '') + '</span>'
+      + '<button data-sound="pop" id="db-cont-go">⏩ Continue</button><button class="x" data-sound="tap" id="db-cont-x" aria-label="Throw it away">✖</button></div>'; }
+  h += '<h3>🌟 Today\'s Party · ' + d.key + '</h3><div class="isl">' + P2.chain.map(k => DBE.ISLANDS[k].icon).join(' ➜ ') + '</div><div class="rt">' + R.icon + ' ' + R.name + (d.pattern ? ' ' + patDots(d.pattern, 2) : '') + ' · ' + d.n + ' stops · 👑 finale · 👥 8</div>'
+    + '<div class="isl sts">' + P2.order.map(q => DBE.STATIONS[q.st].icon).join(' ') + '</div><div class="best">' + best + '</div><button data-sound="pop" id="db-day-go">🌟 Play today\'s party · ' + LEVELS[PICK.lvl].emoji + '</button>';
+  el.innerHTML = h; el.classList.remove('hidden');
+  const cg = $('db-cont-go'); if(cg) cg.onclick = () => { const s2 = readParty(); if(!s2){ UI.toast('⏩ This is a look-test sample — play a party and leave after a station to see your own'); return; } continueParty(s2); };
+  const cx = $('db-cont-x'); if(cx) cx.onclick = () => { if(!cx.classList.contains('sure')){ cx.classList.add('sure'); cx.textContent = '🗑️ Sure?'; dashToast('🐧 Throw this party away? Tap 🗑️ again.'); return; } ls.set('party', ''); dailyPoster(); };
+  $('db-day-go').onclick = () => startDaily(); }
+function dashToast(t){ try { UI.toast(t); } catch(e){} }
+/* ⏩ db-r1d2 Continue: the party is saved after every stamp (this device, 7 days · a 🌟 Today's Party only until midnight) */
+function readParty(){ try { const o = JSON.parse(ls.get('party') || 'null'); if(!o || !o.run || !o.run.plan || o.v !== 1) return null;
+    if(Date.now() - (o.when || 0) > KEEP_DAYS * 864e5) return null; if(o.run.daily && o.run.daily !== DBE.dailyKey()) return null; if(o.run.done || o.run.k >= o.run.plan.order.length) return null; return o; } catch(e){ return null; } }
+function saveParty(){ if(!G || G.pick || window.DB_NOSAVE || G.run.plan.order.length < 2) return; if(G.run.done){ ls.set('party', ''); return; }
+  try { ls.set('party', JSON.stringify({v: 1, when: Date.now(), run: DBE.save(G.run), myPl: G.myPl.slice(), lvl: G.lvl, size: PICK.size})); } catch(e){} }
+function continueParty(sv){ if(!canPlay(sv.lvl)){ UI.toast('🔒 That level is locked for you'); return; } RUNX = {save: sv}; PICK.lvl = sv.lvl; startGame(sv.lvl, Array.from(new Set(sv.run.plan.order.map(q => q.st)))); }
+/* 🌟 db-r1d2 Today's Party: the Bangkok date = the same islands, stations, links and bots for the whole family · your level · best counts on the family board */
+function startDaily(){ if(!canPlay(PICK.lvl)){ UI.toast('Pick a level that is open 🔓'); return; } RUNX = {daily: DBE.daily()}; startGame(PICK.lvl, DBE.R0A); }
 /* 🎟️ db-ui2 the party invite (setup): one card that reads like an invite · tap a word = its picker opens below · pick = it folds back */
 function invite(){ const el = $('db-inv'); if(!UI1){ el.classList.add('hidden'); return; } document.body.classList.add('db-inv'); el.classList.remove('hidden');
   const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode), op = (document.querySelector('#scr-menu .fold.open') || {}).dataset || {};
   const w = (f, t) => '<button class="w' + (op.f === f ? ' on' : '') + '" data-f="' + f + '" data-sound="tap">' + t + '</button>';
   el.innerHTML = '<h2>🐧 Dash invites you to a party!</h2>' + w('mode', M.icon + ' ' + M.name) + ' party · ' + w('map', PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].icon + ' ' + DBE.STATIONS[PICK.st].name : '🗺️ ' + sizeOf().name)
+    + (PICK.mode === 'pick' ? '' : ' · ' + w('route', '📜 ' + DBE.ROUTES[PICK.route].icon + ' ' + DBE.ROUTES[PICK.route].name + (PICK.route === 'pattern' ? ' ' + patDots(PICK.pat, 1) : '') + (finOn() ? ' 👑' : '')) + ' route')
     + ' · ' + w('lvl', L.emoji + ' ' + L.name) + ' · ' + w('run', '👥 ' + PICK.n + ' guests') + ' · ' + w('opt', '🎒 extras') + '<div class="hint">👆 Tap a blue word to change it · then 📯 blow the whistle!</div>';
   el.querySelectorAll('.w').forEach(b => b.onclick = () => openFold(b.dataset.f)); }
 function openFold(f){ document.querySelectorAll('#scr-menu .fold').forEach(d => d.classList.toggle('open', d.dataset.f === f && !d.classList.contains('open'))); invite();
   const d = document.querySelector('#scr-menu .fold.open'); if(d) setTimeout(() => { try { d.scrollIntoView({behavior: 'smooth', block: 'nearest'}); } catch(e){} }, 30); }
-function foldSoon(){ if(!UI1) return; clearTimeout(foldSoon.t); foldSoon.t = setTimeout(() => { document.querySelectorAll('#scr-menu .fold.open').forEach(d => { if(d.dataset.f !== 'opt' && d.dataset.f !== 'mode') d.classList.remove('open'); }); invite(); try { $('db-inv').scrollIntoView({block: 'nearest'}); } catch(e){} }, 380); }
+function foldSoon(){ if(!UI1) return; clearTimeout(foldSoon.t); foldSoon.t = setTimeout(() => { document.querySelectorAll('#scr-menu .fold.open').forEach(d => { if(d.dataset.f !== 'opt' && d.dataset.f !== 'mode' && d.dataset.f !== 'route') d.classList.remove('open'); }); invite(); try { $('db-inv').scrollIntoView({block: 'nearest'}); } catch(e){} }, 380); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#scr-menu .fold .map, #scr-menu .fold .lvl:not(.locked), #players-box .chip'); if(b) foldSoon(); }, true);   /* capture: the pick re-renders the list before a bubbling listener would see it */
 /* 🗺️ db-ui2 the hop map: Dash's paper map while you hop — the chain, your ⭐ on it, the next stop bouncing */
 function hopMap(on){ const el = $('db-hop'); if(!UI1 || !on || !G){ el.classList.add('hidden'); return; }
   const ord = G.run.plan.order, n = ord.length, nx = G.myPl.length, W = innerWidth < 560 ? 6 : 9, a = Math.max(0, Math.min(nx - 2, n - W)), b = Math.min(n, a + W), ch = G.run.plan.chain;
   let h = a > 0 ? '<span class="d"></span>' : '';
-  for(let i = a; i < b; i++){ const ic = DBE.STATIONS[ord[i].st].icon, pl = G.myPl[i], dn = i < nx;
-    h += (i > a ? '<span class="d"></span>' : '') + '<span class="s' + (dn ? ' dn' : i === nx ? ' nx' : '') + '" style="--mc:' + (dn ? (pl === 99 ? '#B9C2D4' : MC[pl] || MC[3]) : '#D7B77A') + '">' + (dn && MEDAL[pl] && pl < 3 ? MEDAL[pl] : ic) + (i === nx ? '<span class="me">⭐</span>' : '') + '</span>'; }
+  for(let i = a; i < b; i++){ const ic = i < nx ? stStamp(ord[i].st) : stIcon(ord[i].st), pl = G.myPl[i], dn = i < nx;
+    const kc = G.run.route === 'pattern' && ord[i].kind ? DBE.KINDS[ord[i].kind].col : '', fin = G.run.finale && i === n - 1;
+    h += (i > a ? '<span class="d"></span>' : '') + '<span class="s' + (dn ? ' dn' : i === nx ? ' nx' : '') + (kc ? ' k' : '') + (fin ? ' fin' : '') + '" style="--mc:' + (dn ? (pl === 99 ? '#B9C2D4' : MC[pl] || MC[3]) : '#D7B77A') + (kc ? ';--kc:' + kc : '') + '">' + (dn && MEDAL[pl] && pl < 3 ? MEDAL[pl] : ic) + (i === nx ? '<span class="me">⭐</span>' : '') + '</span>'; }
   const isl = DBE.ISLANDS[ch[G.isl[Math.min(nx, n - 1)]]] || {};
-  el.innerHTML = '<div class="t">🗺️ Next: ' + (isl.icon || '') + ' ' + UI.esc(isl.name || '') + ' · ' + DBE.STATIONS[ord[Math.min(nx, n - 1)].st].name + '</div><div class="ch">' + h + (b < n ? '<span class="d"></span>' : '') + '</div>'; el.classList.remove('hidden'); }
+  const nk = ord[Math.min(nx, n - 1)].st; el.innerHTML = (BOOTH[nk] && document.body.dataset.booth === nk ? '<div class="t db-bs"><span class="bp">' + BOOTH[nk].prop + '</span><span>' + BOOTH[nk].sign + '</span></div>' : '<div class="t">🗺️ Next: ' + (isl.icon || '') + ' ' + UI.esc(isl.name || '') + ' · ' + stName(nk)) + (BOOTH[nk] && document.body.dataset.booth === nk ? '' : '</div>') + '<div class="ch">' + h + (b < n ? '<span class="d"></span>' : '') + '</div>'; el.classList.remove('hidden'); }
 /* 🏁 db-ui2 the party poster: every station on the result card as a sticker with your medal */
 function poster(){ const card = $('result-card'); if(!UI1 || !card || !G || !G.myPl.length || card.querySelector('.db-poster')) return; const ord = G.run.plan.order;
   const d = document.createElement('div'); d.className = 'db-poster';
-  d.innerHTML = '<div class="t">🗺️ Your party map</div><div class="ch">' + G.myPl.map((pl, i) => (i ? '<span class="d"></span>' : '') + '<span class="s" style="--mc:' + (pl === 99 ? '#B9C2D4' : MC[pl] || MC[3]) + '">' + DBE.STATIONS[ord[i].st].icon + '<i>' + (pl === 99 ? '👻' : MEDAL[pl]) + '</i></span>').join('') + '</div>';
+  d.innerHTML = '<div class="t">🗺️ Your party map</div><div class="ch">' + G.myPl.map((pl, i) => (i ? '<span class="d"></span>' : '') + '<span class="s" style="--mc:' + (pl === 99 ? '#B9C2D4' : MC[pl] || MC[3]) + '">' + stStamp(ord[i].st) + '<i>' + (pl === 99 ? '👻' : MEDAL[pl]) + '</i></span>').join('') + '</div>';
   const st = card.querySelector('.stars, .gf-stars, [class*="star"]'); if(st && st.parentNode === card) st.after(d); else { const h = card.querySelector('h2, h3, .title'); if(h && h.parentNode) h.parentNode.insertBefore(d, h.nextSibling); else card.prepend(d); } }
 /* 🕰️ db-ui2 the paper follows the day: morning cream → noon white → sunset peach → 🌙 lantern night (navy + gold rim) */
 function paperDay(f){ const b = document.body.style, night = f > 0.8; b.setProperty('--db-paper', night ? '#2E3366' : f < 0.3 ? '#FFF6E0' : f < 0.6 ? '#FFFDF7' : '#FFE9DA'); b.setProperty('--db-pink', night ? '#FFF3D6' : '#24324A'); b.setProperty('--db-rim', night ? '#FFC93C' : f > 0.6 ? '#F2A77A' : '#E9C98F'); }
 /* 🗳️ the stamp moment (top of the results card) */
 function stampMoment(st, at){ const pl = at[G.me], el = $('dv-sp'); if(!UI1){ el.innerHTML = ''; return; }
   const mc = pl == null ? '#B9C2D4' : MC[pl] || MC[3]; G.ppKey = null;
-  el.innerHTML = '<div class="stamp" style="--mc:' + mc + '">' + st.icon + '<span class="md">' + (pl == null ? '👻' : MEDAL[pl]) + '</span></div><div class="pg"><b>' + (pl == null ? '👻 Ghost run' : placeWord(pl)) + '</b><div class="db-pp">' + ppHtml(true) + '</div></div>';
+  el.innerHTML = '<div class="stamp" style="--mc:' + mc + '">' + stStamp(G.run.plan.order[G.k - 1].st) + '<span class="md">' + (pl == null ? '👻' : MEDAL[pl]) + '</span></div><div class="pg"><b>' + (pl == null ? '👻 Ghost run' : placeWord(pl)) + '</b><div class="db-pp">' + ppHtml(true) + '</div></div>';
   $('db-vote').classList.remove('skip');
   setTimeout(() => { try { D3.K.tone(140, 0.12, {type: 'square'}); D3.K.tone(90, 0.16, {type: 'sine'}); } catch(e){} }, 440);   /* THUNK */
   setTimeout(() => { try { UISound.play('pop'); } catch(e){} }, 820); }
@@ -837,9 +947,10 @@ function finishGame(quiet){
   if(!G || G.done) return; G.done = true; const thisGame = G, run = G.run, me = G.me, secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000)), rows = DBE.standings(run), mine = rows.find(q => q.i === me);
   const full = run.done, stars = full ? DBE.stars(run, me) : 0, cleared = full && mine.place <= 1;
   const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
-  const score = Math.round(run.pts[me] * (MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[0]).mult);
+  const score = Math.round(run.pts[me] * (run.daily ? run.mult : (MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[0]).mult));   /* 🌟 Today's Party = its own ×1.25 */
+  if(full) ls.set('party', '');   /* ⏩ a finished party is not waiting any more */
   stopMood();
-  if(run.k > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].name : sizeOf().name, cleared,
+  if(run.k > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: run.daily ? '🌟 Today\'s Party ' + run.daily : G.pick ? DBE.STATIONS[PICK.st].name : sizeOf().name, cleared,
     stats: {stationsWon: run.won[me], runsWon: full && mine.place === 0 ? 1 : 0, perfectStations: run.perfect[me], falls: run.falls[me], games: 1}});
   if(quiet) return;
   setTimeout(() => {
@@ -850,7 +961,7 @@ function finishGame(quiet){
       steps: GAME_STEPS, misses: run.falls[me], first: firstClear, score,
       stats: [['🏅', run.won[me] + ' won'], ['🫧', run.falls[me] + ' falls'], ['⭐', run.perfect[me] + ' perfect'], ['⏱', secs + ' s']],
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
-      levels: () => backToMenu(), again: () => { hideResult(); newRun(G ? G.lvl : PICK.lvl); },
+      levels: () => backToMenu(), again: () => { hideResult(); if(thisGame.run.daily) RUNX = {daily: DBE.daily()}; newRun(G ? G.lvl : PICK.lvl); },
       next: cleared && G.lvl < LEVELS.length - 1 ? () => { hideResult(); const nx = thisGame.lvl + 1; if(canPlay(nx)){ PICK.lvl = nx; ls.set('lvl', nx); newRun(nx); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'}); poster();
   }, 200);

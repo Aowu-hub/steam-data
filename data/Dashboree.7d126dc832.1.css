@@ -103,6 +103,34 @@
   #db-vote .card{background:var(--db-card) !important;color:var(--db-ink);border:4px solid var(--db-edge);box-shadow:0 0 0 4px rgba(255,255,255,.25),0 14px 40px var(--db-glow) !important;position:relative;}
   #db-vote .isl{margin:-14px -16px 2px;padding:7px 12px;background:var(--db-edge);color:#fff;font:700 .9rem SPThai,Fredoka,sans-serif;display:flex;justify-content:space-between;align-items:center;border-radius:18px 18px 0 0;}
   #db-vote .isl .dc{letter-spacing:3px;} #db-vote h3{color:var(--db-head);}
+  /* 🎪 db-uo1 booth look test (Aowu 12:42 "go", pitch db-uop): every station = a booth one of Dash's helpers built on its island → its own cards (Pick tile · next-stop sign · goal pill · result card · stamp) */
+  body[data-booth] #db-hop .t.db-bs{display:flex;align-items:center;gap:5px;margin:-3px -7px 4px;padding:3px 8px;border-radius:9px;opacity:1;font:800 .74rem SPThai,Fredoka,sans-serif;line-height:1.15;}
+  .db-bs .bp{font-size:1.15rem;}
+  /* 🎩 Magic Cups = 🐙 the Great Wobbles' magic show: velvet curtain · gold tassels · cream playbill · magic ticket · "Ta-da!" curtain call · 🎩 stamp */
+  body[data-booth="cups"][data-booth] #db-hop{background:linear-gradient(#FFF3D6,#FFE9B8) !important;border:3px double #C9961A !important;color:#5A1020 !important;}
+  body[data-booth="cups"][data-booth] #db-hop .db-bs{background:repeating-linear-gradient(90deg,#B3203A 0 9px,#93162C 9px 18px);color:#FFE7A0;box-shadow:inset 0 -3px 0 #E8B10E;}
+  body[data-booth="cups"][data-booth] #db-goal{background:#FFE08A !important;color:#5A1020 !important;border:2px dashed #B3203A !important;border-radius:10px !important;box-shadow:0 0 0 3px #FFE08A,0 3px 8px rgba(90,16,32,.35);}
+  body[data-booth="cups"][data-booth] #db-goal .gt{color:#B3203A !important;}
+  body[data-booth="cups"][data-booth] #db-vote .card{background-color:#FFF0CE !important;background-image:linear-gradient(#FFF6DF,#FFEBC0) !important;border:4px double #C9961A !important;color:#4A0E1A;box-shadow:0 0 0 4px #93162C,0 14px 40px rgba(90,16,32,.5) !important;}
+  body[data-booth="cups"][data-booth] #db-vote .isl{background:repeating-linear-gradient(90deg,#B3203A 0 12px,#93162C 12px 24px) !important;color:#FFE7A0 !important;box-shadow:inset 0 -4px 0 #E8B10E;}
+  body[data-booth="cups"][data-booth] #db-vote h3{color:#93162C !important;font-family:Fredoka,serif;letter-spacing:.5px;}
+  body[data-booth="cups"][data-booth] #db-vote .stamp{background:#FFF3D6;}
+  /* ⚓ Harbour Dash = the harbour master's dock: plank sign · rope edge · brass rivets · tide board · harbour pass with a wax seal · 🔔 stamp */
+  body[data-booth="road"][data-booth] #db-hop{background:repeating-linear-gradient(0deg,#E2B57C 0 13px,#C99456 13px 15px) !important;border:4px solid #B8955A !important;border-image:repeating-linear-gradient(45deg,#F0DDB0 0 5px,#A9844C 5px 10px) 4 !important;color:#3B2410 !important;border-radius:0 !important;}
+  body[data-booth="road"][data-booth] #db-hop .db-bs{background:#1F4E79;color:#FFF3D6;box-shadow:inset 0 -3px 0 #3FA7D6;}
+  body[data-booth="road"][data-booth] #db-goal{background:#1F4E79 !important;color:#FFF3D6 !important;border:3px solid #C99A3A !important;box-shadow:inset 0 -3px 0 #3FA7D6,0 3px 8px rgba(20,40,70,.35);}
+  body[data-booth="road"][data-booth] #db-goal .gt{color:#FFD45C !important;}
+  body[data-booth="road"][data-booth] #db-vote .card{background-color:#FBF1DC !important;background-image:radial-gradient(circle at 12px 12px,#C99A3A 0 4px,transparent 5px),radial-gradient(circle at calc(100% - 12px) 12px,#C99A3A 0 4px,transparent 5px) !important;border:6px solid #B8955A !important;border-image:repeating-linear-gradient(45deg,#F0DDB0 0 6px,#A9844C 6px 12px) 6 !important;border-radius:0 !important;color:#3B2410;}
+  body[data-booth="road"][data-booth] #db-vote .isl{background:repeating-linear-gradient(0deg,#C99456 0 11px,#A97A44 11px 13px) !important;color:#FFF3D6 !important;border-radius:0 !important;}
+  body[data-booth="road"][data-booth] #db-vote h3{color:#1F4E79 !important;}
+  body[data-booth="road"][data-booth] #db-vote .stamp{background:#FBF1DC;border-style:double !important;}
+  /* 🪧 the Pick tiles wear their booth too */
+  #map-list .map[data-k="cups"]{background:linear-gradient(#FFF6DF,#FFE9B8) !important;border:3px double #C9961A !important;position:relative;overflow:hidden;}
+  #map-list .map[data-k="cups"]::before{content:'';position:absolute;left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(90deg,#B3203A 0 8px,#93162C 8px 16px);box-shadow:inset 0 -3px 0 #E8B10E;}
+  #map-list .map[data-k="cups"] .nm{color:#93162C;} #map-list .map[data-k="cups"] .sub{color:#7A4A1A;}
+  #map-list .map[data-k="road"]{background:repeating-linear-gradient(0deg,#F2D3A6 0 15px,#E2BC86 15px 17px) !important;border:4px solid #B8955A !important;border-image:repeating-linear-gradient(45deg,#F0DDB0 0 5px,#A9844C 5px 10px) 4 !important;}
+  #map-list .map[data-k="road"] .nm{color:#1F4E79;} #map-list .map[data-k="road"] .sub{color:#5A3A1A;}
+  #map-list .map .bsub{display:block;font:800 .66rem SPThai,Fredoka,sans-serif;opacity:.85;margin-top:2px;}
   /* 🖥️ db-ui1 look test (Aowu "go" 01:42, pitch db-ui1p): every UI piece = a party thing Dash's crew brought — 📒 passport · 🎏 bunting · ☀️ sun arc · 🐧 Dash's bubble · 🗳️ stamp moment */
   /* 🖥️ db-ui2 roll-out: 🎟️ invite setup · 🗺️ hop map · 🏁 party poster · 🕰️ paper tinted by the time of day */
   body{--db-paper:#FFF8EC;--db-pink:#24324A;--db-rim:#E9C98F;}
@@ -117,6 +145,25 @@
   body.db-inv #scr-menu .fold{display:none;} body.db-inv #scr-menu .fold.open{display:block;animation:dbUp .25s ease-out;} @keyframes dbUp{from{transform:translateY(14px);opacity:0;}}
   body.db-inv #scr-menu .fold .section-head{margin-top:12px;}
   #scr-menu .map .chain{display:flex;gap:3px;justify-content:center;align-items:center;margin-top:2px;height:10px;} #scr-menu .map .chain i{width:7px;height:7px;border-radius:50%;background:#FF5DA2;} #scr-menu .map .chain b{width:5px;height:2px;background:#C9B48A;}
+  /* 📜 db-r1d1 route boards (Dash's Party Programs) · 🔁 pattern dots · ⭐ my pick chips · 👑 finale · ⏩ / 🌟 cover look */
+  #scr-menu .route .board{display:flex;gap:3px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px;min-height:14px;font-size:.8rem;line-height:1;}
+  .kd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--kc);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);}
+  #scr-menu .route.gauntlet{background:repeating-linear-gradient(135deg,#F4ECFF 0 10px,#EDE0FF 10px 20px);} #scr-menu .route.gauntlet .nm{color:#7B5FE0;}
+  #route-more{display:flex;flex-direction:column;gap:8px;margin:10px 4px 0;} #route-more .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;}
+  #route-more .pat{display:inline-flex;align-items:center;gap:3px;min-height:44px;padding:4px 10px;border-radius:14px;border:2.5px solid #D7B77A;background:#FFF8EC;cursor:pointer;font:800 .8rem SPThai,Fredoka,sans-serif;color:#7A5A2A;}
+  #route-more .pat.on{border-color:#FF5DA2;background:#FFE3F0;box-shadow:0 3px 0 rgba(255,93,162,.3);} #route-more .pat b{margin-right:4px;}
+  #route-more .lbl{font:800 .82rem SPThai,Fredoka,sans-serif;color:#8A7A5A;text-align:center;}
+  #route-more .mst{min-height:44px;min-width:52px;border-radius:14px;border:2.5px solid #D7B77A;background:#fff;font-size:1.25rem;cursor:pointer;opacity:.55;} #route-more .mst.on{opacity:1;border-color:#FF5DA2;background:#FFE3F0;}
+  #route-more .fin{min-height:44px;padding:4px 14px;border-radius:14px;border:2.5px solid #FFC93C;background:#FFF6D6;font:800 .9rem SPThai,Fredoka,sans-serif;color:#8A5A00;cursor:pointer;} #route-more .fin.on{background:#FFC93C;color:#5A3A00;}
+  #db-hop .s.k{box-shadow:0 0 0 2.5px var(--kc);} #db-hop .s.fin::after{content:'👑';position:absolute;top:-11px;right:-6px;font-size:.7rem;} #db-hop .s{position:relative;}
+  .db-pp .sl.k{box-shadow:inset 0 -3px 0 var(--kc);} .db-pp .sl.fin{outline:2px solid #FFC93C;outline-offset:1px;}
+  #db-daily{margin:10px 4px 0;padding:10px 12px;border-radius:16px;background:#FFF1C9;border:3px solid #C99A4A;box-shadow:0 5px 0 rgba(150,100,30,.25);position:relative;font:700 .92rem/1.35 SPThai,Fredoka,sans-serif;color:#4A3414;}
+  #db-daily::before{content:'📌';position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:1.3rem;} #db-daily h3{margin:2px 0 4px;font:800 1.05rem SPThai,Fredoka,sans-serif;color:#B5541B;text-align:center;}
+  #db-daily .isl{text-align:center;font-size:1.25rem;letter-spacing:2px;} #db-daily .rt{text-align:center;} #db-daily .best{text-align:center;color:#7A5A2A;font-size:.85rem;}
+  #db-daily .cont{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-2px -4px 10px;padding:8px 10px;border-radius:12px;background:#E3F7FF;border:2.5px solid #39C6E8;} #db-daily .cont b{color:#1D6F86;} #db-daily .cont span{flex:1 1 60%;font-size:.85rem;}
+  #db-daily .cont button{display:inline-block;margin:0;background:#39C6E8;box-shadow:0 3px 0 #1D8FB0;} #db-daily .cont button.x{background:#fff;color:#8A7A5A;box-shadow:none;border:2px solid #D7B77A;min-width:44px;padding:0;}
+  @media (max-height:760px){ #db-daily .sts{display:none;} #db-daily h3{font-size:.95rem;} #db-daily .best{font-size:.78rem;} }
+  #db-daily button{display:block;margin:6px auto 0;min-height:44px;padding:4px 16px;border-radius:14px;border:0;background:#FF8A3D;color:#fff;font:800 .95rem SPThai,Fredoka,sans-serif;box-shadow:0 3px 0 #C8602A;cursor:pointer;}
   #db-hop{position:absolute;left:calc(8px + env(safe-area-inset-left));top:54px;z-index:5;padding:6px 10px 7px;border-radius:14px;border:2.5px solid;box-shadow:0 4px 10px rgba(0,0,0,.15);pointer-events:none;max-width:calc(100vw - 16px);}
   #db-hop .t{font:800 .72rem SPThai,Fredoka,sans-serif;opacity:.8;margin-bottom:2px;} #db-hop .ch{display:flex;align-items:center;gap:2px;}
   #db-hop .s{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:rgba(255,255,255,.7);border:2px solid var(--mc,#D7B77A);position:relative;}
@@ -147,6 +194,20 @@
   #db-dash .tx{position:relative;background:#FFF8EC;border:2.5px solid #FF5DA2;border-radius:16px;padding:7px 12px;font:700 .95rem SPThai,Fredoka,sans-serif;color:#24324A;box-shadow:0 4px 0 rgba(255,93,162,.25);}
   #db-dash .tx::before{content:'';position:absolute;left:-10px;top:11px;border-style:solid;border-width:7px 10px 7px 0;border-color:transparent #FF5DA2 transparent transparent;}
   #db-dash.wob .fc{background:#7B5FE0;} #db-dash.wob .tx{border-color:#7B5FE0;} #db-dash.wob .tx::before{border-right-color:#7B5FE0;}
+  /* 👟 db-r1e1 Tap Track: two big tap pads (no stick) + the 🎯 focus pill */
+  #db-taps{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:none;justify-content:space-between;padding:0 12px;pointer-events:none;}
+  body.db-tap #db-taps{display:flex;} body.db-tap #stick, body.db-tap #btns{display:none !important;}
+  #db-taps button{pointer-events:auto;width:min(40vw,190px);height:min(22vh,150px);border-radius:28px;border:4px solid #fff;background:rgba(255,93,162,.82);color:#fff;font:800 1.6rem Fredoka,SPThai,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 6px 0 rgba(150,30,90,.35);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  #db-taps #t-r{background:rgba(57,198,232,.85);box-shadow:0 6px 0 rgba(20,90,120,.35);} #db-taps button b{font-size:1.1rem;opacity:.9;} #db-taps button.on{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 rgba(0,0,0,.25);}
+  #db-taps .hint{position:absolute;left:50%;bottom:calc(min(22vh,150px) + 10px);transform:translateX(-50%);background:rgba(36,50,74,.72);color:#fff;border-radius:12px;padding:4px 10px;font:700 .78rem Fredoka,SPThai,sans-serif;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s;}
+  body.db-tap.db-play #db-taps .hint.fade{opacity:0;}
+  #db-taps #t-h{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(24vw,118px);height:min(16vh,96px);background:rgba(46,196,120,.92);box-shadow:0 6px 0 rgba(20,100,60,.35);font-size:1.5rem;animation:dbhelp .45s infinite alternate;} #db-taps #t-h b{font-size:.85rem;}
+  #db-taps #t-h.hidden{display:none;} @keyframes dbhelp{to{transform:translateX(-50%) scale(1.07);}}   /* 🤝 db-r1e2: shows only when a friend is down next to you */
+  @media (min-width:900px){ #db-taps{padding:0 40px;} #db-taps button{width:150px;height:120px;} }
+  #db-focus{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(min(22vh,150px) + 46px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:6px;background:#FFF8EC;border:2.5px solid #24324A;border-radius:999px;padding:4px 10px 4px 6px;font:800 .8rem Fredoka,SPThai,sans-serif;color:#24324A;box-shadow:0 3px 0 rgba(36,50,74,.2);}
+  #db-focus.hidden{display:none;} #db-focus .fb{width:70px;height:10px;border-radius:6px;background:#E3E8EF;overflow:hidden;} #db-focus .fb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#FFB020,#2EC4B6);transition:width .12s;}
+  #db-focus.low{border-color:#FF5DA2;animation:dbfoc .5s infinite alternate;} #db-focus.zone{border-color:#FFC93C;background:#FFF3C4;} @keyframes dbfoc{to{transform:translateX(-50%) scale(1.08);}}
+  @media (min-width:900px){ #db-focus{bottom:170px;} }
   /* 💬 db-fb1 (FB179673753351434 "the text box covers the game map on mobile"): while you PLAY, Dash's line folds into this chip after ~2 s · tap = read it again */
   #db-dchip{position:absolute;left:10px;top:108px;z-index:7;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:#24324A;color:#fff;font-size:1.15rem;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.22);padding:0;cursor:pointer;opacity:1;transition:opacity .2s,transform .2s;}
   #db-dchip.hidden{display:none;} #db-dchip.pop{transform:scale(1.18);} #db-dchip .q{position:absolute;right:-5px;top:-6px;background:#FF5DA2;border:2px solid #fff;border-radius:50%;width:20px;height:20px;font:800 .7rem Fredoka,sans-serif;display:grid;place-items:center;}

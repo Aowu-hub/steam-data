@@ -1122,4 +1122,165 @@ Acting.add({poses: {
 {by: '🏷️ Tagout chat', block: 'taglight', game: 'taglight', date: '2026-12-05'});
 // 🎭 BLOCK taglight END
 
+// 🎭 BLOCK sortopus (🐙 Sortopus chat · 🐙 sortopus) START
+// ⭐ Star Catch = the 🧩 GameStarter demo (🧱 B4a, 2026-11-18) — the avatar's actions on the 🎬 beat timeline. A NEW game copies this block
+// (new_game.py renames `starter.` → `<game>.`) and changes poses / times, keeping the beat names. ready → anticipation → contact → follow → settle.
+// CONTACT = the moment the game scores: the star reaches the hands (catch) · the top of the leap (big star) · the rain drop lands (oops).
+Acting.add({poses: {
+  'sortopus.p.stand':  {armL: 0.15, armR: 0.15},
+  'sortopus.p.look':   {armL: 0.5, armR: 0.6, elbowL: 0.3, elbowR: 0.3, bend: -0.08},
+  'sortopus.p.reach':  {armL: 2.3, armR: 2.5, elbowL: 0.35, elbowR: 0.3, kneeL: 0.25, kneeR: 0.25, sy: 1.03},
+  'sortopus.p.snatch': {armL: 2.95, armR: 2.95, elbowL: -0.1, elbowR: -0.1, footL: 0.45, footR: 0.45, dy: -6, sy: 1.08, sx: 0.95},
+  'sortopus.p.hug':    {armL: 1.2, armR: 1.2, elbowL: 1.6, elbowR: 1.6, kneeL: 0.3, kneeR: 0.3, dy: 2, sy: 0.95, sx: 1.04},
+  'sortopus.p.crouch': {legL: 0.45, kneeL: 0.9, legR: -0.45, kneeR: 0.9, armL: -0.5, armR: -0.5, elbowL: 0.3, elbowR: 0.3, dy: 6, sy: 0.84, sx: 1.1, bend: 0.18},
+  'sortopus.p.launch': {legL: -0.2, legR: 0.3, footL: 0.6, footR: 0.6, armL: 2.4, armR: 2.6, dy: -10, sy: 1.12, sx: 0.92},
+  'sortopus.p.apex':   {legL: 0.7, kneeL: 1.2, legR: 0.4, kneeR: 1.0, armL: 3.0, armR: 3.0, elbowL: -0.1, elbowR: -0.1, dy: -12, sy: 1.06},
+  'sortopus.p.land':   {legL: 0.45, kneeL: 0.8, legR: -0.45, kneeR: 0.8, armL: 0.9, armR: 0.9, elbowL: 0.5, elbowR: 0.5, dy: 5, sy: 0.86, sx: 1.1, bend: 0.15},
+  'sortopus.p.flinch': {armL: 1.9, armR: 2.1, elbowL: 1.4, elbowR: 1.4, bend: 0.12, sy: 0.96},
+  'sortopus.p.splat':  {armL: 2.6, armR: 2.8, elbowL: 0.6, elbowR: 0.6, bend: -0.2, rot: -0.1, sy: 0.82, sx: 1.14, dy: 4},
+  'sortopus.p.daze':   {rotFull: 6.2832, armL: 0.6, armR: 0.6, kneeL: 0.3, kneeR: 0.3, sy: 0.95},
+  'sortopus.p.burst':  {armL: 3.0, armR: 3.0, elbowL: -0.1, elbowR: -0.1, footL: 0.5, footR: 0.5, dy: -14, sy: 1.1, sx: 0.94},
+  'sortopus.p.fist':   {armL: 2.9, armR: 2.9, elbowL: 1.2, elbowR: 1.2, dy: -3, sy: 1.04}
+}, acts: {
+  'sortopus.catch': {tags: ['happy', 'beat'], share: true, ride: 'keep', about: '⭐ eyes up, reaches, snatches a falling star, hugs it', beats: [
+    {pose: 'sortopus.p.look', face: 'happy', ms: 40}, {pose: 'sortopus.p.reach', face: 'determined', ms: 160, ease: 'cubicOut'},
+    {pose: 'sortopus.p.snatch', face: 'joy', ms: 70, contact: true, marks: ['sparkles']},
+    {pose: 'sortopus.p.hug', face: 'star-eyes', ms: 220, ease: 'backOut'}, {pose: 'sortopus.p.stand', face: 'happy', ms: 140}]},
+  'sortopus.leap': {tags: ['happy', 'move', 'beat'], share: true, ride: 'keep', about: '🌟 crouch, leap, grab the big star at the top, land squash', beats: [
+    {pose: 'sortopus.p.crouch', face: 'determined', ms: 90}, {pose: 'sortopus.p.launch', face: 'determined', ms: 150, ease: 'quartOut'},
+    {pose: 'sortopus.p.apex', face: 'joy', ms: 80, contact: true, marks: ['sparkles']},
+    {pose: 'sortopus.p.land', face: 'happy', ms: 200, ease: 'bounceOut'}, {pose: 'sortopus.p.stand', face: 'happy', ms: 120}]},
+  'sortopus.oops': {tags: ['miss', 'beat'], share: true, ride: 'keep', about: '🌧️ a rain drop lands on the head — flinch, splat, dizzy', beats: [
+    {pose: 'sortopus.p.stand', face: 'neutral', ms: 20}, {pose: 'sortopus.p.flinch', face: 'shock', ms: 40, ease: 'hold'},
+    {pose: 'sortopus.p.splat', face: 'shock', ms: 70, contact: true, stop: 60, tricks: ['shake'], marks: ['exclaim']},
+    {pose: 'sortopus.p.daze', face: 'dizzy', ms: 420, ease: 'cubicOut'}, {pose: 'sortopus.p.stand', face: 'embarrassed', ms: 160}]},
+  'sortopus.cheer': {tags: ['win', 'happy', 'beat'], share: true, ride: 'keep', about: '🎉 goal! crouch, burst up, fists high', beats: [
+    {pose: 'sortopus.p.stand', face: 'happy', ms: 30}, {pose: 'sortopus.p.crouch', face: 'determined', ms: 120},
+    {pose: 'sortopus.p.burst', face: 'joy', ms: 90, contact: true, marks: ['sparkles']},
+    {pose: 'sortopus.p.fist', face: 'star-eyes', ms: 260, ease: 'backOut'}, {pose: 'sortopus.p.stand', face: 'happy', ms: 160}]}
+}, pools: {'sortopus': ['sortopus.catch', 'sortopus.leap', 'sortopus.oops', 'sortopus.cheer']}},
+{by: '🐙 Sortopus chat', block: 'sortopus', game: 'sortopus', date: '2026-12-11'});
+// 🎭 BLOCK sortopus END
+
+// 🎭 BLOCK digitinct (🔢 Digitinct chat · 🔢 digitinct) START
+// 🧺 Picnic Spots (dg-3b, 2026-12-11) — a friend on their own picnic blanket. ready → anticipation → contact → follow → settle.
+// sit: hop in, land, SIT DOWN (contact = the seat tick), a little wave · grumble: sit, look at the too-close friend, arms crossed (contact = ❤️ −1), shuffle off
+// stretch (board solved): arms up (contact), yawn, happy · photo (result card): squeeze in, ✌️ at the 📸 flash (contact), wave.
+Acting.add({poses: {
+  'digitinct.p.stand':  {armL: 0.15, armR: 0.15},
+  'digitinct.p.crouch': {kneeL: 0.6, kneeR: 0.6, armL: -0.35, armR: -0.35, elbowL: 0.3, elbowR: 0.3, dy: 5, sy: 0.9, sx: 1.06, bend: 0.1},
+  'digitinct.p.hop':    {legL: 0.35, kneeL: 0.6, legR: -0.35, kneeR: 0.6, armL: 2.3, armR: 2.3, elbowL: 0.2, elbowR: 0.2, dy: -11, sy: 1.06, sx: 0.96},
+  'digitinct.p.land':   {kneeL: 0.8, kneeR: 0.8, armL: 0.9, armR: 0.9, elbowL: 0.4, elbowR: 0.4, dy: 6, sy: 0.88, sx: 1.08},
+  'digitinct.p.sit':    {legL: 1.45, legR: -1.45, kneeL: 0.35, kneeR: 0.35, dy: 17, bend: 0.12, armL: -0.5, elbowL: 0.5, armR: 0.5, elbowR: 0.5},
+  'digitinct.p.wave':   {legL: 1.45, legR: -1.45, kneeL: 0.35, kneeR: 0.35, dy: 17, bend: 0.08, armL: -0.5, elbowL: 0.5, armR: 2.7, elbowR: 0.35},
+  'digitinct.p.look':   {legL: 1.45, legR: -1.45, kneeL: 0.35, kneeR: 0.35, dy: 17, bend: -0.06, rot: -0.08, armL: -0.4, elbowL: 0.5, armR: 0.4, elbowR: 0.6},
+  'digitinct.p.cross':  {legL: 1.45, legR: -1.45, kneeL: 0.35, kneeR: 0.35, dy: 16, bend: -0.04, armL: 1.15, armR: 1.15, elbowL: 1.95, elbowR: 1.95, sy: 1.02},
+  'digitinct.p.shuffle':{legL: 0.45, kneeL: 0.35, legR: -0.1, armL: 0.5, armR: 0.3, elbowL: 0.5, elbowR: 0.6, rot: 0.1, dy: 2, shift: 10},
+  'digitinct.p.away':   {legL: -0.4, kneeL: 0.2, legR: 0.45, kneeR: 0.3, armL: 0.2, armR: 0.6, elbowL: 0.6, elbowR: 0.4, rot: 0.06, dy: 1, shift: 26},
+  'digitinct.p.reach':  {legL: 1.45, legR: -1.45, kneeL: 0.35, kneeR: 0.35, dy: 15, armL: 2.95, armR: 2.95, elbowL: -0.1, elbowR: -0.1, sy: 1.06},
+  'digitinct.p.yawn':   {legL: 1.45, legR: -1.45, kneeL: 0.35, kneeR: 0.35, dy: 16, bend: -0.1, armL: 2.6, armR: 2.6, elbowL: 1.0, elbowR: 1.0},
+  'digitinct.p.squeeze':{armL: 1.9, armR: 1.9, elbowL: 1.7, elbowR: 1.7, kneeL: 0.2, kneeR: 0.2, dy: 2, sx: 0.94, bend: 0.05},
+  'digitinct.p.peace':  {armL: 1.3, armR: 2.85, elbowL: 1.5, elbowR: 0.15, footL: 0.2, footR: 0.2, dy: -2, sy: 1.04},
+  'digitinct.p.bye':    {armL: 0.2, armR: 2.6, elbowR: 0.4, dy: 0}
+}, acts: {
+  'digitinct.sit': {tags: ['happy', 'beat'], share: true, ride: 'keep', about: '🧺 hop onto the blanket, land, sit down, little wave', beats: [
+    {pose: 'digitinct.p.crouch', face: 'excited', ms: 90}, {pose: 'digitinct.p.hop', face: 'happy', ms: 150, ease: 'cubicOut'},
+    {pose: 'digitinct.p.sit', face: 'joy', ms: 90, contact: true, marks: ['sparkles']},
+    {pose: 'digitinct.p.wave', face: 'happy', ms: 320, ease: 'backOut'}, {pose: 'digitinct.p.sit', face: 'content', ms: 200}]},
+  'digitinct.grumble': {tags: ['miss', 'beat'], share: true, ride: 'keep', about: '😣 sit, look at the too-close friend, arms crossed, shuffle off', beats: [
+    {pose: 'digitinct.p.sit', face: 'neutral', ms: 60}, {pose: 'digitinct.p.look', face: 'thinking', ms: 220},
+    {pose: 'digitinct.p.cross', face: 'sulky', ms: 90, contact: true, stop: 60, tricks: ['shake'], marks: ['exclaim']},
+    {pose: 'digitinct.p.shuffle', face: 'sulky', ms: 300, ease: 'cubicOut'}, {pose: 'digitinct.p.away', face: 'embarrassed', ms: 260}]},
+  'digitinct.stretch': {tags: ['win', 'happy', 'beat'], share: true, ride: 'keep', about: '🌞 picnic solved: arms up, yawn, smile', beats: [
+    {pose: 'digitinct.p.sit', face: 'happy', ms: 40}, {pose: 'digitinct.p.reach', face: 'joy', ms: 160, contact: true, ease: 'backOut'},
+    {pose: 'digitinct.p.yawn', face: 'sleepy', ms: 420}, {pose: 'digitinct.p.sit', face: 'content', ms: 260}]},
+  'digitinct.photo': {tags: ['win', 'happy', 'beat'], share: true, ride: 'keep', about: '📸 group photo: squeeze in, ✌️ at the flash, wave', beats: [
+    {pose: 'digitinct.p.stand', face: 'happy', ms: 120}, {pose: 'digitinct.p.squeeze', face: 'excited', ms: 260},
+    {pose: 'digitinct.p.peace', face: 'star-eyes', ms: 90, contact: true, marks: ['sparkles']},
+    {pose: 'digitinct.p.peace', face: 'joy', ms: 700}, {pose: 'digitinct.p.bye', face: 'happy', ms: 360, ease: 'backOut'}]}
+}, pools: {'digitinct': ['digitinct.sit', 'digitinct.grumble', 'digitinct.stretch', 'digitinct.photo']}},
+{by: '🔢 Digitinct chat', block: 'digitinct', game: 'digitinct', date: '2026-12-11'});
+// 🎭 BLOCK digitinct END
+
+// 🎭 BLOCK typonster (👾 Typonster chat · 👾 typonster) START
+// 👾 Typonster (ty-r1, 👾 Typonster chat) — the Avatar rides Qwerty's first mail car and feeds it: the acts on the 🎬 beat timeline, one CONTACT each.
+// CONTACT = the moment the game scores: the word flies into Qwerty's mouth (feed) · the letter-coal goes in (stoke) · the yucky letter bumps the car (bump) · the letter is handed over (deliver).
+Acting.add({poses: {
+  'typonster.p.stand':  {armL: 0.15, armR: 0.15},
+  'typonster.p.look':   {armL: 0.5, armR: 0.6, elbowL: 0.3, elbowR: 0.3, bend: -0.08},
+  'typonster.p.reach':  {armL: 2.3, armR: 2.5, elbowL: 0.35, elbowR: 0.3, kneeL: 0.25, kneeR: 0.25, sy: 1.03},
+  'typonster.p.snatch': {armL: 2.95, armR: 2.95, elbowL: -0.1, elbowR: -0.1, footL: 0.45, footR: 0.45, dy: -6, sy: 1.08, sx: 0.95},
+  'typonster.p.hug':    {armL: 1.2, armR: 1.2, elbowL: 1.6, elbowR: 1.6, kneeL: 0.3, kneeR: 0.3, dy: 2, sy: 0.95, sx: 1.04},
+  'typonster.p.crouch': {legL: 0.45, kneeL: 0.9, legR: -0.45, kneeR: 0.9, armL: -0.5, armR: -0.5, elbowL: 0.3, elbowR: 0.3, dy: 6, sy: 0.84, sx: 1.1, bend: 0.18},
+  'typonster.p.launch': {legL: -0.2, legR: 0.3, footL: 0.6, footR: 0.6, armL: 2.4, armR: 2.6, dy: -10, sy: 1.12, sx: 0.92},
+  'typonster.p.apex':   {legL: 0.7, kneeL: 1.2, legR: 0.4, kneeR: 1.0, armL: 3.0, armR: 3.0, elbowL: -0.1, elbowR: -0.1, dy: -12, sy: 1.06},
+  'typonster.p.land':   {legL: 0.45, kneeL: 0.8, legR: -0.45, kneeR: 0.8, armL: 0.9, armR: 0.9, elbowL: 0.5, elbowR: 0.5, dy: 5, sy: 0.86, sx: 1.1, bend: 0.15},
+  'typonster.p.flinch': {armL: 1.9, armR: 2.1, elbowL: 1.4, elbowR: 1.4, bend: 0.12, sy: 0.96},
+  'typonster.p.splat':  {armL: 2.6, armR: 2.8, elbowL: 0.6, elbowR: 0.6, bend: -0.2, rot: -0.1, sy: 0.82, sx: 1.14, dy: 4},
+  'typonster.p.daze':   {rotFull: 6.2832, armL: 0.6, armR: 0.6, kneeL: 0.3, kneeR: 0.3, sy: 0.95},
+  'typonster.p.burst':  {armL: 3.0, armR: 3.0, elbowL: -0.1, elbowR: -0.1, footL: 0.5, footR: 0.5, dy: -14, sy: 1.1, sx: 0.94},
+  'typonster.p.fist':   {armL: 2.9, armR: 2.9, elbowL: 1.2, elbowR: 1.2, dy: -3, sy: 1.04},
+  'typonster.p.scoop':  {armL: 0.9, armR: 1.0, elbowL: 0.4, elbowR: 0.4, kneeL: 0.35, kneeR: 0.35, bend: 0.22, dy: 3, sy: 0.94},
+  'typonster.p.toss':   {armL: 0.5, armR: 2.7, elbowL: 0.3, elbowR: -0.1, bend: -0.1, footR: 0.3, sy: 1.05},
+  'typonster.p.offer':  {armL: 1.5, armR: 1.6, elbowL: 0.15, elbowR: 0.15, bend: 0.08},
+  'typonster.p.wave':   {armL: 0.2, armR: 2.6, elbowL: 0.2, elbowR: 0.9, sy: 1.02},
+  // ty-r2: 🔀 the switch lever · 🥚 the egg basket · ⚡ the race start
+  'typonster.p.grip':   {armL: 1.3, armR: 1.4, elbowL: 0.5, elbowR: 0.5, kneeL: 0.2, kneeR: 0.2, bend: 0.12, sy: 0.97},
+  'typonster.p.pull':   {armL: 0.7, armR: 0.8, elbowL: 0.2, elbowR: 0.2, legL: -0.2, legR: 0.25, bend: -0.22, rot: -0.06, dy: 1, sx: 1.03},
+  'typonster.p.thumb':  {armL: 0.2, armR: 2.0, elbowL: 0.2, elbowR: 1.5, sy: 1.02},
+  'typonster.p.shrug':  {armL: 0.9, armR: 0.9, elbowL: 1.6, elbowR: 1.6, dy: -1, sy: 1.02},
+  'typonster.p.lunge':  {legL: 0.5, kneeL: 0.6, legR: -0.4, kneeR: 0.3, armL: 1.5, armR: 1.6, elbowL: 0.1, elbowR: 0.1, bend: 0.3, dy: 4, sy: 0.92, sx: 1.06},
+  'typonster.p.cup':    {armL: 1.1, armR: 1.1, elbowL: 0.9, elbowR: 0.9, kneeL: 0.45, kneeR: 0.45, bend: 0.25, dy: 5, sy: 0.9, sx: 1.06},
+  'typonster.p.lift':   {armL: 2.5, armR: 2.5, elbowL: 0.7, elbowR: 0.7, kneeL: 0.15, kneeR: 0.15, sy: 1.04},
+  'typonster.p.wipe':   {armL: 0.2, armR: 2.4, elbowL: 0.2, elbowR: 2.0, bend: -0.05, sy: 1.01},
+  'typonster.p.lean':   {legL: 0.35, kneeL: 0.5, legR: -0.35, kneeR: 0.5, armL: 0.6, armR: 0.6, elbowL: 1.0, elbowR: 1.0, bend: 0.32, dy: 4, sy: 0.9},
+  'typonster.p.point':  {armL: 0.3, armR: 1.6, elbowL: 0.6, elbowR: 0.05, bend: 0.15, footL: 0.2, sy: 1.0}
+}, acts: {
+  'typonster.feed': {tags: ['happy', 'beat'], share: true, ride: 'keep', about: '👾 scoop the typed word, toss it into Qwerty\'s mouth, pat', beats: [
+    {pose: 'typonster.p.stand', face: 'happy', ms: 30}, {pose: 'typonster.p.scoop', face: 'determined', ms: 90, ease: 'cubicOut'},
+    {pose: 'typonster.p.toss', face: 'joy', ms: 70, contact: true, marks: ['sparkles']},
+    {pose: 'typonster.p.look', face: 'happy', ms: 160, ease: 'backOut'}, {pose: 'typonster.p.stand', face: 'happy', ms: 120}]},
+  'typonster.stoke': {tags: ['happy', 'beat'], share: true, ride: 'keep', about: '🔥 5 words in a row: grab letter-coal, throw it in, fists up', beats: [
+    {pose: 'typonster.p.stand', face: 'happy', ms: 30}, {pose: 'typonster.p.reach', face: 'determined', ms: 120, ease: 'cubicOut'},
+    {pose: 'typonster.p.snatch', face: 'joy', ms: 70, contact: true, marks: ['sparkles']},
+    {pose: 'typonster.p.fist', face: 'star-eyes', ms: 220, ease: 'backOut'}, {pose: 'typonster.p.stand', face: 'happy', ms: 140}]},
+  'typonster.bump': {tags: ['miss', 'beat'], share: true, ride: 'keep', about: '🤢 a yucky letter: the car jolts, flinch, wobble, grin', beats: [
+    {pose: 'typonster.p.stand', face: 'neutral', ms: 20}, {pose: 'typonster.p.flinch', face: 'shock', ms: 40, ease: 'hold'},
+    {pose: 'typonster.p.splat', face: 'shock', ms: 70, contact: true, stop: 60, tricks: ['shake'], marks: ['exclaim']},
+    {pose: 'typonster.p.land', face: 'embarrassed', ms: 260, ease: 'cubicOut'}, {pose: 'typonster.p.stand', face: 'happy', ms: 140}]},
+  'typonster.deliver': {tags: ['win', 'happy', 'beat'], share: true, ride: 'keep', about: '📮 at the station: hold the letter, hand it over, wave', beats: [
+    {pose: 'typonster.p.stand', face: 'happy', ms: 30}, {pose: 'typonster.p.hug', face: 'happy', ms: 140},
+    {pose: 'typonster.p.offer', face: 'joy', ms: 90, contact: true, marks: ['sparkles']},
+    {pose: 'typonster.p.wave', face: 'star-eyes', ms: 320, ease: 'backOut'}, {pose: 'typonster.p.stand', face: 'happy', ms: 160}]},
+  // ty-r2 — 🔀 lever: the right tunnel → grab the switch lever, PULL (contact = the rail clacks over), thumbs up · loop: the wrong tunnel's gate shuts → shrug, grin
+  'typonster.lever': {tags: ['happy', 'beat'], share: true, ride: 'keep', about: '🔀 the right tunnel: grab the switch lever, pull it over, thumbs up', beats: [
+    {pose: 'typonster.p.stand', face: 'focused', ms: 30}, {pose: 'typonster.p.grip', face: 'determined', ms: 110, ease: 'cubicOut'},
+    {pose: 'typonster.p.pull', face: 'effort', ms: 80, contact: true, tricks: ['dust']},
+    {pose: 'typonster.p.thumb', face: 'proud', ms: 260, ease: 'backOut', marks: ['sparkles']}, {pose: 'typonster.p.stand', face: 'happy', ms: 140}]},
+  'typonster.loop': {tags: ['miss', 'beat'], share: true, ride: 'keep', about: '🔁 the wrong tunnel: the gate shuts, the car loops back, shrug, try the other one', beats: [
+    {pose: 'typonster.p.stand', face: 'curious', ms: 20}, {pose: 'typonster.p.flinch', face: 'gasp', ms: 60, ease: 'hold'},
+    {pose: 'typonster.p.daze', face: 'dizzy', ms: 260, contact: true, marks: ['exclaim']},
+    {pose: 'typonster.p.shrug', face: 'cheeky', ms: 240, ease: 'backOut'}, {pose: 'typonster.p.stand', face: 'focused', ms: 140}]},
+  // 🥚 Careful Cargo — cradle: a wrong key, an egg hops → lunge → CUP it (contact = the crack) → wince · unload: at the station, lift the basket, set it down, wipe the brow
+  'typonster.cradle': {tags: ['miss', 'beat'], share: true, ride: 'keep', about: '🥚 a wrong key: an egg hops, lunge, cup it, it cracks anyway, wince', beats: [
+    {pose: 'typonster.p.stand', face: 'neutral', ms: 20}, {pose: 'typonster.p.lunge', face: 'scared', ms: 90, ease: 'cubicOut'},
+    {pose: 'typonster.p.cup', face: 'shock', ms: 70, contact: true, stop: 50, tricks: ['shake'], marks: ['exclaim']},
+    {pose: 'typonster.p.hug', face: 'sad', ms: 300, ease: 'cubicOut'}, {pose: 'typonster.p.stand', face: 'determined', ms: 160}]},
+  'typonster.unload': {tags: ['win', 'happy', 'beat'], share: true, ride: 'keep', about: '🧺 the eggs arrive: lift the basket, set it down soft, wipe the brow', beats: [
+    {pose: 'typonster.p.stand', face: 'focused', ms: 30}, {pose: 'typonster.p.lift', face: 'effort', ms: 160, ease: 'cubicOut'},
+    {pose: 'typonster.p.cup', face: 'focused', ms: 110, contact: true, marks: ['sparkles']},
+    {pose: 'typonster.p.wipe', face: 'relieved', ms: 320, ease: 'backOut'}, {pose: 'typonster.p.wave', face: 'proud', ms: 200}]},
+  // ⚡ Express — race: the green light → crouch, lean in, GRIP the rail (contact = go!), point ahead · win: first at the station → jump, fists up
+  'typonster.race': {tags: ['happy', 'beat'], share: true, ride: 'keep', about: '🚦 green light: lean in, grip the car, point at the station', beats: [
+    {pose: 'typonster.p.stand', face: 'focused', ms: 30}, {pose: 'typonster.p.lean', face: 'determined', ms: 140, ease: 'cubicOut'},
+    {pose: 'typonster.p.grip', face: 'fierce', ms: 60, contact: true, tricks: ['dust']},
+    {pose: 'typonster.p.point', face: 'excited', ms: 280, ease: 'backOut'}, {pose: 'typonster.p.stand', face: 'focused', ms: 120}]},
+  'typonster.win': {tags: ['win', 'happy', 'beat'], share: true, ride: 'keep', about: '🏁 first at the station: crouch, jump, fists up, land proud', beats: [
+    {pose: 'typonster.p.crouch', face: 'excited', ms: 120, ease: 'cubicOut'}, {pose: 'typonster.p.launch', face: 'joy', ms: 90},
+    {pose: 'typonster.p.burst', face: 'star-eyes', ms: 80, contact: true, marks: ['sparkles']},
+    {pose: 'typonster.p.fist', face: 'delighted', ms: 260, ease: 'backOut'}, {pose: 'typonster.p.land', face: 'proud', ms: 160}]}
+}, pools: {'typonster': ['typonster.feed', 'typonster.stoke', 'typonster.bump', 'typonster.deliver', 'typonster.lever', 'typonster.loop', 'typonster.cradle', 'typonster.unload', 'typonster.race', 'typonster.win']}},
+{by: '👾 Typonster chat', block: 'typonster', game: 'typonster', date: '2026-12-11'});
+// 🎭 BLOCK typonster END
+
 // 🎭 BLOCKS END (AvatarActs — add your own 🎭 BLOCK above this line)
