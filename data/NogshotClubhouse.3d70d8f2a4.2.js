@@ -1,0 +1,199 @@
+
+/* 🏠 NogHouse — open({player, av, owned:{id:true}, seen:{id:true}, progress:{feat: n, loopTop, holes, aces…}, badges:[{stat, icon, name, tier, medal}], bag:{driver…}, onSave(bag, seen), onClose(), onMirror()}) · close()
+   Needs NogClubs (NogshotClubs.html) + drawAvatar (UiKit) for the mirror. Bag rule (⭐ pick 1): one club per kind; tapping a slot puts the starter back.
+   🧪 look tests: NogHouse.state {bag, page, seen, mood, said} · NogHouse.swoosh(id) · NogHouse.react(mood) */
+(function(){
+'use strict';
+const CK = () => window.NogClubs, esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LV = ['🌱', '🐣', '🔦', '⚡'], LVN = ['Basic', 'Junior', 'Intermediate', 'Hard'], SET_LVL = {bronze: 1, silver: 2, gold: 3};
+const UNIT = {powerShots: ['💥', 'Power Shot', 'Power Shots'], eagles: ['🦅', 'eagle', 'eagles'], backspinGreens: ['🌀', 'backspin landing', 'backspin landings'], loops: ['🚩', 'Meadow Loop', 'Meadow Loops']};
+/* 🪵 Grandpa Knot: a big knotty tee peg with round glasses, stuck in his old stump. data-m = the moods a part shows (smile · joy · wow · think · sad · wink) */
+const M = (m, svg) => '<g data-m="' + m + '">' + svg + '</g>';
+const KNOT_SVG = '<svg viewBox="0 0 96 134" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+  /* 🏮 his lantern on a hook (warm light = cosy) */
+  '<path d="M10 0 L10 10" stroke="#2A1A0E" stroke-width="2"/><circle class="kglow" cx="10" cy="22" r="15" fill="#FFD27A" opacity=".8" style="filter:blur(4px)"/>' +
+  '<path d="M4 12 L16 12 L18 30 L2 30 Z" fill="#FFE7A3" stroke="#2A1A0E" stroke-width="2" stroke-linejoin="round"/><path d="M3 12 Q10 6 17 12 M2 30 L18 30" stroke="#2A1A0E" stroke-width="2.4" fill="none"/><path d="M10 16 Q7 21 10 26 Q13 21 10 16 Z" fill="#FF9F1C"/>' +
+  /* 🪵 the stump he stands in + shavings */
+  '<path d="M20 116 Q48 108 82 116 L84 132 L18 132 Z" fill="#8E5A2A" stroke="#2A1A0E" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="51" cy="116" rx="31" ry="6" fill="#C9935A" stroke="#2A1A0E" stroke-width="2.4"/>' +
+  '<path d="M38 116 Q51 112 64 116 M44 117 Q51 115 58 117" stroke="#8E5A2A" stroke-width="1.4" fill="none"/>' +
+  '<path d="M8 130 q4 -5 8 0 M86 128 q4 -6 8 -1 M80 133 q3 -4 6 0" stroke="#E8C38E" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+  '<g class="kbob"><g transform="translate(16 6)">' +
+  '<path d="M30 60 L40 60 L37 112 L33 112 Z" fill="#B57A42" stroke="#2A1A0E" stroke-width="2.6" stroke-linejoin="round"/>' +   /* the peg's point (into the stump) */
+  '<path d="M4 16 Q35 28 66 16 L48 58 Q45 66 35 66 Q25 66 22 58 Z" fill="#C88A4E" stroke="#2A1A0E" stroke-width="3" stroke-linejoin="round"/>' +   /* the cup = his head */
+  '<ellipse cx="35" cy="16" rx="31" ry="7" fill="#DDA568" stroke="#2A1A0E" stroke-width="3"/><ellipse cx="35" cy="16" rx="22" ry="3.6" fill="none" stroke="#B57A42" stroke-width="1.4"/>' +
+  '<ellipse cx="17" cy="44" rx="4" ry="2.6" fill="#8E5A2A" stroke="#2A1A0E" stroke-width="1.4"/><ellipse cx="53" cy="50" rx="3" ry="2" fill="#8E5A2A" stroke="#2A1A0E" stroke-width="1.2"/>' +   /* knots */
+  /* brows: normal · raised · sad · one up (think) */
+  M('smile joy wink', '<path d="M18 27 Q24 23 30 27 M40 27 Q46 23 52 27" stroke="#FFFFFF" stroke-width="3.6" fill="none" stroke-linecap="round"/>') +
+  M('wow', '<path d="M18 23 Q24 18 30 23 M40 23 Q46 18 52 23" stroke="#FFFFFF" stroke-width="3.6" fill="none" stroke-linecap="round"/>') +
+  M('sad', '<path d="M18 24 Q24 25 30 29 M40 29 Q46 25 52 24" stroke="#FFFFFF" stroke-width="3.6" fill="none" stroke-linecap="round"/>') +
+  M('think', '<path d="M18 28 Q24 26 30 28 M40 24 Q46 18 52 23" stroke="#FFFFFF" stroke-width="3.6" fill="none" stroke-linecap="round"/>') +
+  '<circle cx="25" cy="34" r="6.5" fill="#E8F6FF" stroke="#2A1A0E" stroke-width="2.4"/><circle cx="45" cy="34" r="6.5" fill="#E8F6FF" stroke="#2A1A0E" stroke-width="2.4"/><path d="M31.5 34 L38.5 34" stroke="#2A1A0E" stroke-width="2.2"/>' +   /* round glasses */
+  M('smile sad', '<circle cx="26" cy="35" r="2.4" fill="#2A1A0E"/><circle cx="44" cy="35" r="2.4" fill="#2A1A0E"/>') +
+  M('think', '<circle cx="27" cy="33" r="2.4" fill="#2A1A0E"/><circle cx="47" cy="32" r="2.4" fill="#2A1A0E"/>') +
+  M('wow', '<circle cx="25" cy="34" r="3.4" fill="#2A1A0E"/><circle cx="45" cy="34" r="3.4" fill="#2A1A0E"/><circle cx="26.4" cy="32.6" r="1.1" fill="#fff"/><circle cx="46.4" cy="32.6" r="1.1" fill="#fff"/>') +
+  M('joy', '<path d="M21.5 36 Q25 31 28.5 36 M41.5 36 Q45 31 48.5 36" stroke="#2A1A0E" stroke-width="2.4" fill="none" stroke-linecap="round"/>') +
+  M('wink', '<circle cx="26" cy="35" r="2.4" fill="#2A1A0E"/><path d="M41.5 35 Q45 37.5 48.5 35" stroke="#2A1A0E" stroke-width="2.4" fill="none" stroke-linecap="round"/>') +
+  M('joy wow smile wink think', '<ellipse cx="18" cy="42" rx="3.6" ry="2" fill="#F29B7A" opacity=".55"/><ellipse cx="52" cy="42" rx="3.6" ry="2" fill="#F29B7A" opacity=".55"/>') +
+  /* mouth (under the moustache): smile · open (wow / talking) · frown · hmm */
+  M('smile joy wink', '<path class="kmo" d="M29 50 Q35 57 41 50 Q35 53 29 50 Z" fill="#7A2E1A" stroke="#2A1A0E" stroke-width="2" stroke-linejoin="round"/>') +
+  M('wow', '<ellipse class="kmo" cx="35" cy="53" rx="4" ry="4.6" fill="#7A2E1A" stroke="#2A1A0E" stroke-width="2"/>') +
+  M('sad', '<path class="kmo" d="M30 55 Q35 50 40 55" stroke="#2A1A0E" stroke-width="2.4" fill="none" stroke-linecap="round"/>') +
+  M('think', '<path class="kmo" d="M31 53 Q36 51 40 54" stroke="#2A1A0E" stroke-width="2.4" fill="none" stroke-linecap="round"/>') +
+  '<path d="M22 46 Q28 41 35 45 Q42 41 48 46 Q43 51 35 48 Q27 51 22 46 Z" fill="#FFFFFF" stroke="#2A1A0E" stroke-width="2"/>' +   /* moustache */
+  /* arms: the left one waves (think = scratches his chin), the right one holds his carving mallet */
+  M('smile joy wow wink sad', '<path d="M16 42 Q6 46 3 56" stroke="#2A1A0E" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M16 42 Q6 46 3 56" stroke="#C88A4E" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="3" cy="57" r="3.6" fill="#C88A4E" stroke="#2A1A0E" stroke-width="1.6"/>') +
+  M('think', '<path d="M16 42 Q14 54 26 56" stroke="#2A1A0E" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M16 42 Q14 54 26 56" stroke="#C88A4E" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="27" cy="56" r="3.6" fill="#C88A4E" stroke="#2A1A0E" stroke-width="1.6"/>') +
+  '<path d="M54 42 Q64 42 66 32" stroke="#2A1A0E" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M54 42 Q64 42 66 32" stroke="#C88A4E" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+  '<g transform="translate(66 31)"><g class="kmal"><g transform="rotate(-25)"><rect x="-2" y="-15" width="4" height="17" rx="1.5" fill="#8E5A2A" stroke="#2A1A0E" stroke-width="1.4"/><rect x="-7" y="-21" width="14" height="7" rx="1.8" fill="#B8C0CF" stroke="#2A1A0E" stroke-width="1.4"/></g></g>' +
+  '<circle cx="0" cy="1" r="3.6" fill="#C88A4E" stroke="#2A1A0E" stroke-width="1.6"/></g>' +
+  '</g></g></svg>';
+/* 🪓 the cracked first club on the wall (tap = his story) */
+const CRACK_SVG = '<svg viewBox="0 0 120 30" aria-hidden="true"><path d="M2 4 L10 12 M118 4 L110 12" stroke="#2A1A0E" stroke-width="2"/><path d="M6 15 L70 12" stroke="#7A4A2A" stroke-width="5" stroke-linecap="round"/><path d="M70 12 L74 18 L78 9 L84 15 L112 13" stroke="#7A4A2A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M104 6 Q118 8 116 18 Q112 24 102 20 Z" fill="#7A4A2A" stroke="#2A1A0E" stroke-width="2"/><path d="M71 6 L76 13 L72 20" stroke="#2A1A0E" stroke-width="1.6" fill="none"/></svg>';
+
+/* ✏️ one club on a canvas — nog-r3-l2: drawn by NogClubs.drawClub (the club design rules), fitted to the canvas */
+function fitCanvas(cv){ const dpr = Math.min(2, window.devicePixelRatio || 1), r = cv.getBoundingClientRect(), W = Math.max(20, r.width), H = Math.max(30, r.height);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); return {g, W, H}; }
+function drawClub(cv, kind, L, opt){ opt = opt || {}; const {g, W, H} = fitCanvas(cv);
+  if(opt.bag){ const s = Math.min(W / 0.72, H / 0.62); g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI); g.translate(-W / 2, -H / 2);   /* 🎒 in the bag the heads stick out the top, like a real golf bag */
+    CK().drawClub(g, kind, L, W - (W * 0.05 + s * 0.44), H * 0.98 - s * 0.98, s, {extra: 0, len: false}); g.restore(); return; }
+  const s = Math.min(H * 0.94 / (0.95 + CK().SHAFT), W / 0.7), ex = Math.max(s * CK().SHAFT, H * 0.95 - s * 0.95), top = H * 0.015, x = W * 0.05 + s * 0.44;   /* 📏 real-long: clubs hang from the peg, shorter clubs end higher */ g.save();
+  CK().drawClub(g, kind, L, x, top, s, {chalk: !!opt.chalk, glow: !!opt.glow, extra: ex}); g.restore(); }
+/* 🐾 the empty hook: raccoon paw prints in the dust (story: someone "borrowed" a putter — 🦝 Swipe, later) */
+function drawPaws(cv){ const {g, W, H} = fitCanvas(cv), s = Math.min(W, H) * 0.16;
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([4, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(W * 0.5, 4); g.lineTo(W * 0.5, H * 0.35); g.stroke(); g.setLineDash([]);
+  [[0.36, 0.5, -0.3], [0.6, 0.64, 0.25], [0.4, 0.8, -0.2], [0.64, 0.94, 0.3]].forEach(([x, y, a]) => { if(y * H + s > H) return; g.save(); g.translate(W * x, H * y); g.rotate(a); g.fillStyle = 'rgba(42,26,14,.75)';
+    g.beginPath(); g.ellipse(0, 0, s * 0.42, s * 0.36, 0, 0, 7); g.fill(); [-0.42, -0.14, 0.14, 0.42].forEach((dx, i) => { g.beginPath(); g.ellipse(dx * s, -s * (i === 0 || i === 3 ? 0.48 : 0.62), s * 0.12, s * 0.16, 0, 0, 7); g.fill(); }); g.restore(); });
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '700 ' + Math.round(s * 1.2) + 'px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('?', W * 0.5, H * 0.42); }
+
+let st = null;
+function open(o){ if(!CK()){ console.error('NogHouse: NogClubs missing'); return; } close(true);
+  const C = CK(), el = document.createElement('div'); el.className = 'nh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', "Grandpa Knot's Club House");
+  st = {o, el, bag: C.bagOf(o.bag), page: 0, pick: null, seen: Object.assign({}, o.seen || {}), raf: 0, mraf: 0, mood: 'smile', said: '', cheer: 0, tk: 0};
+  el.innerHTML = '<div class="nh-top"><div class="nh-title">🏠 Grandpa Knot’s Club House</div><button class="nh-x" data-sound="pop" aria-label="Close">✕</button></div>' +
+    '<div class="nh-body"><div class="nh-rack"><button class="nh-pg" data-pg="-1" aria-label="Back">‹</button><div class="nh-hooks"></div><button class="nh-pg" data-pg="1" aria-label="More">›</button></div>' +
+    '<div class="nh-mid"><div class="nh-knot" role="button" title="Grandpa Knot">' + KNOT_SVG + '</div><div class="nh-say" aria-live="polite"></div>' +
+    '<div class="nh-mirror" role="button" title="Mirror"><canvas></canvas><span class="nm">🪞 ' + esc(o.player || 'You') + '</span><button class="nh-dress" data-sound="pop">👕 Change clothes</button></div>' +
+    '<div class="nh-shelfbox"><div class="nh-crack" role="button" title="The cracked club">' + CRACK_SVG + '</div><div class="nh-shelf"></div></div></div></div>' +
+    '<div class="nh-bag"><div class="lbl">🎒<br>My bag</div><div class="nh-slots"></div><button class="nh-reset" data-sound="pop">🪄 Starter set</button></div><canvas class="nh-fx"></canvas>';
+  document.body.appendChild(el);
+  el.querySelector('.nh-x').onclick = () => close();
+  el.querySelectorAll('.nh-pg').forEach(b => b.onclick = () => { st.page += +b.dataset.pg; rack(); });
+  el.querySelector('.nh-reset').onclick = () => { C.KINDS.forEach(k => st.bag[k] = ''); bagRow(true); rack(); react('joy'); say('Back to my plain old set. They still swing true!'); save(); };
+  el.querySelector('.nh-knot').onclick = () => { react('joy', true); say(hint()); };
+  el.querySelector('.nh-crack').onclick = () => { react('sad'); say('My very first club. I swung too hard once and it cracked. <b>Big power needs a steady hand.</b>'); };
+  el.querySelector('.nh-mirror').onclick = e => { if(e.target.closest('.nh-dress')) return; st.cheer = performance.now(); react('wink'); say(mirrorLine()); };
+  el.querySelector('.nh-dress').onclick = () => { if(o.onMirror){ save(); o.onMirror(); } else say('Change your clothes in your 🏠 room, then come back and show me!'); };
+  setMood('smile'); shelf(); rack(); bagRow(); mirrorLoop();
+  say(o.hello || (anyGift() ? 'Ho ho! Welcome back, ' + esc(o.player || 'golfer') + '! I carved you something. <b>Tap the 🎁 parcel!</b>' : 'Welcome to my barn, ' + esc(o.player || 'golfer') + '! Every club here was made for a special moment. Tap one!'));
+  if(anyGift()) react('wow', true);
+  window.addEventListener('resize', onResize); return api; }
+function onResize(){ if(!st) return; rack(); bagRow(); }
+function close(quiet){ if(!st) return; const o = st.o; cancelAnimationFrame(st.raf); cancelAnimationFrame(st.mraf); clearTimeout(st.tk); clearTimeout(st.mt); window.removeEventListener('resize', onResize); st.el.remove(); st = null; if(!quiet && o.onClose) o.onClose(); }
+function save(){ if(st && st.o.onSave) st.o.onSave(Object.assign({}, st.bag), Object.assign({}, st.seen)); }
+const owns = id => !!(st && st.o.owned && st.o.owned[id]);
+const P = k => Number((st.o.progress || {})[k]) || 0;
+const anyGift = () => Object.keys(st.o.owned || {}).some(id => st.o.owned[id] && !st.seen[id]);
+/* 🪵 Knot's face + body: setMood shows the parts of that mood · react = mood + (hop) for a moment, then back to his smile */
+function setMood(m){ if(!st) return; st.mood = m; st.el.querySelectorAll('.nh-knot [data-m]').forEach(e => { e.style.display = e.dataset.m.split(' ').includes(m) ? '' : 'none'; }); }
+function react(m, hop, ms){ if(!st) return; const k = st.el.querySelector('.nh-knot'); setMood(m); clearTimeout(st.mt);
+  if(hop){ k.classList.remove('hop'); void k.offsetWidth; k.classList.add('hop'); }
+  st.mt = setTimeout(() => { if(!st) return; k.classList.remove('hop'); if(m !== 'smile') setMood('smile'); }, ms || 2600); }
+/* 💬 he talks: the words come in one by one (the full text is there at once, so it reads the same for tests + screen readers) and his mouth moves until the last word */
+function say(html, club){ if(!st || html == null) return; const b = st.el.querySelector('.nh-say');
+  b.innerHTML = '<b>Grandpa Knot:</b> <span class="tx">' + html + '</span>' + (club ? '<span class="nh-perk">👍 ' + esc(club.perk || 'looks only — every club swings the same') + '</span>' + (club.trade ? '<span class="nh-trade">✋ ' + esc(club.trade) + '</span>' : '') + '<button class="nh-try" data-sound="pop">▶ Test swing</button>' : '');
+  let i = 0; const walk = n => { [...n.childNodes].forEach(c => { if(c.nodeType === 3){ const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(w => { if(!w) return; if(/^\s+$/.test(w)){ f.appendChild(document.createTextNode(w)); return; }
+    const s = document.createElement('span'); s.className = 'w'; s.style.animationDelay = Math.min(1800, i++ * 40) + 'ms'; s.textContent = w; f.appendChild(s); }); c.replaceWith(f); } else if(c.nodeType === 1 && c.tagName !== 'BUTTON') walk(c); }); };
+  walk(b.querySelector('.tx')); st.said = b.textContent;
+  const k = st.el.querySelector('.nh-knot'); k.classList.add('talk'); clearTimeout(st.tk); st.tk = setTimeout(() => { if(st) k.classList.remove('talk'); }, Math.min(1800, i * 40) + 280);
+  const t = b.querySelector('.nh-try'); if(t) t.onclick = () => swoosh(club); }
+function hint(){ const got = Object.keys(st.o.owned || {}).filter(owns).length, near = items().filter(c => c.feat && !owns(c.id)).map(c => ({c, f: c.feat === 'longPutt' ? P('longPutt') / c.need : P(c.feat) / c.need})).sort((a, b) => b.f - a.f)[0];
+  if(near && near.f > 0) return 'You are close to the <b>' + esc(near.c.em + ' ' + near.c.name) + '</b>! ' + left(near.c) + '.';
+  return got ? 'Every club on my rack tells a story. Which one is yours today?' : 'Show me a special moment on the course, and I’ll carve you a club for it!'; }
+/* 📈 how far a 🔒 club is: the bar, the line under it, and Knot's words */
+function prog(c){ if(c.paw) return null;
+  if(c.feat === 'longPutt'){ const p = P('longPutt'); return {pct: Math.min(1, p / c.need), txt: 'best ' + p.toFixed(1) + ' / ' + c.need + ' m'}; }
+  if(c.feat){ const p = Math.min(c.need, P(c.feat)), u = UNIT[c.feat] || ['', '', '']; return {pct: p / c.need, txt: p + ' / ' + c.need + ' ' + u[0]}; }
+  const lvl = SET_LVL[c.id], top = (st.o.progress || {}).loopTop; return {lvl, top: top == null ? -1 : +top, pct: Math.max(0, ((top == null ? -1 : +top) + 1) / (lvl + 1))}; }
+function left(c){ if(c.feat === 'longPutt') return 'Your best putt is ' + P('longPutt').toFixed(1) + ' m. Sink one from ' + c.need + ' m';
+  if(c.feat){ const n = Math.max(0, c.need - P(c.feat)), u = UNIT[c.feat] || ['', 'more', 'more']; return n === c.need ? esc(c.how) : 'Only ' + n + ' more ' + u[0] + ' ' + (n === 1 ? u[1] : u[2]); }
+  const lvl = SET_LVL[c.id], top = (st.o.progress || {}).loopTop; return 'Finish the 🚩 Meadow Loop on ' + LV[lvl] + ' ' + LVN[lvl] + ' with ⭐⭐' + (top >= 0 ? ' (your best so far: ' + LV[top] + ')' : ''); }
+/* the rack: earned clubs first, then the sets, then the raccoon's empty hook · per page as many hooks as fit (≥ 3) */
+function items(){ const C = CK(); return C.LIST.concat(C.SETS, [{id: 'paw', paw: true, name: 'Empty hook', em: '🐾'}]); }
+const byId = id => id === 'paw' ? items().slice(-1)[0] : CK().byId(id);
+/* 📱 a tall, narrow rack (phone) gets 2 rows, so each club is drawn bigger */
+function grid(){ const r = st.el.querySelector('.nh-rack').getBoundingClientRect(), cols = Math.max(3, Math.min(9, Math.floor((r.width - 70) / 92))), rows = r.height > 300 && r.height / r.width > 0.7 ? 2 : 1; return {cols, rows}; }
+function rack(){ const C = CK(), all = items(), q = grid(), n = q.cols * q.rows, pages = Math.ceil(all.length / n); st.page = Math.max(0, Math.min(pages - 1, st.page));
+  const [pb, pf] = st.el.querySelectorAll('.nh-pg'); pb.disabled = st.page === 0; pf.disabled = st.page >= pages - 1; pb.style.visibility = pf.style.visibility = pages > 1 ? '' : 'hidden';
+  const box = st.el.querySelector('.nh-hooks'); box.innerHTML = ''; box.style.gridAutoFlow = 'row'; box.style.gridTemplateColumns = 'repeat(' + q.cols + ',minmax(0,1fr))'; box.style.gridTemplateRows = 'repeat(' + q.rows + ',minmax(0,1fr))';
+  all.slice(st.page * n, st.page * n + n).forEach(c => { const own = owns(c.id), h = document.createElement('div'), inBag = c.paw ? false : c.kind ? st.bag[c.kind] === c.id : C.KINDS.every(k => st.bag[k] === c.id), p = own ? null : prog(c);
+    h.className = 'nh-hook' + (c.paw ? ' paw' : own ? '' : ' lock') + (inBag ? ' on' : '') + (st.pick && st.pick.id === c.id ? ' pick' : ''); h.dataset.id = c.id; h.setAttribute('role', 'button');
+    h.innerHTML = '<canvas></canvas>' + (inBag ? '<span class="nh-in">🎒</span>' : '') + '<div class="nh-tag">' + (c.paw ? '🐾 Empty' : own ? esc(c.em + ' ' + c.name) : '🔒 ' + esc(c.name)) + '</div>' +
+      (!p ? '' : c.feat ? '<div class="nh-bar"><i style="width:' + Math.round(100 * p.pct) + '%"></i></div><div class="nh-n">' + esc(p.txt) + '</div>'
+        : '<div class="nh-lad" title="' + esc(c.how) + '">' + LV.map((e, i) => '<i class="' + (i === p.lvl ? 'goal' : i <= p.top ? 'ok' : '') + '">' + e + '</i>').join('') + '</div><div class="nh-n">🚩 Loop on ' + LV[p.lvl] + '</div>') +
+      (own && !st.seen[c.id] ? '<div class="nh-wrap"><b>🎁 New!<br>Tap to unwrap</b></div>' : '');
+    box.appendChild(h); h.onclick = () => tapClub(c, h); });
+  requestAnimationFrame(() => { if(!st) return; box.querySelectorAll('.nh-hook').forEach(h => { const c = byId(h.dataset.id); if(c.paw){ drawPaws(h.querySelector('canvas')); return; } const own = owns(c.id), kind = c.kind || 'driver';
+    drawClub(h.querySelector('canvas'), kind, c.kind ? c : C.look(kind, c.id), {chalk: !own, glow: own}); }); }); }
+function tapClub(c, h){ const C = CK();
+  if(c.paw){ react('think'); say('Hmm! This hook had a putter on it yesterday… and look at these little paw prints in the dust. <b>Somebody sneaky borrowed it!</b>'); return; }
+  st.pick = c;
+  if(!owns(c.id)){ react('think'); say('Not carved yet! ' + left(c) + ', and I’ll make the <b>' + esc(c.name) + '</b> for you.'); rack(); return; }
+  if(!st.seen[c.id]){ st.seen[c.id] = true; save(); confetti(c, h); rack(); react('wow', true, 3200); say(esc(c.knot || 'A shiny new set, just for you!'), c); return; }
+  if(c.kind){ st.bag[c.kind] = c.id; bagRow(c.kind); } else { C.KINDS.forEach(k => { if(!st.bag[k] || C.byId(st.bag[k]).kind !== k) st.bag[k] = c.id; }); bagRow(true); }
+  save(); rack(); react('joy'); say(esc(c.knot || 'The whole set, shining!'), c); }
+function bagRow(popK){ const C = CK(), box = st.el.querySelector('.nh-slots'); box.innerHTML = '';
+  C.KINDS.forEach(k => { const L = C.look(k, st.bag[k]), s = document.createElement('div'); s.className = 'nh-slot' + (st.bag[k] ? ' mine' : '') + (popK === true || popK === k ? ' pop' : ''); s.dataset.k = k; s.setAttribute('role', 'button');
+    s.innerHTML = '<canvas></canvas><small>' + esc((L.id && !L.set ? L.em : C.STARTER[k].em) + ' ' + C.STARTER[k].name) + '</small>'; box.appendChild(s);
+    s.onclick = () => { if(!st.bag[k]){ react('smile'); say('That’s my plain ' + C.STARTER[k].name.toLowerCase() + '. Tap a club on the rack to swap it.'); return; } st.bag[k] = ''; bagRow(k); rack(); save(); react('joy'); say('Plain ' + C.STARTER[k].name.toLowerCase() + ' back in the bag. Good as ever!'); }; });
+  requestAnimationFrame(() => { if(!st) return; box.querySelectorAll('.nh-slot').forEach(s => drawClub(s.querySelector('canvas'), s.dataset.k, C.look(s.dataset.k, st.bag[s.dataset.k]), {bag: true})); }); }
+/* 🏆 the shelf: real numbers from your Nogshot feats (server nogClubsFor_ → progress + badges) · grey = not yet · tap = Knot tells you about it */
+function trophies(){ const o = st.o, b = (o.badges || []).filter(x => x && x.tier), best = b.reduce((m, x) => Math.max(m, x.tier), 0), top = o.progress && o.progress.loopTop != null ? +o.progress.loopTop : -1, loops = P('loops'), eg = P('eagles'), lp = P('longPutt'), ace = P('aces');
+  return [
+    {k: 'badges', em: best ? ['🥉', '🥈', '🥇'][best - 1] : '🏅', v: b.length ? '×' + b.length : '0', on: b.length > 0,
+      say: b.length ? 'Your Nogshot badges: ' + b.map(x => esc(x.medal + ' ' + x.icon + ' ' + x.name)).join(' · ') + '. I polish them every morning!' : 'No golf badges yet. Play a few holes and this spot will shine!'},
+    {k: 'loop', em: '🚩', v: top >= 0 ? LV[top] + ' ×' + loops : loops ? '×' + loops : '—', on: loops > 0,
+      say: loops ? 'You walked my whole 🚩 Meadow Loop ' + loops + (loops === 1 ? ' time' : ' times') + (top >= 0 ? ', best on ' + LV[top] + ' ' + LVN[top] : '') + '. Nine holes! My knees could never.' : 'The 🚩 Meadow Loop is nine holes round my meadow. Finish it and its flag goes up here.'},
+    {k: 'eagle', em: '🦅', v: '×' + eg, on: eg > 0, say: eg ? eg + (eg === 1 ? ' eagle' : ' eagles') + ' — two under par! The eagles nest on my roof, you know.' : 'Score two under par on a par 4 or 5 and an eagle lands here.'},
+    {k: 'putt', em: '🕳️', v: lp ? lp.toFixed(1) + ' m' : '—', on: lp > 0, say: lp ? 'Your longest putt: <b>' + lp.toFixed(1) + ' m</b>. Steady hands!' : 'Sink a long putt and I’ll write how long it was right here.'},
+    {k: 'ace', em: ace ? '🎯' : '❔', v: ace ? '×' + ace : '?', on: ace > 0, say: ace ? 'A HOLE IN ONE! I told the whole meadow about it.' : 'A secret trophy… nobody has won it yet. Maybe one perfect shot?'},
+    {k: 'cup', em: '🏆', v: 'soon', on: false, say: 'I’m keeping this spot for the Meadow Cup trophies. They come with the Tournament!'}]; }
+function shelf(){ const box = st.el.querySelector('.nh-shelf'), T = trophies();
+  box.innerHTML = T.map(x => '<div class="nh-tro' + (x.on ? '' : ' no') + '" role="button" data-k="' + x.k + '"><span class="em">' + x.em + '</span><span class="v">' + esc(x.v) + '</span></div>').join('');
+  box.querySelectorAll('.nh-tro').forEach(e => e.onclick = () => { const x = T.find(t => t.k === e.dataset.k); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); react(x.on ? 'joy' : 'smile', x.on); say(x.say); }); }
+/* 🪞 the mirror: you + the club you tapped (or your bag's driver), the club at its TRUE length next to you (the 3D game's ratio, NogClubs.AV_S) · breathes, cheers when tapped */
+function mirrorLine(){ const C = CK(), pk = st.pick && owns(st.pick.id) ? st.pick : null, n = esc(st.o.player || 'golfer');
+  return pk ? 'Looking sharp, ' + n + '! That ' + esc(pk.em + ' ' + pk.name) + ' suits you.' : 'Looking sharp, ' + n + '! ' + (C.KINDS.some(k => st.bag[k]) ? 'What a golfer with that bag!' : 'Fancy new clothes? Tap 👕.'); }
+function mirrorLoop(){ let last = 0; const step = now => { if(!st) return; st.mraf = requestAnimationFrame(step); if(now - last < 50) return; last = now; drawMirror(now); }; st.mraf = requestAnimationFrame(step); }
+function drawMirror(now){ const cv = st.el.querySelector('.nh-mirror canvas'), r = cv.getBoundingClientRect(); if(!r.width || !r.height) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1); if(cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)){ cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  const C = CK(), pk = st.pick && owns(st.pick.id) ? st.pick : null, kind = pk && pk.kind ? pk.kind : 'driver', L = pk ? (pk.kind ? pk : C.look(kind, pk.id)) : C.look('driver', st.bag.driver);
+  const ch = st.cheer && now - st.cheer < 1400 ? (now - st.cheer) / 1400 : 0, hop = ch ? Math.abs(Math.sin(ch * Math.PI * 2)) * 10 * (1 - ch) : 0;
+  const k = Math.min(r.width / 84, (r.height - 34) / 100), avPx = 88.75 * k, feet = r.height - 30 - hop, ax = r.width * 0.4;
+  g.fillStyle = 'rgba(42,26,14,.14)'; g.beginPath(); g.ellipse(ax, r.height - 29, 22 * k, 5 * k, 0, 0, 7); g.fill();
+  if(typeof drawAvatar === 'function' && st.o.av){ try { drawAvatar(g, {name: '', av: st.o.av, dir: 1}, ax, feet, k, {t: now / 1000, noShadow: true, pose: ch ? {eyes: 'happy'} : undefined}); } catch(e){ console.error('mirror', e); } }
+  const s = C.AV_S(kind, avPx), want = C.AV_RATIO[kind] * avPx; C.drawClub(g, kind, L, Math.min(ax + avPx * 0.42 + s * 0.4, r.width * 0.95 - s * 0.2), r.height - 30 - want, s, {}); }
+/* ▶ test swing: Knot swings his mallet, the club's trail swooshes over the barn (an arc of its shapes, 1.3 s) */
+function swoosh(c){ const C = CK(), L = c.kind ? c : C.look('driver', c.id), tr = L.trail || {style: 'plain', col: '#fff'}, cv = st.el.querySelector('.nh-fx'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const kn = st.el.querySelector('.nh-knot'); kn.classList.remove('swing'); void kn.offsetWidth; kn.classList.add('swing'); setTimeout(() => st && kn.classList.remove('swing'), 1100); react('joy');
+  const W = st.el.clientWidth, H = st.el.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); cancelAnimationFrame(st.raf);
+  const t0 = performance.now(), D = 1300, Q = u => ({x: W * (0.12 + 0.78 * u), y: H * (0.78 - 0.62 * Math.sin(Math.PI * u * 0.92))});
+  const step = now => { if(!st) return; const u = Math.min(1.25, (now - t0) / D); g.clearRect(0, 0, W, H);
+    const head = Math.min(1, u); g.lineCap = 'round'; g.beginPath(); for(let i = 0; i <= 40; i++){ const q = Q(head * i / 40); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
+    g.globalAlpha = Math.max(0, 1 - Math.max(0, u - 1) * 4); g.lineWidth = 7; g.strokeStyle = tr.col; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+    for(let i = 1; i <= 9; i++){ const v = i / 10; if(v > head) break; const q = Q(v); g.save(); g.translate(q.x, q.y + (tr.style === 'feather' || tr.style === 'straw' ? (u - v) * 40 : 0)); C.draw(g, tr.style, tr.col, Math.min(W, H) * 0.07, (u - v) * 2); g.restore(); }
+    const b = Q(head); g.beginPath(); g.arc(b.x, b.y, 7, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#1A2030'; g.stroke(); g.globalAlpha = 1;
+    if(u < 1.25) st.raf = requestAnimationFrame(step); else g.clearRect(0, 0, W, H); };
+  st.raf = requestAnimationFrame(step); }
+/* 🎁 unwrap: a burst of the club's own trail shapes */
+function confetti(c, h){ const C = CK(), L = c.kind ? c : C.look('driver', c.id), tr = L.trail || {style: 'sparkle', col: '#FFD23F'}, cv = st.el.querySelector('.nh-fx'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = st.el.clientWidth, H = st.el.clientHeight, r = h.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bits = Array.from({length: 18}, (_, i) => ({a: i / 18 * 6.28 + Math.random() * 0.4, v: 120 + Math.random() * 160, s: 14 + Math.random() * 12})), t0 = performance.now(); cancelAnimationFrame(st.raf);
+  const step = now => { if(!st) return; const t = (now - t0) / 1000; g.clearRect(0, 0, W, H); if(t > 1.1){ return; }
+    bits.forEach(b => { g.save(); g.globalAlpha = Math.max(0, 1 - t / 1.1); g.translate(x0 + Math.cos(b.a) * b.v * t, y0 + Math.sin(b.a) * b.v * t + 160 * t * t); C.draw(g, tr.style, tr.col, b.s, t * 2); g.restore(); });
+    st.raf = requestAnimationFrame(step); }; st.raf = requestAnimationFrame(step); }
+const api = {open, close, isOpen: () => !!st, get state(){ return st && {bag: Object.assign({}, st.bag), page: st.page, seen: Object.assign({}, st.seen), mood: st.mood, said: st.said}; },
+  swoosh: id => st && swoosh(CK().byId(id)), react: (m, hop) => react(m, hop), version: 'nog-r3b'};
+window.NogHouse = api;
+})();
