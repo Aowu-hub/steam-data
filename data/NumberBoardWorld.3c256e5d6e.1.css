@@ -1,0 +1,53 @@
+
+  body.algw{--aw-brass:#C9973B;--aw-brass2:#E8C26A;--aw-navy:#1E3A66;--aw-chalk:#F4F1E8;--aw-copper:#B86B3B;--aw-iron:#3B3F47;--aw-wood:#8A5A32;}
+  /* 🏛️ menu: the hall (← 1 Story · 6 When: weights you won stay on the scale) */
+  body.algw .aw-hall{width:100%;max-width:520px;margin:4px auto 2px;display:block;border-radius:18px;box-shadow:0 4px 0 rgba(60,36,10,.25);overflow:hidden;}
+  body.algw .aw-hall svg{display:block;width:100%;height:auto;}
+  body.algw .aw-beam{transform-origin:180px 36px;animation:awSettle 2.4s cubic-bezier(.3,1.6,.5,1) .3s both;}
+  @keyframes awSettle{0%{transform:rotate(-7deg);}35%{transform:rotate(4deg);}60%{transform:rotate(-1.6deg);}80%{transform:rotate(.6deg);}100%{transform:rotate(0);}}
+  @media (prefers-reduced-motion:reduce){ body.algw .aw-beam{animation:none;} }
+  body.algw #scr-menu .section-head{color:var(--aw-navy);letter-spacing:.2px;}
+  /* 🏷️ level cards = iron weight tags (← 3 Time: heavier weights, not times of day) */
+  body.algw .levels .lvl.aw-tag{background:linear-gradient(170deg,#F3E2BF 0%,#E6CC97 100%);border-color:#C9A86A;color:#3A2608;padding-top:20px;
+    clip-path:polygon(14% 0,86% 0,100% 9%,100% calc(100% + 16px),0 calc(100% + 16px),0 9%);border-radius:6px 6px 16px 16px;box-shadow:0 4px 0 rgba(90,60,20,.28);}
+  body.algw .levels .lvl.aw-tag::before{content:'';position:absolute;top:6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#FFF8EA;box-shadow:inset 0 1px 2px rgba(0,0,0,.35);}
+  body.algw .levels .lvl.aw-tag .big{display:none;}
+  body.algw .levels .lvl.aw-tag .aw-w{display:block;margin:0 auto 2px;height:66px;width:auto;}
+  body.algw .levels .lvl.aw-tag .aw-kg{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.72rem;color:#6B4A1A;letter-spacing:.3px;}
+  body.algw .levels .lvl.aw-tag .lives,body.algw .levels .lvl.aw-tag .best span{background:rgba(255,248,234,.7);}
+  body.algw .levels .lvl.aw-tag.recommended{border-color:#2E8B57;}
+  body.algw .levels .lvl.aw-tag.hardcore .aw-kg{color:#FFC2C2;}
+  /* 🔩 brass plaques: 👨‍👩‍👧 Family weigh-in · 📡 Two scales · 🏆 Weigh-Off */
+  body.algw .levels .lvl.together,body.algw .levels #full-card{background:linear-gradient(160deg,var(--aw-brass2) 0%,var(--aw-brass) 58%,#A87A28 100%) !important;border:3px solid #8C6420 !important;color:#2E1D05 !important;border-radius:14px !important;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 4px 0 rgba(80,50,10,.35) !important;
+    background-image:radial-gradient(circle at 10px 10px,#6E4E18 2.5px,transparent 3.5px),radial-gradient(circle at calc(100% - 10px) 10px,#6E4E18 2.5px,transparent 3.5px),radial-gradient(circle at 10px calc(100% - 10px),#6E4E18 2.5px,transparent 3.5px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#6E4E18 2.5px,transparent 3.5px),linear-gradient(160deg,var(--aw-brass2) 0%,var(--aw-brass) 58%,#A87A28 100%) !important;}
+  body.algw .levels .lvl.together *,body.algw .levels #full-card *{color:#2E1D05 !important;}
+  body.algw .levels .lvl.together .lives,body.algw .levels #full-card .lives{background:rgba(255,246,220,.45) !important;}
+  body.algw .levels #full-card{background-color:#C9973B !important;}
+  /* 🎮 play: the blueprint table (← 2 Origin) · chalk slate turn line · blueprint note · world words on the buttons (← 5 How) */
+  body.algw #scr-play .arena{background-color:#E9F0F8;background-image:linear-gradient(rgba(30,58,102,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,102,.10) 1px,transparent 1px),linear-gradient(rgba(30,58,102,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(30,58,102,.05) 1px,transparent 1px);background-size:60px 60px,60px 60px,12px 12px,12px 12px;}
+  body.algw .board{box-shadow:0 0 0 3px var(--aw-brass),0 6px 0 rgba(30,58,102,.3);}
+  body.algw .turnbar,body.algw #arena > .turnbar{background:#2F3B3A;color:var(--aw-chalk);border:3px solid var(--aw-wood);border-radius:8px;padding:1px 12px;box-shadow:0 2px 0 rgba(0,0,0,.25);font-weight:600;letter-spacing:.3px;}
+  body.algw #side > .turnbar{width:max-content;max-width:100%;margin:0 auto;}
+  body.algw .msg:not(.good):not(.bad):not(.bot){background:#1E3A66;color:#EAF2FF;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:12px 12px;}
+  body.algw .msg.bot{background:#FFE9A8;color:#5A3A0A;}
+  body.algw .act .aw-lbl{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;}
+  body.algw .act .ww{display:block;line-height:1.05;}
+  body.algw .act .pw{display:block;font-size:.6rem;font-weight:700;opacity:.72;line-height:1;margin-top:1px;}
+  body.algw:not(.algw-kid) .act .pw.aw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  /* 📜 bg-ui2: the 3-panel intro (once per player · tap the hall to see it again) */
+  body.algw .aw-intro{position:fixed;inset:0;z-index:430;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,28,50,.62);}
+  body.algw .aw-in-card{width:100%;max-width:440px;background:#F6ECD6;border:4px solid var(--aw-wood);border-radius:20px;padding:12px 12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45);text-align:center;color:#3A2608;}
+  body.algw .aw-in-card svg{display:block;width:100%;height:auto;border-radius:12px;}
+  body.algw .aw-in-t{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.15rem;margin:10px 4px 2px;line-height:1.25;}
+  body.algw .aw-in-th{font-size:.85rem;font-weight:700;color:#6B4A1A;margin:0 4px 8px;}
+  body.algw .aw-in-dots{display:flex;justify-content:center;gap:6px;margin:4px 0 10px;} body.algw .aw-in-dots i{width:9px;height:9px;border-radius:50%;background:#D8C39A;} body.algw .aw-in-dots i.on{background:var(--aw-brass);}
+  body.algw .aw-in-btns{display:flex;gap:8px;justify-content:center;} body.algw .aw-in-btns button{min-height:46px;padding:8px 18px;font-size:1rem;}
+  body.algw #aw-hall{cursor:pointer;}
+  /* 🧾 bg-ui2: the result = a stamped weigh slip */
+  body.algw .aw-slip{position:relative;margin:2px auto 8px;max-width:320px;background:#FFFDF6;border:1.5px dashed #C9A86A;border-radius:8px;padding:6px 8px 4px;}
+  body.algw .aw-slip svg{display:block;width:100%;height:auto;}
+  body.algw .aw-stamp{position:absolute;right:10px;top:8px;transform:rotate(-12deg);border:3px solid currentColor;border-radius:8px;padding:1px 8px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1rem;letter-spacing:1px;opacity:.88;animation:awStamp .5s cubic-bezier(.2,1.6,.4,1) .35s both;}
+  body.algw .aw-stamp.ok{color:#2E8B57;} body.algw .aw-stamp.no{color:#C0392B;}
+  @keyframes awStamp{0%{transform:rotate(-12deg) scale(2.4);opacity:0;}60%{transform:rotate(-12deg) scale(.92);opacity:.95;}100%{transform:rotate(-12deg) scale(1);opacity:.88;}}
+  @media (prefers-reduced-motion:reduce){ body.algw .aw-stamp{animation:none;} }
