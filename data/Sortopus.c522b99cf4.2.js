@@ -44,16 +44,36 @@ const MODES_BY = {
   market: [
     {k: 'kind', g: 'world', icon: '🍎', name: 'Food + kitchen', type: 'Shop shelves', sub: 'Fruit · veg · drinks · kitchen'},
     {k: 'daily', g: 'world', icon: '🧴', name: 'Daily products', type: 'Daily aisle', sub: 'Care · cleaning · paper'},
-    {k: 'size', g: 'look', icon: '📏', name: 'Small → big', type: 'Line-up steps', sub: 'Line up small, middle, big'}]
+    {k: 'size', g: 'look', icon: '📏', name: 'Small → big', type: 'Line-up steps', sub: 'Line up small, middle, big'},
+    {k: 'match', g: 'look', icon: '🧺', name: 'Match 3', type: 'Shop cubbies', sub: '3 of the same thing clear away'}],   /* 🗄️ sh-1 (Aowu 13:49 "a shelf sorting kind too") */
+  toys: [   /* 🧸 sort-b3 */
+    {k: 'kind', g: 'world', icon: '🧸', name: 'Toy kinds', type: 'Grandpa\'s toy chests', sub: 'Blocks · cars · dolls · balls · animals'},
+    {k: 'shape', g: 'look', icon: '🧩', name: 'Shape', type: 'Shape sorter', sub: 'Each piece through its hole'},
+    {k: 'colour', g: 'look', icon: '🎨', name: 'Colour', type: 'Colour tubs', sub: 'Same colour, same tub'},
+    {k: 'size', g: 'look', icon: '🥣', name: 'Small → big', type: 'Cup stools', sub: 'Nesting cups small, middle, big'}],
+  home: [   /* 🏠 sort-b3 */
+    {k: 'room', g: 'world', icon: '🏠', name: 'Where it belongs', type: 'The new rooms', sub: 'Kitchen · bathroom · school bag · tools'},
+    {k: 'daily', g: 'world', icon: '🧴', name: 'Unpack the shopping', type: 'Kitchen · bathroom · laundry', sub: 'Daily things from Uncle Kaeng'}],
+  space: [   /* 🚀 sort-b3 */
+    {k: 'kind', g: 'world', icon: '🛰️', name: 'Cargo bays', type: 'Neon cargo bays', sub: 'Fuel · food · tools · science'},
+    {k: 'weight', g: 'world', icon: '⚖️', name: 'Balance', type: 'Cargo hold', sub: 'Heavy low, light high'},
+    {k: 'shape', g: 'look', icon: '🔷', name: 'Shape ports', type: 'Hull ports', sub: 'Each crate to its shape'},
+    {k: 'size', g: 'look', icon: '🪨', name: 'Small → big', type: 'Floor hatches', sub: 'Moon rocks small, middle, big'}]
 };
+/* 🗄️ sh-2: every stop's own shelf — 🧺 Match 3 + 🌈 Tidy shelf (rows by kind / colour), named from its story (Shelf Tidy pitch §1) */
+const SHELF_MODES = {sea: ['Crate cubbies', 'Rainbow crates', 'Rows by colour'], laundry: ['Linen cupboard', 'Rainbow cupboard', 'Rows by colour'], market: [null, 'Shop aisle', 'Rows by kind'],
+  toys: ['Toy cubbies', 'Toy shelf', 'Rows by kind'], home: ['New pantry', 'New bookcase', 'Rows by room'], space: ['Magnet racks', 'Cargo racks', 'Rows by kind']};
+Object.keys(SHELF_MODES).forEach(k => { const [m, t, sub] = SHELF_MODES[k], L = MODES_BY[k];
+  if(m && !L.some(x => x.k === 'match')) L.push({k: 'match', g: 'look', icon: '🧺', name: 'Match 3', type: m, sub: '3 of the same thing clear away'});
+  if(!L.some(x => x.k === 'tidy')) L.push({k: 'tidy', g: 'world', icon: '🌈', name: 'Tidy shelf', type: t, sub: sub + ' · each row its own'}); });
 const modesOf = w => MODES_BY[w] || MODES_BY.sea;
 const MODES = [].concat(...Object.values(MODES_BY)).filter((m, i, a) => a.findIndex(x => x.k === m.k) === i);
-window.MODE_TYPE = {colour: 'Paint jars', shape: 'Shell drawers', trash: '4 Thai bins', wash: 'Wash baskets', kind: 'Drawers · shelves', pair: 'Washing line', pattern: 'Swatch baskets', daily: 'Daily aisle', size: 'Line-up steps', season: 'Door rack'};
+window.MODE_TYPE = {colour: 'Paint jars', shape: 'Shell drawers', trash: '4 Thai bins', wash: 'Wash baskets', kind: 'Drawers · shelves', pair: 'Washing line', pattern: 'Swatch baskets', daily: 'Daily aisle', size: 'Line-up steps', season: 'Door rack', room: 'The new rooms', weight: 'Cargo hold', match: 'Shop cubbies', tidy: 'Tidy shelf'};
 const fixMode = () => { const ms = modesOf(PICK.world); if(!ms.some(m => m.k === PICK.mode)) PICK.mode = ms[0].k; return ms.find(m => m.k === PICK.mode); };
 const PART_OF = mode => null;   // 🌱 born split: the stops past 🌊 arrive as SortopusItems_<world> parts (🧊) + rows in SortopusWorlds
 function levelFor(i, sizeKey){
   const L = Object.assign({}, LEVELS[i]), Z = MAP_SIZES.find(z => z.k === sizeKey) || MAP_SIZES[0];
-  L.size = Z.k; L.n = Z.n || L.n; L.sizeMult = Z.mult; L.theme = (Z.k === 'std' ? L.n : Z.n) + ' items'; return L;   /* the crate size goes in the Archive Theme column */
+  L.size = Z.k; L.n = Z.n || L.n; const dk = ENG.dropOf(WS.get(PICK.world), PICK.mode); if(dk === 'cubby' && ENG.cubbyPlan) L.n = ENG.cubbyPlan(i, Z.k).n; if(dk === 'tidy' && ENG.tidyPlan) L.n = ENG.tidyPlan(i).n;   /* 🧺 Match 3: the shelf's own count (kinds × 3) */ L.sizeMult = Z.mult; L.theme = (Z.k === 'std' ? L.n : Z.n) + ' items'; return L;   /* the crate size goes in the Archive Theme column */
 }
 const tr = (en, th) => PICK.lang === 'th' ? (th || en) : en;   /* 🔤 TH / EN: one language at a time (pitch §1) */
 
@@ -71,7 +91,11 @@ function showScreen(name){
   if(SCENE) SCENE.sleep(name !== 'play');
 }
 function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
-function canPlay(i){ if(LEVELS[i].soon) return false; const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+/* sh-1b: 🧺 Match 3 opens ⚡ Hard + 🌋 Extreme already (the 5 × 4 shelf wall, Aowu 14:27) — every other rule keeps them `soon` */
+const CUB_BLURB = {hard: ['5 × 4 shelf · Sortopus inside', 'ชั้น 5 × 4 · ซอร์โทปัสอยู่ข้างใน'], extreme: ['5 × 4 · 2 glass doors', '5 × 4 · ประตูกระจก 2 บาน']};
+const cubbyMode = () => ENG.dropOf(WS.get(PICK.world), PICK.mode) === 'cubby';
+const soonOf = i => !!LEVELS[i].soon && !(cubbyMode() && ENG.cubbyOpen && ENG.cubbyOpen(i));
+function canPlay(i){ if(soonOf(i)) return false; const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
 function renderPlayers(){
   const box = $('player-list'); box.innerHTML = '';
   if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
@@ -131,10 +155,11 @@ function renderSetup(){
     b.dataset.k = m.k; mb.appendChild(b); });
   // 🎚️ 4. levels = later hours of the stop's day (⏳)
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player), W = WS.get(PICK.world);
+  if(!canPlay(PICK.lvl)) PICK.lvl = 0;   /* (a ⚡ 🌋 pick from 🧺 Match 3 → back to 🌱 on another rule) */
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, tm = (W.time || [])[i] || {};
     const b = card('lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''), '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + UI.esc(tr(L.name, L.th)) + '</div><div class="goal">' + UI.esc(tr(tm.en || '', tm.th)) + ' · ' + L.age + '</div><div class="sub">' + UI.esc(L.soon ? tr('Coming soon', 'เร็ว ๆ นี้') : tr(L.blurb, L.thb)) + '</div>',
-      () => { if(!open){ UISound.play('error'); UI.toast(L.soon ? tr('This level comes soon! 🚧', 'ด่านนี้มาเร็ว ๆ นี้! 🚧') : tr('Clear the level before to unlock it 🔓', 'ผ่านด่านก่อนหน้าก่อนนะ 🔓')); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); }, open ? 'pop' : 'none');
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + UI.esc(tr(L.name, L.th)) + '</div><div class="goal">' + UI.esc(tr(tm.en || '', tm.th)) + ' · ' + L.age + '</div><div class="sub">' + UI.esc(soonOf(i) ? tr('Coming soon', 'เร็ว ๆ นี้') : L.soon && CUB_BLURB[L.k] ? tr(CUB_BLURB[L.k][0], CUB_BLURB[L.k][1]) : tr(L.blurb, L.thb)) + '</div>',
+      () => { if(!open){ UISound.play('error'); UI.toast(soonOf(i) ? tr('This level comes soon! 🚧', 'ด่านนี้มาเร็ว ๆ นี้! 🚧') : tr('Clear the level before to unlock it 🔓', 'ผ่านด่านก่อนหน้าก่อนนะ 🔓')); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); }, open ? 'pop' : 'none');
     b.dataset.i = i; lb.appendChild(b); });
   // ⚙️ 5. options: 🔤 sign language · 💡 helper hints
   const ob = $('opt-list'); ob.innerHTML = '';
@@ -175,10 +200,11 @@ function signSet(){
 
 /* ================= the round ================= */
 let SEED = 0;
+function lookShut(){ $('so-look').classList.remove('on'); $('so-dim').classList.remove('on'); if(SCENE && SCENE.lookUid && SCENE.lookUid()) SCENE.look(null); }
 function startGame(lvl){
-  hideResult(); if(Cover) Cover.hide();
+  lookShut(); hideResult(); if(Cover) Cover.hide();
   const L = levelFor(lvl, PICK.size), W = WS.get(PICK.world); skinWorld(W.k);
-  const catalog = IT && IT.list ? IT.list(W.k) : null;
+  const catalog = IT && IT.list ? IT.list(W.k).concat(...(W.join || []).map(w => IT.list(w))) : null;   /* sort-b3: 🏠 borrows the 🛒 market's daily things (world.join) */
   const seed = Number(new URLSearchParams(location.search).get('seed')) || ((Date.now() >>> 0) ^ 0x5eed) + (SEED++);
   const M = ENG.round({world: W, rule: PICK.mode, lvl, size: PICK.size, seed, catalog});
   G = {lvl, M, L, W, pz: {}, paused: false, idle: 0, done: false, ended: false, seen: seenFacts(), my: (G && G.my || 0) + 1};
@@ -190,7 +216,7 @@ function startGame(lvl){
     F.fit(); F.play({M, world: W, lvl, lang: PICK.lang, on: (type, d) => onScene(type, d, my)}); F.sleep(false);
     G.mood = startMood(); calloutSetup();
     const GUIDE = {peg: ['👆 Hang each sock next to its twin!', '👆 แขวนถุงเท้าคู่กับตัวที่เหมือนกัน!'], lineup: ['👆 Small on the small step, big on the big step!', '👆 ของเล็กวางขั้นเล็ก ของใหญ่วางขั้นใหญ่!'],
-      shelf: ['👆 Put each thing on the shelf with the same picture!', '👆 วางของบนชั้นที่มีรูปเหมือนกัน!'], bin: ['👆 Drag each thing to the place with the same picture!', '👆 ลากของไปที่ที่มีรูปเหมือนกัน!']}[M.drop] || [];
+      shelf: ['👆 Put each thing on the shelf with the same picture!', '👆 วางของบนชั้นที่มีรูปเหมือนกัน!'], cubby: ['👆 Put 3 of the same thing in one cubby!', '👆 วางของเหมือนกัน 3 ชิ้นในช่องเดียว!'], tidy: ['👆 Move each thing to the row with its label!', '👆 ย้ายของไปแถวที่มีป้ายเหมือนกัน!'], bin: ['👆 Drag each thing to the place with the same picture!', '👆 ลากของไปที่ที่มีรูปเหมือนกัน!']}[M.drop] || [];
     UI.banner && UI.banner(L.guided ? tr(GUIDE[0], GUIDE[1]) : tr(WS.SIGN[M.rule].en + '!', WS.SIGN[M.rule].th + '!'), {icon: WS.SIGN[M.rule].icon});
   });
 }
@@ -201,6 +227,7 @@ function onScene(type, d, my){
     ENG.tick(M, d); G.idle += d; if(window.SO_AUTO) autoStep(d);
     drain(); hintTick(); hud(); moodTick(); return; }
   if(type === 'poke'){ G.idle = 0; return; }
+  if(type === 'look'){ G.idle = 0; lookCard(d); return; }
   if(type === 'take'){ const ok = ENG.take(M, d); drain(); return ok; }
   if(type === 'put'){ G.idle = 0; const r = ENG.put(M, d.uid, d.to); drain(); return r; }
   return null;
@@ -218,20 +245,36 @@ function drain(){
     if(e.type === 'float'){ UISound.play('bump'); SCENE && SCENE.fx('float', e); const sg = $('so-sign'); sg.classList.remove('wig'); void sg.offsetWidth; sg.classList.add('wig'); say(tr('Oops — look at the picture!', 'อุ๊ย — ดูรูปอีกทีนะ!'), 'small'); }
     if(e.type === 'streak'){ SCENE && SCENE.fx('streak', e); say(tr(e.n + ' in a row! 🐙 juggles!', 'ถูก ' + e.n + ' ครั้งติด! 🐙 โยนของเล่น!'), 'good'); }
     if(e.type === 'set'){ UISound.play('success'); SCENE && SCENE.fx('set', e); const f = G.W.friend.short || [G.W.friend.en, G.W.friend.th];
-      say(M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
-    if(e.type === 'full'){ UISound.play('bump'); say(M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
+      say(M.drop === 'tidy' ? tr('A whole row is tidy! 🌈', 'จัดครบหนึ่งแถวแล้ว! 🌈') : M.drop === 'cubby' ? (e.streak >= 3 ? tr(e.streak + ' matches in a row! 🐙 juggles!', 'จับคู่ติดกัน ' + e.streak + ' ครั้ง! 🐙 โยนของเล่น!') : tr('3 the same! ' + f[0] + ' packs them 🧺', 'ครบ 3 ชิ้น! ' + f[1] + 'เก็บใส่ตะกร้า 🧺')) : M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
+    if(e.type === 'up'){ UISound.play('whoosh'); SCENE && SCENE.fx('up', e); say(tr('The back row comes forward 🔦', 'แถวหลังเลื่อนขึ้นมาแล้ว 🔦'), 'small'); }
+    if(e.type === 'open'){ UISound.play('success'); SCENE && SCENE.fx('open', e); say(tr('The glass door opens! 🚪', 'ประตูกระจกเปิดแล้ว! 🚪'), 'good'); }
+    if(e.type === 'full'){ UISound.play('bump'); if(M.drop === 'cubby') SCENE && SCENE.fx('full', e); say(M.drop === 'tidy' ? tr('That cubby is full — try the next one in the row', 'ช่องนี้เต็มแล้ว — ลองช่องถัดไปในแถว') : M.drop === 'cubby' ? (M.targets[e.i] && M.targets[e.i].glass && M.sets < M.targets[e.i].glass ? tr('The glass door opens after ' + M.targets[e.i].glass + ' matches 🚪', 'ประตูกระจกจะเปิดเมื่อจับครบ ' + M.targets[e.i].glass + ' ชุด 🚪') : tr('That cubby is full — 3 spots only', 'ช่องนี้เต็มแล้ว — ใส่ได้ 3 ชิ้น')) : M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
     if(e.type === 'win'){ UISound.play('success'); SCENE && SCENE.fx('win', e); }
   });
 }
 /* 💡 help by level (pitch §4): 🌱 the item glows + 👆 + its target glows · 🐣 the target glows after 3 s · 🔦 Sortopus points after 5 s · 🪵 suggest the Table after 5 s (🌱 🐣) */
 function hintTick(){
-  const M = G.M, L = M.L, h = PICK.hints ? ENG.hint(M) : null; if(!SCENE) return;
+  const M = G.M, L = M.L; let h = PICK.hints ? ENG.hint(M) : null; if(!SCENE) return;
   let kind = null;
   if(h && L.help === 'glow') kind = 'glow'; else if(h && L.help === 'late' && G.idle > 3) kind = 'target'; else if(h && L.help === 'point' && G.idle > 5) kind = 'point';
-  if(M.hand && h) h.i = ENG.rightOf(M, M.hand);
+  if(M.hand && h) h = Object.assign({}, h, {uid: M.hand, i: ENG.rightOf(M, M.hand)});
   SCENE.hint(kind ? h : null, kind);
   $('so-tchip').classList.toggle('on', !!(PICK.hints && (L.k === 'basic' || L.k === 'junior') && G.idle > 5 && M.table.some(u => u == null) && !M.hand));
 }
+/* 🔍 the look-closer card: name (TH + EN) · its traits as stickers · one short fact (🧊 card(id).fact) */
+const LOOK_TAGS = [['colour', 'COL_NAME'], ['shape', 'SHAPE_NAME'], ['pattern', 'PATTERN_NAME'], ['season', 'SEASON_NAME'], ['trash', null], ['wash', 'WASH_NAME'], ['size', 'SIZE_NAME'], ['room', 'ROOM_NAME'], ['weight', 'WEIGHT_NAME']];   /* + 🏠 🚀 sort-b3 */
+function lookCard(d){ const el = $('so-look'), dm = $('so-dim'); if(!d.on){ el.classList.remove('on'); dm.classList.remove('on'); setPaused(false, 'look'); return; }
+  if(d.r) dm.style.background = 'radial-gradient(circle at ' + Math.round(d.x) + 'px ' + Math.round(d.y) + 'px, rgba(16,20,42,0) 0, rgba(16,20,42,0) ' + Math.round(d.r) + 'px, rgba(16,20,42,.55) ' + Math.round(d.r * 1.6) + 'px)'; dm.classList.add('on'); if(d.refit) return;
+  const it = G.M.items[d.uid]; if(!it) return; const c = (IT && IT.card && IT.card(it.id)) || {}, nm = c.name || {en: it.en, th: it.th}, t = Object.assign({}, it.traits);
+  if(G.W.k === 'laundry' && ENG.washOf && (t.kind && ['top', 'coat', 'pants', 'shorts', 'dress', 'skirt', 'towel', 'scarf'].includes(t.kind))) t.wash = t.wash || ENG.washOf(t);
+  el.querySelector('.nm').textContent = tr(nm.en, nm.th); el.querySelector('.nm2').textContent = PICK.lang === 'th' ? (nm.en || '') : (nm.th || '');
+  const tags = el.querySelector('.tags'); tags.innerHTML = '';
+  const keys = ['colour', 'shape'].concat(G.W.rules || []);   /* only what this stop sorts by (+ colour · shape) */
+  LOOK_TAGS.forEach(([k, map]) => { const v = t[k]; if(v == null || k === 'size' || !keys.includes(k) || !IT || !IT.sticker) return; let cv = null; try { const sc = IT.sticker(k, v, {px: 96}); if(sc && sc.width){ cv = document.createElement('canvas'); cv.width = sc.width; cv.height = sc.height; cv.getContext('2d').drawImage(sc, 0, 0); } } catch(e){} if(!cv) return;
+    const w = k === 'trash' ? (WS.BINS[v] ? [WS.BINS[v].en, WS.BINS[v].th] : [v]) : ((WS[map] || {})[v] || [v]); const b = document.createElement('div'); b.className = 'tag'; b.appendChild(cv);
+    b.insertAdjacentHTML('beforeend', '<span>' + UI.esc(tr(w[0], w[1])) + '</span>'); tags.appendChild(b); });
+  const f = c.fact || it.fact; el.querySelector('.fx').textContent = f ? '💡 ' + tr(f.en, f.th) : '';
+  $('so-look-go').textContent = '✋ ' + tr('Sort it', 'เอาไปเก็บ'); el.classList.add('on'); setPaused(true, 'look'); }
 function factCard(it){ const el = $('so-fact'); el.querySelector('.tx').textContent = tr(it.fact.en, it.fact.th); el.classList.add('on'); clearTimeout(G.factT); G.factT = setTimeout(() => el.classList.remove('on'), 4200); }
 const SEEN_KEY = () => 'sp_sortopus_facts:' + S.player;
 function seenFacts(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY()) || '{}'); }catch(e){ return {}; } }
@@ -240,7 +283,7 @@ function saveSeen(o){ try{ localStorage.setItem(SEEN_KEY(), JSON.stringify(o)); 
 function autoStep(dt){ G.autoT = (G.autoT || 0) - dt; if(G.autoT > 0) return; G.autoT = 0.35; const M = G.M;
   if(M.hand){ ENG.put(M, M.hand, {kind: 'back'}); return; } const h = ENG.hint(M); if(!h) return; if(ENG.take(M, h.uid)) ENG.put(M, h.uid, h.i < 0 ? {kind: M.items[h.uid].from.kind === 'table' ? 'back' : 'table'} : {kind: 'target', i: h.i}); }
 function hud(){
-  const M = G.M; BAR.count('sorted', '📦', M.sorted + '/' + M.total, tr('Things home', 'ของที่กลับบ้าน'));
+  const M = G.M, cb = M.drop === 'cubby'; BAR.count('sorted', cb ? '🧺' : '📦', M.sorted + '/' + M.total, cb ? tr('Things packed', 'ของที่เก็บแล้ว') : tr('Things home', 'ของที่กลับบ้าน'));
   if(!M.L.guided){ BAR.score(M.score); }
   if(M.L.par) BAR.time(Math.floor(M.t));
 }
@@ -258,7 +301,7 @@ function leavePlay(){
   setPaused(true, 'leave');
   UI.confirm({icon: '◀', title: tr('Leave the shop?', 'ออกจากร้าน?'), body: tr('The things you sorted are saved.', 'ของที่แยกแล้วจะถูกบันทึกไว้'), okText: tr('Leave', 'ออก'), cancelText: tr('Keep sorting', 'แยกต่อ')}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
 }
-function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} if(SCENE) SCENE.stop(); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ lookShut(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} if(SCENE) SCENE.stop(); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
   if(!G || G.done) return; G.done = true; const thisGame = G, M = G.M, L = G.L, W = G.W, secs = Math.max(1, Math.round(M.t)), cleared = M.cleared;
@@ -267,10 +310,11 @@ function finishGame(quiet){
   const stats = {sorted: M.sorted, bestStreak: M.best, trashSaved: M.trash, tableUses: M.tableUses, worldsClean: cleared ? 1 : 0, games: 1};
   if(M.sorted > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared, stats});
   if(quiet) return;
-  const hasNext = cleared && G.lvl < LEVELS.length - 1 && !LEVELS[G.lvl + 1].soon, rows = [['📦', M.sorted + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
-  if(M.L.k !== 'basic') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
+  const hasNext = cleared && G.lvl < LEVELS.length - 1 && !soonOf(G.lvl + 1), rows = [['📦', M.sorted + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
+  if(M.L.k !== 'basic' && M.drop !== 'cubby') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
+  if(M.drop === 'cubby') rows.push(['✋', M.moves + ' ' + tr('shelf moves', 'ครั้งที่ย้ายของ') + (M.L.k !== 'basic' ? ' · ⭐⭐⭐ ≤ ' + M.par : '')]);
   if(M.tableUses) rows.push(['🪵', M.tableUses + ' ' + tr('on the Table', 'วางบนโต๊ะ')]);
-  if(M.sets) rows.push([M.drop === 'peg' ? '🧦' : '📏', M.sets + ' ' + tr(M.drop === 'peg' ? 'pairs folded' : 'line-ups done', M.drop === 'peg' ? 'คู่ที่พับแล้ว' : 'ชุดที่เรียงครบ')]);
+  if(M.sets) rows.push([M.drop === 'peg' ? '🧦' : M.drop === 'cubby' ? '🧺' : M.drop === 'tidy' ? '🌈' : '📏', M.sets + ' ' + tr(M.drop === 'peg' ? 'pairs folded' : M.drop === 'cubby' ? 'matches packed' : M.drop === 'tidy' ? 'rows tidy' : 'line-ups done', M.drop === 'peg' ? 'คู่ที่พับแล้ว' : M.drop === 'cubby' ? 'ชุดที่เก็บแล้ว' : M.drop === 'tidy' ? 'แถวที่จัดแล้ว' : 'ชุดที่เรียงครบ')]);
   if(M.rule === 'trash') rows.push(['♻️', tr('you kept ' + M.trash + ' things out of the sea', 'เก็บขยะออกจากทะเล ' + M.trash + ' ชิ้น')]);
   rows.push(['⏱', secs + ' s']);
   setTimeout(() => {
