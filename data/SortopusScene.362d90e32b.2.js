@@ -86,7 +86,110 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     const g = b.mesh(undefined, false); g.name = 'shop'; SHOP.add(g);
     const sb = new Bld(); for(let k = 0; k < 9; k++) sb.add(G.box, k % 2 ? '#A7B0BA' : '#BCC4CD', M(0, k * 0.36, 0, 0, 0, 0, 24, 0.36, 0.12));
     SHUTTER = sb.mesh(undefined, false); SHUTTER.position.set(0, 0.2, -6.0); SHOP.add(SHUTTER); }
-  const WORLD_SET = {sea: BEACH, laundry: YARD, market: SHOP};
+  /* ================= 🧸 the toy room at bedtime (sort-b3, built once): plank floor · night-sky window · Bobo's bed · Grandpa's old toy chest · the night-light + star mobile glow as the lamp dims (← 🌱 hand-me-down toys, ⏳ lights dim per level) ================= */
+  const TOYROOM = new T.Group(); TOYROOM.visible = false; scene.add(TOYROOM);
+  const TOYGLOW = [], WINSKY = new T.MeshBasicMaterial({color: '#8E6FB0'});
+  { const b = new Bld(), wood = '#D9A877', seam = '#B98A5A';
+    b.add(G.box, wood, M(0, -0.3, 2, 0, 0, 0, 60, 0.6, 30));
+    for(let k = -14; k <= 14; k++) b.add(G.box, seam, M(k * 1.1, 0.002, 2, 0, 0, 0, 0.04, 0.01, 30));   /* floor planks */
+    b.add(G.cyl8, '#F6C9D6', M(0, 0.01, -0.6, 0, 0, 0, 11, 0.02, 6.2)).add(G.cyl8, '#FFE3EA', M(0, 0.02, -0.6, 0, 0, 0, 9.6, 0.02, 5.2));   /* the round rug */
+    b.add(G.box, '#B9C9EC', M(0, 3.2, -7.4, 0, 0, 0, 30, 6.4, 0.3)).add(G.box, '#F4E3C6', M(0, 0.25, -7.2, 0, 0, 0, 30, 0.5, 0.12));   /* wallpaper + skirting */
+    for(let k = 0; k < 24; k++){ const x = -13 + (k * 5.3) % 26, y = 1.4 + (k * 2.3) % 4.6; if(Math.abs(x - 3.6) < 2.2 && y > 2.2) continue; b.add(G.cone5, '#FFF4C2', M(x, y, -7.24, Math.PI / 2, 0, 0, 0.26, 0.04, 0.26)); }   /* little stars on the wallpaper */
+    /* 🪟 the window (night comes in per level) */
+    b.add(G.box, '#FFFFFF', M(3.6, 3.6, -7.22, 0, 0, 0, 3.4, 2.6, 0.12)).add(G.box, '#FFFFFF', M(3.6, 3.6, -7.12, 0, 0, 0, 0.1, 2.4, 0.06)).add(G.box, '#FFFFFF', M(3.6, 3.6, -7.12, 0, 0, 0, 3.2, 0.1, 0.06));
+    [2.0, 5.2].forEach(x => b.add(G.box, '#7FA8E8', M(x, 3.5, -7.0, 0, 0, 0, 0.7, 3.2, 0.12)));   /* curtains */
+    /* 🛏️ Bobo's bed (left back): frame · mattress · blanket · pillow + Bobo the teddy */
+    b.add(G.box, '#B0794A', M(-5.6, 0.45, -5.4, 0, 0, 0, 2.6, 0.5, 3.4)).add(G.box, '#B0794A', M(-5.6, 1.1, -7.05, 0, 0, 0, 2.7, 1.8, 0.2))
+     .add(G.box, '#FFFFFF', M(-5.6, 0.82, -5.4, 0, 0, 0, 2.4, 0.26, 3.2)).add(G.box, '#7FB8F0', M(-5.6, 0.98, -4.95, 0, 0, 0, 2.5, 0.16, 2.3)).add(G.box, '#FFE14A', M(-5.6, 1.07, -4.95, 0, 0, 0, 2.5, 0.02, 0.3))
+     .add(G.ico1, '#FFF6E6', M(-5.6, 1.08, -6.45, 0, 0, 0, 1.6, 0.36, 0.7));
+    const bear = '#9A6236', cr = '#F5DDB4';
+    b.add(G.ico1, bear, M(-5.6, 1.5, -6.3, 0, 0, 0, 0.62, 0.7, 0.55)).add(G.ico1, bear, M(-5.6, 2.05, -6.25, 0, 0, 0, 0.56, 0.52, 0.5)).add(G.ico1, cr, M(-5.6, 1.98, -6.0, 0, 0, 0, 0.24, 0.18, 0.14))
+     .add(G.ico1, bear, M(-5.85, 2.3, -6.3, 0, 0, 0, 0.2, 0.2, 0.14)).add(G.ico1, bear, M(-5.35, 2.3, -6.3, 0, 0, 0, 0.2, 0.2, 0.14))
+     .add(G.box, '#2A2430', M(-5.72, 2.1, -6.01, 0, 0, 0.3, 0.1, 0.02, 0.02)).add(G.box, '#2A2430', M(-5.48, 2.1, -6.01, 0, 0, -0.3, 0.1, 0.02, 0.02))   /* sleepy eyes */
+     .add(G.ico1, bear, M(-5.95, 1.45, -6.05, 0, 0, 0.5, 0.22, 0.4, 0.22)).add(G.ico1, bear, M(-5.25, 1.45, -6.05, 0, 0, -0.5, 0.22, 0.4, 0.22));
+    /* 🧰 Grandpa's old toy chest (right back) with the cousins' hand-me-down toys on top · 🥁 Tik the toy drummer */
+    b.add(G.box, '#C98E5A', M(5.6, 0.6, -6.2, 0, 0, 0, 2.6, 1.2, 1.4)).add(G.box, '#A8743F', M(5.6, 1.25, -6.2, 0, 0, 0, 2.7, 0.14, 1.5)).add(G.box, '#E8453C', M(5.6, 0.75, -5.48, 0, 0, 0, 2.62, 0.2, 0.04))
+     .add(G.box, '#FFD02E', M(5.6, 0.75, -5.45, 0, 0, 0, 0.3, 0.3, 0.04));
+    b.add(G.cyl8, '#E8453C', M(5.0, 1.7, -6.1, 0, 0, 0, 0.36, 0.7, 0.36)).add(G.ico1, '#FFD9B8', M(5.0, 2.2, -6.1, 0, 0, 0, 0.3, 0.3, 0.3)).add(G.cyl8, '#2A2430', M(5.0, 2.5, -6.1, 0, 0, 0, 0.28, 0.4, 0.28))
+     .add(G.cyl8, '#FFFFFF', M(5.0, 1.55, -5.8, Math.PI / 2, 0, 0, 0.42, 0.2, 0.42)).add(G.cyl8, '#2F7FE8', M(5.0, 1.55, -5.8, Math.PI / 2, 0, 0, 0.46, 0.06, 0.46));   /* Tik + his drum */
+    b.add(G.box, '#3DBB4F', M(6.1, 1.55, -6.3, 0, 0.3, 0, 0.5, 0.5, 0.5)).add(G.box, '#2F7FE8', M(6.2, 2.05, -6.3, 0, -0.2, 0, 0.42, 0.42, 0.42)).add(G.ico1, '#FF8A1E', M(6.6, 1.5, -5.9, 0, 0, 0, 0.42, 0.42, 0.42));
+    /* 🌙 bedside table + night-light (glows more as the room gets dark) */
+    b.add(G.box, '#C99460', M(-3.6, 0.5, -6.6, 0, 0, 0, 0.9, 1.0, 0.9)).add(G.cyl8, '#8FD0E8', M(-3.6, 1.15, -6.6, 0, 0, 0, 0.3, 0.3, 0.3));
+    const g = b.mesh(undefined, false); g.name = 'toyroom'; TOYROOM.add(g);
+    const win = new T.Mesh(new T.PlaneGeometry(3.1, 2.3), WINSKY); win.position.set(3.6, 3.6, -7.15); TOYROOM.add(win);
+    const moon = new T.Mesh(new T.CircleGeometry(0.32, 20), new T.MeshBasicMaterial({color: '#FFF6C8'})); moon.position.set(4.5, 4.3, -7.13); TOYROOM.add(moon); TOYGLOW.push({m: moon, k: 'moon'});
+    const nl = new T.Mesh(new T.SphereGeometry(0.28, 14, 10), new T.MeshBasicMaterial({color: '#FFE9A0'})); nl.position.set(-3.6, 1.45, -6.6); TOYROOM.add(nl);
+    const halo = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({color: '#FFE9A0', transparent: true, opacity: 0.2, depthWrite: false})); halo.position.set(-3.6, 1.45, -6.9); TOYROOM.add(halo); TOYGLOW.push({m: halo, k: 'halo'});
+    /* ⭐ the star mobile (turns slowly, glows at night) */
+    const mob = new T.Group(); mob.position.set(0, 5.2, -5.6); TOYROOM.add(mob); TOYGLOW.push({m: mob, k: 'mobile'});
+    const mb = new Bld(); mb.add(G.cyl8, '#C99460', M(0, 0, 0, 0, 0, 0, 1.8, 0.06, 1.8)).add(G.box, '#EEE', M(0, 0.6, 0, 0, 0, 0, 0.02, 1.2, 0.02));
+    [0, 1, 2, 3, 4].forEach(k => { const a = k / 5 * Math.PI * 2, x = Math.cos(a) * 0.8, z = Math.sin(a) * 0.8, y = -0.5 - (k % 2) * 0.3; mb.add(G.box, '#EEE', M(x, y / 2, z, 0, 0, 0, 0.015, -y, 0.015)).add(G.cone5, k % 2 ? '#FFE14A' : '#FFF4C2', M(x, y - 0.12, z, Math.PI / 2, 0, 0, 0.42, 0.08, 0.42)); });
+    mob.add(mb.mesh(undefined, false)); }
+
+  /* ================= 🚀 the space cargo dock (sort-b3, built once): dark steel deck with patched panels · hazard stripes · the reused freighter on its pad · Zippo the old cargo robot · countdown lights (← 🌱 reused freighter, ⏳ countdown) ================= */
+  const DOCK = new T.Group(); DOCK.visible = false; scene.add(DOCK);
+  const LAUNCH = [];
+  { const b = new Bld(), st = '#5C6878', st2 = '#4C5767', seam = '#3A4352';
+    b.add(G.box, st, M(0, -0.3, 2, 0, 0, 0, 60, 0.6, 30));
+    for(let k = -12; k <= 12; k++) b.add(G.box, seam, M(k * 2, 0.003, 2, 0, 0, 0, 0.05, 0.01, 30));
+    for(let k = -4; k <= 8; k++) b.add(G.box, seam, M(0, 0.003, k * 2, 0, 0, 0, 60, 0.01, 0.05));
+    [[-3, 1.2, '#6B778A'], [4, -1, '#525D6E'], [-7, 3, '#68758A'], [7, 2.4, '#5A6676']].forEach(([x, z, c]) => b.add(G.box, c, M(x, 0.006, z, 0, 0, 0, 1.6, 0.01, 1.2)));   /* patched deck plates */
+    for(let k = 0; k < 30; k++) b.add(G.box, k % 2 ? '#FFD02E' : '#2B2B33', M(-14.5 + k, 0.008, -2.95, 0, 0.6, 0, 0.5, 0.01, 0.9));   /* hazard stripes in front of the bays */
+    /* the back wall of the hangar: patched panels + rivets + a big open launch door */
+    b.add(G.box, '#3E4756', M(-9, 3, -7.6, 0, 0, 0, 12, 6, 0.4)).add(G.box, '#3E4756', M(9, 3, -7.6, 0, 0, 0, 12, 6, 0.4)).add(G.box, '#3E4756', M(0, 6.4, -7.6, 0, 0, 0, 30, 1.2, 0.4));
+    [[-8, 2.2, '#56627A'], [-5.2, 4.1, '#4A556B'], [7.4, 3.5, '#5A6880'], [10, 1.6, '#4E5A70']].forEach(([x, y, c]) => b.add(G.box, c, M(x, y, -7.36, 0, 0, 0, 1.8, 1.4, 0.06)));
+    for(let k = 0; k < 16; k++){ const x = k < 8 ? -14 + k * 1.3 : 4.7 + (k - 8) * 1.3; b.add(G.ico1, '#8995A8', M(x, 5.4, -7.36, 0, 0, 0, 0.1, 0.1, 0.06)); }
+    [-3.05, 3.05].forEach(x => { for(let k = 0; k < 8; k++) b.add(G.box, k % 2 ? '#FFD02E' : '#2B2B33', M(x, 0.4 + k * 0.72, -7.35, 0, 0, 0.6, 0.18, 0.5, 0.05)); });   /* hazard posts on the door */
+    /* 🚀 the reused freighter on its pad, seen through the door */
+    b.add(G.cyl8, '#8A96A8', M(0, 0.1, -12, 0, 0, 0, 5.4, 0.2, 5.4));
+    b.add(G.cyl8, '#F4F4F0', M(0, 3.4, -12, 0, 0, 0, 1.9, 5.6, 1.9)).add(G.cone6, '#E8403A', M(0, 7.2, -12, 0, 0, 0, 1.9, 2.0, 1.9)).add(G.cyl8, '#C9CFD8', M(0, 4.2, -11.2, 0, 0, 0, 1.2, 1.1, 0.2))
+     .add(G.cyl8, '#2F7FE8', M(0, 4.6, -11.08, Math.PI / 2, 0, 0, 0.7, 0.1, 0.7)).add(G.cyl8, '#BFE9FF', M(0, 4.6, -11.02, Math.PI / 2, 0, 0, 0.5, 0.06, 0.5))
+     .add(G.box, '#7A8496', M(-0.6, 2.2, -10.95, 0, 0, 0, 0.5, 0.4, 0.04)).add(G.box, '#B8C0CC', M(0.5, 1.6, -10.95, 0, 0, 0, 0.6, 0.5, 0.04));   /* porthole + patched panels */
+    [0, 1, 2, 3].forEach(k => { const a = k / 4 * Math.PI * 2 + 0.785; b.add(G.box, '#E8403A', M(Math.cos(a) * 1.1, 1.0, -12 + Math.sin(a) * 1.1, 0, -a, 0, 0.9, 1.6, 0.12)); });   /* fins */
+    b.add(G.box, '#6B778A', M(2.6, 3.6, -12, 0, 0, 0, 0.4, 7.2, 0.4)).add(G.box, '#6B778A', M(1.7, 5.4, -12, 0, 0, 0, 1.8, 0.16, 0.2));   /* the gantry arm */
+    /* 🤖 Zippo, the old cargo robot (left): boxy body · round head · one antenna · a patch on the belly */
+    b.add(G.box, '#F2B33A', M(-5.6, 1.0, -5.0, 0, 0.3, 0, 1.2, 1.3, 0.9)).add(G.box, '#8A96A8', M(-5.45, 0.95, -4.56, 0, 0.3, 0, 0.5, 0.4, 0.04)).add(G.ico1, '#F2B33A', M(-5.6, 2.0, -5.0, 0, 0, 0, 0.9, 0.8, 0.8))
+     .add(G.cyl8, '#1E2433', M(-5.35, 2.05, -4.65, Math.PI / 2, 0, 0, 0.3, 0.05, 0.3)).add(G.cyl8, '#7FE8FF', M(-5.35, 2.05, -4.62, Math.PI / 2, 0, 0, 0.18, 0.03, 0.18))
+     .add(G.box, '#5C6878', M(-5.6, 2.6, -5.0, 0, 0, 0, 0.04, 0.5, 0.04)).add(G.ico1, '#E8403A', M(-5.6, 2.88, -5.0, 0, 0, 0, 0.16, 0.16, 0.16))
+     .add(G.cyl8, '#3E4756', M(-6.0, 0.22, -5.0, Math.PI / 2, 0, 0, 0.44, 0.3, 0.44)).add(G.cyl8, '#3E4756', M(-5.2, 0.22, -5.0, Math.PI / 2, 0, 0, 0.44, 0.3, 0.44));
+    /* stacked cargo + a fuel hose */
+    [[5.6, -5.2, '#2F7FE8'], [6.6, -5.0, '#E8403A'], [6.1, -5.1, '#3DBB4F']].forEach(([x, z, c], k) => b.add(G.box, c, M(x, 0.45 + (k === 2 ? 0.9 : 0), z, 0, 0.2 * k, 0, 0.9, 0.9, 0.9)).add(G.box, '#FFD02E', M(x, 0.45 + (k === 2 ? 0.9 : 0), z + 0.46, 0, 0.2 * k, 0, 0.9, 0.12, 0.02)));
+    const g = b.mesh(undefined, false); g.name = 'dock'; DOCK.add(g);
+    /* ⏳ the countdown lights above the door: one more turns on per level */
+    for(let k = 0; k < 6; k++){ const m = new T.Mesh(new T.CircleGeometry(0.26, 16), new T.MeshBasicMaterial({color: '#3A2A2A'})); m.position.set(-1.9 + k * 0.76, 6.4, -7.38); DOCK.add(m); LAUNCH.push(m); }
+    const sb = new Bld(); for(let k = 0; k < 60; k++) sb.add(G.ico0, '#FFFFFF', M(-40 + (k * 13.7) % 80, 8 + (k * 7.3) % 30, -40 - (k % 5) * 4, 0, 0, 0, 0.18 + (k % 3) * 0.08, 0.18 + (k % 3) * 0.08, 0.1));
+    const stars = sb.mesh(undefined, false); stars.userData.ink = false; DOCK.add(stars); }
+  /* ================= 🏠 the new house on moving day (sort-b3, built once): pale new floorboards · bare walls that get their colour as the day goes on (📅 paint 0 → 1, a roller stripe) · cardboard boxes with the family's crayon scribbles · Biscuit the puppy in an open box · the front door open to the moving truck (← 🌱) ================= */
+  const HOUSE = new T.Group(); HOUSE.visible = false; scene.add(HOUSE);
+  let PAINT = null;
+  { const b = new Bld(), box = '#C9A26B', tape = '#E9D8B0', scr = ['#E8453C', '#2F7FE8', '#3DBB4F', '#8E55D9'];
+    b.add(G.box, '#E9CFA6', M(0, -0.3, 2, 0, 0, 0, 60, 0.6, 30));
+    for(let k = -14; k <= 14; k++) b.add(G.box, '#D4B78A', M(k * 0.9, 0.002, 2, 0, 0, 0, 0.03, 0.01, 30));   /* new floorboards */
+    b.add(G.box, '#F2ECE0', M(0, 3.2, -7.45, 0, 0, 0, 30, 6.4, 0.3)).add(G.box, '#FFFFFF', M(0, 0.2, -7.25, 0, 0, 0, 30, 0.4, 0.1));   /* bare wall + skirting */
+    /* 🚪 front door open (left) to the moving truck outside */
+    b.add(G.box, '#FFFFFF', M(-6.2, 1.9, -7.28, 0, 0, 0, 2.2, 3.8, 0.12)).add(G.box, '#BFE6FA', M(-6.2, 1.85, -7.22, 0, 0, 0, 1.8, 3.6, 0.04))
+     .add(G.box, '#C98E5A', M(-7.55, 1.8, -6.7, 0, 1.2, 0, 1.8, 3.6, 0.1)).add(G.ico1, '#E9C46A', M(-7.0, 1.8, -6.2, 0, 0, 0, 0.14, 0.14, 0.14))
+     .add(G.box, '#FFFFFF', M(-6.4, 1.6, -9.5, 0, 0, 0, 3.4, 2.4, 2.2)).add(G.box, '#2F7FE8', M(-6.4, 1.6, -8.38, 0, 0, 0, 3.4, 0.4, 0.02)).add(G.cyl8, '#2B2B33', M(-7.5, 0.4, -8.4, Math.PI / 2, 0, 0, 0.8, 0.3, 0.8));   /* the truck's back */
+    /* 🪟 window (right) */
+    b.add(G.box, '#FFFFFF', M(4.6, 3.4, -7.28, 0, 0, 0, 3.0, 2.2, 0.12)).add(G.box, '#BFE6FA', M(4.6, 3.4, -7.22, 0, 0, 0, 2.7, 1.9, 0.04)).add(G.box, '#FFFFFF', M(4.6, 3.4, -7.18, 0, 0, 0, 0.08, 1.9, 0.04));
+    /* 📦 moving boxes with crayon scribbles + parcel tape (left + right corners) */
+    const mbox = (x, z, w, h, d, r, k) => { b.add(G.box, box, M(x, h / 2, z, 0, r, 0, w, h, d)).add(G.box, tape, M(x, h + 0.005, z, 0, r, 0, 0.18, 0.01, d * 1.01)).add(G.box, tape, M(x, h * 0.75, z + Math.cos(r) * d / 2 + 0.01, 0, r, 0, 0.18, h * 0.5, 0.01));
+      b.add(G.box, scr[k % 4], M(x + Math.cos(r) * w * 0.22, h * 0.45, z + Math.cos(r) * d / 2 + 0.012, 0, r, 0.4, w * 0.28, 0.05, 0.01)).add(G.box, scr[(k + 1) % 4], M(x - Math.cos(r) * w * 0.2, h * 0.32, z + Math.cos(r) * d / 2 + 0.012, 0, r, -0.3, w * 0.22, 0.05, 0.01)); };
+    mbox(-4.0, -5.4, 1.4, 1.0, 1.1, 0.1, 0); mbox(-4.1, -5.4, 1.1, 0.8, 0.9, -0.2, 1); b.add(G.box, box, M(-4.1, 1.4, -5.4, 0, -0.2, 0, 1.1, 0.8, 0.9));
+    mbox(6.2, -5.2, 1.6, 1.1, 1.2, -0.15, 2); mbox(7.4, -4.2, 1.0, 0.7, 0.9, 0.4, 3); mbox(5.4, -3.6, 0.9, 0.6, 0.8, 0.2, 1);
+    /* 🐶 Biscuit the puppy in an open box (middle right): open flaps · head + floppy ears · tongue */
+    b.add(G.box, box, M(3.4, 0.4, -5.6, 0, 0, 0, 1.3, 0.8, 1.1)).add(G.box, box, M(3.4, 0.95, -6.2, -0.9, 0, 0, 1.3, 0.04, 0.6)).add(G.box, box, M(2.7, 0.95, -5.6, 0, 0, 0.9, 0.04, 0.5, 1.1)).add(G.box, box, M(4.1, 0.95, -5.6, 0, 0, -0.9, 0.04, 0.5, 1.1));
+    const pup = '#E8B87A', dk = '#9A6236';
+    b.add(G.ico1, pup, M(3.4, 1.1, -5.6, 0, 0, 0, 0.66, 0.6, 0.6)).add(G.ico1, '#FFF1DA', M(3.4, 1.02, -5.3, 0, 0, 0, 0.34, 0.24, 0.24)).add(G.ico1, '#2A2430', M(3.4, 1.1, -5.17, 0, 0, 0, 0.1, 0.08, 0.06))
+     .add(G.ico1, dk, M(3.05, 1.12, -5.6, 0, 0, 0.5, 0.18, 0.42, 0.14)).add(G.ico1, dk, M(3.75, 1.12, -5.6, 0, 0, -0.5, 0.18, 0.42, 0.14))
+     .add(G.ico1, '#2A2430', M(3.28, 1.24, -5.32, 0, 0, 0, 0.08, 0.08, 0.04)).add(G.ico1, '#2A2430', M(3.52, 1.24, -5.32, 0, 0, 0, 0.08, 0.08, 0.04)).add(G.box, '#FF7FB8', M(3.4, 0.92, -5.2, 0.4, 0, 0, 0.1, 0.02, 0.12))
+     .add(G.box, '#E8403A', M(3.4, 0.86, -5.55, 0, 0, 0, 0.5, 0.06, 0.5));   /* red collar */
+    /* the paint tray + roller waiting by the wall */
+    b.add(G.box, '#A9B4C2', M(1.4, 0.05, -6.6, 0, 0.3, 0, 0.8, 0.08, 0.5)).add(G.cyl8, '#FFFFFF', M(1.8, 0.12, -6.5, 0, 0, Math.PI / 2, 0.14, 0.4, 0.14)).add(G.box, '#5C6878', M(2.2, 0.4, -6.5, 0, 0, -0.6, 0.04, 0.8, 0.04));
+    const g = b.mesh(undefined, false); g.name = 'house'; HOUSE.add(g);
+    PAINT = new T.Mesh(new T.PlaneGeometry(1, 3.4), new T.MeshBasicMaterial({color: '#9FD8C8'})); PAINT.position.set(-4.7, 2.2, -7.29); PAINT.userData.ink = false; HOUSE.add(PAINT); }   /* 📅 the roller stripe of new colour grows along the wall */
+  const WORLD_SET = {sea: BEACH, laundry: YARD, market: SHOP, toys: TOYROOM, space: DOCK, home: HOUSE};
+  const LIGHT0 = {hemi: K.hemi ? K.hemi.intensity : 0, sun: K.sun ? K.sun.intensity : 0};
 
   /* ================= 🐙 Sortopus (drawn here until the 🧊 3DKit chat gives a creature body — 📨 note) ================= */
   const OCTO = new T.Group(); scene.add(OCTO); const ARMS = [];
@@ -132,24 +235,28 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   const R = {hov: -1, o: null, M: null, world: null, items: new Map(), zones: [], tg: [], spots: [], belt: [], held: null, sel: null, drag: null, hint: null, over: null, wig: [], gulp: [], t: 0, lay: null};
   let PAUSED = false, SLEEP = false;
   /* 🎯 sort-b2: the 🧊 Items chat's B2 targets (basket · drawer · peg · shelf · lineup) at their play size (TS) · spots = where a placed thing sits */
-  const TS = {basket: 1.5, drawer: 1.3, peg: 1.3, shelf: 1.3, lineup: 3.0, rack: 1.3, pattern: 1.5}, LX = {s: -0.38, m: 0, l: 0.38}, LH = {s: 0.12, m: 0.24, l: 0.36};
+  const TS = {basket: 1.5, drawer: 1.3, peg: 1.3, shelf: 1.3, lineup: 3.0, rack: 1.3, pattern: 1.5, toybox: 1.4, shapebox: 1.35, tub: 1.4, room: 1.3, bay: 1.25, port: 1.35, hold: 2.0}, LX = {s: -0.38, m: 0, l: 0.38}, LH = {s: 0.12, m: 0.24, l: 0.36};
+  const WIDE_B3 = {hold: 1, room: 1, bay: 1, toybox: 1};
   function itTarget(kind, v){
     if(!(IT && IT.target)) return null; let tb = null;
     try { tb = IT.target(kind, v, {world: R.world.k}); } catch(e){ return null; }
     const g = new T.Group(), sc = TS[kind] || 1, tt = tb.userData.target || {}; tb.scale.setScalar(sc); g.add(tb); g.userData.bin = tb; g.userData.sc = sc;
     g.userData.top = (tt.mouth ? tt.mouth.y : (tt.h || 1) * 0.8) * sc; g.userData.hTop = (tt.h || 1) * sc; g.userData.mz = (tt.mouth ? tt.mouth.z : 0) * sc;
-    g.userData.spots = (tt.spots || []).map(p => p.clone().multiplyScalar(sc)); g.userData.kind = kind;
+    g.userData.spots = (tt.spots || []).map(p => p.clone().multiplyScalar(sc)); g.userData.kind = kind; g.userData.halfW = WIDE_B3[kind] ? (tt.r || 0.5) * sc : 0;
     const ring = new T.Mesh(RING, GLOWM.clone()); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.scale.setScalar(1.9 * Math.max(1, sc * 0.8)); g.add(ring); g.userData.ring = ring; return g;
   }
   function fitTarget(g, fs){ const u = g.userData; if(!u.sc || u.kind === 'step') return;
     if(!u.base) u.base = {top: u.top, hTop: u.hTop, mz: u.mz, spots: u.spots.map(p => p.clone())};
-    u.bin.scale.setScalar(u.sc * fs); u.top = u.base.top * fs; u.hTop = u.base.hTop * fs; u.mz = u.base.mz * fs; u.spots = u.base.spots.map(p => p.clone().multiplyScalar(fs)); u.ring.scale.setScalar(1.9 * Math.max(1, u.sc * 0.8) * fs); }
+    u.bin.scale.setScalar(u.sc * fs); if(u.halfW){ u.hw0 = u.hw0 || u.halfW; u.halfW = u.hw0 * fs; } u.top = u.base.top * fs; u.hTop = u.base.hTop * fs; u.mz = u.base.mz * fs; u.spots = u.base.spots.map(p => p.clone().multiplyScalar(fs)); u.ring.scale.setScalar(1.9 * Math.max(1, u.sc * 0.8) * fs); }
   /* 📏 the line-up riser is ONE thing with 3 steps: each step is its own target (an empty group at the step), they share the riser for hover / gulp */
   function lineupTargets(){
     const steps = R.M.targets.map(t => t.v), sc = TS.lineup; let riser = itTarget('lineup', 'size'), bin = riser && riser.userData.bin;
     if(!riser){ riser = new T.Group(); const b = new Bld(); ['s', 'm', 'l'].forEach(z => b.add(G.box, '#C98E5A', M(LX[z] * sc, LH[z] * sc / 2, 0, 0, 0, 0, 0.36 * sc, LH[z] * sc, 0.46 * sc))); riser.add(b.mesh()); }
     riser.userData.ring && (riser.userData.ring.visible = false); R.riser = riser; RND.add(riser);
-    return steps.map(z => { const g = new T.Group(); g.userData.bin = bin; g.userData.step = z; g.userData.top = (LH[z] + 0.02) * sc; g.userData.hTop = 0.84 * sc; g.userData.kind = 'step'; g.userData.spots = [V3(0, (LH[z] + 0.012) * sc, 0)];
+    /* sort-b3: 🧸 cup stools · 🚀 floor hatches carry their own step spots (s · m · l) → read them; 🛒 keeps the old steps */
+    const sp = R.world.k !== 'market' && riser.userData.spots && riser.userData.spots.length === 3 ? riser.userData.spots : null;
+    R.LX = sp ? {s: sp[0].x / sc, m: sp[1].x / sc, l: sp[2].x / sc} : LX; const LHh = sp ? {s: sp[0].y / sc, m: sp[1].y / sc, l: sp[2].y / sc} : LH;
+    return steps.map(z => { const g = new T.Group(); g.userData.bin = bin; g.userData.step = z; g.userData.top = (LHh[z] + 0.02) * sc; g.userData.hTop = 0.84 * sc; g.userData.kind = 'step'; g.userData.spots = [V3(0, (LHh[z] + 0.012) * sc, 0)];
       const ring = new T.Mesh(RING, GLOWM.clone()); ring.rotation.x = -Math.PI / 2; ring.position.y = g.userData.top + 0.02; ring.scale.setScalar(0.62); g.add(ring); g.userData.ring = ring; return g; });
   }
   function dressTarget(kind, v, rule){
@@ -171,6 +278,54 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     const ring = new T.Mesh(RING, GLOWM.clone()); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.scale.setScalar(1.9); g.add(ring); g.userData.ring = ring;
     g.userData.top = kind === 'drawer' ? 0.82 : 1.0; return g;
   }
+  /* 💀 sort-b3h: a hidden rule's crate — the stop's own wood (world.cubby palette), a painted ❓ + a number tag, open on top; the 2 examples inside are the only clue */
+  let QTEX = null;
+  function qTex(){ if(QTEX) return QTEX; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#2A1630'; g.stroke();
+    g.fillStyle = '#C0283A'; g.font = 'bold 92px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 70);
+    QTEX = new T.CanvasTexture(c); QTEX.colorSpace = T.SRGBColorSpace; return QTEX; }
+  function mysteryTarget(i){
+    const g = new T.Group(), b = new Bld(), U = (R.world && R.world.cubby) || {wood: '#C99A62', dark: '#8C6440', back: '#F7E6C4'}, w = 1.2, h = 0.78, d = 1.0, k = 0.08;
+    b.add(G.box, U.dark, M(0, 0.04, 0, 0, 0, 0, w, 0.08, d))
+     .add(G.box, U.wood, M(0, 0.2, d / 2 - k / 2, 0, 0, 0, w, 0.4, k)).add(G.box, U.wood, M(0, h / 2, -d / 2 + k / 2, 0, 0, 0, w, h, k))   /* a low front: the examples show */
+     .add(G.box, U.wood, M(-w / 2 + k / 2, h / 2, 0, 0, 0, 0, k, h, d)).add(G.box, U.wood, M(w / 2 - k / 2, h / 2, 0, 0, 0, 0, k, h, d))
+     .add(G.box, U.dark, M(0, 0.4, d / 2 + 0.005, 0, 0, 0, w + 0.02, 0.06, 0.02)).add(G.box, U.back || '#F7E6C4', M(0, 0.09, 0, 0, 0, 0, w - 2 * k, 0.02, d - 2 * k));
+    g.add(b.mesh());
+    const q = new T.Mesh(new T.PlaneGeometry(0.38, 0.38), new T.MeshBasicMaterial({map: qTex(), transparent: true, alphaTest: 0.05})); q.position.set(0, 0.2, d / 2 + 0.03); q.userData.ink = false; g.add(q);
+    const ring = new T.Mesh(RING, GLOWM.clone()); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.scale.setScalar(1.9); g.add(ring); g.userData.ring = ring;
+    g.userData.top = h; g.userData.hTop = h + 0.3; g.userData.kind = 'crate'; g.userData.spots = [V3(-0.28, 0.12, 0.05), V3(0.28, 0.12, 0.05), V3(0, 0.12, -0.25), V3(-0.28, 0.42, 0.05), V3(0.28, 0.42, 0.05), V3(0, 0.42, -0.25)]; return g;
+  }
+  /* 🗄️ sh-1 🧺 Match 3: ONE cubby of the stop's shelf (🛒 Uncle Kaeng's shop: pale wood, a yellow price strip with a green tag) · 3 spots side by side,
+     the 🔦 back row stands behind them · a 🚪 glass door (targets[i].glass) shuts a cubby until its matches are done */
+  const CUB = {w: 1.4, h: 1.0, d: 0.86, t: 0.07}, SHELFD = d => d === 'cubby' || d === 'tidy';   /* sh-2: 🌈 the Tidy shelf is the same cubby wall */
+  let PRICE_TEX = null;
+  function priceTex(){ if(PRICE_TEX) return PRICE_TEX; const c = document.createElement('canvas'); c.width = 256; c.height = 40; const g = c.getContext('2d'), U = (R.world && R.world.cubby) || {};
+    g.fillStyle = U.strip || '#FFE14D'; g.fillRect(0, 0, 256, 40); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 34, 256, 6);
+    if(U.stitch){ g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.setLineDash([7, 5]); g.strokeRect(5, 5, 246, 26); g.setLineDash([]); }   /* 👕 a stitched label */
+    if(U.nails || U.bolts){ g.fillStyle = U.bolts ? '#D8E0EA' : '#5A4632'; [14, 242].forEach(x => { g.beginPath(); g.arc(x, 19, 5, 0, Math.PI * 2); g.fill(); }); }   /* 🌊 nails · 🚀 bolts */
+    g.fillStyle = U.tag || '#2F9E5B'; g.beginPath(); g.moveTo(96, 6); g.lineTo(160, 6); g.lineTo(170, 20); g.lineTo(160, 34); g.lineTo(96, 34); g.closePath(); g.fill();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(160, 20, 3.5, 0, Math.PI * 2); g.fill(); g.font = 'bold 22px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if(U.mark) g.fillText(U.mark, 124, 21); else { g.beginPath(); g.arc(124, 20, 6, 0, Math.PI * 2); g.fill(); }
+    PRICE_TEX = new T.CanvasTexture(c); PRICE_TEX.colorSpace = T.SRGBColorSpace; return PRICE_TEX; }
+  function cubbyTarget(t){
+    const g = new T.Group(), b = new Bld(), U = R.world.cubby || {wood: '#E8C48A', dark: '#B0763E', back: '#F7E6C4'}, w = CUB.w, h = CUB.h, d = CUB.d, k = CUB.t;
+    b.add(G.box, U.back, M(0, h / 2, -d / 2, 0, 0, 0, w, h, 0.04))                         /* back panel */
+     .add(G.box, U.wood, M(0, -k / 2, 0, 0, 0, 0, w + k, k, d))                            /* floor board */
+     .add(G.box, U.wood, M(0, h + k / 2, 0, 0, 0, 0, w + k, k, d))                         /* top board */
+     .add(G.box, U.wood, M(-w / 2, h / 2, 0, 0, 0, 0, k, h, d)).add(G.box, U.wood, M(w / 2, h / 2, 0, 0, 0, 0, k, h, d))
+     .add(G.box, U.dark, M(0, -k * 0.5, d / 2 + 0.005, 0, 0, 0, w + k, k * 1.1, 0.01));    /* the front edge */
+    g.add(b.mesh());
+    const strip = new T.Mesh(new T.PlaneGeometry(w * 0.86, 0.13), new T.MeshBasicMaterial({map: priceTex()})); strip.position.set(0, -0.02, d / 2 + 0.02); strip.userData.ink = false; g.add(strip);
+    if(t.glass){ const door = new T.Group(), pane = new T.Mesh(new T.PlaneGeometry(w - 0.06, h - 0.04), new T.MeshBasicMaterial({color: '#BFE9FF', transparent: true, opacity: 0.38, depthWrite: false}));
+      pane.position.set(w / 2 - 0.03, h / 2, 0); pane.userData.ink = false; door.add(pane);
+      const fb = new Bld(); fb.add(G.box, '#6FB7D9', M(w / 2 - 0.03, h - 0.02, 0, 0, 0, 0, w - 0.04, 0.05, 0.05)).add(G.box, '#6FB7D9', M(w / 2 - 0.03, 0.03, 0, 0, 0, 0, w - 0.04, 0.05, 0.05))
+        .add(G.box, '#6FB7D9', M(0.02, h / 2, 0, 0, 0, 0, 0.05, h - 0.04, 0.05)).add(G.box, '#6FB7D9', M(w - 0.08, h / 2, 0, 0, 0, 0, 0.05, h - 0.04, 0.05))
+        .add(G.box, '#FFFFFF', M(w * 0.3, h * 0.62, 0.01, 0, 0, 0.7, 0.05, h * 0.5, 0.01)).add(G.box, '#FFFFFF', M(w * 0.42, h * 0.55, 0.01, 0, 0, 0.7, 0.03, h * 0.3, 0.01))   /* shine */
+        .add(G.ico1, '#FFC93C', M(w - 0.16, h / 2, 0.05, 0, 0, 0, 0.1, 0.14, 0.06));       /* the brass latch */
+      door.add(fb.mesh()); door.position.set(-w / 2, -h, 0); const hinge = new T.Group(); hinge.add(door); hinge.position.set(0, h, d / 2 + 0.03); g.add(hinge); g.userData.door = hinge; }   /* hinged at the top: it flips up like a shop fridge lid */
+    if(R.M.drop === 'tidy'){ const st = sticker((U.lab || (R.world.trait || {}).tidy) + ':' + t.v, 0.42); st.position.set(-w / 2 + 0.26, h - 0.25, d / 2 + 0.03); g.add(st); }   /* 🌈 the row's label on every cubby of that row */
+    const ring = new T.Mesh(RING, GLOWM.clone()); ring.position.set(0, h / 2, d / 2 + 0.04); ring.scale.set(1.45, 1.1, 1); g.add(ring); g.userData.ring = ring;
+    g.userData.kind = 'cubby'; g.userData.spots = [-1, 0, 1].map(x => V3(x * 0.43, 0.02, 0.1)); g.userData.hTop = h + 0.1; g.userData.halfW = w / 2; return g;
+  }
   function makeItem(it){
     let g = null;
     if(IT) try { g = IT.make(it.id, it.traits); } catch(e){ g = null; }
@@ -183,14 +338,22 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   function layout(){
     const M0 = R.M; if(!M0) return; const r = wrap.getBoundingClientRect(), asp = (r.width || 1) / (r.height || 1), tall = asp < 0.85;
     const nT = M0.targets.length, nS = M0.table.length, nB = M0.belt.length;
-    const k0 = (R.tg[0] && R.tg[0].userData.kind) || '', wide = {peg: 1.65, shelf: 1.6, basket: 1.6, drawer: 1.4}[k0] || 0;
-    const fs = tall && nT >= 3 && wide ? Math.min(1, 1.35 / wide) : 1;   /* 📱 portrait: 3+ wide targets shrink a little so they all fit side by side */
+    const k0 = (R.tg[0] && R.tg[0].userData.kind) || '', wide = {peg: 1.65, shelf: 1.6, basket: 1.6, drawer: 1.4, toybox: 1.5, tub: 1.4, room: 1.5, bay: 1.5, port: 1.4, shapebox: 1.35, hold: 2.3}[k0] || 0;
+    const fs = tall && (nT >= 3 || wide > 2) && wide ? Math.min(1, (nT >= 3 ? 1.35 : 1.9) / wide) : 1;   /* (sort-b3: the 2 wide 🚀 holds shrink too) */   /* 📱 portrait: 3+ wide targets shrink a little so they all fit side by side */
     R.tg.forEach(g => fitTarget(g, fs));
-    const tx = Math.max(tall ? 1.5 : 1.85, wide * fs + (tall ? 0.06 : 0.3)), sx = 1.18, rowsS = tall && nS > 3 ? 2 : 1, perRow = Math.ceil(nS / rowsS);
+    const tx = Math.max(tall ? 1.5 : 1.85, wide * fs + (tall ? 0.06 : 0.3)), sx = SHELFD(M0.drop) && tall ? 0.98 : 1.18, rowsS = tall && nS > 3 ? 2 : 1, perRow = Math.ceil(nS / rowsS);
     const L = {tall, T: [], S: [], B: [], zT: -1.75, zS: 0.55, zB: 0};
-    if(M0.drop === 'lineup') M0.targets.forEach(t => L.T.push(V3(LX[t.v] * TS.lineup, 0, L.zT)));
+    if(M0.drop === 'lineup') M0.targets.forEach(t => L.T.push(V3((R.LX || LX)[t.v] * TS.lineup, 0, L.zT)));
+    else if(SHELFD(M0.drop)){ const C = M0.cub, rowH = CUB.h + CUB.t; L.zT = -1.5; L.cubH = C.rows * rowH + 0.14;   /* 🗄️ the shelf wall: row 0 on top */
+      /* sh-1b: ⚡ 🌋 5 × 4 wall with Sortopus in cell `oct` · 📱 portrait turns it to 4 × 5 (5 cubbies across is too small on a phone) */
+      const flip = tall && C.cols > 3, gc = flip ? C.rows : C.cols, gr = flip ? C.cols : C.rows, cells = [];
+      for(let k = 0; k < C.cols * C.rows; k++){ const r = Math.floor(k / C.cols), c = k % C.cols, cell = flip ? {r: c, c: r} : {r, c}; if(k === C.oct) L.oct = cell; else cells.push(cell); }
+      const at = cell => V3((cell.c - (gc - 1) / 2) * (CUB.w + CUB.t), 0.14 + (gr - 1 - cell.r) * rowH, L.zT);
+      L.cubH = gr * rowH + 0.14; L.cols = gc; if(L.oct) L.octP = at(L.oct);
+      M0.targets.forEach((t, i) => { L.T.push(at(cells[i])); R.tg[i].userData.top = L.T[i].y + 0.5; }); }
     else for(let i = 0; i < nT; i++) L.T.push(V3((i - (nT - 1) / 2) * tx, 0, L.zT));
-    L.D = V3(tall ? 2.2 : 2.9, R.world.k === 'market' ? 1.3 : 0, -3.25);   /* 🧺 the done pile (Granny's folded pairs · Uncle Kaeng's finished line-ups) beside Sortopus */
+    L.D = V3(tall ? 2.2 : 2.9, R.world.k === 'market' ? 1.3 : 0, -3.25);
+    if(SHELFD(M0.drop)){ const hw = L.cols * (CUB.w + CUB.t) / 2; L.D = tall ? V3(hw - 0.5, L.cubH + 0.06, L.zT - 0.1) : V3(hw + 0.95, 0, L.zT + 0.35); L.hw = hw; }   /* 📱 portrait: on top of the shelf (the screen is narrow) */   /* 🧺 the friend's basket stands by the shelf */   /* 🧺 the done pile (Granny's folded pairs · Uncle Kaeng's finished line-ups) beside Sortopus */
     for(let i = 0; i < nS; i++){ const row = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, nS - row * perRow); L.S.push(V3((col - (inRow - 1) / 2) * sx, 0.2, L.zS + row * 1.05)); }
     L.zB = L.zS + (rowsS - 1) * 1.05 + 1.65;
     for(let i = 0; i < nB; i++) L.B.push(V3((i - (nB - 1) / 2) * 1.3, 0.02, L.zB));
@@ -206,21 +369,27 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     for(let k = -2; k <= 2; k++) tb.add(G.box, W.dark, M(0, 0.192, L.tableZ + k * L.tableD / 5.2, 0, 0, 0, L.tableW * 0.98, 0.006, 0.025));
     L.S.forEach(p => tb.add(G.cyl8, '#E9D2A6', M(p.x, 0.19, p.z, 0, 0, 0, 0.84, 0.02, 0.84)));
     L.B.forEach(p => tb.add(G.cyl8, R.world.belt || '#D7B77D', M(p.x, 0.0, p.z, 0, 0, 0, 1.1, 0.04, 1.1)));
-    if(R.world.k !== 'sea'){ tb.add(G.cyl8, R.world.k === 'laundry' ? '#DDAE6E' : '#C9A26B', M(L.D.x, L.D.y + 0.22, L.D.z, 0, 0, 0, 1.3, 0.44, 1.3)).add(G.cyl8, '#8C6440', M(L.D.x, L.D.y + 0.45, L.D.z, 0, 0, 0, 1.1, 0.02, 1.1)); }   /* the done basket / box */
+    if(R.world.k !== 'sea'){ tb.add(G.cyl8, ({laundry: '#DDAE6E', toys: '#E8A15A', space: '#8A96A8', home: '#C9A26B'})[R.world.k] || '#C9A26B', M(L.D.x, L.D.y + 0.22, L.D.z, 0, 0, 0, 1.3, 0.44, 1.3)).add(G.cyl8, R.world.k === 'space' ? '#3E4756' : '#8C6440', M(L.D.x, L.D.y + 0.45, L.D.z, 0, 0, 0, 1.1, 0.02, 1.1)); }   /* the done basket / box */
     R.tableMesh = tb.mesh(undefined, false); R.tableMesh.name = 'table'; RND.add(R.tableMesh);
     if(R.tsign){ R.tsign.position.set(-L.tableW / 2 - 0.05, 0.34, L.tableZ + L.tableD / 2 + 0.02); }
     R.y0 = R.world.k === 'market' ? 1.3 : 0;   /* 🛒 Sortopus + the kid stand on Uncle Kaeng's stocking step, above the tall shelves */
-    if(AV){ AV.root.position.set(L.tall ? (R.y0 ? -1.75 : -1.9) : -2.6, 0, R.y0 && L.tall ? -2.95 : -3.35); AV.up.position.y = R.y0; }   /* (a parent lifts the avatar: its pose owns root.y) */
+    if(AV){ AV.root.position.set(L.tall ? (R.y0 ? -1.75 : -1.9) : -2.6, 0, R.y0 && L.tall ? -2.95 : -3.35); AV.up.position.y = R.y0; }
+    OCTO.position.set(0, 0, -3.7); OCTO.scale.setScalar(1);
+    if(SHELFD(R.M.drop) && L.octP){ OCTO.position.set(L.octP.x, 0, L.octP.z + 0.12); OCTO.scale.setScalar(0.36); }   /* 🐙 sh-1b: Sortopus lives in the middle cubby, its head pops out */
+    if(SHELFD(R.M.drop)){ R.y0 = L.octP ? L.octP.y - 0.3 : L.cubH - 1.35;   /* (its arms tuck under the board, the head peeks out) */ if(AV){ if(L.tall){ AV.root.position.set(-Math.min(1.35, L.hw - 0.4), 0, L.zT - 0.95); AV.up.position.y = L.cubH - 0.95; } else { AV.root.position.set(-L.hw - 0.9, 0, L.zT + 0.55); AV.up.position.y = 0; } } }   /* 📱 portrait: the kid stands on the stocking step behind the shelf, next to Sortopus */   /* 🗄️ Sortopus peeks over the shelf · the kid stands beside it */   /* (a parent lifts the avatar: its pose owns root.y) */
     fitCam();
   }
   /* 🎥 fixed ¾ camera, no orbit: moves back until every target, Table spot and belt spot is on screen (top band kept for the sign) */
   function fitCam(){
     const L = R.lay; if(!L) return; const r = wrap.getBoundingClientRect(); const w = r.width || 1, h = r.height || 1; cam.aspect = w / h; cam.fov = L.tall ? 46 : 38; cam.updateProjectionMatrix();
-    const pts = []; L.T.forEach((p, i) => { const h = Math.max(1.35, (R.tg[i] && R.tg[i].userData.hTop) || 0), w = R.tg[i] && R.tg[i].userData.kind === 'step' ? 0.45 : 0.65; pts.push(V3(p.x - w, h, p.z - 0.3), V3(p.x + w, h, p.z - 0.3), V3(p.x - w, 0, p.z + 0.6), V3(p.x + w, 0, p.z + 0.6)); });
+    const pts = [], cubby = R.M && SHELFD(R.M.drop);
+    if(cubby) L.T.forEach(p => pts.push(V3(p.x - CUB.w / 2, p.y + CUB.h + 0.1, p.z - 0.3), V3(p.x + CUB.w / 2, p.y + CUB.h + 0.1, p.z - 0.3), V3(p.x - CUB.w / 2, p.y - 0.1, p.z + 0.5), V3(p.x + CUB.w / 2, p.y - 0.1, p.z + 0.5)));
+    else L.T.forEach((p, i) => { const h = Math.max(1.35, (R.tg[i] && R.tg[i].userData.hTop) || 0), w = R.tg[i] && R.tg[i].userData.kind === 'step' ? 0.45 : Math.max(0.65, (R.tg[i] && R.tg[i].userData.halfW) || 0);   /* sort-b3: wide 🚀 holds · 🏠 rooms keep their whole width on screen */ pts.push(V3(p.x - w, h, p.z - 0.3), V3(p.x + w, h, p.z - 0.3), V3(p.x - w, 0, p.z + 0.6), V3(p.x + w, 0, p.z + 0.6)); });
     pts.push(V3(-L.tableW / 2, 0.2, L.tableZ - L.tableD / 2), V3(L.tableW / 2, 0.2, L.tableZ + L.tableD / 2), V3(-L.tableW / 2, 0.2, L.tableZ + L.tableD / 2));
     L.B.forEach(p => pts.push(V3(p.x - 0.6, 0.0, p.z + 0.6), V3(p.x + 0.6, 1.0, p.z)));
-    pts.push(V3(0, 2.3 + (R.y0 || 0), -3.7));   /* Sortopus's eyes */
-    const el = (L.tall ? 54 : 46) * Math.PI / 180, dir = V3(0, Math.sin(el), Math.cos(el)), c = V3(0, 0.3, (L.zT + L.zB) / 2 - 0.2);
+    pts.push(L.octP ? V3(L.octP.x, L.octP.y + 1, L.octP.z) : V3(0, 2.3 + (R.y0 || 0), -3.7));   /* Sortopus's eyes */
+    if(cubby) pts.push(V3(L.D.x + 0.6, L.D.y, L.D.z));   /* 🧺 the basket */
+    const el = (cubby ? (L.tall ? 24 : 20) : (L.tall ? 54 : 46)) * Math.PI / 180, dir = V3(0, Math.sin(el), Math.cos(el)), c = V3(0, cubby ? L.cubH * 0.45 : 0.3, (L.zT + L.zB) / 2 - 0.2);   /* 🗄️ a shelf wall is seen from the front */
     const topNdc = 1 - 2 * Math.min(0.2, 70 / h), botNdc = -0.97, v = new T.Vector3(), up = new T.Vector3();
     const aim = (d, off) => { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); up.setFromMatrixColumn(cam.matrixWorld, 1); cam.position.addScaledVector(up, off); cam.updateMatrixWorld(); };
     const span = () => { let top = -9, bot = 9, ok = true; pts.forEach(p => { v.copy(p).project(cam); if(v.x < -0.95 || v.x > 0.95 || v.z > 1) ok = false; top = Math.max(top, v.y); bot = Math.min(bot, v.y); }); return {top, bot, ok}; };
@@ -240,9 +409,18 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     Object.keys(WORLD_SET).forEach(k => { WORLD_SET[k].visible = k === (WORLD_SET[R.world.k] ? R.world.k : 'sea'); });
     CLOUDS.forEach(c => { c.visible = c.userData.k < Math.round((tm.cloud || 0) * 7); c.children.forEach(m => m.material && m.material.color && m.material.color.setScalar(1 - (tm.cloud || 0) * 0.35)); });
     if(SHUTTER) SHUTTER.position.y = 0.2 + (0.4 + (tm.shutter || 0) * 0.6) * 3.0;   /* 📅 the shutter rises as the opening hour comes */
+    /* 🧸 the lamp dims per level, the night-light + mobile glow · 🚀 one more countdown light per level (sort-b3) */
+    const dim = R.world.k === 'toys' ? (tm.dim || 0) : 0, night = R.world.k === 'space' ? 0.25 : 0;
+    if(K.hemi){ K.hemi.intensity = LIGHT0.hemi * (1 - dim * 0.3 - night); K.hemi.color.set(dim ? new T.Color('#EAF6FF').lerp(new T.Color('#9FA8FF'), dim * 0.6) : '#EAF6FF'); }
+    if(K.sun){ K.sun.intensity = LIGHT0.sun * (1 - dim * 0.35 - night * 0.6); K.sun.color.set(dim ? new T.Color('#FFF1DA').lerp(new T.Color('#FFC98A'), dim) : (night ? '#DDE6FF' : '#FFF1DA')); }
+    WINSKY.color.set((tm.sky || ['#8E6FB0'])[0]);
+    if(PAINT){ const w = 0.6 + (tm.paint || 0) * 15.4; PAINT.scale.x = w; PAINT.position.x = -5.0 + w / 2; PAINT.visible = R.world.k === 'home'; }   /* 🏠 the wall gets its colour per level */
+    TOYGLOW.forEach(o => { if(o.k === 'halo'){ o.m.material.opacity = 0.15 + dim * 0.5; o.m.scale.setScalar(0.8 + dim * 0.9); } if(o.k === 'moon') o.m.visible = dim >= 0.4; });
+    LAUNCH.forEach((m, k) => m.material.color.set(k < (tm.lights || 0) ? (k >= 4 ? '#3DFF7A' : k >= 2 ? '#FFD02E' : '#FF4A3A') : '#3A2A2A'));
     const rule = R.M.rule, kind = (R.world.dress || {})[rule] || 'jar'; R.riser = null;
     if(R.M.drop === 'lineup') lineupTargets().forEach((g, i) => { g.userData.i = i; RND.add(g); R.tg.push(g); });
-    else R.M.targets.forEach((t, i) => { const g = dressTarget(kind, t.v, rule); g.userData.i = i; RND.add(g); R.tg.push(g); });
+    else if(SHELFD(R.M.drop)){ PRICE_TEX = null; R.M.targets.forEach((t, i) => { const g = cubbyTarget(t); g.userData.i = i; RND.add(g); R.tg.push(g); }); }
+    else R.M.targets.forEach((t, i) => { const g = R.M.hidden ? mysteryTarget(i) : dressTarget(kind, t.v, rule); g.userData.i = i; RND.add(g); R.tg.push(g); });   /* 💀 sort-b3h: a hidden rule = plain ❓ crates */
     R.tsign = sticker('table:wood', 0.01); R.tsign.visible = false;   /* (🪵 sticker drawn as a small DOM chip by the page) */
     Object.values(R.M.items).forEach(it => { const g = makeItem(it); g.position.set(9, 0.2, 3); RND.add(g); R.items.set(it.uid, g); g.userData.blob = BL.follow(g, 0.5); });
     placeRound(); if(SOFTON) try { Bld.bake(); } catch(e){}
@@ -255,6 +433,9 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     if(at.kind === 'belt') return _h.copy(L.B[at.i]).setY(0.05);
     if(at.kind === 'table') return _h.copy(L.S[at.i]).setY(0.2);
     if(at.kind === 'done'){ const n = at.set || 0, j = R.M.bins.length; return _h.copy(L.D).add(V3(((n * 37 + (uid.length * 13)) % 5 - 2) * 0.12, 0.5 + Math.min(6, n) * 0.07, ((n * 53) % 5 - 2) * 0.08)); }
+    if(SHELFD(R.M.drop) && (at.kind === 'target' || at.kind === 'back')){ const b = at.kind === 'back' ? R.M.back[at.i] : R.M.bins[at.i], k = Math.max(0, b.indexOf(uid)), sp = R.tg[at.i].userData.spots[k % 3];
+      const up = g && g.userData.h < 0.42 ? (at.kind === 'back' ? 0.17 : 0.21) : 0;   /* a stood-up flat thing lifts by its half width */
+      return _h.copy(L.T[at.i]).add(sp).add(at.kind === 'back' ? V3(0.06, 0.04 + up, -0.42) : V3(0, up, 0)); }   /* 🧺 3 spots side by side · 🔦 the back row stands behind */
     const tgu = at.kind === 'target' && R.tg[at.i] && R.tg[at.i].userData;
     if(tgu && tgu.spots && tgu.spots.length && tgu.kind !== 'basket' && tgu.kind !== 'drawer'){ const b = R.M.bins[at.i], k = Math.max(0, b.indexOf(uid)), sp = tgu.spots[k % tgu.spots.length], row = Math.floor(k / tgu.spots.length), h = g ? g.userData.h * g.scale.x : 0.4;
       const p = _h.copy(L.T[at.i]).add(sp).add(V3(0, row * 0.06, 0.05 + row * 0.1));
@@ -264,13 +445,16 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
       return _h.copy(L.T[at.i]).add(V3(((k * 37) % 5 - 2) * 0.09, top - 0.25 - depth * 0.22, (R.tg[at.i].userData.mz || 0) + ((k * 53) % 5 - 2) * 0.06)); }
     return _h.set(9, 0.2, L.zB);
   }
-  const ITEM_S = 0.95, BIN_S = 0.55, SPOT_S = {peg: 0.55, shelf: 0.42, step: 0.95, rack: 0.5}, DONE_S = 0.4;
+  const ITEM_S = 0.95, BIN_S = 0.55, SPOT_S = {peg: 0.55, shelf: 0.42, step: 0.95, rack: 0.5, hold: 0.46, cubby: 0.46}, DONE_S = 0.4, BACK_S = 0.38;
   /* ================= ✋ touch: drag-drop or tap-tap, magnet zones (bigger than the target) ================= */
   const ray = new T.Raycaster(), ndc = new T.Vector2(), plane = new T.Plane(new T.Vector3(0, 1, 0), -1.0), hitP = new T.Vector3();
   function pointerOnPlane(cx, cy, y){ const r = cvs.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); plane.constant = -y; return ray.ray.intersectPlane(plane, hitP) ? hitP.clone() : null; }
+  const vplane = new T.Plane(new T.Vector3(0, 0, 1), 0);
+  function pointerOnZ(cx, cy, z){ const r = cvs.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); vplane.constant = -z; return ray.ray.intersectPlane(vplane, hitP) ? hitP.clone() : null; }
   function scr(p){ const r = cvs.getBoundingClientRect(), v = p.clone().project(cam); return {x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height}; }
   function zones(){ const L = R.lay, z = [];
-    L.T.forEach((p, i) => { const st = R.tg[i].userData.kind === 'step'; z.push({kind: 'target', i, p: V3(p.x, R.tg[i].userData.top, p.z), r: st ? 0.42 : 0.95, p2: V3(p.x, st ? R.tg[i].userData.top : 0.45, p.z + 0.5)}); });
+    if(SHELFD(R.M.drop)) L.T.forEach((p, i) => z.push({kind: 'target', i, p: V3(p.x, p.y + 0.45, p.z + 0.3), r: 0.62}));
+    else L.T.forEach((p, i) => { const st = R.tg[i].userData.kind === 'step'; z.push({kind: 'target', i, p: V3(p.x, R.tg[i].userData.top, p.z), r: st ? 0.42 : 0.95, p2: V3(p.x, st ? R.tg[i].userData.top : 0.45, p.z + 0.5)}); });
     L.S.forEach((p, i) => z.push({kind: 'table', i, p: V3(p.x, 0.25, p.z), r: 0.56}));
     return z; }
   function zoneAt(cx, cy){
@@ -280,7 +464,8 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     return best;
   }
   function pickables(){ const out = []; R.items.forEach((g, uid) => { const at = R.M.items[uid].at; if(!g.visible) return;
-      if(at.kind === 'belt' || at.kind === 'table') out.push(g); else if(at.kind === 'target'){ const b = R.M.bins[at.i]; if(b.indexOf(uid) >= b.length - 2) out.push(g); } }); return out; }
+      if(at.kind === 'belt' || at.kind === 'table') out.push(g); else if(at.kind === 'target' && SHELFD(R.M.drop)){ if(!(R.M.targets[at.i].glass && R.M.sets < R.M.targets[at.i].glass)) out.push(g);   /* 🧺 all 3 spots (not behind a shut 🚪 glass door) */ }
+      else if(at.kind === 'target'){ const b = R.M.bins[at.i]; if(b.indexOf(uid) >= b.length - 2) out.push(g); } }); return out; }
   const selOn = (uid, on) => { const g = R.items.get(uid); if(g && IT && IT.select) try { IT.select(g.userData.inner, on); } catch(e){} };   /* 🧊 si-1b: the held item gets the thick gold line */
   /* 👆 kid-size picking in screen space: the nearest thing whose centre is within its own size × 1.35 (≥ 34 px); things in a target count a bit farther */
   function pickAt(cx, cy){ let best = null, bs = 1e9;
@@ -356,9 +541,13 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   function fx(type, d){ d = d || {};
     if(type === 'place' && R.tg[d.i] && R.tg[d.i].userData.bin && IT && IT.gulp){ binHover(d.i, false); R.hov = -1; try { IT.gulp(R.tg[d.i].userData.bin); } catch(e){} }
     if(type === 'place' && R.tg[d.i]){ R.gulp[d.i] = R.tg[d.i].userData.bin ? 0 : 0.35; burst(V3(R.lay.T[d.i].x, R.tg[d.i].userData.top + 0.3, R.lay.T[d.i].z), 6); OCT.mood = 'happy'; OCT.until = R.t + 0.8;
-      const k = R.tg[d.i].userData.kind; beats(k === 'peg' ? 'hang' : k === 'shelf' || k === 'step' ? 'stock' : 'place'); }
+      const k = R.tg[d.i].userData.kind; beats(k === 'peg' ? 'hang' : k === 'shelf' || k === 'step' || k === 'cubby' ? 'stock' : 'place'); }
     if(type === 'float' && R.tg[d.i]){ binHover(d.i, false); R.hov = -1; R.wig[d.i] = 0.6; OCT.mood = 'oops'; OCT.until = R.t + 0.9; beats('oops'); }
     if(type === 'table') beats('hold');
+    if(type === 'full' && R.tg[d.i]){ R.wig[d.i] = 0.5; beats('oops'); }   /* 🧺 sh-1b: a full cubby wiggles, the kid peers + shrugs (never a mistake) */
+    if(type === 'set' && SHELFD(R.M.drop) && R.tg[d.i]){ const p = R.lay.T[d.i]; burst(V3(p.x, p.y + 0.6, p.z + 0.4), 10, '#FFF2A8'); }   /* 🧺 a match sparkles in its cubby, then flies to the basket */
+    if(type === 'up' && R.tg[d.i]){ const p = R.lay.T[d.i]; burst(V3(p.x, p.y + 0.5, p.z + 0.3), 5, '#FFFFFF'); }
+    if(type === 'open' && R.tg[d.i]){ const p = R.lay.T[d.i]; burst(V3(p.x, p.y + 0.6, p.z + 0.5), 10, '#BFE9FF'); OCT.mood = 'happy'; OCT.until = R.t + 1.0; }
     if(type === 'set'){ OCT.mood = 'happy'; OCT.until = R.t + 1.2; burst(V3(R.lay.D.x, 1.2, R.lay.D.z), 8, '#FFF2A8'); setTimeout(() => beats('set'), 500); }
     if(type === 'streak'){ OCT.juggle = R.t + 1.6; burst(V3(0, 3, -3.4), 10, '#FFD1F0'); }
     if(type === 'win'){ OCT.juggle = R.t + 2.4; R.tg.forEach((g, i) => burst(V3(R.lay.T[i].x, 1.4, R.lay.T[i].z), 5)); if(AV){ AV.pose = 'jump'; AV.until = R.t + 1.4; } }
@@ -393,21 +582,23 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
         g.visible = true; let tgt, sc = ITEM_S;
         if(at.kind === 'hand'){
           const d = R.drag && R.drag.uid === uid && R.drag.moved ? R.drag : null;
-          if(d){ const p = pointerOnPlane(d.cx, d.cy, 0.9); tgt = p ? p.setY(0.9) : g.position.clone(); g.position.lerp(tgt, Math.min(1, dt * 22)); }
-          else { const f = it.from || {kind: 'belt', i: 0}, base = f.kind === 'table' ? L.S[f.i] : f.kind === 'target' ? L.T[f.i] : L.B[f.i]; tgt = V3(base.x, 1.05 + Math.sin(t * 5) * 0.08, base.z); g.position.lerp(tgt, Math.min(1, dt * 12)); }
+          const cb = SHELFD(R.M.drop);
+          if(d){ const p = cb ? pointerOnZ(d.cx, d.cy, L.zT + 0.8) : pointerOnPlane(d.cx, d.cy, 0.9); tgt = p ? (cb ? p.setY(Math.max(0.2, p.y - 0.2)) : p.setY(0.9)) : g.position.clone(); g.position.lerp(tgt, Math.min(1, dt * 22)); }   /* 🗄️ on a shelf wall the thing follows the finger up + down */
+          else { const f = it.from || {kind: 'belt', i: 0}, base = f.kind === 'table' ? L.S[f.i] : f.kind === 'target' ? L.T[f.i] : L.B[f.i]; tgt = cb && f.kind === 'target' ? V3(base.x, base.y + 0.55 + Math.sin(t * 5) * 0.06, base.z + 0.85) : V3(base.x, 1.05 + Math.sin(t * 5) * 0.08, base.z); g.position.lerp(tgt, Math.min(1, dt * 12)); }
           sc = ITEM_S * 1.12; const su = g.userData; if(su.spin != null && su.spin < 1) su.spin = Math.min(1, su.spin + dt / 0.8); const sp = su.spin == null ? 1 : su.spin, ez = sp * sp * (3 - 2 * sp);
           g.rotation.y = Math.sin(t * 3) * 0.15 + ez * Math.PI * 2 + (su.turnNow = lerp(su.turnNow || 0, su.turn || 0, Math.min(1, dt * 10)));   /* 🔄 one slow spin on pick + Q / E turns it */
         } else {
-          tgt = homeOf(uid, g); if(at.kind === 'target') sc = SPOT_S[(R.tg[at.i] || {userData: {}}).userData.kind] || BIN_S; if(at.kind === 'done') sc = DONE_S;
+          tgt = homeOf(uid, g); if(at.kind === 'target') sc = SPOT_S[(R.tg[at.i] || {userData: {}}).userData.kind] || BIN_S; if(at.kind === 'done') sc = DONE_S; if(at.kind === 'back') sc = BACK_S;
           const far = g.position.distanceTo(tgt); g.position.lerp(tgt, Math.min(1, dt * (at.kind === 'belt' && far > 3 ? 4 : 10)));
           if(far > 0.5) g.position.y += Math.sin(Math.min(1, far / 4) * Math.PI) * 0.06;   /* a little hop on the way home */
-          g.rotation.y = Math.atan2(Math.sin(g.rotation.y), Math.cos(g.rotation.y)) * 0.9; const tk = at.kind === 'target' && (R.tg[at.i] || {userData: {}}).userData.kind, hang = tk === 'peg' || (tk === 'rack' && R.M.bins[at.i].indexOf(uid) % 5 < 3) ? 0.95 : 0; g.rotation.x += (hang - g.rotation.x) * Math.min(1, dt * 10);   /* 🧦 HANG: clothes stand up off the line */
+          g.rotation.y = Math.atan2(Math.sin(g.rotation.y), Math.cos(g.rotation.y)) * 0.9; const tk = at.kind === 'target' && (R.tg[at.i] || {userData: {}}).userData.kind, hang = tk === 'peg' || (tk === 'rack' && R.M.bins[at.i].indexOf(uid) % 5 < 3) ? 0.95 : (SHELFD(R.M.drop) && (at.kind === 'target' || at.kind === 'back') && g.userData.h < 0.42) ? 1.15 : 0;   /* 🗄️ flat things (plates · biscuits) stand up on display */ g.rotation.x += (hang - g.rotation.x) * Math.min(1, dt * 10);   /* 🧦 HANG: clothes stand up off the line */
         }
         const s0 = g.scale.x; g.scale.setScalar(lerp(s0, sc, Math.min(1, dt * 10)));
       });
       /* targets: wiggle (oops) · gulp (yum) · glow ring (hint) */
       R.tg.forEach((g, i) => { const w = R.wig[i] || 0, u = R.gulp[i] || 0; if(w > 0) R.wig[i] = w - dt; if(u > 0) R.gulp[i] = u - dt;
         g.rotation.z = w > 0 ? Math.sin(w * 30) * 0.09 * (w / 0.6) : 0; const sq = u > 0 ? Math.sin((0.35 - u) / 0.35 * Math.PI) * 0.12 : 0; g.scale.set(1 + sq, 1 - sq, 1 + sq);
+        if(g.userData.door){ const t0 = R.M.targets[i], shut = t0.glass && R.M.sets < t0.glass; g.userData.door.rotation.x = lerp(g.userData.door.rotation.x, shut ? 0 : -1.45, Math.min(1, dt * 4)); }   /* 🚪 flips up open after its matches */
         const ring = g.userData.ring, on = R.hint && R.hint.i === i && (R.held ? SE.fits(R.M, R.M.items[R.held], i) === 'ok' : true);
         ring.material.opacity = on ? 0.55 + Math.sin(t * 6) * 0.3 : Math.max(0, ring.material.opacity - dt * 3); });
       /* 👆 finger on the item to move (🌱 glow) */
@@ -428,6 +619,7 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
     SPARK.forEach(s => { const u = s.userData; if(u.life <= 0) return; u.life -= dt; s.position.addScaledVector(u.v, dt); u.v.y -= 6 * dt; s.material.opacity = Math.max(0, u.life / 0.8); if(u.life <= 0) s.visible = false; });
     SEA2.material.opacity = 0.5 + Math.sin(t * 1.3) * 0.25;
     if(YARD.visible) CLOUDS.forEach(c => { c.position.x += dt * 0.4; if(c.position.x > 24) c.position.x = -24; });
+    if(TOYROOM.visible) TOYGLOW.forEach(o => { if(o.k === 'mobile') o.m.rotation.y += dt * 0.35; });   /* ⭐ the star mobile turns */
     K.render(cam);
   });
 
@@ -444,5 +636,5 @@ ThreeKit.boot({canvas: cvs, root: wrap, store: 'sortopus', kind: ['🐙', 'Washi
   done(S);
 }).catch(e => { console.error('[sortopus] scene', e); done(null); });
 }
-return {mount, version: 'sort-b2k'};
+return {mount, version: 'sort-b3h'};
 })();

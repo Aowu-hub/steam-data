@@ -44,16 +44,38 @@ const MODES_BY = {
   market: [
     {k: 'kind', g: 'world', icon: '🍎', name: 'Food + kitchen', type: 'Shop shelves', sub: 'Fruit · veg · drinks · kitchen'},
     {k: 'daily', g: 'world', icon: '🧴', name: 'Daily products', type: 'Daily aisle', sub: 'Care · cleaning · paper'},
-    {k: 'size', g: 'look', icon: '📏', name: 'Small → big', type: 'Line-up steps', sub: 'Line up small, middle, big'}]
+    {k: 'size', g: 'look', icon: '📏', name: 'Small → big', type: 'Line-up steps', sub: 'Line up small, middle, big'},
+    {k: 'match', g: 'look', icon: '🧺', name: 'Match 3', type: 'Shop cubbies', sub: '3 of the same thing clear away'}],   /* 🗄️ sh-1 (Aowu 13:49 "a shelf sorting kind too") */
+  toys: [   /* 🧸 sort-b3 */
+    {k: 'kind', g: 'world', icon: '🧸', name: 'Toy kinds', type: 'Grandpa\'s toy chests', sub: 'Blocks · cars · dolls · balls · animals'},
+    {k: 'shape', g: 'look', icon: '🧩', name: 'Shape', type: 'Shape sorter', sub: 'Each piece through its hole'},
+    {k: 'colour', g: 'look', icon: '🎨', name: 'Colour', type: 'Colour tubs', sub: 'Same colour, same tub'},
+    {k: 'size', g: 'look', icon: '🥣', name: 'Small → big', type: 'Cup stools', sub: 'Nesting cups small, middle, big'}],
+  home: [   /* 🏠 sort-b3 */
+    {k: 'room', g: 'world', icon: '🏠', name: 'Where it belongs', type: 'The new rooms', sub: 'Kitchen · bathroom · school bag · tools'},
+    {k: 'daily', g: 'world', icon: '🧴', name: 'Unpack the shopping', type: 'Kitchen · bathroom · laundry', sub: 'Daily things from Uncle Kaeng'}],
+  space: [   /* 🚀 sort-b3 */
+    {k: 'kind', g: 'world', icon: '🛰️', name: 'Cargo bays', type: 'Neon cargo bays', sub: 'Fuel · food · tools · science'},
+    {k: 'weight', g: 'world', icon: '⚖️', name: 'Balance', type: 'Cargo hold', sub: 'Heavy low, light high'},
+    {k: 'shape', g: 'look', icon: '🔷', name: 'Shape ports', type: 'Hull ports', sub: 'Each crate to its shape'},
+    {k: 'size', g: 'look', icon: '🪨', name: 'Small → big', type: 'Floor hatches', sub: 'Moon rocks small, middle, big'}]
 };
+/* 🗄️ sh-2: every stop's own shelf — 🧺 Match 3 + 🌈 Tidy shelf (rows by kind / colour), named from its story (Shelf Tidy pitch §1) */
+const SHELF_MODES = {sea: ['Crate cubbies', 'Rainbow crates', 'Rows by colour'], laundry: ['Linen cupboard', 'Rainbow cupboard', 'Rows by colour'], market: [null, 'Shop aisle', 'Rows by kind'],
+  toys: ['Toy cubbies', 'Toy shelf', 'Rows by kind'], home: ['New pantry', 'New bookcase', 'Rows by room'], space: ['Magnet racks', 'Cargo racks', 'Rows by kind']};
+Object.keys(SHELF_MODES).forEach(k => { const [m, t, sub] = SHELF_MODES[k], L = MODES_BY[k];
+  if(m && !L.some(x => x.k === 'match')) L.push({k: 'match', g: 'look', icon: '🧺', name: 'Match 3', type: m, sub: '3 of the same thing clear away'});
+  if(!L.some(x => x.k === 'tidy')) L.push({k: 'tidy', g: 'world', icon: '🌈', name: 'Tidy shelf', type: t, sub: sub + ' · each row its own'}); });
+/* 🔀 sort-b3h: Mix = the sign changes each wave (the stop's own rules, pitch §2) — at every stop */
+Object.keys(MODES_BY).forEach(k => { const L = MODES_BY[k]; if(!L.some(x => x.k === 'mix')) L.push({k: 'mix', g: 'look', icon: '🔀', name: 'Mix', type: 'The sign changes', sub: 'A new rule each wave'}); });
 const modesOf = w => MODES_BY[w] || MODES_BY.sea;
 const MODES = [].concat(...Object.values(MODES_BY)).filter((m, i, a) => a.findIndex(x => x.k === m.k) === i);
-window.MODE_TYPE = {colour: 'Paint jars', shape: 'Shell drawers', trash: '4 Thai bins', wash: 'Wash baskets', kind: 'Drawers · shelves', pair: 'Washing line', pattern: 'Swatch baskets', daily: 'Daily aisle', size: 'Line-up steps', season: 'Door rack'};
+window.MODE_TYPE = {colour: 'Paint jars', shape: 'Shell drawers', trash: '4 Thai bins', wash: 'Wash baskets', kind: 'Drawers · shelves', pair: 'Washing line', pattern: 'Swatch baskets', daily: 'Daily aisle', size: 'Line-up steps', season: 'Door rack', room: 'The new rooms', weight: 'Cargo hold', match: 'Shop cubbies', tidy: 'Tidy shelf', mix: 'The sign changes'};
 const fixMode = () => { const ms = modesOf(PICK.world); if(!ms.some(m => m.k === PICK.mode)) PICK.mode = ms[0].k; return ms.find(m => m.k === PICK.mode); };
 const PART_OF = mode => null;   // 🌱 born split: the stops past 🌊 arrive as SortopusItems_<world> parts (🧊) + rows in SortopusWorlds
 function levelFor(i, sizeKey){
   const L = Object.assign({}, LEVELS[i]), Z = MAP_SIZES.find(z => z.k === sizeKey) || MAP_SIZES[0];
-  L.size = Z.k; L.n = Z.n || L.n; L.sizeMult = Z.mult; L.theme = (Z.k === 'std' ? L.n : Z.n) + ' items'; return L;   /* the crate size goes in the Archive Theme column */
+  L.size = Z.k; L.n = Z.n || L.n; const dk = ENG.dropOf(WS.get(PICK.world), PICK.mode); if(dk === 'cubby' && ENG.cubbyPlan) L.n = ENG.cubbyPlan(i, Z.k).n; if(dk === 'tidy' && ENG.tidyPlan) L.n = ENG.tidyPlan(i).n;   /* 🧺 Match 3: the shelf's own count (kinds × 3) */ L.sizeMult = Z.mult; L.theme = (Z.k === 'std' ? L.n : Z.n) + ' items'; return L;   /* the crate size goes in the Archive Theme column */
 }
 const tr = (en, th) => PICK.lang === 'th' ? (th || en) : en;   /* 🔤 TH / EN: one language at a time (pitch §1) */
 
@@ -71,7 +93,22 @@ function showScreen(name){
   if(SCENE) SCENE.sleep(name !== 'play');
 }
 function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
-function canPlay(i){ if(LEVELS[i].soon) return false; const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+/* sh-1b: 🧺 Match 3 opens ⚡ Hard + 🌋 Extreme already (the 5 × 4 shelf wall, Aowu 14:27) — every other rule keeps them `soon` */
+const CUB_BLURB = {hard: ['5 × 4 shelf · Sortopus inside', 'ชั้น 5 × 4 · ซอร์โทปัสอยู่ข้างใน'], extreme: ['5 × 4 · 2 glass doors', '5 × 4 · ประตูกระจก 2 บาน']};
+const cubbyMode = () => ENG.dropOf(WS.get(PICK.world), PICK.mode) === 'cubby';
+const shelfDrop = () => ENG.dropOf(WS.get(PICK.world), PICK.mode);
+const SHELF_BLURB = {cubby: CUB_BLURB, tidy: {hard: ['5 × 4 shelf · 4 rows', 'ชั้น 5 × 4 · 4 แถว'], extreme: ['5 × 4 · look-alike rows', '5 × 4 · แถวหน้าคล้าย']}};
+/* sort-b3h: ⚡ 🌋 💀 play for every rule · the 🗄️ shelves open ⚡ 🌋 (💀 shelves come later) */
+const soonOf = i => { const d = ENG.dropOf(WS.get(PICK.world), PICK.mode); return !!LEVELS[i].soon || (ENG.shelfOpen ? !ENG.shelfOpen(i, d) : false); };
+/* 🧭 sort-b3h: the Journey opens one stop at a time — ⭐⭐⭐ in any round at a stop opens the next (pitch §1b ⑥). Kept on this device per player.
+   A player who already played before the journey had doors (sort-b3 opened all 6) keeps every stop open. */
+const STOPS_KEY = () => 'sp_sortopus_stops:' + (S.player || '');
+function stopsOf(){ let o = null; try{ o = JSON.parse(localStorage.getItem(STOPS_KEY()) || 'null'); }catch(e){}
+  if(!o){ o = {best: {}, all: (progressOf(S.player).unlocked || 0) > 0}; try{ localStorage.setItem(STOPS_KEY(), JSON.stringify(o)); }catch(e){} } return o; }
+function stopOpen(k){ const W = WS[k]; if(!W || W.soon) return false; const i = WS.order.indexOf(k), st = stopsOf(); return i <= 0 || st.all || (st.best[WS.order[i - 1]] || 0) >= 3; }
+function stopStars(k, stars){ const st = stopsOf(), was = stopOpen(WS.order[WS.order.indexOf(k) + 1]); st.best[k] = Math.max(st.best[k] || 0, stars); try{ localStorage.setItem(STOPS_KEY(), JSON.stringify(st)); }catch(e){}
+  const nx = WS.order[WS.order.indexOf(k) + 1]; return nx && !was && stopOpen(nx) ? nx : null; }
+function canPlay(i){ if(soonOf(i)) return false; const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
 function renderPlayers(){
   const box = $('player-list'); box.innerHTML = '';
   if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
@@ -83,7 +120,7 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.world = WS[ls.get('world')] && !WS[ls.get('world')].soon ? ls.get('world') : 'sea';
+  PICK.world = WS[ls.get('world')] && !WS[ls.get('world')].soon && stopOpen(ls.get('world')) ? ls.get('world') : 'sea';
   PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'colour'; PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.lang = ls.get('lang') === 'th' ? 'th' : 'en'; PICK.hints = ls.get('hints') !== '0';
   if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)){ PICK.mode = MODE_LINK; if(!modesOf(PICK.world).some(m => m.k === MODE_LINK)) PICK.world = Object.keys(MODES_BY).find(w => modesOf(w).some(m => m.k === MODE_LINK)); }
@@ -116,9 +153,10 @@ function renderSetup(){
   skinWorld(PICK.world);
   // 🧭 1. the Journey: 6 stops, 🌊 open, the rest closed doors with the friend waving (← 📅 unlock after 3 ⭐)
   const wb = $('world-list'); wb.innerHTML = '';
-  WS.order.forEach(k => { const w = WS[k], open = !w.soon;
-    const b = card('so-door map' + (open ? '' : ' locked lvl'), '<span class="fr">' + (open ? (w.friend.icon || '') : '🚪') + '</span><div class="big">' + w.icon + '</div><div class="nm">' + UI.esc(tr(w.en, w.th)) + '</div><div class="sub">' + (open ? UI.esc(tr('Stop ' + w.n, 'จุดที่ ' + w.n)) : UI.esc(tr('Coming next · ' + w.friend.en, 'เร็ว ๆ นี้ · ' + w.friend.th))) + '</div>',
-      () => { if(!open){ UISound.play('error'); UI.toast(tr('The Tidy Tub sails there soon! ⛵', 'เรือทิดี้ทับจะไปที่นั่นเร็ว ๆ นี้! ⛵')); return; } PICK.world = k; ls.set('world', k); fixMode(); renderSetup(); }, open ? 'pop' : 'none');
+  if(!stopOpen(PICK.world)) PICK.world = 'sea';
+  WS.order.forEach(k => { const w = WS[k], open = stopOpen(k), pv = WS[WS.order[WS.order.indexOf(k) - 1]] || WS.sea;
+    const b = card('so-door map' + (open ? '' : ' locked lvl'), '<span class="fr">' + (open ? (w.friend.icon || '') : '🚪') + '</span><div class="big">' + w.icon + '</div><div class="nm">' + UI.esc(tr(w.en, w.th)) + '</div><div class="sub">' + (open ? UI.esc(tr('Stop ' + w.n, 'จุดที่ ' + w.n)) : UI.esc(tr(w.friend.en + ' waves', w.friend.th + ' โบกมือรอ')) + '<span class="need">⭐⭐⭐ ' + UI.esc(tr('at ' + pv.en, 'ที่' + pv.th)) + '</span>') + '</div>',
+      () => { if(!open){ UISound.play('error'); UI.toast(tr('Get ⭐⭐⭐ at ' + pv.en + ' — then the Tidy Tub sails here! ⛵', 'ได้ ⭐⭐⭐ ที่' + pv.th + ' แล้วเรือทิดี้ทับจะแล่นมาที่นี่! ⛵')); return; } PICK.world = k; ls.set('world', k); fixMode(); renderSetup(); }, open ? 'pop' : 'none');
     b.dataset.k = k; wb.appendChild(b); });
   // 🎮 2. the sort rule (UI.modeGroups = the shared mode boxes)
   fixMode();
@@ -131,10 +169,11 @@ function renderSetup(){
     b.dataset.k = m.k; mb.appendChild(b); });
   // 🎚️ 4. levels = later hours of the stop's day (⏳)
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player), W = WS.get(PICK.world);
+  if(!canPlay(PICK.lvl)) PICK.lvl = 0;   /* (a ⚡ 🌋 pick from 🧺 Match 3 → back to 🌱 on another rule) */
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, tm = (W.time || [])[i] || {};
     const b = card('lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''), '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + UI.esc(tr(L.name, L.th)) + '</div><div class="goal">' + UI.esc(tr(tm.en || '', tm.th)) + ' · ' + L.age + '</div><div class="sub">' + UI.esc(L.soon ? tr('Coming soon', 'เร็ว ๆ นี้') : tr(L.blurb, L.thb)) + '</div>',
-      () => { if(!open){ UISound.play('error'); UI.toast(L.soon ? tr('This level comes soon! 🚧', 'ด่านนี้มาเร็ว ๆ นี้! 🚧') : tr('Clear the level before to unlock it 🔓', 'ผ่านด่านก่อนหน้าก่อนนะ 🔓')); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); }, open ? 'pop' : 'none');
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + UI.esc(tr(L.name, L.th)) + '</div><div class="goal">' + UI.esc(tr(tm.en || '', tm.th)) + ' · ' + L.age + '</div><div class="sub">' + UI.esc(soonOf(i) ? tr('Coming soon', 'เร็ว ๆ นี้') : (SHELF_BLURB[shelfDrop()] || {})[L.k] ? tr(SHELF_BLURB[shelfDrop()][L.k][0], SHELF_BLURB[shelfDrop()][L.k][1]) : tr(L.blurb, L.thb)) + '</div>',
+      () => { if(!open){ UISound.play('error'); UI.toast(soonOf(i) ? tr('This level comes soon! 🚧', 'ด่านนี้มาเร็ว ๆ นี้! 🚧') : tr('Clear the level before to unlock it 🔓', 'ผ่านด่านก่อนหน้าก่อนนะ 🔓')); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); }, open ? 'pop' : 'none');
     b.dataset.i = i; lb.appendChild(b); });
   // ⚙️ 5. options: 🔤 sign language · 💡 helper hints
   const ob = $('opt-list'); ob.innerHTML = '';
@@ -166,8 +205,10 @@ function needScene(go){
 }
 /* the sign above the targets (← ❓): 🌱 🐣 = picture only · 🔦 = picture + word */
 function signSet(){
-  const M = G.M, sg = WS.SIGN[M.rule], el = $('so-sign'), words = !M.L.guided && M.L.k !== 'junior';
-  el.querySelector('.ic').textContent = sg.icon; el.querySelector('.w').textContent = tr(sg.en, sg.th); el.classList.toggle('pic', !words);
+  const M = G.M, sg = WS.SIGN[M.rule], el = $('so-sign'), words = !M.L.guided && M.L.k !== 'junior', wv = M.wave && M.wave.of > 1 ? ' · ' + (M.wave.i + 1) + '/' + M.wave.of : '';
+  el.classList.toggle('hid', !!M.hidden); el.classList.remove('flip');
+  if(M.hidden){ el.querySelector('.ic').textContent = '❓'; el.querySelector('.w').textContent = tr('Find the hidden rule!', 'หากฎที่ซ่อนอยู่!') + wv; el.classList.remove('pic'); return; }   /* 💀 look at the examples in the ❓ crates */
+  el.querySelector('.ic').textContent = sg.icon; el.querySelector('.w').textContent = tr(sg.en, sg.th) + wv; el.classList.toggle('pic', !words);
 }
 
 /* ================= ⑥ BEATS — every act = 3–5 beats, one contact (pitch §6). 3D: the kid's ThreeChibi + Sortopus in SortopusScene (peer · nod · jump · juggle · stamp);
@@ -179,10 +220,13 @@ function lookShut(){ $('so-look').classList.remove('on'); $('so-dim').classList.
 function startGame(lvl){
   lookShut(); hideResult(); if(Cover) Cover.hide();
   const L = levelFor(lvl, PICK.size), W = WS.get(PICK.world); skinWorld(W.k);
-  const catalog = IT && IT.list ? IT.list(W.k) : null;
+  const catalog = IT && IT.list ? IT.list(W.k).concat(...(W.join || []).map(w => IT.list(w))) : null;   /* sort-b3: 🏠 borrows the 🛒 market's daily things (world.join) */
   const seed = Number(new URLSearchParams(location.search).get('seed')) || ((Date.now() >>> 0) ^ 0x5eed) + (SEED++);
-  const M = ENG.round({world: W, rule: PICK.mode, lvl, size: PICK.size, seed, catalog});
-  G = {lvl, M, L, W, pz: {}, paused: false, idle: 0, done: false, ended: false, seen: seenFacts(), my: (G && G.my || 0) + 1};
+  /* 🌊 sort-b3h: a round = waves (🔀 Mix · 🌋 flip · 💀 hidden) — one engine round per wave, totals carried over */
+  const waves = ENG.plan ? ENG.plan({world: W, rule: PICK.mode, lvl, size: PICK.size, seed}) : [{rule: PICK.mode}], all = waves.reduce((a, w) => a + (w.n || 0), 0);
+  const wave0 = waves[0], M = ENG.round({world: W, rule: wave0.rule, n: wave0.n, hidden: wave0.hidden, wave: waves.length > 1 || wave0.hidden ? {i: 0, of: waves.length, all} : null, lvl, size: PICK.size, seed, catalog});
+  G = {lvl, M, L, W, pz: {}, paused: false, idle: 0, done: false, ended: false, seen: seenFacts(), my: (G && G.my || 0) + 1, waves, wi: 0, all, done0: 0, seed, catalog};
+  $('so-hintb').classList.toggle('hidden', !(M.L.hints > 0)); hintBtn(); ['miss', 'lives'].forEach(k => { try{ BAR.hide(k); }catch(e){} });
   showScreen('play'); BAR.fit();
   const tm = (W.time || [])[lvl] || {};
   BAR.level(L.emoji + ' ' + tr(L.name, L.th) + ' · ' + tr(tm.en || '', tm.th), L.hardcore ? 'hc' : ''); hud(); signSet();
@@ -191,15 +235,34 @@ function startGame(lvl){
     F.fit(); F.play({M, world: W, lvl, lang: PICK.lang, on: (type, d) => onScene(type, d, my)}); F.sleep(false);
     G.mood = startMood(); calloutSetup();
     const GUIDE = {peg: ['👆 Hang each sock next to its twin!', '👆 แขวนถุงเท้าคู่กับตัวที่เหมือนกัน!'], lineup: ['👆 Small on the small step, big on the big step!', '👆 ของเล็กวางขั้นเล็ก ของใหญ่วางขั้นใหญ่!'],
-      shelf: ['👆 Put each thing on the shelf with the same picture!', '👆 วางของบนชั้นที่มีรูปเหมือนกัน!'], bin: ['👆 Drag each thing to the place with the same picture!', '👆 ลากของไปที่ที่มีรูปเหมือนกัน!']}[M.drop] || [];
-    UI.banner && UI.banner(L.guided ? tr(GUIDE[0], GUIDE[1]) : tr(WS.SIGN[M.rule].en + '!', WS.SIGN[M.rule].th + '!'), {icon: WS.SIGN[M.rule].icon});
+      shelf: ['👆 Put each thing on the shelf with the same picture!', '👆 วางของบนชั้นที่มีรูปเหมือนกัน!'], cubby: ['👆 Put 3 of the same thing in one cubby!', '👆 วางของเหมือนกัน 3 ชิ้นในช่องเดียว!'], tidy: ['👆 Move each thing to the row with its label!', '👆 ย้ายของไปแถวที่มีป้ายเหมือนกัน!'], bin: ['👆 Drag each thing to the place with the same picture!', '👆 ลากของไปที่ที่มีรูปเหมือนกัน!']}[M.drop] || [];
+    if(M.hidden) UI.banner && UI.banner(tr('💀 The sign is hidden — look in the ❓ crates and find the rule!', '💀 ป้ายถูกซ่อน — ดูของในลัง ❓ แล้วหากฎให้เจอ!'), {icon: '❓'});
+    else UI.banner && UI.banner(L.guided ? tr(GUIDE[0], GUIDE[1]) : tr(WS.SIGN[M.rule].en + '!', WS.SIGN[M.rule].th + '!'), {icon: WS.SIGN[M.rule].icon});
   });
 }
+/* 🔀 🌋 the next wave: the sign wiggles 3 · 2 · 1 (the game waits), 💀 tells which rule it was, then the stop is re-set for the new rule */
+function nextWave(){
+  const old = G.M, my = G.my, w = G.waves[G.wi + 1]; G.flipping = true; setPaused(true, 'flip');
+  if(old.hidden){ const sg = WS.SIGN[old.rule]; say(tr('You found it: ' + sg.icon + ' ' + sg.en + '!', 'เจอแล้ว: ' + sg.icon + ' ' + sg.th + '!'), 'good'); }
+  const el = $('so-sign'), cd = el.querySelector('.cd'); el.classList.add('flip'); el.querySelector('.w').textContent = w.hidden ? tr('The hidden rule changes…', 'กฎที่ซ่อนกำลังเปลี่ยน…') : tr('The sign flips…', 'ป้ายกำลังพลิก…');
+  if(!w.hidden){ el.querySelector('.ic').textContent = WS.SIGN[w.rule].icon; }
+  let n = 3; cd.textContent = n; UISound.play('tap');
+  const step = () => { if(!G || G.my !== my) return; n--; if(n > 0){ cd.textContent = n; UISound.play('tap'); setTimeout(step, 700); return; }
+    G.done0 += old.sorted; G.wi++;
+    const M = ENG.round({world: G.W, rule: w.rule, n: w.n, hidden: w.hidden, wave: {i: w.i, of: w.of, all: G.all}, lvl: G.lvl, size: PICK.size, seed: G.seed + 101 * G.wi, catalog: G.catalog, carry: old});
+    G.M = M; G.ended = false; G.flipping = false; signSet(); hintBtn(); hud();
+    SCENE.play({M, world: G.W, lvl: G.lvl, lang: PICK.lang, on: (type, d) => onScene(type, d, my)}); setPaused(false, 'flip'); UISound.play('whoosh');
+    if(!w.hidden) UI.banner && UI.banner(tr(WS.SIGN[w.rule].en + '!', WS.SIGN[w.rule].th + '!'), {icon: WS.SIGN[w.rule].icon}); };
+  setTimeout(step, 700);
+}
+/* 💡 ⚡ one hint a round: Sortopus points at the next thing + its place for 4 s */
+function hintBtn(){ const M = G && G.M, b = $('so-hintb'); if(!M) return; b.textContent = '💡 ' + (M.hints || 0); b.classList.toggle('used', !(M.hints > 0)); }
+function useHint(){ if(!G || G.M.over || G.paused) return; const h = ENG.useHint(G.M); if(!h){ UISound.play('error'); return; } UISound.play('pop'); G.hintT = 4; drain(); hintBtn(); SCENE && SCENE.hint(h, 'point'); }
 function onScene(type, d, my){
   if(!G || G.my !== my) return null; const M = G.M;
   if(type === 'tick'){
-    if(G.paused || M.over){ if(M.over && !G.ended){ G.ended = true; setTimeout(() => finishGame(), 1300); } return; }
-    ENG.tick(M, d); G.idle += d; if(window.SO_AUTO) autoStep(d);
+    if(G.paused || M.over){ if(M.over && !G.ended){ G.ended = true; if(M.cleared && G.wi < G.waves.length - 1) setTimeout(() => { if(G && G.M === M) nextWave(); }, 1100); else setTimeout(() => finishGame(), 1300); } return; }
+    ENG.tick(M, d); G.idle += d; if(G.hintT > 0) G.hintT -= d; if(window.SO_AUTO) autoStep(d);
     drain(); hintTick(); hud(); moodTick(); return; }
   if(type === 'poke'){ G.idle = 0; return; }
   if(type === 'look'){ G.idle = 0; lookCard(d); return; }
@@ -220,22 +283,27 @@ function drain(){
     if(e.type === 'float'){ UISound.play('bump'); SCENE && SCENE.fx('float', e); const sg = $('so-sign'); sg.classList.remove('wig'); void sg.offsetWidth; sg.classList.add('wig'); say(tr('Oops — look at the picture!', 'อุ๊ย — ดูรูปอีกทีนะ!'), 'small'); }
     if(e.type === 'streak'){ SCENE && SCENE.fx('streak', e); say(tr(e.n + ' in a row! 🐙 juggles!', 'ถูก ' + e.n + ' ครั้งติด! 🐙 โยนของเล่น!'), 'good'); }
     if(e.type === 'set'){ UISound.play('success'); SCENE && SCENE.fx('set', e); const f = G.W.friend.short || [G.W.friend.en, G.W.friend.th];
-      say(M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
-    if(e.type === 'full'){ UISound.play('bump'); say(M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
+      say(M.drop === 'tidy' ? tr('A whole row is tidy! 🌈', 'จัดครบหนึ่งแถวแล้ว! 🌈') : M.drop === 'cubby' ? (e.streak >= 3 ? tr(e.streak + ' matches in a row! 🐙 juggles!', 'จับคู่ติดกัน ' + e.streak + ' ครั้ง! 🐙 โยนของเล่น!') : tr('3 the same! ' + f[0] + ' packs them 🧺', 'ครบ 3 ชิ้น! ' + f[1] + 'เก็บใส่ตะกร้า 🧺')) : M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
+    if(e.type === 'up'){ UISound.play('whoosh'); SCENE && SCENE.fx('up', e); say(tr('The back row comes forward 🔦', 'แถวหลังเลื่อนขึ้นมาแล้ว 🔦'), 'small'); }
+    if(e.type === 'open'){ UISound.play('success'); SCENE && SCENE.fx('open', e); say(tr('The glass door opens! 🚪', 'ประตูกระจกเปิดแล้ว! 🚪'), 'good'); }
+    if(e.type === 'full'){ UISound.play('bump'); if(M.drop === 'cubby') SCENE && SCENE.fx('full', e); say(M.drop === 'tidy' ? tr('That cubby is full — try the next one in the row', 'ช่องนี้เต็มแล้ว — ลองช่องถัดไปในแถว') : M.drop === 'cubby' ? (M.targets[e.i] && M.targets[e.i].glass && M.sets < M.targets[e.i].glass ? tr('The glass door opens after ' + M.targets[e.i].glass + ' matches 🚪', 'ประตูกระจกจะเปิดเมื่อจับครบ ' + M.targets[e.i].glass + ' ชุด 🚪') : tr('That cubby is full — 3 spots only', 'ช่องนี้เต็มแล้ว — ใส่ได้ 3 ชิ้น')) : M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
     if(e.type === 'win'){ UISound.play('success'); SCENE && SCENE.fx('win', e); }
+    if(e.type === 'slip' && e.max){ say(tr('Slip ' + e.n + ' of ' + e.max + '!', 'พลาด ' + e.n + ' จาก ' + e.max + ' ครั้ง!'), e.n >= e.max - 1 ? 'big' : 'small'); }   /* 💀 */
+    if(e.type === 'lose'){ UISound.play('error'); say(tr('3 slips — the shop closes for now 💀', 'พลาด 3 ครั้ง — ร้านปิดก่อนนะ 💀'), 'big'); }
   });
 }
 /* 💡 help by level (pitch §4): 🌱 the item glows + 👆 + its target glows · 🐣 the target glows after 3 s · 🔦 Sortopus points after 5 s · 🪵 suggest the Table after 5 s (🌱 🐣) */
 function hintTick(){
-  const M = G.M, L = M.L, h = PICK.hints ? ENG.hint(M) : null; if(!SCENE) return;
+  const M = G.M, L = M.L; let h = PICK.hints ? ENG.hint(M) : null; if(!SCENE) return;
+  if(G.hintT > 0 && !M.hand) return;   /* ⚡ the 💡 button's hint stays up for 4 s */
   let kind = null;
   if(h && L.help === 'glow') kind = 'glow'; else if(h && L.help === 'late' && G.idle > 3) kind = 'target'; else if(h && L.help === 'point' && G.idle > 5) kind = 'point';
-  if(M.hand && h) h.i = ENG.rightOf(M, M.hand);
+  if(M.hand && h) h = Object.assign({}, h, {uid: M.hand, i: ENG.rightOf(M, M.hand)});
   SCENE.hint(kind ? h : null, kind);
   $('so-tchip').classList.toggle('on', !!(PICK.hints && (L.k === 'basic' || L.k === 'junior') && G.idle > 5 && M.table.some(u => u == null) && !M.hand));
 }
 /* 🔍 the look-closer card: name (TH + EN) · its traits as stickers · one short fact (🧊 card(id).fact) */
-const LOOK_TAGS = [['colour', 'COL_NAME'], ['shape', 'SHAPE_NAME'], ['pattern', 'PATTERN_NAME'], ['season', 'SEASON_NAME'], ['trash', null], ['wash', 'WASH_NAME'], ['size', 'SIZE_NAME']];
+const LOOK_TAGS = [['colour', 'COL_NAME'], ['shape', 'SHAPE_NAME'], ['pattern', 'PATTERN_NAME'], ['season', 'SEASON_NAME'], ['trash', null], ['wash', 'WASH_NAME'], ['size', 'SIZE_NAME'], ['room', 'ROOM_NAME'], ['weight', 'WEIGHT_NAME']];   /* + 🏠 🚀 sort-b3 */
 function lookCard(d){ const el = $('so-look'), dm = $('so-dim'); if(!d.on){ el.classList.remove('on'); dm.classList.remove('on'); setPaused(false, 'look'); return; }
   if(d.r) dm.style.background = 'radial-gradient(circle at ' + Math.round(d.x) + 'px ' + Math.round(d.y) + 'px, rgba(16,20,42,0) 0, rgba(16,20,42,0) ' + Math.round(d.r) + 'px, rgba(16,20,42,.55) ' + Math.round(d.r * 1.6) + 'px)'; dm.classList.add('on'); if(d.refit) return;
   const it = G.M.items[d.uid]; if(!it) return; const c = (IT && IT.card && IT.card(it.id)) || {}, nm = c.name || {en: it.en, th: it.th}, t = Object.assign({}, it.traits);
@@ -256,9 +324,11 @@ function saveSeen(o){ try{ localStorage.setItem(SEEN_KEY(), JSON.stringify(o)); 
 function autoStep(dt){ G.autoT = (G.autoT || 0) - dt; if(G.autoT > 0) return; G.autoT = 0.35; const M = G.M;
   if(M.hand){ ENG.put(M, M.hand, {kind: 'back'}); return; } const h = ENG.hint(M); if(!h) return; if(ENG.take(M, h.uid)) ENG.put(M, h.uid, h.i < 0 ? {kind: M.items[h.uid].from.kind === 'table' ? 'back' : 'table'} : {kind: 'target', i: h.i}); }
 function hud(){
-  const M = G.M; BAR.count('sorted', '📦', M.sorted + '/' + M.total, tr('Things home', 'ของที่กลับบ้าน'));
+  const M = G.M, cb = M.drop === 'cubby'; BAR.count('sorted', cb ? '🧺' : '📦', (G.done0 || 0) + M.sorted + '/' + (G.all || M.total), cb ? tr('Things packed', 'ของที่เก็บแล้ว') : tr('Things home', 'ของที่กลับบ้าน'));
   if(!M.L.guided){ BAR.score(M.score); }
   if(M.L.par) BAR.time(Math.floor(M.t));
+  if(M.L.slipsMax) BAR.lives(M.L.slipsMax - M.slips, M.L.slipsMax - M.slips <= 1);   /* 💀 3 slips */
+  else if(M.L.slip) BAR.miss(M.slips);
 }
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
@@ -277,23 +347,28 @@ function leavePlay(){
 function backToMenu(){ lookShut(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} if(SCENE) SCENE.stop(); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
-  if(!G || G.done) return; G.done = true; const thisGame = G, M = G.M, L = G.L, W = G.W, secs = Math.max(1, Math.round(M.t)), cleared = M.cleared;
-  const stars = ENG.stars(M), firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  if(!G || G.done) return; G.done = true; const thisGame = G, M = G.M, L = G.L, W = G.W, secs = Math.max(1, Math.round(M.t)), cleared = M.cleared && G.wi >= G.waves.length - 1;
+  const stars = cleared ? ENG.stars(M) : 0, firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl, sortedAll = (G.done0 || 0) + M.sorted, totalAll = G.all || M.total;
+  const opened = cleared && !quiet ? stopStars(W.k, stars) : null;   /* 🧭 ⭐⭐⭐ opens the next stop */
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
-  const stats = {sorted: M.sorted, bestStreak: M.best, trashSaved: M.trash, tableUses: M.tableUses, worldsClean: cleared ? 1 : 0, games: 1};
-  if(M.sorted > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared, stats});
+  const stats = {sorted: sortedAll, bestStreak: M.best, trashSaved: M.trash, tableUses: M.tableUses, worldsClean: cleared ? 1 : 0, games: 1};
+  if(sortedAll > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared, stats});
   if(quiet) return;
-  const hasNext = cleared && G.lvl < LEVELS.length - 1 && !LEVELS[G.lvl + 1].soon, rows = [['📦', M.sorted + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
-  if(M.L.k !== 'basic') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
+  const hasNext = cleared && G.lvl < LEVELS.length - 1 && !soonOf(G.lvl + 1), rows = [['📦', sortedAll + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
+  if(M.L.slip) rows.push(['💥', M.slips + ' ' + tr('slips', 'ครั้งที่พลาด') + (M.L.slipsMax ? ' / ' + M.L.slipsMax : '')]);
+  else if(M.L.k !== 'basic' && M.drop !== 'cubby') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
+  if(G.waves.length > 1) rows.push(['🔀', tr(G.waves.length + ' signs: ', 'ป้าย ' + G.waves.length + ' แบบ: ') + G.waves.map(w => WS.SIGN[w.rule].icon).join(' ')]);
+  if(opened) rows.unshift(['⛵', tr('New stop open: ' + WS[opened].icon + ' ' + WS[opened].en + '!', 'จุดใหม่เปิดแล้ว: ' + WS[opened].icon + ' ' + WS[opened].th + '!')]);
+  if(M.drop === 'cubby') rows.push(['✋', M.moves + ' ' + tr('shelf moves', 'ครั้งที่ย้ายของ') + (M.L.k !== 'basic' ? ' · ⭐⭐⭐ ≤ ' + M.par : '')]);
   if(M.tableUses) rows.push(['🪵', M.tableUses + ' ' + tr('on the Table', 'วางบนโต๊ะ')]);
-  if(M.sets) rows.push([M.drop === 'peg' ? '🧦' : '📏', M.sets + ' ' + tr(M.drop === 'peg' ? 'pairs folded' : 'line-ups done', M.drop === 'peg' ? 'คู่ที่พับแล้ว' : 'ชุดที่เรียงครบ')]);
+  if(M.sets) rows.push([M.drop === 'peg' ? '🧦' : M.drop === 'cubby' ? '🧺' : M.drop === 'tidy' ? '🌈' : '📏', M.sets + ' ' + tr(M.drop === 'peg' ? 'pairs folded' : M.drop === 'cubby' ? 'matches packed' : M.drop === 'tidy' ? 'rows tidy' : 'line-ups done', M.drop === 'peg' ? 'คู่ที่พับแล้ว' : M.drop === 'cubby' ? 'ชุดที่เก็บแล้ว' : M.drop === 'tidy' ? 'แถวที่จัดแล้ว' : 'ชุดที่เรียงครบ')]);
   if(M.rule === 'trash') rows.push(['♻️', tr('you kept ' + M.trash + ' things out of the sea', 'เก็บขยะออกจากทะเล ' + M.trash + ' ชิ้น')]);
   rows.push(['⏱', secs + ' s']);
   setTimeout(() => {
     if(G !== thisGame) return;
     GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🐙' : GAME_ICON,
       title: cleared ? tr((W.done || ['The shop is tidy!'])[0], (W.done || [0, 'ร้านเรียบร้อยแล้ว!'])[1]) : tr('Back soon!', 'กลับมาใหม่นะ!'),
-      sub: cleared ? (W.thanks ? tr(W.thanks[0], W.thanks[1]) : tr(W.friend.en + ' says thank you! 🐚', W.friend.th + ' ขอบคุณนะ! 🐚')) : tr('You sorted ' + M.sorted + ' of ' + M.total, 'แยกได้ ' + M.sorted + ' จาก ' + M.total), stars: cleared ? stars : null,
+      sub: cleared ? (W.thanks ? tr(W.thanks[0], W.thanks[1]) : tr(W.friend.en + ' says thank you! 🐚', W.friend.th + ' ขอบคุณนะ! 🐚')) : (M.L.slipsMax && M.slips >= M.L.slipsMax ? tr('3 slips — try again! ', 'พลาด 3 ครั้ง — ลองใหม่นะ! ') : '') + tr('You sorted ' + sortedAll + ' of ' + totalAll, 'แยกได้ ' + sortedAll + ' จาก ' + totalAll), stars: cleared ? stars : null,
       steps: GAME_STEPS, misses: M.floats, first: firstClear, score: M.score, stats: rows,
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
