@@ -1,0 +1,1057 @@
+
+/* ================= ① CONFIG — 🧩 the ONE block a new game edits first (new_game.py fills it) ================= */
+const GAME_ID = 'typonster';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
+const GAME_NAME = 'Typonster';
+const GAME_ICON = '👾';
+const GAME_VERSION = '0.7';           // shown on the cover footer — bump with each round of your game
+const GAME_GOAL = 'Feed Qwerty the right letters — every key lays one more rail!';   // one line kids read (cover story + setup)
+const GAME_STEPS = ['learn', 'rules', 'adapt', 'polish'];   // 🌟 b6b: the 2–4 of the 11 Steps of Creation this game trains (Game Pitch "Steps" · Motto.STEPS keys) — null = by its Gameroom group
+const MOOD_FAMILY = 'story';          // 🎵 UiKit mood family until the 🎵 lane gives your game its own recipe (think · detective · climb · arena · story · board · sport)
+const DEMO = GAME_ID === 'starter';   // the starter itself never writes to the Sheet (no Games-tab row); a real game saves with saveLevelResult
+// 🧩 loader + ❓ card: registered at runtime until the ✨ UiKit lane moves them into UiKit (rule "A new game while UiKit is another lane's")
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting Typonster ready', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Feed Qwerty the right letters — every key lays one more plank of the Letter Line.',
+  'Rest your fingers on the F and J bumps. Type the glowing letter: the coloured ring shows the finger to use. On a phone, tap the keys on Qwerty\'s key tray.',
+  'A wrong key tastes yucky! From 🔦 Intermediate it lays a bent plank — ⌫ spits it out. Careful typing earns 2 ⭐, speed adds the 3rd.'];
+
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+const MODE_LINK = SP_TV[3];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});   // loader + menus in the player's look before the server answers
+const SESSION_START = Number(SP_TV[4]) || null;
+const DURATION_MIN = Number(SP_TV[5]) || null;
+const $ = id => document.getElementById(id);
+const stClamp = (v, a, b) => Math.max(a, Math.min(b, v));   // (AvatarKit already owns `clamp`, `rnd`, `emo`, `shade` … — never redeclare them)
+const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
+let G = null, rafId = 0, lockHandle = null;
+['t-icon'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_ICON; }); ['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
+
+/* ================= ② LEVELS + STATIONS + SIZES — from TyponsterEngine (the rules live there, node-tested) ================= */
+// 6 levels (pitch §4): each level = a later hour of the line's day. 🌱 Basic = guided, no clock, a wrong key types nothing (can't go wrong).
+const E = window.TyponsterEngine, K = window.TyponsterKeys, TX_EN = (window.TyponsterText || {}).en, TX_TH = (window.TyponsterText || {}).th;   /* ty-r2 🇬🇧 + ty-r3 🇹🇭 sentence stations */
+let TX = TX_EN;
+const BLURB = ['Single keys · can\'t go wrong', 'Little letter groups', 'Real words · ⌫ fixes a slip', 'Fix every slip · clock on', 'The tray dims · a slip = hiccup', 'Blind tray · hold Tab 👀 · ×3'];   /* ty-r4d */
+const LEVELS = E.LEVELS.map((L, i) => Object.assign({}, L, {emoji: L.em, blurb: BLURB[i], mult: L.mult}));
+// 🗺️ the Letter Line (pitch §1b ⏳ one route = one day): each station opens new keys and has people waiting for a letter (📖 reconnect the towns)
+const STATIONS_EN_ = E.STATIONS_EN.map((s, i) => Object.assign({}, s, [
+  {who: '👵', name0: 'Grandma Pim', why: 'A postcard for Grandma', reply: 'Grandma Pim: “Your letter made my morning bright!” 💌', sky: ['#F7B98A', '#FFE2B0', '#FFD08A']},
+  {who: '🧁', name0: 'Baker Bo', why: 'An order for the bakery', reply: 'Baker Bo: “Order got! Warm buns on the next car.” 🥐', sky: ['#A9CBEE', '#FFE9C2', '#FFDCA0']},
+  {who: '🐕', name0: 'Kai', why: 'A lost-dog poster', reply: 'Kai: “Someone read the poster. Biscuit is home!” 🐶', sky: ['#8EC0F0', '#E8F1E0', '#FFE7B5']},
+  {who: '🧒', name0: 'Nok', why: 'A sorry note to a friend', reply: 'Nok: “Thank you for saying sorry. Friends again?” 🤝', sky: ['#7FB6F0', '#DDEEFA', '#FFF0C8']},
+  {who: '🎻', name0: 'The town band', why: 'News for the festival', reply: 'The band: “Everyone is coming to the bridge tonight!” 🎶', sky: ['#6AAAF0', '#D2EBFF', '#FFF4D6']},
+  {who: '⚓', name0: 'Captain Mo', why: 'A letter for the port', reply: 'Captain Mo: “Your letter sails with the noon ship!” ⛵', sky: ['#5AA0F0', '#C9E7FF', '#F2FAFF']}][i]));
+// ✉️ ty-r2: after Noon Bay every key is open — the line runs on into the afternoon + evening, 8 sentence stations (grammar ladder G1–G8, pitch §3b)
+const KEY_N_EN = STATIONS_EN_.length;
+if(TX_EN) TX_EN.LADDER.forEach((p, j) => STATIONS_EN_.push(Object.assign({}, p, {keys: '', g: j})));
+// 🇹🇭 ty-r3 the Thai line (pitch §3c · §1b ⏳ the rainy season, ending at the river festival): Kedmanee key stations, then the Thai sentence stations (TyponsterText_th)
+const STATIONS_TH_ = (E.STATIONS_TH || []).map((s, i) => Object.assign({}, s, [
+  {who: '👵', name0: 'ยายวัน', why: 'โปสการ์ดถึงยาย', en: 'A postcard for Grandma Wan', reply: 'ยายวัน: “ได้จดหมายแล้ว ฝนตกแต่ใจยายอุ่นเลยจ้ะ” 💌', sky: ['#8FA6BC', '#C8D3DD', '#E2DDC8']},
+  {who: '🧑‍🍳', name0: 'ป้าแดง', why: 'รายการขนมของร้านป้าแดง', en: 'An order for Auntie Daeng’s sweets', reply: 'ป้าแดง: “ได้รายการแล้ว ขนมร้อน ๆ ไปกับเรือลำหน้านะ” 🍡', sky: ['#879FB8', '#CBD6E0', '#E6E0C8']},
+  {who: '🛶', name0: 'ลุงเรือ', why: 'ป้ายตามหาเรือหาย', en: 'A lost-boat poster', reply: 'ลุงเรือ: “มีคนอ่านป้ายแล้ว เรือกลับมาแล้ว!” 🛶', sky: ['#8099B4', '#CFD9E2', '#EAE3CA']},
+  {who: '👩‍🌾', name0: 'พี่นา', why: 'ข่าวจากทุ่งนา', en: 'News for the rice fields', reply: 'พี่นา: “ขอบใจนะ ข้าวในนางามมากปีนี้” 🌾', sky: ['#7A95B2', '#D2DBE3', '#EDE5CB']},
+  {who: '🧒', name0: 'น้องนก', why: 'จดหมายขอโทษเพื่อน', en: 'A sorry note to a friend', reply: 'น้องนก: “ไม่เป็นไรนะ เรายังเป็นเพื่อนกัน” 🤝', sky: ['#7591AF', '#D5DDE5', '#EFE6CB']},
+  {who: '🐃', name0: 'ลุงทอง', why: 'จดหมายถึงคนเลี้ยงควาย', en: 'A letter for the buffalo keeper', reply: 'ลุงทอง: “เจ้าทุยฝากขอบใจด้วยนะ” 🐃', sky: ['#708DAC', '#D8DFE6', '#F1E6CA']},
+  {who: '🏮', name0: 'คนทำโคม', why: 'ข่าวงานโคมไฟ', en: 'News for the lantern makers', reply: 'คนทำโคม: “โคมทุกดวงพร้อมแล้ว รอคืนงานนะ” 🏮', sky: ['#5F7CA0', '#C9CFDC', '#F0D9B8']},
+  {who: '🧑‍🍳', name0: 'ป้าน้อย', why: 'รายการของตลาดกลางคืน', en: 'A list for the night market (⇧ Shift letters)', reply: 'ป้าน้อย: “ได้ครบเลย! หมูปิ้งร้อน ๆ รออยู่นะจ๊ะ” 🌙', sky: ['#3E5480', '#7A86A8', '#E8B98A']}]   /* ty-r3 ⇧ 🌙 Night Market */[i] || {}));
+const KEY_N_TH = STATIONS_TH_.length;
+if(TX_TH) TX_TH.LADDER.forEach((p, j) => STATIONS_TH_.push(Object.assign({}, p, {keys: '', g: j})));
+// 🔢 ty-r3d the Number Row line + the 🧮 Numpad line (📖 the market town needs its numbers: counts, clocks, sums, party signs · then Shop Street's prices, phones, scores)
+const STATIONS_NUM_ = (E.STATIONS_NUM || []).map((s, i) => Object.assign({}, s, [
+  {who: '🧑‍🌾', name0: 'Farmer Lin', why: 'Egg counts for the farm stall', reply: 'Farmer Lin: “Every egg counted — not one basket short!” 🥚', sky: ['#F7C08A', '#FFE6B8', '#FFD9A0']},
+  {who: '🕰️', name0: 'Old Tock', why: 'Times for the town clock', reply: 'Old Tock: “The clock rings right on time again!” 🔔', sky: ['#9CC6EE', '#FFEBC8', '#FFE0A8']},
+  {who: '⚖️', name0: 'Ms Sum', why: 'Sums for the weighing scale', reply: 'Ms Sum: “Every sum balances — the scale is level!” ⚖️', sky: ['#86BCEE', '#E6F0DE', '#FFE9B8']},
+  {who: '🎈', name0: 'The party planners', why: 'Signs for the party (⇧ Shift)', reply: 'The planners: “The signs are up — 100% ready!” 🎉', sky: ['#E89BB8', '#FFD6C8', '#FFE7B0']},
+  {who: '🎆', name0: 'The fireworks crew', why: 'The fireworks sums (⇧ Shift)', reply: 'The crew: “5+5=10 rockets — what a show!” 🎆', sky: ['#3E4C86', '#8A7FB8', '#F2B88A']}][i] || {}));
+const STATIONS_PAD_ = (E.STATIONS_PAD || []).map((s, i) => Object.assign({}, s, [
+  {who: '🧑‍💼', name0: 'Shopkeeper Dee', why: 'Stock counts for the corner shop', reply: 'Shopkeeper Dee: “Shelves counted — 456 cans!” 🥫', sky: ['#F2C690', '#FFEACC', '#FFE1B0']},
+  {who: '🍎', name0: 'Auntie Ploy', why: 'How many apples, pears and plums', reply: 'Auntie Ploy: “789 apples — that’s a lot of pie!” 🥧', sky: ['#A8D08A', '#F0F4D8', '#FFE9B8']},
+  {who: '🐷', name0: 'Piggy', why: 'Coins for the piggy bank', reply: 'Piggy: “Oink! My tummy is full of coins!” 🪙', sky: ['#F4B4C4', '#FFE2E6', '#FFF0D8']},
+  {who: '🧑‍🔬', name0: 'Professor Plus', why: 'Sums for the big calculator', reply: 'Professor Plus: “Beep boop — every sum adds up!” 🧮', sky: ['#9FC8E8', '#E2F0FA', '#FFF0CC']},
+  {who: '🏷️', name0: 'The market', why: 'Price tags for the market', reply: 'The market: “Every tag is right — no one pays too much!” 💰', sky: ['#E8C86A', '#FFF0C0', '#FFF6DC']},
+  {who: '📞', name0: 'The phone booth', why: 'Phone numbers to call home', reply: 'The booth: “Ring ring — Grandma picked up!” ☎️', sky: ['#8EB8E8', '#DCEBFA', '#FFF2D0']},
+  {who: '🏆', name0: 'The sports day', why: 'Points and race times for the scoreboard', reply: 'Sports day: “The board is up — everyone ran their best!” 🏅', sky: ['#7CC4A8', '#D8F2E6', '#FFF0C8']}][i] || {}));
+// 📡 ty-r4a the Signal Line (pitch ty-r4p 📖 night falls, fog on the harbour, the wires are down — Qwerty takes the Night Line to the 🗼 lighthouse and sends by light + sound)
+const STATIONS_SIG_ = (E.STATIONS_SIG || []).map((s, i) => Object.assign({}, s, [
+  {who: '🎣', name0: 'Fisher Fen', why: 'A call to the boats in the fog', reply: 'Fisher Fen: “The boats saw your light — they are coming in!” 🛶', sky: ['#1B2A4E', '#33466F', '#5B6A8E'],
+    tip: 'E is the most used letter, so it got the shortest signal.', ex: 'E = ·   T = −', pic: '· short = E · − long = T'},
+  {who: '🚤', name0: 'The night boat', why: 'Directions for the night boat', reply: 'The night boat: “Message got — we can see the harbour now!” ⚓', sky: ['#16224A', '#2C3D6A', '#4F5F88'],
+    tip: 'Two letters can be mirrors: A is · −, N is − ·.', ex: 'A = · −   N = − ·', pic: '·− A ⇄ −· N'},
+  {who: '🛟', name0: 'The rescue boat', why: 'A call for help from Rescue Rock', reply: 'The rescue boat: “We heard your SOS — everyone is safe!” 🛟', sky: ['#111A3C', '#25345E', '#46557E'],
+    tip: 'SOS is easy to send, even when you are scared.', ex: 'SOS = ··· −−− ···', pic: '··· −−− ··· = help!'},
+  {who: '🐟', name0: 'The fish sellers', why: 'Prices for the night fish market', reply: 'The fish sellers: “The boats know where to land the fish!” 🐟', sky: ['#101836', '#22305A', '#424F78'],
+    tip: 'R, K and D are short: each one has only three signals.', ex: 'R = · − ·   K = − · −   D = − · ·', pic: '·−· R · −·− K'},
+  {who: '🧓', name0: 'The lighthouse keeper', why: 'The whole night’s news from the lighthouse', reply: 'The keeper: “Every letter on the lamp — the sea can read us now!” 🗼', sky: ['#0D1430', '#1E2B52', '#3C4870'],
+    tip: 'Long signals like Q − − · − belong to letters we rarely use.', ex: 'Q = − − · −   Z = − − · ·', pic: '−−·− Q (rare) · E (common)'},
+  {who: '⛵', name0: 'The ship', why: 'The ship answers at first light', reply: 'The ship: “THANK YOU — we are home safe!” 🌅', sky: ['#3B3F6E', '#B4789A', '#F6B98A'],
+    tip: 'Reading is listening: count the short and long beeps, then name the letter.', ex: '· − = A   − · = N', pic: '👂 ·− = A'},
+  {who: '🧓', name0: 'The lighthouse keeper', why: 'Lamp numbers for the keeper’s board', reply: 'The keeper: “The lamps say every number right!” 💡', sky: ['#F2B48A', '#FFE0B0', '#FFE9C8'],
+    tip: 'Each lamp is worth double the one on its right: 8 4 2 1.', ex: '5 = 4 + 1 = 0101', pic: '💡 8 4 2 1 → 0101 = 5'},
+  {who: '🤖', name0: 'The harbour computer', why: 'Bytes for the harbour computer', reply: 'The computer: “01001111 01001011 — that means OK!” 💾', sky: ['#F7C890', '#FFF0C8', '#EAF4FF'],
+    tip: 'Eight lamps make a byte. A computer keeps every letter as a byte.', ex: 'A = 65 = 01000001', pic: '💾 8 lamps = 1 byte'}][i] || {}));
+const LINES = [{k: 'en', icon: '🇬🇧', name: 'English'}, {k: 'th', icon: '🇹🇭', name: 'ไทย'}, {k: 'num', icon: '🔢', name: '1 2 3', pc: true}, {k: 'pad', icon: '🧮', name: 'Numpad', pc: true}].concat(STATIONS_SIG_.length ? [{k: 'sig', icon: '📡', name: 'Signal', nopara: true}] : []);   /* 📡 ty-r4a phones too (the 📡 lamp key) */   /* 🔢 ty-r3d pc = computers only */
+let STATIONS = STATIONS_EN_, KEY_N = KEY_N_EN;
+function setLine(k){ PICK.line = k === 'th' && STATIONS_TH_.length ? 'th' : (k === 'num' && STATIONS_NUM_.length) || (k === 'pad' && STATIONS_PAD_.length) || (k === 'sig' && STATIONS_SIG_.length) ? k : 'en'; const th = PICK.line === 'th';
+  STATIONS = th ? STATIONS_TH_ : PICK.line === 'num' ? STATIONS_NUM_ : PICK.line === 'pad' ? STATIONS_PAD_ : PICK.line === 'sig' ? STATIONS_SIG_ : STATIONS_EN_; KEY_N = th ? KEY_N_TH : numL() || sigL() ? STATIONS.length : KEY_N_EN; TX = th ? TX_TH : numL() || sigL() ? null : TX_EN; }
+const sigL = () => PICK.line === 'sig';   /* 📡 ty-r4a */
+const numL = () => PICK.line === 'num' || PICK.line === 'pad';   /* 🔢 ty-r3d */
+const lsx = () => PICK.line === 'en' ? '' : '_' + PICK.line;   /* each line keeps its own station + tunnels */
+const isTh = () => PICK.line === 'th';
+const keyDisp = c => /[\u0E00-\u0E7F]/.test(c) ? K.glyph(c) : String(c).toUpperCase();   /* a Thai mark alone sits on ◌ */
+const SIZES = [{k: 's', icon: '✉️', name: 'Postcard', sub: '30 keys · ×1'}, {k: 'm', icon: '📨', name: 'Letter', sub: '60 keys · ×2'}, {k: 'l', icon: '📜', name: 'Long letter', sub: '120 keys · ×4'}, {k: 'xl', icon: '📦', name: 'Parcel', sub: '200 keys · ×6.7'}];
+const MODE_GROUPS = [{k: 'line', icon: '🛤️', en: 'The Letter Line', th: 'เส้นทางจดหมาย', c: '#2F6FB5'}, {k: 'challenge', icon: '🏁', en: 'Challenges', th: 'ท้าทาย', c: '#C98F1E'}];
+const MODES = [{k: 'line', g: 'line', icon: '🛤️', name: 'Letter Line', type: 'A typing journey', sub: 'Feed Qwerty the letters, deliver the message'},
+  {k: 'express', g: 'challenge', icon: '⚡', name: 'Express', type: 'A race', sub: 'Race Puff, Tweet or Zip to the station'},       /* ty-r2 pitch §2 */
+  {k: 'cargo', g: 'challenge', icon: '🥚', name: 'Careful Cargo', type: 'A careful run', sub: '3 eggs on board — a wrong key cracks one'},
+  {k: 'para', g: 'challenge', icon: '📄', name: 'Paragraph', type: 'A story page', sub: 'A whole story page from a station — from 🔦, typed in one go'}];   /* 📄 ty-r3b pitch §3e */
+window.MODE_TYPE = {line: 'A typing journey', express: 'A race', cargo: 'A careful run', para: 'A story page'};
+const RIVALS = ['puff', 'tweet', 'zip'];
+/* 👻 ty-r4e Ghost Qwerty (plan ty-r4p2 §4): your best run per line · station · level · size (⌨️ / 🖐️ and 🖋️ Ink apart) is kept on this device, per player (≈ 1 KB of key times).
+   ⚡ Express gets a 4th chip 👻 You (a see-through Qwerty runs your best) · 💀 races Zip + your ghost together · beat it = your run is the new ghost + 🦗 Chirrup cheers. */
+const GHOST_B = {em: '👻', name: 'You'};
+const ghostKey = (o) => 'ghost' + (o.line === 'en' ? '' : '_' + o.line) + '_' + o.st + '_' + o.lvl + '_' + o.size + (o.thumb ? '_th' : '') + (o.lvl === 5 && o.ink ? '_ink' : '');
+const ghostPick = () => ({line: PICK.line, st: PICK.st, lvl: PICK.lvl, size: PICK.size, thumb: thumbOnly(), ink: PICK.ink});
+const ghostGet = o => (PICK.fam && PICK.mode !== 'para') ? null : E.ghostOf(ls.get(ghostKey(o || ghostPick())));
+const ghostRival = (gh, len) => ({k: 'ghost', B: GHOST_B, gh, len, run: {at: 0}, doneT: null, typo: -9});   /* 🐌 the slow handcar · 🐦 the pigeon post · 🚁 the mail drone (fast, drops letters you can see) */
+// 🌱 BORN SPLIT (📏 rule, 🧱 b6a): a big new piece (Paragraph, Story Desk, Thai text) is born as its own file — pitch §7 file list.
+const PART_OF = mode => null;
+function partReady(mode){ const f = PART_OF(mode); return !f || (typeof GameParts !== 'undefined' && GameParts.has(f)); }
+function partPrefetch(mode){ const f = PART_OF(mode); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f); }
+function partNeed(mode, go){ const f = PART_OF(mode); if(!f) return go(); if(typeof GameParts === 'undefined' || !GameParts.need){ UI.toast('📡 This way to play is missing its part file', 'err'); return; }
+  if(GameParts.has(f)) return go(); UI.loading(GAME_ID); GameParts.need(f, ok => { UI.loaded(); if(ok) return go(); UI.toast('📡 This way to play did not load — check the internet, then tap ▶ Start again', 'err'); }); }
+// 🖐️ thumb mode (pitch §6): a touch screen with no keyboard seen yet types on the drawn tray, 🌱 → 🔦 only, its own records
+const KB_SEEN = 'sp_' + GAME_ID + '_keyboard';
+const hasKeyboard = () => { try{ return localStorage.getItem(KB_SEEN) === '1'; }catch(e){ return false; } };
+const thumbOnly = () => document.body.classList.contains('touchy') && !hasKeyboard();
+
+/* ================= ④ SETUP PAGE — cover first, then ONE page; a tap PICKS, ▶ Start names the picks ================= */
+var NAV_INNER = {menu: ['◀ ' + GAME_NAME, () => openCover()], add: ['◀ Letter Line', () => { renderSetup(); showScreen('menu'); }], why: ['◀ Letter Line', () => { renderSetup(); showScreen('menu'); }]};   /* 🎴 ty-r3b */   /* 📝 ty-r3c */
+UI.navBar($('back-btn'), {onclick: false});
+const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
+const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
+const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const PICK = {mode: 'line', st: 0, size: 's', lvl: 0, fingers: true, bot: 'tweet', line: 'en', fam: null, ink: false};   /* 🖋️ ty-r4d Ink only (💀) */   /* 📝 ty-r3c fam = the id of a family text (null = a station) */
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){
+  ['player', 'menu', 'play', 'add', 'why'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name)); document.documentElement.classList.toggle('ty-hall', name !== 'play');   /* 🚉 ty-r3c look 2 */
+  $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
+}
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
+function canPlay(i){ const u = progressOf(S.player).unlocked || 0; if(i >= 3 && thumbOnly()) return false; return i === 5 ? u >= 5 : i <= u; }
+// 🛤️ which stations are open (R1: on this device; the server copy comes with R4)
+const lineKey = () => 'sp_' + GAME_ID + '_line' + lsx() + ':' + (S.player || '');   /* 🇹🇭 ty-r3: each line opens its own tunnels */
+function lineOpen(){ try{ return Math.min(STATIONS.length - 1, Number(localStorage.getItem(lineKey())) || 0); }catch(e){ return 0; } }
+function openStation(i){ try{ if(i > lineOpen()) localStorage.setItem(lineKey(), String(Math.min(STATIONS.length - 1, i))); }catch(e){} }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  setLine(ls.get('line')); PICK.st = Math.min(Number(ls.get('st' + lsx())) || 0, lineOpen()); PICK.size = SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 's';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.fingers = ls.get('fingers') !== '0'; PICK.ink = ls.get('ink') === '1';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'line'; PICK.bot = RIVALS.includes(ls.get('bot')) || ls.get('bot') === 'ghost' ? ls.get('bot') : LEVELS[PICK.lvl].bot;   /* 👻 ty-r4e */
+  PICK.fam = ls.get('fam') || null; famLoad();   /* 📝 ty-r3c */
+  $('who-name').textContent = name; renderSetup(); showScreen('menu');
+  if(MODE_LINK) startSetup(); else openCover();
+  if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
+}
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+let Cover = null;
+function openCover(){
+  if(!window.GF){ showScreen('menu'); return; }
+  if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.feed', GAME_ID + '.stoke', GAME_ID + '.deliver'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
+  Cover.show();
+}
+function renderSetup(){
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
+  // 🗺️ 2. the station on the Letter Line (= which keys) + the message size
+  if((numL() && (thumbOnly() || PICK.mode === 'para')) || (sigL() && PICK.mode === 'para')){ setLine('en'); PICK.st = Math.min(Number(ls.get('st')) || 0, lineOpen()); }   /* 📡 ty-r4a no story pages in Morse */   /* 🔢 ty-r3d a phone never lands on a number line */
+  const lb0 = $('line-list'); lb0.innerHTML = '';   /* 🇬🇧 / 🇹🇭 ty-r3: one line a round (pitch §1) */
+  if(PICK.mode === 'para' && STATIONS[PICK.st] && STATIONS[PICK.st].g == null && lineOpen() >= KEY_N) PICK.st = KEY_N;   /* 📄 ty-r3b a page comes from a sentence station */
+  LINES.forEach(l => { if((l.pc && (thumbOnly() || PICK.mode === 'para')) || (l.nopara && PICK.mode === 'para')) return; const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip line'; b.dataset.k = l.k; b.setAttribute('data-sound', 'pop'); b.textContent = l.icon + ' ' + l.name;
+    b.onclick = () => { if(PICK.line === l.k) return; setLine(l.k); ls.set('line', l.k); PICK.st = Math.min(Number(ls.get('st' + lsx())) || 0, lineOpen()); renderSetup(); }; lb0.appendChild(b); });
+  const mb = $('map-list'); mb.innerHTML = ''; const open = lineOpen();
+  STATIONS.forEach((s, i) => { const b = document.createElement('button'), on = i <= open; b.className = 'pick card map st' + (on ? '' : ' locked') + (PICK.mode === 'para' && s.g == null ? ' para-off' : ''); b.dataset.k = i; b.setAttribute('data-sound', on ? 'pop' : 'none');
+    if(i === 0 && sigL()){ const d = document.createElement('div'); d.className = 'line-split'; d.textContent = '📡 The Night Line — fog on the harbour: send the town’s messages to the ships by light · tap = dot, hold = dash'; mb.appendChild(d); }
+    if(i === 6 && sigL()){ const d = document.createElement('div'); d.className = 'line-split'; d.textContent = '💡 Morning at the lighthouse — the keeper’s lamp board: every lamp ON (1) or OFF (0) makes a number'; mb.appendChild(d); }
+    if(i === 0 && numL()){ const d = document.createElement('div'); d.className = 'line-split'; d.textContent = PICK.line === 'pad' ? '🧮 Shop Street — the right hand’s own block: rest on 4 5 6, feel the bump on 5, little finger on +' : '🔢 Market Town — reach up from the home row to the number keys'; mb.appendChild(d); }
+    if(i === KEY_N){ const d = document.createElement('div'); d.className = 'line-split'; d.textContent = isTh() ? '✉️ Sentence stations — on through the rain to the river festival 🏮' : '✉️ Sentence stations — the line runs on into the evening'; mb.appendChild(d); }
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (on ? '' : '<span class="badge">🚇</span>') + '<div class="big">' + s.em + '</div><div class="nm">' + s.name + '</div><div class="keys">' +
+      (s.kind ? '<span class="sent">' + {price: '💰 12.50', phone: '📞 081-234-5678', score: '🏆 105 · 9.58'}[s.kind] + '</span>' : s.g != null ? '<span class="sent">' + (isTh() ? '✉️ ประโยคจริง' : '✉️ real sentences') + '</span>' : s.bin ? '<span class="sent">💡 ' + (s.bin === 4 ? '8 4 2 1 · 0–15' : '128 … 1 · 0–255') + '</span>' : s.read ? '<span class="sent">🌅 signal → letter</span>' : s.sig && s.keys.length > 6 ? '<span class="sent">📡 + ' + s.keys.toUpperCase().split('').join(' ') + '</span>' : s.sig ? [...s.keys].map(c => '<i class="sg">' + c.toUpperCase() + ' <b>' + sigShow(E.MORSE[c]) + '</b></i>').join('') : [...s.keys].map(c => '<i' + (isTh() ? ' class="th"' : '') + '>' + UI.esc(keyDisp(c)) + '</i>').join('')) + '</div><div class="sub">' + (on ? s.who + ' ' + UI.esc(s.en || s.why) : 'Tunnel closed — deliver to the station before') + '</div>';
+    b.onclick = () => { if(PICK.mode === 'para' && s.g == null){ UISound.play('error'); UI.toast(isTh() ? '📄 Story pages come from the ✉️ sentence stations (ประโยคจริง)' : '📄 Story pages come from the ✉️ sentence stations'); return; }
+      if(!on){ UISound.play('error'); UI.toast('🚇 This tunnel opens when you deliver to the station before it'); return; } PICK.st = i; ls.set('st' + lsx(), i); famPick(null); markPicks(); }; mb.appendChild(b); });
+  if(!numL() && !sigL() && PICK.mode !== 'para') famCards(mb);   /* 📝 ty-r3c the family's texts at the end of the line (🔢 not on the number lines) */
+  const sb = $('size-list'); sb.innerHTML = '';
+  SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop'); b.textContent = m.icon + ' ' + m.name + ' · ' + m.sub;
+    b.onclick = () => { PICK.size = m.k; ls.set('size', m.k); markPicks(); }; sb.appendChild(b); });
+  // 🎚️ 3. levels
+  const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player), thumbs = thumbOnly();
+  LEVELS.forEach((L, i) => { const ok = canPlay(i), done = (pr.unlocked || 0) > i, kb = thumbs && i >= 3, b = document.createElement('button');
+    b.className = 'pick card lvl' + (ok ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', ok ? 'pop' : 'none');
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : ok ? '' : '<span class="badge">' + (kb ? '⌨️' : '🔒') + '</span>') +
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">' + (L.acc3 ? '⭐⭐⭐ ' + L.acc3 + ' %' + (L.kpm3 ? ' · ' + L.kpm3 + ' a min' : '') : '⭐⭐⭐ just arrive') + '</div><div class="sub">' +
+      (kb ? 'Plug in a keyboard for this level' : L.hardcore && !ok ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(!ok){ UISound.play('error'); UI.toast(kb ? '⌨️ Plug in a keyboard for the full line — thumbs ride up to 🔦 Intermediate' : i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Clear the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
+    lb.appendChild(b); });
+  $('players-sec').classList.add('hidden');
+  // ⚙️ 5. options
+  const ob = $('opt-list'); ob.innerHTML = '';
+  const fg = document.createElement('button'); fg.className = 'sp-btn sp-secondary chip'; fg.id = 'opt-fingers'; fg.setAttribute('data-sound', 'pop');
+  fg.onclick = () => { PICK.fingers = !PICK.fingers; ls.set('fingers', PICK.fingers ? 1 : 0); markPicks(); }; ob.appendChild(fg);
+  const wb = document.createElement('button'); wb.className = 'sp-btn sp-secondary chip'; wb.id = 'opt-why'; wb.setAttribute('data-sound', 'pop'); wb.textContent = '🎴 Why book · ' + whyCount() + ' / ' + whyAll().length; wb.onclick = () => openWhy(); ob.appendChild(wb);   /* 🎴 ty-r3b */
+  if(PICK.lvl === 5){ const ib = document.createElement('button'); ib.className = 'sp-btn sp-secondary chip'; ib.id = 'opt-ink'; ib.setAttribute('data-sound', 'pop'); ib.title = 'Experts: no ⌫ — a wrong key stays as a bent plank. Its own 🖋️ badge + records.';
+    ib.onclick = () => { PICK.ink = !PICK.ink; ls.set('ink', PICK.ink ? 1 : 0); markPicks(); }; ob.appendChild(ib); }   /* 🖋️ ty-r4d Ink only switch (💀) */
+  if(PICK.mode === 'express') RIVALS.forEach(k => { const B = E.BOTS[k], c = document.createElement('button'); c.className = 'sp-btn sp-secondary chip rival'; c.dataset.k = k; c.setAttribute('data-sound', 'pop');
+    c.textContent = B.em + ' Race ' + B.name + ' · ' + B.kpm + ' a min'; c.onclick = () => { PICK.bot = k; ls.set('bot', k); markPicks(); }; ob.appendChild(c); });   /* ⚡ who you race */
+  if(PICK.mode === 'express'){ const c = document.createElement('button'); c.className = 'sp-btn sp-secondary chip rival ghost'; c.id = 'opt-ghost'; c.dataset.k = 'ghost'; c.setAttribute('data-sound', 'pop');
+    c.onclick = () => { if(!ghostGet()){ UISound.play('error'); UI.toast('👻 No ghost yet — finish this station once (this level + size), then race your best run!'); return; } PICK.bot = 'ghost'; ls.set('bot', 'ghost'); markPicks(); }; ob.appendChild(c); }   /* 👻 ty-r4e race your best run */
+  markPicks();
+}
+function markPicks(){
+  document.querySelectorAll('#line-list .line').forEach(b => gfPick(b, b.dataset.k === PICK.line));
+  const ft = PICK.mode === 'para' ? null : famCur(); document.querySelectorAll('#map-list .map.st').forEach(b => gfPick(b, !ft && Number(b.dataset.k) === PICK.st)); document.querySelectorAll('#map-list .map.fam').forEach(b => gfPick(b, !!ft && b.dataset.id === ft.id)); $('size-list').classList.toggle('off', !!ft || PICK.mode === 'para');
+  document.querySelectorAll('#size-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.size));
+  document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
+  const gh = ghostGet(), gc = $('opt-ghost'); if(gc){ gc.textContent = '👻 Race You · ' + (gh ? 'best ' + gh.sec.toFixed(1) + ' s' : 'no run yet'); gc.style.opacity = gh ? '' : '.6'; gc.title = gh ? 'A see-through Qwerty runs your best run here' : 'Finish this station once (this level + size) to make your ghost'; }   /* 👻 ty-r4e */
+  document.querySelectorAll('#opt-list .rival').forEach(b => gfPick(b, b.dataset.k === (PICK.bot === 'ghost' && !gh ? LEVELS[PICK.lvl].bot : PICK.bot)));
+  const fg = $('opt-fingers'); if(fg) fg.textContent = '🖐️ Finger colours: ' + (PICK.fingers ? 'On' : 'Off');
+  const ib = $('opt-ink'); if(ib){ ib.textContent = '🖋️ Ink only (no ⌫): ' + (PICK.ink ? 'On' : 'Off'); gfPick(ib, PICK.ink); }   /* ty-r4d */
+  const L = LEVELS[PICK.lvl], s = STATIONS[PICK.st], z = SIZES.find(m => m.k === PICK.size), M = MODES.find(m => m.k === PICK.mode) || MODES[0];
+  $('btn-start').textContent = '▶ ' + (M.k === 'line' ? 'Start' : M.icon + ' ' + M.name) + (isTh() ? ' · 🇹🇭' : '') + ' · ' + (ft ? '📝 ' + ft.title : s.em + ' ' + s.name + (PICK.mode === 'para' ? '' : ' · ' + z.icon + ' ' + z.name)) + ' · ' + L.emoji + ' ' + L.name + (PICK.lvl === 5 && PICK.ink ? ' · 🖋️ Ink' : '');
+}
+function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
+  if(PICK.mode === 'para' && PICK.lvl < 2){ UISound.play('error'); UI.toast('📄 Story pages start at 🔦 Intermediate — pick 🔦 or a higher level'); return; }   /* 📄 ty-r3b pitch §3e */
+  if(PICK.mode === 'para' && (!STATIONS[PICK.st] || STATIONS[PICK.st].g == null)){ UISound.play('error'); UI.toast('📄 Deliver to the first ✉️ sentence station on the Letter Line to open story pages'); return; } startGame(PICK.lvl); }
+
+/* ================= 📝 FAMILY TEXTS (ty-r3c, Aowu 14:21) — a kid or a grown-up types a sample text, it joins the Letter Line for everyone =================
+   Sheet tab "Typing Texts" (TyponsterCode.gs) · plays like a station at any open level (the whole text = one letter, size chips off) ·
+   letters the tray can't type yet (🇬🇧 ' ! ? 1 2 3 … until the ⇧ / number stations) are stamped by Qwerty for free · ⭐ + best kpm per text per player ·
+   ⚙️ a grown-up (Admin PIN) hides / shows / deletes. */
+const FAM = {list: [], loaded: false, grown: false, pin: '', sure: null};
+const FAM_MAX = 600;
+function famLine(){ return PICK.line === 'th' ? 'th' : numL() || sigL() ? PICK.line : 'en'; }   /* 🔢 a number line has no family texts */
+function famCur(){ return PICK.fam ? FAM.list.find(t => t.id === PICK.fam && t.line === famLine() && (!t.hidden || FAM.grown)) || null : null; }
+function famPick(id){ PICK.fam = id || null; ls.set('fam', id || ''); }
+function famLoad(pin){
+  if(DEMO){ FAM.loaded = true; FAM.list = (window.TY_FAM || []).slice(); return; }
+  google.script.run.withSuccessHandler(r => { if(!r || !r.ok){ if(pin){ UISound.play('error'); UI.toast('🔑 That PIN is not right'); } return; }
+      FAM.loaded = true; FAM.list = r.texts || []; FAM.grown = !!r.grown; if(r.grown){ FAM.pin = pin; UISound.play('unlock'); UI.toast('⚙️ Grown-up tools on — hide or delete any text'); }
+      if(!$('scr-menu').classList.contains('hidden')) renderSetup(); })
+    .withFailureHandler(() => { if(pin) UI.toast('⚠️ Could not check — try again', 'err'); }).getTyponsterTexts(S.player, pin || '');
+}
+// can the tray type this letter on this line yet? (🇬🇧 a–z any case · , . / ; · space — 🇹🇭 every Kedmanee letter, ⇧ too)
+function famTypeable(c, line){ if(c === ' ') return true; if(line === 'th') return !!K.PHYS[c] || /[0-9]/.test(c); return /^[a-zA-Z0-9,.\/;:<>?!@#$%^&*()_+=\-]$/.test(c); }   /* 🔢 look 3: the number row (🇬🇧) + numpad */
+function famOnTray(c){ if(c === ' ') return true; const T = V.T; if(!T) return famTypeable(c, G.line); return T.keys.some(k => k.c === c || k.c2 === c || (G.run.caseFree && k.c === String(c).toLowerCase())); }   /* ⇧ ty-r3c: : < > ? are on the English Shift layer now */
+function famPlayText(t){ return String(t.text || '').replace(/\s+/g, ' ').trim(); }
+function famFree(){   /* Qwerty stamps the letters the tray can't type yet (they still show on the paper) */
+  if(!G || !G.fam || G.run.over) return; let n = 0;
+  while(!G.run.over && G.run.at < G.text.length && !famOnTray(G.text[G.run.at]) && n++ < 80){ const c = G.text[G.run.at]; E.press(G.run, c, G.t * 1000); G.run.keys--; G.run.right--; }
+  if(G.run.over && !G.over){ G.over = true; G.arriveT = G.t; }
+}
+function famWordEnds(text){   /* 🇹🇭 Thai has no spaces between words: the browser's word cutter finds the ends (the paper wraps there, a word = a 🎉 beat) */
+  if(!/[\u0E00-\u0E7F]/.test(text)) return [];
+  try{ if(window.Intl && Intl.Segmenter){ const out = []; for(const w of new Intl.Segmenter('th', {granularity: 'word'}).segment(text)) if(w.isWordLike) out.push(w.index + w.segment.length); return out; } }catch(e){}
+  const out = []; K.clusters(text).forEach((c, i) => { if(i % 6 === 5) out.push(c.i + c.n); }); return out;
+}
+function famSize(text){ const n = text.length; return n <= 45 ? 's' : n <= 90 ? 'm' : n <= 160 ? 'l' : 'xl'; }
+function famStation(t){ const th = t.line === 'th';
+  return {em: '📝', name: t.title, name0: t.by, who: '💌', why: t.title, en: t.title, sky: ['#F2B6A0', '#FFE6C7', '#FFF3DD'],
+    reply: (th ? t.by + ': “ขอบใจที่พิมพ์ให้นะ!” 💌' : t.by + ': “Thank you for typing my words!” 💌')}; }
+function famStars(n){ return n ? '⭐'.repeat(n) : '☆'; }
+function famTop(t){ let top = null; Object.keys(t.best || {}).forEach(n => { const b = t.best[n]; if(!top || (b.k || 0) > top.k) top = {n, k: b.k || 0}; }); return top; }
+function famCards(mb){
+  const line = famLine(), list = FAM.list.filter(t => t.line === line && (!t.hidden || FAM.grown));
+  const head = document.createElement('div'); head.className = 'line-split fam';
+  head.innerHTML = '<span>' + (line === 'th' ? '📝 Family Texts — ข้อความจากครอบครัว' : '📝 Family Texts — words from your family') + '</span>';
+  const gb = document.createElement('button'); gb.className = 'sp-btn sp-secondary chip fam-grown'; gb.setAttribute('data-sound', 'pop'); gb.textContent = FAM.grown ? '⚙️ Grown-up tools: on' : '⚙️ Grown-up';
+  gb.onclick = () => { if(FAM.grown){ FAM.grown = false; FAM.pin = ''; FAM.sure = null; famLoad(); renderSetup(); return; } const pr = $('fam-pin'); if(pr){ pr.remove(); return; } famPinRow(head); };
+  head.appendChild(gb); mb.appendChild(head);
+  list.forEach(t => { const b = document.createElement('button'), my = (t.best || {})[S.player], top = famTop(t);
+    b.className = 'pick card map fam' + (t.hidden ? ' hid' : ''); b.dataset.id = t.id; b.setAttribute('data-sound', 'pop');
+    b.innerHTML = (t.hidden ? '<span class="badge">🙈</span>' : '') + '<div class="big">📝</div><div class="nm">' + UI.esc(t.title) + '</div><div class="by">✍️ ' + UI.esc(t.by) + ' · ' + [...t.text].length + ' letters</div>' +
+      '<div class="peek">' + UI.esc([...t.text].slice(0, 46).join('')) + '…</div>' +
+      '<div class="best">' + (my ? famStars(my.s) + ' · ' + my.k + ' a min' : '🆕 not typed yet') + (top && top.n !== S.player ? ' · 👑 ' + UI.esc(top.n) + ' ' + top.k : '') + '</div>' +
+      (FAM.grown ? '<div class="gt"><button data-act="' + (t.hidden ? 'show' : 'hide') + '">' + (t.hidden ? '👁️ Show' : '🙈 Hide') + '</button><button data-act="delete" class="' + (FAM.sure === t.id ? 'sure' : '') + '">' + (FAM.sure === t.id ? '🗑️ Sure?' : '🗑️ Delete') + '</button></div>' : '');
+    b.onclick = e => { const a = e.target && e.target.dataset && e.target.dataset.act; if(a){ e.stopPropagation(); famGrownAct(t, a); return; }
+      famPick(t.id); markPicks(); };
+    mb.appendChild(b); });
+  const add = document.createElement('button'); add.className = 'pick card map add'; add.setAttribute('data-sound', 'pop');
+  add.innerHTML = '<div class="big">➕</div><div class="nm">Add a text</div><div class="sub">' + (list.length ? 'Type one more for the family' : 'Be the first — type a text for the family to practise') + '</div>';
+  add.onclick = () => famOpenAdd(); mb.appendChild(add);
+}
+function famPinRow(after){
+  const r = document.createElement('div'); r.className = 'fam-pin'; r.id = 'fam-pin';
+  r.innerHTML = '<b>⚙️ Grown-up PIN</b><input type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Grown-up PIN"><button class="sp-btn sp-primary chip" data-sound="pop">🔑 Open</button><small>Hide or delete any family text.</small>';
+  after.after(r); const inp = r.querySelector('input'), go = () => { const pin = inp.value.trim(); if(!pin){ inp.focus(); return; } famLoad(pin); };
+  r.querySelector('button').onclick = go; inp.addEventListener('keydown', e => { if(e.key === 'Enter') go(); }); setTimeout(() => { try{ inp.focus(); }catch(e){} }, 60);
+}
+function famGrownAct(t, how){
+  if(how === 'delete' && FAM.sure !== t.id){ FAM.sure = t.id; renderSetup(); return; }   /* 🗑️ a second tap = sure (no browser dialogs) */
+  FAM.sure = null;
+  if(DEMO){ if(how === 'delete') FAM.list = FAM.list.filter(x => x.id !== t.id); else t.hidden = how === 'hide'; renderSetup(); return; }
+  google.script.run.withSuccessHandler(r => { if(!r || !r.ok){ UI.toast(r && r.pin === false ? '🔑 Grown-up PIN needed again' : '⚠️ That text is gone'); famLoad(); return; }
+      if(how === 'delete'){ FAM.list = FAM.list.filter(x => x.id !== t.id); if(PICK.fam === t.id) famPick(null); UI.toast('🗑️ Deleted “' + t.title + '”'); }
+      else { t.hidden = how === 'hide'; UI.toast(t.hidden ? '🙈 Hidden — only grown-ups see it now' : '👁️ Back on the Letter Line'); }
+      renderSetup(); })
+    .withFailureHandler(() => UI.toast('⚠️ Not saved — check the internet and try again', 'err')).setTyponsterText(FAM.pin, t.id, how);
+}
+// ---------- ➕ the add-a-text desk ----------
+let FA_LINE = 'en';
+function famOpenAdd(){
+  FA_LINE = famLine(); $('fa-title').value = ''; $('fa-text').value = ''; $('fa-by').value = S.player || '';
+  famAddLines(); famPreview(); showScreen('add'); setTimeout(() => { try{ $('fa-title').focus(); }catch(e){} }, 80);
+}
+function famAddLines(){ const box = $('fa-line'); box.innerHTML = '';
+  LINES.forEach(l => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip line'; b.setAttribute('data-sound', 'pop'); b.textContent = l.icon + ' ' + l.name; gfPick(b, l.k === FA_LINE);
+    b.onclick = () => { FA_LINE = l.k; famAddLines(); famPreview(); }; box.appendChild(b); }); }
+function famPreview(){
+  const raw = $('fa-text').value.replace(/\s+/g, ' ').trim(), arr = [...raw], n = arr.length, cut = arr.slice(0, FAM_MAX), cnt = $('fa-count');
+  cnt.textContent = n + ' / ' + FAM_MAX + (n > FAM_MAX ? ' — the end is cut' : ''); cnt.classList.toggle('full', n > FAM_MAX);
+  const th = (raw.match(/[฀-๿]/g) || []).length, en = (raw.match(/[A-Za-z]/g) || []).length;
+  if(n > 8 && ((FA_LINE === 'en' && th > en) || (FA_LINE === 'th' && en > th))){ FA_LINE = th > en ? 'th' : 'en'; famAddLines(); }   /* the line follows the letters */
+  const free = new Set(); let h = '';
+  cut.forEach(c => { if(famTypeable(c, FA_LINE)) h += UI.esc(c); else { free.add(c); h += '<b>' + UI.esc(c) + '</b>'; } });
+  $('fa-paper').innerHTML = n ? h : '<span class="hint">Your words show here, the way Qwerty will eat them.</span>';
+  $('fa-paper').style.fontFamily = FA_LINE === 'th' ? K.TH_FONT : '';
+  $('fa-note').innerHTML = free.size ? '🎁 Qwerty stamps the gold letters for you: ' + [...free].slice(0, 12).map(c => '<b>' + UI.esc(c) + '</b>').join(' ') + (FA_LINE === 'en' ? ' (not on Qwerty’s tray yet — on a phone the numbers are stamped too)' : '') :
+    n ? '✅ Every letter can be typed on the ' + (FA_LINE === 'th' ? '🇹🇭 Thai' : '🇬🇧 English') + ' line.' + (FA_LINE === 'en' && /[A-Z]/.test(raw) ? ' Capitals: ⇧ Shift + the key (from ⚡ Hard it must be Shift).' : '') : '';
+}
+function famSave(){
+  const title = $('fa-title').value.replace(/\s+/g, ' ').trim(), text = [...$('fa-text').value.replace(/\s+/g, ' ').trim()].slice(0, FAM_MAX).join(''), by = $('fa-by').value.replace(/\s+/g, ' ').trim() || S.player;
+  if(!title){ UISound.play('error'); UI.toast('🏷️ Give your text a title'); $('fa-title').focus(); return; }
+  if([...text].length < 12){ UISound.play('error'); UI.toast('✉️ Type at least 12 letters'); $('fa-text').focus(); return; }
+  if(![...text].some(c => c !== ' ' && famTypeable(c, FA_LINE))){ UISound.play('error'); UI.toast('✉️ Type some letters the keyboard has'); return; }
+  const done = t => { FAM.list.unshift(t); if(PICK.line !== t.line){ setLine(t.line); ls.set('line', t.line); } famPick(t.id); UISound.play('unlock'); UI.toast('📮 “' + t.title + '” is on the Letter Line!'); renderSetup(); showScreen('menu'); };
+  if(DEMO){ done({id: 'tx-demo' + Date.now().toString(36), title, text, line: FA_LINE, by, adder: S.player, hidden: false, best: {}}); return; }
+  const btn = $('fa-save'); try{ UI.busy(btn, 'save', 'Saving…'); }catch(e){}
+  google.script.run.withSuccessHandler(r => { try{ UI.idle(btn); }catch(e){} if(r && r.ok) done(r.text); })
+    .withFailureHandler(err => { try{ UI.idle(btn); }catch(e){} UISound.play('error'); UI.toast('⚠️ ' + ((err && err.message) || 'Not saved — check the internet and try again'), 'err'); })
+    .saveTyponsterText(S.player, {title, text, line: FA_LINE, by});
+}
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if(e.target && e.target.id === 'fa-text') famPreview(); }));
+// ---------- 🏁 best per text ----------
+function famBest(id, st, stars){
+  const t = FAM.list.find(x => x.id === id); if(!t) return; t.best = t.best || {};
+  const was = t.best[S.player], better = !was || stars > (was.s || 0) || (stars === (was.s || 0) && st.kpm > (was.k || 0));
+  G.famNew = better; G.famWas = was || null; if(better) t.best[S.player] = {k: st.kpm, a: st.acc, s: stars};
+  if(DEMO) return;
+  google.script.run.withSuccessHandler(r => { if(r && r.ok && r.best) t.best = r.best; }).withFailureHandler(() => {}).saveTyponsterTextBest(S.player, id, {kpm: st.kpm, acc: st.acc, stars});
+}
+function famBestLine(id){
+  const t = FAM.list.find(x => x.id === id); if(!t) return '';
+  const my = (t.best || {})[S.player], top = famTop(t);
+  return (G && G.famNew ? (G.famWas ? '🎉 New best on this text: ' : '🆕 Your first time: ') : 'Your best: ') + (my ? famStars(my.s) + ' ' + my.k + ' a min' : '') + (top && top.n !== S.player ? ' · 👑 ' + top.n + ' ' + top.k : '');
+}
+
+/* ================= ⑤ PLAY SCREEN — the shared bar, ONE canvas: the Letter Line on top, Qwerty's key tray below ================= */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leavePlay(), playing: () => !!(G && !G.over), onLeave: () => stopMood(),
+  pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
+const cv = $('cv'), g = cv.getContext('2d');
+const V = {w: 0, h: 0, dpr: 1, up: false, trackH: 0, P: 30, T: null};
+function layout(){
+  if(!G) return; const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.w = Math.max(1, Math.round(r.width)); V.h = Math.max(1, Math.round(r.height)); V.dpr = dpr; cv.width = Math.round(V.w * dpr); cv.height = Math.round(V.h * dpr);
+  V.up = V.h > V.w * 1.05;
+  // the tray gets what thumbs / fingers need; the track gets the rest (🌱 the story stays on top, the key tray is Qwerty's below)
+  tipPlace();   /* 💡 ty-r3b */
+  let trayH = V.up ? Math.min(V.h * 0.46, V.w * 0.58) : V.h < 520 ? V.h * 0.54 : Math.min(V.h * 0.44, V.w * 0.36);   /* a sideways phone gives the thumbs a bit more */
+  if(G.sig && G.sig.mode !== 'read') trayH = Math.min(trayH, (V.w - 16) / 8.2 * 3.75 + 24);   /* 📡 ty-r4a the telegraph board is wide, not tall */
+  V.trackH = V.h - trayH; V.T = K.layout(8, V.trackH + 4, V.w - 16, trayH - 12, {line: G.sig ? (G.sig.mode === 'read' ? 'en' : G.sig.mode === 'bin' ? 'bin' : 'sig') : G.line, nums: G.line === 'th' ? G.nums : undefined});   /* 📡 ty-r4b 🌅 reads on the letter keys · 💡 the lamp board */   /* 🔢 look 3: the English tray brings its number row (+ numpad) when there is room */   /* 🇹🇭 ty-r3: the Kedmanee tray (+ the number row once the text needs it) */
+  G.padOn = G.line === 'pad' && !!V.T.pad;   /* 🧮 ty-r3d the numpad glows + the right hand sits on it (a narrow window without one: the number row) */
+  V.P = Math.max(20, Math.min(60, V.trackH * (V.up ? 0.11 : 0.15), V.w / 13));   /* one plank = one letter · ty-r3c look 3: bigger letters (Aowu 17:46) */
+}
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+// ⌨️ input: the physical key (KeyboardEvent.code → works whatever the computer's language is) · 🖐️ taps on the drawn tray
+addEventListener('keydown', e => {
+  if(!G || G.over || G.paused || e.ctrlKey || e.metaKey || e.altKey) return; const c = K.fromCode(e.code, G.line, e.shiftKey); if(c == null) return;   /* 🇹🇭 the PHYSICAL key → Thai, whatever language the computer is set to */
+  e.preventDefault(); if(e.repeat && c !== 'Backspace') return;
+  try{ localStorage.setItem(KB_SEEN, '1'); }catch(x){} G.kbd++; G.kpad = /^Numpad/.test(e.code); feed(c);
+});
+cv.addEventListener('pointerdown', e => { if(!G || G.over || G.paused) return; const r = cv.getBoundingClientRect(), E2 = G.eyeR;
+  if(E2 && Math.hypot(e.clientX - r.left - E2.x, e.clientY - r.top - E2.y) <= E2.r + 6){ e.preventDefault(); G.peekId = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(x){} peekOn(); return; }   /* 👀 ty-r4d hold to peek */
+  const c = K.hit(V.T, e.clientX - r.left, e.clientY - r.top, G.shiftPage); if(c == null) return; e.preventDefault();
+  if(c === 'Lamp'){ if(G.sig && !G.sig.hold){ G.sig.hold = {id: e.pointerId, t0: performance.now(), snd: UISound.isOn && UISound.isOn() && UISound.tone ? UISound.tone(SIG_HZ, 3, {type: 'sine', gain: 0.22}) : null}; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } return; }   /* 📡 ty-r4a the lamp beeps while held */
+  if(c === 'Shift'){ G.shiftPage = !G.shiftPage; UISound.play('tap'); return; }   /* ty-r3 ⇧ 🖐️ tap ⇧ = the second set for ONE letter */
+  G.taps++; G.shiftPage = false; G.kpad = null; feed(c); });
+/* 📡 ty-r4a the lamp key: let go → a dot (short) or a dash (held past the gold mark) */
+const SIG_HZ = 660, SIG_DASH = 0.24;
+function sigUp(e){ const H = G && G.sig && G.sig.hold; if(!H || (e && e.pointerId !== H.id)) return; G.sig.hold = null; if(H.snd) try{ H.snd.stop(); }catch(x){}
+  if(G.over || G.paused) return; const d = (performance.now() - H.t0) / 1000; G.taps++; G.kpad = null; G.sig.quiet = !!H.snd; feed(d < SIG_DASH ? '.' : '-'); G.sig.quiet = false; }
+cv.addEventListener('pointerup', sigUp); cv.addEventListener('pointercancel', sigUp);
+['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, e => { if(G && G.peekId === e.pointerId){ G.peekId = null; peekOff(); } }));   /* 👀 ty-r4d */
+function sigBeep(c, ok){ const S2 = G.sig, len = c === '.' ? 0.1 : 0.3; S2.flash = G.t; S2.flen = len; if(!ok) return;
+  if(!S2.quiet && UISound.tone) UISound.tone(SIG_HZ, len, {type: 'sine', gain: 0.22}); }
+const sigShow = code => String(code || '').replace(/\./g, '·').replace(/-/g, '−');
+/* 🌅 the ship's signal for the letter to read: its rhythm flashes (not 💀) and beeps (not 🌋), then again after a rest */
+function sigPlay(){ const S2 = G.sig; if(G.over) return; let i = G.run.at; if(G.text[i] === ' ') i++; const c = G.text[i]; if(!c || !E.MORSE[c]) return;
+  if(S2.pi !== i){ S2.pi = i; S2.pat = null; S2.patAt = G.t + 0.35; }
+  if(!S2.pat && G.t >= S2.patAt){ const seq = []; let d = 0; for(const s2 of E.MORSE[c]){ const len = s2 === '.' ? 0.14 : 0.42; seq.push([d, len]); d += len + 0.16; }
+    S2.pat = {t0: G.t, seq, end: d}; S2.patAt = G.t + d + 1.4; if(G.lvl !== 4 && UISound.tone) seq.forEach(([dl, len]) => UISound.tone(SIG_HZ, len, {type: 'sine', gain: 0.22, delay: dl})); }
+  if(S2.pat && G.t > S2.pat.t0 + S2.pat.end) S2.pat = null; }
+const shipLit = () => { const S2 = G && G.sig; if(!S2 || !S2.pat || G.lvl === 5) return 0; const a = G.t - S2.pat.t0; return S2.pat.seq.some(([d, l]) => a >= d && a < d + l) ? 1 : 0; };
+const sigHold = () => { const H = G && G.sig && G.sig.hold; return H ? Math.max(0.05, (performance.now() - H.t0) / 1000 / SIG_DASH) : 0; };
+const sigLit = () => { if(!G || !G.sig) return 0; if(G.sig.hold) return 1; const a = G.t - G.sig.flash; return a < G.sig.flen ? 1 : a < G.sig.flen + 0.25 ? 1 - (a - G.sig.flen) / 0.25 : 0; };
+addEventListener('keydown', e => { if(G && e.key === 'Shift') G.shiftHeld = true; }); addEventListener('keyup', e => { if(G && e.key === 'Shift') G.shiftHeld = false; }); addEventListener('blur', () => { if(G) G.shiftHeld = false; });   /* ⌨️ holding Shift flips the drawn tray too */
+addEventListener('touchstart', () => { if(!document.body.classList.contains('touchy')){ document.body.classList.add('touchy'); if(G) layout(); } }, {passive: true});
+if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touchy');
+if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('stage')); addEventListener('resize', () => { if(G) layout(); });
+
+/* ================= ⑥ BEATS — every avatar ACTION = 3–5 beats on the shared timeline; the game scores on CONTACT ================= */
+// The Avatar rides the first mail car and feeds Qwerty: a finished word = feed (contact = the word lands in the mouth, the same moment the plank snaps in) ·
+// 5 words in a row = stoke · a wrong key = bump (contact = the car jolts) · at the station = deliver (contact = the letter changes hands). Clock = G.t (stops with ⏸).
+const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
+const SCB_ACTS = {feed: GAME_ID + '.feed', stoke: GAME_ID + '.stoke', bump: GAME_ID + '.bump', deliver: GAME_ID + '.deliver',
+  lever: GAME_ID + '.lever', loop: GAME_ID + '.loop', cradle: GAME_ID + '.cradle', unload: GAME_ID + '.unload', race: GAME_ID + '.race', win: GAME_ID + '.win'};   /* ty-r2: 🔀 · 🥚 · ⚡ */
+window.SCB_LOG = [];
+function scNow(A, kind){
+  if(!SCB_HAS || !A || !Acting.act(SCB_ACTS[kind])) return false; const t = G.t, prev = A.act && A.act.run.last;
+  const run = Acting.play(A.who, SCB_ACTS[kind], {t0: t, contactAt: t, from: prev || undefined, speed: 1,
+    onContact: r => { window.SCB_LOG.push({who: A.key, kind, t: G.t}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); }});
+  A.act = {kind, run}; run.at(Math.max(t, run.contactT || t) + 1e-6); return true;
+}
+function scTick(A){ if(!A || !A.act) return; const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
+
+/* ================= the game: one message, typed letter by letter ================= */
+function startGame(lvl){
+  if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl));
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
+  const L = LEVELS[lvl], st = PICK.st, seed = (window.TY_SEED || (Date.now() >>> 0)) ^ 0x7e5d, SS = STATIONS[st], mode = PICK.mode;
+  const FT = mode === 'para' ? null : famCur();   /* 📝 ty-r3c · 📄 ty-r3b a page is never a family text */
+  const th = isTh(), m = mode === 'para' && SS.g != null && TX && TX.page ? TX.page({g: SS.g, level: lvl, seed}) : FT ? {text: famPlayText(FT), switches: [], words: famWordEnds(famPlayText(FT))} : SS.g != null && TX ? TX.make({g: SS.g, level: lvl, size: PICK.size, seed}) : sigL() ? Object.assign(E.sigMake({station: st, level: lvl, size: PICK.size, seed}), {switches: []}) : {text: E.textFor({line: PICK.line, words: th && TX_TH ? TX_TH.WORDS : null, station: st, level: lvl, size: PICK.size, seed}), switches: []}, text = m.text;
+  G = {page: m.kind === 'page' ? m : null, ends: m.ends || [], tip: null, fam: FT ? FT.id : null, line: PICK.line,   /* 📄 💡 ty-r3b */ nums: th && [...text].some(c => K.PHYS[c] && /^⇧?[0-9=\-]$/.test(K.PHYS[c])), shiftHeld: false, shiftPage: false,   /* ty-r3 ⇧ */ wordEnds: new Set(m.words || []), lvl, L, st, S: SS, size: PICK.size, text, mode, run: E.start(text, lvl, {switches: m.switches, cargo: mode === 'cargo' ? 3 : 0, caseFree: lvl < 3, ink: lvl === 5 && PICK.ink}),   /* 🖋️ ty-r4d */   /* ⇧ ty-r3c: from ⚡ Hard a capital needs Shift */ t: 0, slipT: -9, crackT: -9, levers: 0, go: 0, rival: null, last: performance.now(), pz: {}, paused: false, over: false, ended: false, done: false,
+    hicT: -9, peek: null, inkSaid: 0, peekSaid: 0,   /* ty-r4d */ qx: 0, fx: [], press: null, chomp: -9, yuck: -9, spit: -9, chirp: -9, words: 0, wstreak: 0, wok: true, miss: {}, kbd: 0, taps: 0, arriveT: null, delivered: false,
+    me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}};
+  if(m.kind === 'sig'){ G.sig = {plain: m.plain, map: m.map, flash: -9, flen: 0, hold: null, ans: -9, mode: m.mode, nums: m.nums, bits: m.bits, pi: -1, pat: null, patAt: 0}; }   /* 📡 ty-r4a */
+  if(FT){ G.S = famStation(FT); G.size = famSize(text); }
+  if(G.page) G.size = famSize(text);   /* 📄 a page is its own size */   /* 📝 the paper says who wrote it (the ⚡ rival types the same text) */
+  G.gkey = !FT && !G.page && mode !== 'cargo' ? ghostKey({line: PICK.line, st, lvl, size: PICK.size, thumb: thumbOnly(), ink: lvl === 5 && PICK.ink}) : null; G.trace = [];   /* 👻 ty-r4e this run's key times */
+  if(mode === 'express'){ const sw = m.switches, gh = G.gkey ? E.ghostOf(ls.get(G.gkey)) : null, k = PICK.bot === 'ghost' && !gh ? L.bot : PICK.bot;   /* ⚡ the rival types the same message on the far rail; it starts on the green light */
+    const mk = k => k === 'ghost' ? ghostRival(gh, text.length) : {k, B: E.BOTS[k], run: E.start(text, Math.max(2, lvl), {switches: sw, caseFree: lvl < 3, hiccup: 0}),   /* 🌋 ty-r4d only Qwerty hiccups */ b: E.bot(k, seed ^ (k === 'zip' && G.rival ? 0x77 : 0x51)), due: null, doneT: null, typo: -9};
+    G.go = 3; G.rival = mk(k); if(lvl === 5 && (k !== 'ghost' ? gh : true)) G.rival2 = mk(k === 'ghost' ? 'zip' : 'ghost'); }   /* 💀 ty-r4e races Zip + your ghost together */
+  BAR.level((mode === 'line' ? '' : MODES.find(x => x.k === mode).icon + ' ') + L.emoji + ' ' + L.name + ' · ' + G.S.em + ' ' + G.S.name, L.hardcore ? 'hc' : ''); BAR.score(0);
+  showScreen('play'); BAR.fit(); layout(); hud();
+  G.mood = startMood(); calloutSetup();
+  UI.banner && UI.banner(mode === 'express' ? '🚦 Wait for the green light — then race ' + (G.rival2 ? '🚁 Zip + 👻 your ghost' : G.rival.k === 'ghost' ? '👻 your ghost (your best run)' : G.rival.B.em + ' ' + G.rival.B.name) + ' to ' + G.S.name0 + '!' :
+    mode === 'cargo' ? '🥚 3 eggs on board — a wrong key cracks one. Slow and steady!' :
+    G.page ? (th ? '📄 เรื่องทั้งหน้าถึง ' + G.S.name0 + ' — พิมพ์ให้จบในรวดเดียว!' : '📄 A whole story page for ' + G.S.name0 + ' — type it in one go!') :
+    m.switches.length ? '🔀 Where the rail splits, type the tunnel that sounds right!' :
+    G.sig ? (G.sig.mode === 'read' ? '🌅 The ship flashes a letter — type the LETTER its signal spells!' : G.sig.mode === 'bin' ? '💡 Lamp ON = 1, lamp OFF = 0 — light the lamps for every number!' : L.guided ? '📡 Tap the lamp for a dot ·, hold it for a dash − (or the . and - keys)' : '📡 ' + G.S.why + ' — send every letter by light!') :
+    L.guided && G.line === 'pad' ? '🧮 Right hand on 4 5 6 — feel the bump on 5, thumb on 0!' : L.guided && G.line === 'num' ? '🔢 Fingers on the F and J bumps — reach up for the glowing number!' :
+    L.guided ? (th ? '🇹🇭 Fingers on the bumps: ด and ่ (F and J) — no need to switch the computer to Thai!' : '🖐️ Fingers on the F and J bumps — type the glowing letter!') : G.S.who + ' ' + G.S.why + ' — feed Qwerty every letter!', {icon: GAME_ICON});
+  tipInit(); famFree(); G.last = performance.now(); rafId = requestAnimationFrame(loop);
+}
+function feed(c){
+  if(!G || G.over) return;
+  if(G.rival && G.t < G.go){ if(!G.waitSaid){ G.waitSaid = 1; say('Wait for the green light! 🚦', 'small'); } return; }   /* ⚡ no early start */
+  const want = G.text[G.run.at], at0 = G.run.at, r = E.press(G.run, c, G.t * 1000);
+  if(G.trace && G.run.at !== at0 && G.trace.length < 4000) G.trace.push({t: G.t - (G.rival ? G.go : 0), d: G.run.at - at0});   /* 👻 ty-r4e */
+  if(r.ev === 'hiccup'){ G.hicTap = G.t; return; }   /* 🌋 ty-r4d mid-hiccup: the keys are paused */
+  if(r.ev === 'ink'){ if(!G.inkSaid++) say('🖋️ Ink only — no ⌫! Keep going, the bent plank stays.', 'small'); UISound.play('error'); return; }
+  if(r.hic) G.hicT = G.t;   /* 🫧 hic! */
+  G.press = {c, ok: r.ok || r.ev === 'spit', t: G.t, pad: G.kpad};
+  if(G.sig && (c === '.' || c === '-')) sigBeep(c, r.ok);
+  else if(G.sig && G.sig.mode === 'bin' && (c === '0' || c === '1') && r.ok){ G.sig.flash = c === '1' ? G.t : -9; G.sig.flen = 0.15; if(UISound.tone) UISound.tone(c === '1' ? 880 : 330, c === '1' ? 0.09 : 0.05, {type: 'sine', gain: 0.2}); }   /* 💡 a lamp clicks on / off */   /* 📡 ty-r4a every dot / dash beeps + the lamp flashes the same rhythm */
+  const lw = String(want || '').toLowerCase();
+  if(r.ev === 'slip'){ G.slipT = G.t; G.qx -= V.P * 0.9; onEvent({type: 'slip', alt: r.sw.alt, t: G.t}); }   /* 🔀 the wrong tunnel: the gate shuts, the car loops back a little */
+  else if(r.ev === 'wiggle' || r.ev === 'bump' || r.ev === 'smash'){ G.miss[lw] = (G.miss[lw] || 0) + 1; G.wok = false; G.wstreak = 0; G.yuck = G.t; if(r.crack) G.crackT = G.t;
+    onEvent({type: 'bump', want: lw, c, crack: !!r.crack, smash: r.ev === 'smash', t: G.t}); }
+  else if(r.ev === 'spit'){ G.spit = G.t; onEvent({type: 'spit', t: G.t}); }
+  else if(r.ev === 'blocked'){ say('Fix the bent planks first — ⌫ spits them out!', 'good'); UISound.play('error'); }
+  else if(r.ok){ G.chomp = G.t;
+    const wordEnd = c !== ' ' && (r.ev === 'line' || G.text[G.run.at] === ' ' || G.wordEnds.has(G.run.at));   /* 🇹🇭 ty-r3: Thai words end without a space */
+    const sw = E.switchAt(G.run, G.run.at - 1), lever = sw && G.run.at - 1 - sw.at === sw.d;   /* 🔀 the key where the tunnels part = the lever is pulled */
+    if(lever){ G.levers++; onEvent({type: 'lever', slipped: sw.slips > 0, t: G.t}); }
+    if(wordEnd){ G.words++; G.wstreak = G.wok ? G.wstreak + 1 : 0; G.wok = true; onEvent({type: 'word', streak: G.wstreak, quiet: lever, t: G.t}); }
+    else if(!lever) onEvent({type: 'eat', t: G.t}); }
+  famFree();   /* 📝 ty-r3c */
+  if(G.run.over && !G.over){ G.over = true; G.arriveT = G.t; const GR = ghostR(); if(GR && GR.doneT == null && !G.run.failed){ G.chirp = G.t; G.ghostBeat = true; say('🦗 Chirrup: You beat your ghost! 👻 This run is your new ghost', 'big'); } }   /* 👻 ty-r4e */
+  tipTick();   /* 💡 ty-r3b */
+  hud();
+}
+function loop(now){
+  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G.paused){ const was = G.t; G.t += dt; if(G.rival){ if(was < G.go && G.t >= G.go) onEvent({type: 'go', t: G.t}); rivalStep(); } if(window.TY_AUTO && !G.over) autoStep(); }
+  // Qwerty walks to the plank it is on; after the last letter it rolls into the station, then the hand-over
+  const target = (G.over ? G.text.length + 2.2 : G.run.at) * V.P; G.qx += (target - G.qx) * Math.min(1, dt * (G.over ? 2.2 : 9));
+  if(G.over && !G.delivered && (G.run.failed || G.t - G.arriveT > 0.9)){ G.delivered = true; onEvent({type: G.run.failed ? 'smashed' : 'deliver', kind: G.mode === 'cargo' ? 'unload' : G.rival && G.rival.doneT == null ? 'win' : 'deliver', t: G.t}); }
+  if(G.delivered && !G.ended){ G.ended = true; setTimeout(() => finishGame(), G.run.failed ? 1600 : 1300); }
+  if(!G.paused) scTick(G.me);
+  if(G.sig && G.sig.mode === 'read' && !G.paused) sigPlay();   /* 🌅 the ship repeats the letter's signal */
+  if(G.mood && G.mood.tension) G.mood.tension(G.run.at / G.text.length);
+  draw(now / 1000); rafId = requestAnimationFrame(loop);
+}
+// tests: the careful auto-typist (the engine's own bot at the level's pace)
+function autoStep(){ if(G.rival && G.t < G.go) return; if(!G.auto){ G.auto = E.bot(window.TY_AUTO === true ? LEVELS[G.lvl].bot : window.TY_AUTO, 3); G.autoAt = G.t + 0.2; } if(G.t < G.autoAt) return; const s = G.auto.next(G.run); feed(s.key); G.autoAt = G.t + Math.min(0.25, s.dt / 1000); }
+// ⚡ the rival: the engine's bot types the same message on its own run (its typos show, then it fixes them)
+const ghostR = () => G && [G.rival, G.rival2].find(x => x && x.k === 'ghost') || null;   /* 👻 ty-r4e */
+function rivalStep(){ [G.rival, G.rival2].forEach(R => R && (R.k === 'ghost' ? ghostStep(R) : botStep(R))); }
+function ghostStep(R){ if(G.t < G.go || R.doneT != null) return; const at = E.ghostAt(R.gh, G.t - G.go, R.len); if(at < R.run.at) R.typo = G.t; if(at !== R.run.at){ R.run.at = at; hud(); }
+  if(at >= R.len){ R.doneT = G.go + E.ghostSec(R.gh, R.len); if(!G.over) onEvent({type: 'rivalIn', R, t: G.t}); } }
+function botStep(R){
+  if(G.t < G.go || R.doneT != null) return;
+  if(!R.due){ R.due = R.b.next(R.run); R.at = G.go + R.due.dt / 1000; }
+  let n = 0; while(R.doneT == null && G.t >= R.at && n++ < 20){ const e = E.press(R.run, R.due.key, R.at * 1000); if(e.ev === 'bump') R.typo = G.t;
+    if(R.run.over){ R.doneT = R.at; if(!G.over) onEvent({type: 'rivalIn', R, t: G.t}); break; } R.due = R.b.next(R.run); R.at += R.due.dt / 1000; }
+  if(n) hud();
+}
+window.EVLOG = [];
+function onEvent(e){
+  window.EVLOG.push(Object.assign({}, e)); if(window.EVLOG.length > 600) window.EVLOG.shift();
+  if(e.type === 'word' && e.quiet) return;
+  if(e.type === 'word' && G.sig){ const nx = G.text[G.run.at]; if(nx === '/' || nx == null || (G.sig.mode !== 'send' && nx === ' ')) G.sig.ans = G.t; }   /* ty-r4b fix: a whole word (not each letter) */   /* 📡 the ship blinks back: word got */
+  if(e.type === 'word'){ if(e.streak && e.streak % 5 === 0){ scNow(G.me, 'stoke'); say(e.streak + ' words in a row! 🔥', 'good'); G.chirp = G.t; } else scNow(G.me, 'feed'); UISound.play('pop'); burst(G.qx, '#FFE08A', 8); }
+  if(e.type === 'eat'){ if(!G.sig || G.sig.mode === 'read') UISound.play('tap'); }
+  if(e.type === 'bump' && e.crack){ scNow(G.me, 'cradle'); UISound.play('error'); burst(G.qx - V.P * 3, '#FFE7A0', 6);
+    const left = G.run.cargo - G.run.cracks; if(!e.smash) say(left === 1 ? 'Last egg! 🥚 Slow and steady…' : 'Crack! 🥚 ' + left + ' eggs left', 'small'); }
+  else if(e.type === 'bump'){ scNow(G.me, 'bump'); UISound.play('error'); if(Math.random() < 0.35) say(G.L.wrong === 'wiggle' ? 'Bleh! Look for the glowing key 👀' : G.run.ink ? 'Ink stays! 🖋️ Eyes on the next letter' : G.run.hic ? 'Hic! 🫧 Slow fingers are fast fingers' : 'Yucky letter! ⌫ spits it out', 'small'); }
+  if(e.type === 'slip'){ tipShow('slip'); scNow(G.me, 'loop'); UISound.play('error'); say('Wrong tunnel! The gate shut — take the other one 🔀', 'small'); }
+  if(e.type === 'lever'){ scNow(G.me, 'lever'); UISound.play('pop'); burst(G.qx, '#9BD3FF', 8); if(!e.slipped && Math.random() < 0.5) say('Right tunnel! 🔀', 'good'); }
+  if(e.type === 'go'){ scNow(G.me, 'race'); UISound.play('success'); say('Go! 🚦', 'good'); }
+  if(e.type === 'rivalIn'){ const R = e.R || G.rival; say(R.k === 'ghost' ? '👻 Your ghost got there first — keep going!' : R.B.em + ' ' + R.B.name + ' got there first — keep going!', 'small'); }
+  if(e.type === 'smashed'){ UISound.play('error'); say('Oh no — all the eggs cracked! 🥚', 'big'); }
+  if(e.type === 'spit'){ burst(G.qx + V.P * 0.6, '#C8323A', 5); }
+  if(e.type === 'deliver'){ scNow(G.me, e.kind || 'deliver'); UISound.play('success'); burst(G.qx + V.P * 2, '#FFD447', 16); }
+}
+function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
+function hud(){
+  const st = E.stats(G.run); BAR.score(E.score(st, G.lvl, E.SIZES[G.size]));
+  BAR.count('keys', '🔤', G.run.at + '/' + G.text.length, 'Letters fed to Qwerty');
+  BAR.count('acc', '🎯', st.keys ? Math.round(st.acc) + '%' : '—', 'Right keys (accuracy)', st.keys > 5 && st.acc < (G.L.acc3 || 0));
+  if(!G.L.guided) BAR.count('kpm', '⚡', st.keys > 3 ? st.kpm : '—', 'Keys a minute');
+  if(G.L.clock) BAR.time(Math.floor(G.t));
+  if(G.L.guide === 'blind') BAR.count('peek', '👀', G.run.peeks, 'Peeks at the tray (hold Tab) — any peek = max 2 ⭐', G.run.peeks > 0);   /* 💀 ty-r4d */
+  if(G.run.ink) BAR.count('ink', '🖋️', 'Ink', 'Ink only — no ⌫, a wrong key stays bent');
+  if(G.run.cargo) BAR.count('eggs', '🥚', (G.run.cargo - G.run.cracks) + '/' + G.run.cargo, 'Eggs on board — a wrong key cracks one', G.run.cracks > 0);
+  [G.rival, G.rival2].forEach((R, i) => { if(R) BAR.count(i ? 'race2' : 'race', R.B.em, Math.round(100 * R.run.at / G.text.length) + '%', R.k === 'ghost' ? 'Your 👻 ghost (your best run)' : R.B.name + ' on the far rail'); });   /* 👻 ty-r4e */
+}
+function burst(wx, col, n){ for(let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 80; G.fx.push({wx, y: 0, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, t: 0, col}); } }
+
+/* ---------- drawing: 🌅 sky by the station's hour · Letter Line · Qwerty · mail car + Avatar · the station · key tray ---------- */
+function rr(x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+const FONT_ = () => G && G.line === 'th' ? K.TH_FONT : 'Georgia, serif', TF_ = () => G && G.line === 'th' ? 1.3 : 1;   /* 🇹🇭 ty-r3: Sarabun 800, a size bigger (Aowu 14:19 + 14:20) */
+const INK = '#1E2A44', BLUE = '#2F6FB5', BLUE2 = '#24578F', GOLD = '#F2B134', BRASS = '#C98F1E', PAPER = '#FFF8E8', CREAM = '#F5E9CC', RIB = '#C8323A';
+function draw(t){
+  if(!G) return; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  const W = V.w, TH = V.trackH, P = V.P, gy = TH * (V.up ? 0.9 : 0.8), qs = Math.min(TH * (V.up ? 0.3 : 0.36), W * (V.up ? 0.3 : 0.17)), qScreen = V.up ? W * 0.32 : W * 0.22,   /* ty-r3c look 3: Qwerty further left, the letters get the room · 📱 the scene sits lower */ sx = wx => qScreen + (wx - G.qx), lead = qs * 0.62;
+  // sky: the station's hour (dawn depot → noon bay)
+  const sk = G.S.sky; let gr = g.createLinearGradient(0, 0, 0, gy); gr.addColorStop(0, sk[0]); gr.addColorStop(0.6, sk[1]); gr.addColorStop(1, sk[2]); g.fillStyle = gr; g.fillRect(0, 0, W, TH);
+  if(G.sig) sigSky(W, TH, gy, t); else { const sunY = gy - TH * (G.st < KEY_N ? 0.12 + 0.13 * G.st : 0.72 - 0.085 * (G.st - KEY_N)), sunX = W * 0.85; g.fillStyle = 'rgba(255,236,170,.9)'; g.beginPath(); g.arc(sunX, sunY, TH * 0.07, 0, 7); g.fill(); }
+  if(G.S.dusk && !G.sig) duskSky(W, TH, gy, t);   /* 🌆 ty-r4c evening → night port */
+  g.strokeStyle = 'rgba(47,111,181,.07)'; g.lineWidth = 1; for(let y = TH * 0.08; y < gy * 0.85; y += Math.max(14, TH * 0.06)){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }   /* paper sky */
+  // hills scroll slower (parallax), then the ground
+  const par = G.qx * 0.25; g.fillStyle = G.sig ? (G.sig.mode === 'bin' ? '#8FB07A' : G.sig.mode === 'read' ? '#3D3A62' : '#2A3658') : '#B9C98E'; g.beginPath(); g.moveTo(0, gy); for(let x = 0; x <= W + 20; x += 20) g.lineTo(x, gy - TH * 0.1 - TH * 0.07 * Math.abs(Math.sin((x + par) / 140))); g.lineTo(W, gy); g.fill();
+  if(G.sig) sigGround(W, TH, gy, t); else { g.fillStyle = '#7AA05A'; g.fillRect(0, gy, W, TH - gy); g.fillStyle = '#8DB36A'; g.fillRect(0, gy, W, 3); if(G.S.dusk) duskGround(W, TH, gy, t); }
+  // 🏁 the station at the end of the message: platform, post box, the person waiting
+  const stx = sx((G.text.length + 1) * P) + lead;
+  if(stx < W + P * 4){ g.fillStyle = '#B07A4A'; g.fillRect(stx - P * 1.2, gy - P * 0.35, P * 5, P * 0.5); g.fillStyle = '#8A5A33'; g.fillRect(stx - P * 1.2, gy - P * 0.35, P * 5, 3);
+    g.fillStyle = INK; g.fillRect(stx + P * 3.3, gy - P * 3.2, 4, P * 2.9); g.fillStyle = '#FFE08A'; rr(stx + P * 3.05, gy - P * 3.5, P * 0.55, P * 0.45, 4); g.fill();
+    if(G.sig) sigTower(stx + P * 3.3, gy, P, t);   /* 🗼 the lighthouse instead of the post box */
+    if(typeof emo === 'function'){ emo(g, G.S.who, stx + P * 1.6, gy - P * 1.1, Math.round(P * 1.3)); if(!G.sig) emo(g, '📮', stx + P * 0.2, gy - P * 0.95, Math.round(P * 0.9)); } }
+  // the Letter Line: laid planks behind Qwerty (bent = a wrong key), the letters still to eat float ahead on the track bed
+  const i0 = Math.max(0, Math.floor((G.qx - qScreen) / P) - 1), i1 = Math.min(G.text.length, Math.ceil((G.qx + W - qScreen) / P) + 1), pw = P * 0.82;
+  const laidEnd = sx(G.run.at * P); g.fillStyle = BLUE2; g.fillRect(0, gy - P * 0.1, Math.max(0, laidEnd), P * 0.08); g.fillRect(0, gy + P * 0.3, Math.max(0, laidEnd), P * 0.06);
+  const open = openSwitches(), inSplit = i => open.some(s => i >= Math.max(G.run.at, s.at) && i < s.at + Math.max(s.len, s.alt.length));
+  for(let i = i0; i < i1; i++){
+    const x = sx(i * P) + (i < G.run.at ? 0 : lead), ch = G.text[i];
+    if(i >= G.run.at && inSplit(i)) continue;   /* 🔀 drawn as two tunnels below */
+    if(i < G.run.at){ const tp = G.run.typed[i]; if(!tp) continue; const bent = !tp.ok;
+      g.save(); g.translate(x + pw / 2, gy + P * 0.12); if(bent) g.rotate(0.22 * (i % 2 ? 1 : -1));
+      g.fillStyle = bent ? '#F3B0A8' : CREAM; g.strokeStyle = INK; g.lineWidth = Math.max(1, P * 0.05); rr(-pw / 2, -P * 0.2, pw, P * 0.42, P * 0.08); g.fill(); g.stroke();
+      if(G.sig){ sigMark(tp.c, 0, P * 0.02, P * 0.85, bent ? RIB : INK); g.restore(); continue; }
+      if(tp.c !== ' '){ g.fillStyle = bent ? RIB : INK; g.font = '700 ' + Math.round(P * 0.32 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(keyDisp(tp.c), 0, P * 0.02); }
+      g.restore(); continue; }
+    // ahead: the letters Qwerty will eat; the next one glows big (🌱🐣🔦 the guide; ⚡+ no glow)
+    const nxt = i === G.run.at, fl = Math.sin(t * 2 + i) * P * 0.05, big = nxt ? 1.35 : 1, ty = gy - P * 1.05 + fl, s = pw * big;
+    if(ch === ' '){ g.fillStyle = G.sig ? 'rgba(220,230,255,.35)' : 'rgba(30,42,68,.25)'; g.beginPath(); g.arc(x + pw / 2, gy - P * 0.3, P * 0.07, 0, 7); g.fill(); if(!nxt) continue; }
+    if(nxt){ g.fillStyle = 'rgba(255,214,90,' + (0.5 + 0.3 * Math.sin(t * 7)) + ')'; rr(x + pw / 2 - s / 2 - 5, ty - s / 2 - 5, s + 10, s + 10, s * 0.3); g.fill(); }
+    g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, P * 0.05); rr(x + pw / 2 - s / 2, ty - s / 2, s, s, s * 0.2); g.fill(); g.stroke();
+    if(G.sig){ if(ch === ' ' || ch === '/' || G.L.guide === 'glow') sigMark(ch, x + pw / 2, ty + 1, s, BLUE2); else if(nxt){ g.fillStyle = BLUE2; g.font = '800 ' + Math.round(s * 0.5) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', x + pw / 2, ty + 1); } continue; }   /* 📡 🌱🐣 the signal shows on the planks · 🔦+ you send it from memory (the code card helps) */
+    g.fillStyle = BLUE2; g.font = '700 ' + Math.round(s * 0.62 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch === ' ' ? '␣' : keyDisp(ch), x + pw / 2, ty + 1);
+  }
+  open.forEach(s => drawSplit(s, sx, lead, gy, P, pw, t));
+  if(G.rival) drawRival(W, TH, gy, P, sx, lead, t, G.rival, G.rival2 ? 0 : -1); if(G.rival2) drawRival(W, TH, gy, P, sx, lead, t, G.rival2, 1);   /* 💀 ty-r4e two far rails */
+  // ✉️ the letter being written (📖 the people waiting): the whole message on paper in the sky — inked = fed to Qwerty, the next letter underlined, a bent plank = a red letter
+  if(G.sig) sigLetter(W, TH, gy, qs, t); else drawLetter(W, TH, gy, qs, t);
+  // mail car right behind Qwerty, the Avatar standing in it
+  const cw = Math.max(P * 2.2, qs * 0.55), ch2 = cw * 0.45, cx = qScreen - qs * 0.55 - cw - P * 0.25, cy = gy - P * 0.1 - ch2 - ch2 * 0.28, jolt = G.t - G.yuck < 0.25 ? Math.sin((G.t - G.yuck) * 60) * P * 0.08 : 0;
+  const A = G.me, F = A.act && A.act.run.last, k = qs * 0.95 / 105, feet = cy + ch2 * 0.45 + jolt;
+  try{ if(F && !F.done) Acting.draw(g, A.who, cx + cw / 2, feet, k, F, {t: G.t, keep: true}); else drawAvatar(g, A.who, cx + cw / 2, feet, k, {t: G.t}); }catch(e){ drawAvatar(g, A.who, cx + cw / 2, feet, k, {t: G.t}); }
+  g.fillStyle = RIB; g.strokeStyle = INK; g.lineWidth = Math.max(2, P * 0.06); rr(cx, cy + jolt, cw, ch2, P * 0.15); g.fill(); g.stroke();
+  if(G.run.cargo) drawEggs(cx, cy + jolt, cw, ch2);   /* 🥚 the eggs ride in a straw nest instead of the mail sacks */
+  else { g.fillStyle = PAPER; for(let j = 0; j < 2; j++){ rr(cx + cw * (0.12 + j * 0.45), cy + ch2 * 0.3 + jolt, cw * 0.3, ch2 * 0.42, 3); g.fill(); g.stroke(); } }
+  [0.2, 0.8].forEach(f => { g.fillStyle = INK; g.beginPath(); g.arc(cx + cw * f, gy - P * 0.1, ch2 * 0.28, 0, 7); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.arc(cx + cw * f, gy - P * 0.1, ch2 * 0.1, 0, 7); g.fill(); });
+  g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + cw, cy + ch2 * 0.7); g.lineTo(qScreen - qs * 0.5, gy - qs * 0.4); g.stroke();
+  if(G.sig) sigLamp(cx + cw * 0.92, cy + jolt, ch2, W, t);   /* 📡 the signal lamp on the mail car's mast */
+  // Qwerty the Typonster (same look as the cover): chomps on a right key, a yucky face on a wrong one, spits on ⌫
+  drawQwerty(qScreen, gy, qs, t); hicBubbles(qScreen, gy, qs);   /* 🌋 ty-r4d */
+  // sparkles
+  G.fx = G.fx.filter(p => (p.t += 1 / 60) < 0.7); G.fx.forEach(p => { p.vy += 200 / 60; const x = sx(p.wx) + p.vx * p.t, y = gy - qs * 0.55 + p.vy * p.t * 0.6 - 60 * p.t; g.globalAlpha = 1 - p.t / 0.7; g.fillStyle = p.col; g.beginPath(); g.arc(x, y, Math.max(2, P * 0.08), 0, 7); g.fill(); }); g.globalAlpha = 1;
+  // the key tray (Qwerty's old typewriter keys) + the Avatar's ghost hands
+  g.fillStyle = '#3A2A3E'; g.fillRect(0, TH, W, V.h - TH);
+  const L = G.L, nx0 = G.over ? null : G.text[G.run.at], next = nx0 == null || atFork() ? null : nx0,   /* ⇧ ty-r3c: a capital stays a capital (Shift + key) */ thumb = G.taps > G.kbd || (thumbOnly() && G.kbd === 0);
+  const glow = L.guide === 'glow' || L.guide === 'key' || thumb, fingers = PICK.fingers && (L.guide === 'glow' || L.guide === 'key'), dim = L.guide === 'dim' && G.t > 3 ? 0.6 : 0;   /* 💀 ty-r4d the blind tray = a cloth cover (trayCover), 👀 lifts it */
+  K.draw(g, V.T, {next, glow: G.sig ? L.guide === 'glow' : glow, fingers, dim, press: G.press, t: G.t, shift: G.shiftHeld || G.shiftPage, pad: !!G.padOn, flash: sigLit(), hold: sigHold()});
+  trayCover(L);   /* 💀 🌋 ty-r4d */
+  if(G.sig && G.sig.mode !== 'read'){ if(L.guide === 'glow' && next != null){ g.font = '800 ' + Math.round(Math.max(12, V.T.u * 0.3)) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = '#FFF';
+      g.fillText('👉 ' + (next === '.' ? 'dot · tap 📡 (or the . key)' : next === '-' ? 'dash · hold 📡 (or the - key)' : next === '1' ? 'lamp ON · 1' : next === '0' ? 'lamp OFF · 0' : next === ' ' ? (G.sig.mode === 'bin' ? 'space · next number' : 'space · next letter') : '/ · next word'), V.T.x + 6, V.T.y - 2); } }
+  else if(!thumb && next != null) K.hands(g, V.T, {next, pad: !!G.padOn, skin: skinOf(), alpha: L.guide === 'glow' ? 0.3 : L.guide === 'key' ? 0.12 : 0, t: G.t});   /* ✋ look 3: more see-through */
+  if(G.rival && G.t < G.go) drawSignal(W, TH, t);
+  if(fingers && next != null && L.guided && (!G.sig || G.sig.mode === 'read')){ const f = K.fingerOf ? K.fingerOf(next, G.padOn) : K.FINGER[next]; g.font = '800 ' + Math.round(Math.max(12, V.T.u * 0.3)) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = '#FFF';
+    g.font = '800 ' + Math.round(Math.max(12, V.T.u * 0.3)) + 'px Nunito, ' + K.TH_FONT; g.fillText('👉 ' + K.FNAME[f] + (next === ' ' ? ' · space' : ' · ' + keyDisp(next) + (G.line !== 'th' && K.needsShiftOn(next, 'en') ? ' (' + (K.shiftFor(next) === 'ShiftR' ? 'right ⇧' : 'left ⇧') + ' + ' + (/[A-Z]/.test(next) ? next : Object.keys(K.EN_SH).find(k => K.EN_SH[k] === next)) + ')' : '') + (G.line === 'th' && K.PHYS[next] ? ' (' + (K.needsShift(next) ? (K.shiftFor(next) === 'ShiftR' ? 'right ⇧ + ' : 'left ⇧ + ') : '') + K.PHYS[next].replace('⇧', '').toUpperCase() + ')' : '')), V.T.x + 6, V.T.y - 2); }
+}
+/* ---------- 🌆 ty-r4c the evening line: stars come out, the moon rises, the line's lamps glow (dusk 0.25 📬 → 1 🌙 Night Port) ---------- */
+function duskSky(W, TH, gy, t){
+  const d = G.S.dusk, n = Math.round(10 + 40 * d);
+  for(let i = 0; i < n; i++){ const x = ((i * 97) % 101) / 101 * W, y = ((i * 53) % 61) / 61 * gy * 0.6, tw = 0.5 + 0.5 * Math.sin(t * 1.7 + i);
+    g.fillStyle = 'rgba(255,250,220,' + (d * (0.3 + 0.5 * tw)) + ')'; g.beginPath(); g.arc(x, y, 0.8 + (i % 3) * 0.5, 0, 7); g.fill(); }
+  if(d >= 0.5){ const mx = W * 0.14, my = TH * (0.42 - 0.24 * d), mr = TH * 0.055; g.fillStyle = 'rgba(255,243,196,.95)'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+    g.fillStyle = G.S.sky[0]; g.beginPath(); g.arc(mx + mr * 0.45, my - mr * 0.2, mr * 0.9, 0, 7); g.fill(); }   /* 🌙 the moon climbs as the night goes on */
+}
+function duskGround(W, TH, gy, t){
+  const d = G.S.dusk; g.fillStyle = 'rgba(18,26,58,' + (0.5 * d) + ')'; g.fillRect(0, gy - TH * 0.2, W, TH - gy + TH * 0.2);   /* the hills + fields go blue at night */
+  const P = V.P, step = P * 7, off = ((G.qx * 1) % step + step) % step;   /* 💡 a lamp post every few planks, lit along the line */
+  for(let x = -off; x < W + step; x += step){ g.fillStyle = INK; g.fillRect(x, gy - P * 2.1, Math.max(2, P * 0.08), P * 2.1);
+    const gl = g.createRadialGradient(x, gy - P * 2.15, 1, x, gy - P * 2.15, P * 1.1); gl.addColorStop(0, 'rgba(255,214,120,' + (0.55 * d + 0.1) + ')'); gl.addColorStop(1, 'rgba(255,214,120,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, gy - P * 2.15, P * 1.1, 0, 7); g.fill(); g.fillStyle = '#FFE08A'; rr(x - P * 0.16, gy - P * 2.35, P * 0.32, P * 0.32, 3); g.fill(); }
+}
+/* ---------- 📡 ty-r4a drawing: the night harbour · · − planks · the mail car's signal lamp · 🗼 · the message slip ---------- */
+function sigSky(W, TH, gy, t){
+  if(G.sig.mode === 'bin'){ g.fillStyle = 'rgba(255,236,170,.95)'; g.beginPath(); g.arc(W * 0.86, gy - TH * (0.3 + 0.15 * (G.st - 6)), TH * 0.07, 0, 7); g.fill(); return; }   /* ☀️ ty-r4b morning at the lighthouse (no stars) */
+  for(let i = 0; i < 40; i++){ const x = ((i * 97) % 101) / 101 * W, y = ((i * 53) % 61) / 61 * gy * 0.7, tw = 0.5 + 0.5 * Math.sin(t * 1.7 + i);
+    g.fillStyle = 'rgba(255,250,220,' + (0.35 + 0.5 * tw) + ')'; g.beginPath(); g.arc(x, y, 0.8 + (i % 3) * 0.5, 0, 7); g.fill(); }   /* stars */
+  const mx = W * 0.86, my = TH * 0.16 + TH * 0.06 * G.st, mr = TH * 0.06; g.fillStyle = '#FFF3C4'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+  g.fillStyle = G.S.sky[0]; g.beginPath(); g.arc(mx + mr * 0.45, my - mr * 0.2, mr * 0.9, 0, 7); g.fill();   /* a crescent moon, lower at each station (midnight) */
+}
+function sigGround(W, TH, gy, t){
+  const day = G.sig.mode === 'bin', sea = g.createLinearGradient(0, gy, 0, TH); sea.addColorStop(0, day ? '#5E9BD0' : '#1F3A5C'); sea.addColorStop(1, day ? '#3A6E9E' : '#0F1E36'); g.fillStyle = sea; g.fillRect(0, gy, W, TH - gy);
+  g.strokeStyle = 'rgba(160,200,255,.25)'; g.lineWidth = 1.5; for(let y = gy + 8; y < TH; y += 9){ g.beginPath(); for(let x = 0; x <= W; x += 16) g.lineTo(x, y + Math.sin((x + G.qx * 0.6 + t * 30 + y * 3) / 22) * 2); g.stroke(); }
+  g.fillStyle = '#5B4330'; g.fillRect(0, gy - 2, W, 5);   /* the pier the line runs on */
+  for(let k = 0; k < (day ? 0 : 3); k++){ const fx = ((t * (12 + k * 5) + k * 400 - G.qx * 0.15) % (W + 600)) - 300, fy = gy - TH * (0.12 + k * 0.11);   /* 🌫️ fog drifts */
+    const fg = g.createRadialGradient(fx, fy, 10, fx, fy, W * 0.3); fg.addColorStop(0, 'rgba(210,220,240,' + (0.22 - G.st * 0.04) + ')'); fg.addColorStop(1, 'rgba(210,220,240,0)'); g.fillStyle = fg; g.fillRect(fx - W * 0.3, fy - TH * 0.15, W * 0.6, TH * 0.3); }
+  const sx2 = W * 0.78 - (G.qx * 0.05) % (W * 0.3), sy = gy + (TH - gy) * 0.55, bob = Math.sin(t * 1.4) * 2;   /* ⛵ the ship out in the fog — it blinks back when a word gets there */
+  if(typeof emo === 'function') emo(g, '⛵', sx2, sy + bob, Math.round(Math.min(TH * 0.08, (TH - gy) * 0.7)), 0.85);
+  const sl = shipLit(); if(sl){ const gg = g.createRadialGradient(sx2, sy - (TH - gy) * 0.3 + bob, 2, sx2, sy - (TH - gy) * 0.3 + bob, TH * 0.09); gg.addColorStop(0, 'rgba(255,245,170,.95)'); gg.addColorStop(1, 'rgba(255,245,170,0)'); g.fillStyle = gg; g.beginPath(); g.arc(sx2, sy - (TH - gy) * 0.3 + bob, TH * 0.09, 0, 7); g.fill(); }   /* 🌅 the ship's lamp */
+  if(G.t - G.sig.ans < 0.6){ g.fillStyle = 'rgba(255,240,150,' + (1 - (G.t - G.sig.ans) / 0.6) + ')'; g.beginPath(); g.arc(sx2, sy - (TH - gy) * 0.3 + bob, TH * 0.018, 0, 7); g.fill(); }
+}
+function sigBeam(x, y, len, ang, a){ if(a <= 0) return; const gr = g.createRadialGradient(x, y, 2, x, y, len); gr.addColorStop(0, 'rgba(255,240,160,' + 0.75 * a + ')'); gr.addColorStop(1, 'rgba(255,240,160,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.arc(x, y, len, ang - 0.22, ang + 0.22); g.closePath(); g.fill(); }
+function sigLamp(x, y, h, W, t){   /* a lantern on a mast at the front of the mail car — it lights with every dot / dash */
+  const top = y - h * 1.3, r = Math.max(6, h * 0.32), lit = sigLit();
+  g.strokeStyle = INK; g.lineWidth = Math.max(2, h * 0.08); g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x, top + r); g.stroke();
+  sigBeam(x, top, W * 0.5, -0.12, lit);
+  if(lit){ g.fillStyle = 'rgba(255,230,120,' + 0.5 * lit + ')'; g.beginPath(); g.arc(x, top, r * 2.4, 0, 7); g.fill(); }
+  g.fillStyle = lit ? '#FFF6C8' : '#56627E'; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, h * 0.06); rr(x - r, top - r, r * 2, r * 2, r * 0.4); g.fill(); g.stroke();
+  g.fillStyle = BRASS; rr(x - r * 1.15, top - r * 1.35, r * 2.3, r * 0.45, r * 0.2); g.fill(); g.stroke();
+}
+function sigTower(x, gy, P, t){   /* 🗼 the old lighthouse: red + white bands, the lamp room turns its beam */
+  const h = P * 5.2, w0 = P * 1.1, w1 = P * 0.75, by = gy - h;
+  for(let i = 0; i < 4; i++){ const y0 = gy - h * i / 4, y1 = gy - h * (i + 1) / 4, a0 = w0 + (w1 - w0) * i / 4, a1 = w0 + (w1 - w0) * (i + 1) / 4;
+    g.fillStyle = i % 2 ? '#F4F0E6' : RIB; g.beginPath(); g.moveTo(x - a0 / 2, y0); g.lineTo(x + a0 / 2, y0); g.lineTo(x + a1 / 2, y1); g.lineTo(x - a1 / 2, y1); g.closePath(); g.fill(); }
+  g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w0 / 2, gy); g.lineTo(x - w1 / 2, by); g.lineTo(x + w1 / 2, by); g.lineTo(x + w0 / 2, gy); g.stroke();
+  const lit = Math.max(sigLit(), 0.35 + 0.25 * Math.sin(t * 2)); sigBeam(x, by - P * 0.4, P * 9, Math.PI + 0.1 * Math.sin(t * 0.8), lit * 0.8);
+  g.fillStyle = '#FFE9A0'; rr(x - w1 * 0.45, by - P * 0.7, w1 * 0.9, P * 0.6, 3); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.moveTo(x - w1 * 0.6, by - P * 0.7); g.lineTo(x, by - P * 1.1); g.lineTo(x + w1 * 0.6, by - P * 0.7); g.fill();
+}
+/* a letter's signal drawn as shapes: ● dots and ▬ dashes, centred on cx (u = the dot size) */
+const sigCodeW = (code, u) => [...String(code || '')].reduce((a, c, i) => a + (c === '.' ? u : u * 2.4) + (i ? u * 0.55 : 0), 0);
+function sigCode(code, cx, cy, u, col){ let x = cx - sigCodeW(code, u) / 2; g.fillStyle = col;
+  [...String(code || '')].forEach((c, i) => { if(i) x += u * 0.55; if(c === '.'){ g.beginPath(); g.arc(x + u / 2, cy, u / 2, 0, 7); g.fill(); x += u; } else { rr(x, cy - u * 0.38, u * 2.4, u * 0.76, u * 0.38); g.fill(); x += u * 2.4; } }); }
+function sigMark(c, x, y, s, col){   /* one signal key drawn: · a round dot · − a long bar · / a word gap */
+  g.fillStyle = col; g.strokeStyle = col;
+  if(c === '.'){ g.beginPath(); g.arc(x, y, s * 0.13, 0, 7); g.fill(); }
+  else if(c === '-'){ rr(x - s * 0.32, y - s * 0.08, s * 0.64, s * 0.16, s * 0.08); g.fill(); }
+  else if(c === '/'){ g.lineWidth = Math.max(2, s * 0.08); g.lineCap = 'round'; g.beginPath(); g.moveTo(x + s * 0.14, y - s * 0.24); g.lineTo(x - s * 0.14, y + s * 0.24); g.stroke(); g.lineCap = 'butt'; }
+  else if(c === ' '){ g.globalAlpha = 0.5; g.font = '700 ' + Math.round(s * 0.4) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('␣', x, y); g.globalAlpha = 1; }
+  else { g.font = '800 ' + Math.round(s * 0.5) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c).toUpperCase(), x, y); }
+}
+/* the message slip: the plain message, one cell a letter — the letter being sent glows, its signal is written under it (🌱🐣 every letter · 🔦+ only the sent ones) ·
+   the 📋 code card under it (🌱 🐣 🔦 open · ⚡+ hidden — you send from memory) */
+function sigLetter(W, TH, gy, qs, t){
+  const cw = V.up ? W * 0.92 : Math.min(W * 0.53, 980), x0 = V.up ? (W - cw) / 2 : W * 0.44, top = V.up ? TH * 0.2 : TH * 0.13, room = V.up ? gy - qs * 1.75 - top : gy - V.P * 2.2 - top;
+  if(room < 40) return;
+  if(G.sig.mode === 'bin') return sigBin(W, TH, gy, qs, t);
+  const S2 = G.sig, plain = S2.plain, rd = S2.mode === 'read', cur = G.over ? -1 : S2.map[G.run.at] != null && S2.map[G.run.at] >= 0 ? S2.map[G.run.at] : (S2.map[G.run.at - 1] != null ? S2.map[G.run.at - 1] + (G.text[G.run.at] === '/' ? 2 : 1) : -1);   /* on a gap: the next letter glows */
+  const showAll = G.L.guide === 'glow', card = G.lvl <= 2 && !rd, sent = li => { let e = -1; S2.map.forEach((m, i) => { if(m === li) e = i; }); return e >= 0 && e < G.run.at; };
+  const bad = li => S2.map.some((m, i) => m === li && i < G.run.at && G.run.typed[i] && !G.run.typed[i].ok);
+  const pad = 12, hd = Math.max(12, Math.min(20, cw / 34)); let fs = Math.max(16, Math.min(40, cw / 13, V.P * 0.85));
+  const cellW = () => fs * 2.4, perLine = () => Math.max(4, Math.floor((cw - pad * 2) / cellW()));
+  const cardH = card ? hd * 2.2 : 0; let lines = Math.ceil(plain.length / perLine()), need = () => pad * 2 + hd * 1.6 + lines * fs * 2.25 + cardH;
+  while(need() > room && fs > 13){ fs -= 1; lines = Math.ceil(plain.length / perLine()); }
+  const pl = perLine(), curLine = cur >= 0 ? Math.floor(cur / pl) : 0, maxL = Math.max(1, Math.floor((room - pad * 2 - hd * 1.6 - cardH) / (fs * 2.25))), first = Math.max(0, Math.min(curLine - 1, lines - maxL)), shown = Math.min(lines, maxL);
+  const ch = pad * 2 + hd * 1.6 + shown * fs * 2.25 + cardH, pb = V.up ? Math.round(top + ch) : 0; if(pb !== V.paperB){ V.paperB = pb; V.qTop = Math.round(gy - qs * 1.2); tipPlace(); }
+  g.save(); g.translate(x0, top); g.rotate(V.up ? 0 : -0.012);
+  g.fillStyle = 'rgba(0,0,0,.3)'; rr(4, 5, cw, ch, 10); g.fill(); g.fillStyle = '#FDF3D8'; g.strokeStyle = 'rgba(30,42,68,.6)'; g.lineWidth = 1.5; rr(0, 0, cw, ch, 10); g.fill(); g.stroke();
+  g.fillStyle = BLUE; g.font = '800 ' + Math.round(hd) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(sigFit((rd ? '🌅 ' : '📡 ') + G.S.why + (rd ? ' · from ' : ' · to ') + G.S.name0, cw - pad * 2 - (rd ? hd * 2.2 : 0)), pad, pad * 0.7);
+  if(rd){ const lx = cw - pad - hd * 0.8, ly = pad * 0.7 + hd * 0.55, sl = shipLit(); g.fillStyle = sl ? '#FFE45A' : '#7D8AA3'; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(lx, ly, hd * 0.7, 0, 7); g.fill(); g.stroke();   /* the ship's lamp on the slip */
+    if(sl){ g.fillStyle = 'rgba(255,228,90,.35)'; g.beginPath(); g.arc(lx, ly, hd * 1.3, 0, 7); g.fill(); } if(G.lvl === 5){ g.font = Math.round(hd) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🔊', lx, ly); } }
+  for(let ln = first; ln < first + shown; ln++){ const y = pad + hd * 1.6 + (ln - first) * fs * 2.25;
+    for(let k = 0; k < pl; k++){ const li = ln * pl + k; if(li >= plain.length) break; const c = plain[li], x = pad + k * cellW() + cellW() / 2; if(c === ' '){ g.fillStyle = 'rgba(47,111,181,.35)'; g.font = '700 ' + Math.round(fs * 0.6) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('/', x, y + fs * 0.6); continue; }
+      const on = li === cur, done = sent(li);
+      if(on){ g.fillStyle = 'rgba(255,214,90,' + (0.55 + 0.3 * Math.sin(t * 7)) + ')'; rr(x - cellW() * 0.46, y - fs * 0.05, cellW() * 0.92, fs * 2.1, fs * 0.25); g.fill(); }
+      g.fillStyle = done ? (bad(li) ? RIB : INK) : on ? INK : 'rgba(30,42,68,.4)'; g.font = '800 ' + Math.round(fs) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+      if(rd && !done){ if(showAll){ g.globalAlpha = 0.3; g.fillText(c, x, y); g.globalAlpha = 1; } else g.fillText('?', x, y); }   /* 🌅 the letter is the answer: hidden until read */ else g.fillText(c, x, y);
+      if(rd){ if(G.lvl <= 3 || done) sigCode(E.MORSE[c.toLowerCase()], x, y + fs * 1.45, fs * 0.24, done ? BLUE2 : on ? INK : 'rgba(36,87,143,.55)'); else if(on){ g.font = Math.round(fs * 0.55) + 'px sans-serif'; g.textBaseline = 'middle'; g.fillText(G.lvl === 5 ? '🔊' : '💡', x, y + fs * 1.45); } }   /* 🌋 flash only · 💀 sound only */
+      else if(showAll || done){ sigCode(E.MORSE[c.toLowerCase()], x, y + fs * 1.45, fs * 0.24, done ? BLUE2 : 'rgba(36,87,143,.55)'); } } }
+  if(card){ const y = ch - cardH + hd * 0.35, open = E.keysUpTo(G.st, 'sig'); g.strokeStyle = 'rgba(47,111,181,.3)'; g.beginPath(); g.moveTo(pad, y - hd * 0.2); g.lineTo(cw - pad, y - hd * 0.2); g.stroke();
+    g.font = '800 ' + Math.round(hd * 0.95) + 'px Nunito, sans-serif'; g.textBaseline = 'top'; g.textAlign = 'left'; let x = pad; g.fillStyle = BRASS; g.fillText('📋', x, y); x += hd * 1.6;
+    const fresh = STATIONS_SIG_[G.st].keys; [...fresh + [...open].filter(c => !fresh.includes(c)).join('')].forEach(c => { const col = STATIONS_SIG_[G.st].keys.includes(c) ? RIB : INK, lw = g.measureText(c.toUpperCase() + ' ').width, cwid = sigCodeW(E.MORSE[c], hd * 0.55), w = lw + cwid + hd * 0.85; if(x + w > cw - pad) return;   /* the station's NEW letters first (red) */
+      g.fillStyle = col; g.fillText(c.toUpperCase(), x, y); sigCode(E.MORSE[c], x + lw + cwid / 2, y + hd * 0.5, hd * 0.55, col); x += w; }); }
+  g.restore();
+}
+/* 💡 the keeper's lamp board slip: every number (or 🔤 letter) over its row of lamps — the place values (8 4 2 1 …) on top up to ⚡, lit lamps = the 1s typed */
+const sigFit = (tx, w) => { if(g.measureText(tx).width <= w) return tx; const cut = tx.split(' · ')[0]; if(g.measureText(cut).width <= w) return cut; let x = cut; while(x.length > 4 && g.measureText(x + '…').width > w) x = x.slice(0, -1); return x + '…'; };   /* a long title drops the “to …” part, then shortens */
+function sigBin(W, TH, gy, qs, t){
+  const cw = V.up ? W * 0.92 : Math.min(W * 0.53, 980), x0 = V.up ? (W - cw) / 2 : W * 0.44, top = V.up ? TH * 0.2 : TH * 0.13, room = V.up ? gy - qs * 1.75 - top : gy - V.P * 2.2 - top;
+  if(room < 40) return;
+  const S2 = G.sig, B = S2.bits, nums = S2.nums, pad = 12, hd = Math.max(12, Math.min(20, cw / 34)), cur = G.over ? -1 : S2.map[G.run.at] >= 0 ? S2.map[G.run.at] : (S2.map[G.run.at - 1] != null ? S2.map[G.run.at - 1] + 1 : -1), places = G.lvl <= 3, ghost = G.L.guide === 'glow';
+  let fs = Math.max(13, Math.min(30, V.P * 0.7, cw / (B === 8 ? 14 : 9)));
+  const geo = () => { const d = fs * 0.78, gap = fs * 0.14, cwid = B * (d + gap) + fs * 0.9, chh = fs * 1.25 + (places ? fs * 0.6 : 0) + d + fs * 0.55; return {d, gap, cwid, chh, per: Math.max(1, Math.floor((cw - pad * 2) / cwid))}; };
+  let G0 = geo(), lines = Math.ceil(nums.length / G0.per); while(pad * 2 + hd * 1.6 + lines * G0.chh > room && fs > 12){ fs -= 1; G0 = geo(); lines = Math.ceil(nums.length / G0.per); }
+  const maxL = Math.max(1, Math.floor((room - pad * 2 - hd * 1.6) / G0.chh)), curLine = cur >= 0 ? Math.floor(cur / G0.per) : 0, first = Math.max(0, Math.min(curLine - 1, lines - maxL)), shown = Math.min(lines, maxL);
+  const ch = pad * 2 + hd * 1.6 + shown * G0.chh, pb = V.up ? Math.round(top + ch) : 0; if(pb !== V.paperB){ V.paperB = pb; V.qTop = Math.round(gy - qs * 1.2); tipPlace(); }
+  g.save(); g.translate(x0, top); g.rotate(V.up ? 0 : -0.012);
+  g.fillStyle = 'rgba(0,0,0,.25)'; rr(4, 5, cw, ch, 10); g.fill(); g.fillStyle = '#FDF3D8'; g.strokeStyle = 'rgba(30,42,68,.6)'; g.lineWidth = 1.5; rr(0, 0, cw, ch, 10); g.fill(); g.stroke();
+  g.fillStyle = BLUE; g.font = '800 ' + Math.round(hd) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(sigFit((B === 8 ? '💾 ' : '💡 ') + G.S.why + ' · to ' + G.S.name0, cw - pad * 2), pad, pad * 0.7);
+  const startAt = k => { let i = 0; for(let j = 0; j < k; j++) i += B + 1; return i; };
+  for(let ln = first; ln < first + shown; ln++){ const y = pad + hd * 1.6 + (ln - first) * G0.chh;
+    for(let q = 0; q < G0.per; q++){ const k = ln * G0.per + q; if(k >= nums.length) break; const N = nums[k], x = pad + q * G0.cwid, i0 = startAt(k), on = k === cur, isL = /[A-Z]/.test(N.label);
+      if(on){ g.fillStyle = 'rgba(255,214,90,' + (0.45 + 0.25 * Math.sin(t * 7)) + ')'; rr(x + fs * 0.15, y - fs * 0.05, G0.cwid - fs * 0.3, G0.chh - fs * 0.25, fs * 0.25); g.fill(); }
+      g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '900 ' + Math.round(fs) + 'px Nunito, sans-serif';
+      g.fillText(isL ? N.label + (G.lvl <= 4 ? ' = ' + N.n : '') : N.label, x + G0.cwid / 2, y);   /* 🔤 🌋 A = 65 · 💀 just A */
+      let ly = y + fs * 1.25;
+      if(places){ g.fillStyle = 'rgba(36,87,143,.75)'; g.font = '800 ' + Math.round(fs * 0.42) + 'px Nunito, sans-serif'; for(let b = 0; b < B; b++) g.fillText(String(1 << (B - 1 - b)), x + fs * 0.45 + b * (G0.d + G0.gap) + G0.d / 2, ly); ly += fs * 0.6; }
+      for(let b = 0; b < B; b++){ const i = i0 + b, tp = G.run.typed[i], cx = x + fs * 0.45 + b * (G0.d + G0.gap) + G0.d / 2, cy = ly + G0.d / 2, want = N.bits[b] === '1';
+        const lit = tp ? tp.c === '1' : false, wrong = tp && !tp.ok;
+        if(lit){ g.fillStyle = 'rgba(255,220,80,.35)'; g.beginPath(); g.arc(cx, cy, G0.d * 0.72, 0, 7); g.fill(); }
+        g.fillStyle = lit ? '#FFD84A' : tp ? '#6E7B94' : ghost && want ? 'rgba(255,216,74,.35)' : '#E9E1CC'; g.strokeStyle = wrong ? RIB : i === G.run.at && !G.over ? BRASS : INK; g.lineWidth = wrong || i === G.run.at ? 3 : 1.5;
+        g.beginPath(); g.arc(cx, cy, G0.d / 2, 0, 7); g.fill(); g.stroke(); } } }
+  g.restore();
+}
+function drawLetter(W, TH, gy, qs, t){
+  const cw = V.up ? W * 0.92 : Math.min(W * 0.53, 980), x0 = V.up ? (W - cw) / 2 : W * 0.44, top = V.up ? TH * 0.2 : TH * 0.13,   /* ty-r3c look 3: a wider paper, bigger words · 📱 below the banner */ room = V.up ? gy - qs * 1.75 - top : gy - V.P * 2.2 - top;   /* phone: above Qwerty · computer: the empty sky ahead of it */
+  if(room < 40) return;
+  let th = G.line === 'th', FF = th ? K.TH_FONT : 'Georgia, serif', fs = th ? Math.max(17, Math.min(44, V.P * 0.85, cw / 14)) : Math.max(14, Math.min(36, V.P * 0.68, cw / 18)), lh0 = th ? 1.7 : 1.45, lh = (fs = Math.min(fs, Math.max(12, (room - 6) / (3 + lh0)))) * lh0, pad = fs * 0.8;   /* 📏 ty-r3c-c fit: one line of paper always fits above the letter line */ g.font = '700 ' + Math.round(fs) + 'px ' + FF;
+  // 👾 ty-r3: words = clusters (a letter + the marks stacked on it, 🇹🇭); a word ends at a space (🇬🇧) or at a Thai word end — wrap by words, keep the char index of each cluster
+  const CL = K.clusters(G.text), units = []; let u = [];
+  CL.forEach(c => { u.push(c); const end = c.i + c.n; if(c.s === ' ' || G.wordEnds.has(end) || end >= G.text.length){ units.push(u); u = []; } }); if(u.length) units.push(u);
+  const lines = []; let ln = [], w = 0;
+  units.forEach(un => { const ww = g.measureText(un.map(c => c.s).join('')).width; if(w + ww > cw - pad * 2 && ln.length){ lines.push(ln); ln = []; w = 0; } ln.push(un); w += ww; });
+  if(ln.length) lines.push(ln);
+  const last = l => { const un = l[l.length - 1], c = un[un.length - 1]; return c.i + c.n; };
+  const cur = lines.findIndex(l => G.run.at <= last(l)), maxL = Math.max(1, Math.floor((room - pad * 2 - fs * 1.4) / lh)), first = Math.max(0, Math.min(cur - 1, lines.length - maxL));
+  const show = lines.slice(first, first + maxL), ch = pad * 2 + fs * 1.4 + show.length * lh;
+  const pb = V.up ? Math.round(top + ch) : 0; if(pb !== V.paperB){ V.paperB = pb; V.qTop = Math.round(gy - qs * 1.2); tipPlace(); }   /* 💡 ty-r3b 📱 the tip sits under the paper */
+  g.save(); g.translate(x0, top); g.rotate(V.up ? 0 : -0.015);
+  g.fillStyle = 'rgba(0,0,0,.12)'; rr(4, 5, cw, ch, 10); g.fill(); g.fillStyle = PAPER; g.strokeStyle = 'rgba(30,42,68,.5)'; g.lineWidth = 1.5; rr(0, 0, cw, ch, 10); g.fill(); g.stroke();
+  g.fillStyle = BLUE; g.font = '800 ' + Math.round(fs * 0.7) + 'px Nunito, ' + K.TH_FONT; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText((G.fam ? '📝 ' : '✉️ ') + G.S.why + (G.fam ? (th ? ' · โดย ' : ' · by ') : th ? ' · ถึง ' : ' · to ') + G.S.name0, pad, pad * 0.7);   /* 📝 ty-r3c a family text says who wrote it */
+  g.font = '700 ' + Math.round(fs) + 'px ' + FF; g.textBaseline = 'alphabetic';
+  const sws = openSwitches();
+  show.forEach((l, li) => { let x = pad; const y = pad + fs * 1.4 + (li + 1) * lh - lh * 0.3;
+    g.strokeStyle = 'rgba(47,111,181,.15)'; g.lineWidth = 1; g.beginPath(); g.moveTo(pad, y + 4); g.lineTo(cw - pad, y + 4); g.stroke();
+    l.forEach(un => un.forEach(c => { const ci = c.i, cwid = g.measureText(c.s).width, k = Math.max(0, Math.min(c.n, G.run.at - ci)), bad = G.run.typed.slice(ci, ci + k).some(x => x && !x.ok);
+      const so = sws.find(s => ci >= s.at && ci < s.at + s.len);
+      if(so){ g.fillStyle = 'rgba(155,211,255,.6)'; g.fillRect(x, y - fs * 0.95, cwid + 0.5, fs * 1.2);   /* 🔀 a word still to pick on the track = a blue ? slot */
+        if(ci === so.at){ const ww = g.measureText(G.text.substr(so.at, so.len)).width; g.save(); g.fillStyle = BLUE2; g.font = '800 ' + Math.round(fs * 0.8) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('?', x + ww / 2, y - fs * 0.05); g.restore(); }
+        x += cwid; return; }
+      if(G.run.at >= ci && G.run.at < ci + c.n && !G.over){ g.fillStyle = 'rgba(255,214,90,' + (0.55 + 0.3 * Math.sin(t * 7)) + ')'; g.fillRect(x - 1, y - fs * (th ? 1.15 : 0.95), Math.max(cwid, fs * 0.5) + 2, fs * (th ? 1.55 : 1.2)); }
+      if(c.s !== ' '){ if(k < c.n){ g.fillStyle = 'rgba(30,42,68,.38)'; g.fillText(c.s, x, y); }   /* the ghost of the whole cluster … */
+        if(k > 0){ g.fillStyle = bad ? RIB : INK; g.fillText(k < c.n ? G.text.substr(ci, k) : c.s, x, y); } }   /* … the typed part inked on top: the stacked letter builds up as you type (pitch §3c) */
+      x += cwid; })); });
+  g.restore();
+}
+/* ---------- ty-r2 drawing: 🔀 the split rail · ⚡ the rival + the start signal · 🥚 the eggs ---------- */
+// a switch is OPEN (two tunnels on screen) until the key where they part is typed right
+function openSwitches(){ return G && !G.over ? (G.run.sw || []).filter(s => G.run.at <= s.at + s.d && G.run.at + 40 > s.at) : []; }
+function open0(){ return openSwitches()[0] || null; }
+function atFork(){ return (G.run.sw || []).some(s => G.run.at === s.at + s.d && !s.slips); }   /* after a slip the right tunnel glows */
+function drawSplit(s, sx, lead, gy, P, pw, t){
+  const up = ((s.at * 7 + 3) % 5) < 3, ty = gy - P * 1.05, k0 = Math.max(0, G.run.at - s.at), shut = s.slips > 0, jx = sx(s.at * P) + lead - P * 0.15;
+  /* each tunnel shows its WHOLE word (letters already eaten fade); when the tunnels part on the space (a ⇄ an) the short one shows a ␣ tile */
+  const rows = [{w: G.text.substr(s.at, s.len) + (s.d >= s.len ? ' ' : ''), right: true}, {w: s.alt + (s.d >= s.alt.length ? ' ' : ''), right: false}];
+  if(!up) rows.reverse();
+  // the rail forks: a brass lever post at the junction, two short rails to two tunnel mouths
+  g.strokeStyle = INK; g.lineWidth = Math.max(2, P * 0.06); g.beginPath(); g.moveTo(jx - P * 0.2, gy - P * 0.05); g.lineTo(jx - P * 0.2, gy - P * 0.62); g.stroke();
+  g.fillStyle = GOLD; g.beginPath(); g.arc(jx - P * 0.2, gy - P * 0.66, P * 0.1, 0, 7); g.fill(); g.stroke();
+  rows.forEach((r, ri) => {
+    const y = ty + (ri ? P * 0.8 : -P * 0.86), dead = shut && !r.right, a = dead ? 0.32 : 1, s2 = pw * 0.86, n = r.w.length;
+    g.save(); g.globalAlpha = a;
+    // the branch rail under the row
+    g.strokeStyle = dead ? '#B5463E' : BLUE2; g.lineWidth = Math.max(2, P * 0.07); g.setLineDash(dead ? [P * 0.15, P * 0.12] : []);
+    g.beginPath(); g.moveTo(jx, ty + P * 0.1); g.quadraticCurveTo(jx + P * 0.4, y + s2 * 0.62, jx + P, y + s2 * 0.62); g.lineTo(sx((s.at + n) * P) + lead + P * 0.3, y + s2 * 0.62); g.stroke(); g.setLineDash([]);
+    for(let k = 0; k < n; k++){
+      const x = sx((s.at + k) * P) + lead, c = r.w[k], eaten = k < k0, fork = k === s.d && G.run.at === s.at + s.d && !dead;
+      if(c === ' ' && k < s.d){ g.fillStyle = 'rgba(30,42,68,.3)'; g.beginPath(); g.arc(x + pw / 2, y + s2 * 0.25, P * 0.06, 0, 7); g.fill(); continue; }
+      g.globalAlpha = a * (eaten ? 0.4 : 1);
+      if(fork){ const pu = 0.5 + 0.5 * Math.sin(t * 6); g.fillStyle = shut ? 'rgba(255,214,90,' + (0.5 + 0.3 * pu) + ')' : 'rgba(255,255,255,' + (0.55 + 0.3 * pu) + ')'; rr(x + pw / 2 - s2 / 2 - 5, y - s2 / 2 - 5, s2 + 10, s2 + 10, s2 * 0.3); g.fill();
+        g.strokeStyle = shut ? BRASS : BLUE; g.lineWidth = Math.max(2, P * 0.07); g.stroke(); }   /* ❓ the two letters to choose between */
+      g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, P * 0.045); rr(x + pw / 2 - s2 / 2, y - s2 / 2, s2, s2, s2 * 0.2); g.fill(); g.stroke();
+      g.fillStyle = dead ? '#B5463E' : BLUE2; g.font = '700 ' + Math.round(s2 * 0.62 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c === ' ' ? '␣' : keyDisp(c), x + pw / 2, y + 1);
+    }
+    g.globalAlpha = a;
+    // the tunnel mouth at the end of the word (brick arch, only on the split Qwerty is at); a shut gate = red bars + ✖
+    const tx = sx((s.at + n) * P) + lead + P * 0.1, th = s2 * 0.95;
+    if(s !== open0()){ g.restore(); return; }
+    g.fillStyle = '#8A5A33'; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, P * 0.04); g.beginPath(); g.moveTo(tx, y + s2 * 0.62); g.lineTo(tx, y - th * 0.15); g.arc(tx + th * 0.4, y - th * 0.15, th * 0.4, Math.PI, 0); g.lineTo(tx + th * 0.8, y + s2 * 0.62); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#2A1E2A'; g.beginPath(); g.moveTo(tx + th * 0.14, y + s2 * 0.62); g.lineTo(tx + th * 0.14, y - th * 0.1); g.arc(tx + th * 0.4, y - th * 0.1, th * 0.26, Math.PI, 0); g.lineTo(tx + th * 0.66, y + s2 * 0.62); g.closePath(); g.fill();
+    g.restore();
+    if(dead){ g.strokeStyle = RIB; g.lineWidth = Math.max(2, P * 0.07); for(let b = 0; b < 3; b++){ const bx = tx + th * (0.22 + b * 0.18); g.beginPath(); g.moveTo(bx, y - th * 0.25); g.lineTo(bx, y + s2 * 0.6); g.stroke(); }
+      if(typeof emo === 'function') emo(g, '✖️', tx + th * 0.4, y - th * 0.75, Math.round(P * 0.42)); }
+  });
+}
+function drawRival(W, TH, gy, P, sx, lead, t, R, lane){
+  R = R || G.rival; const two = lane >= 0, ry = gy + (TH - gy) * (two ? 0.3 + lane * 0.42 : 0.5), rx = sx(R.run.at * P) + lead, k = Math.max(14, Math.min(P * 0.95, (TH - gy) * (two ? 0.42 : 0.75)));
+  g.strokeStyle = 'rgba(30,42,68,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, ry + k * 0.42); g.lineTo(W, ry + k * 0.42); g.stroke();   /* the far rail */
+  const off = rx > W - k * 0.6 ? 1 : rx < k * 0.6 ? -1 : 0, vx = off > 0 ? W - k * 0.9 : off < 0 ? k * 0.9 : rx, bob = Math.sin(t * (R.k === 'zip' ? 14 : 6)) * k * 0.06;
+  const gu = two ? (TH - gy) * 0.5 : Math.min(P * 1.6, (TH - gy) * 0.85), gb = two ? ry + k * 0.5 : TH - (TH - gy) * 0.06;   /* 👻 a ghost Qwerty big enough to read as Qwerty */
+  if(R.k === 'ghost') drawGhostQ(vx, gb, gu, t);   /* 👻 ty-r4e a see-through Qwerty */
+  else if(R.k === 'puff'){ g.fillStyle = '#8A5A33'; g.strokeStyle = INK; g.lineWidth = 2; rr(vx - k * 0.5, ry + k * 0.05, k, k * 0.28, 4); g.fill(); g.stroke(); [-0.3, 0.3].forEach(f => { g.fillStyle = INK; g.beginPath(); g.arc(vx + k * f, ry + k * 0.36, k * 0.1, 0, 7); g.fill(); }); }
+  if(typeof emo === 'function' && R.k !== 'ghost'){ emo(g, R.B.em, vx, ry - (R.k === 'puff' ? k * 0.12 : k * 0.05) + bob, Math.round(k * (R.k === 'puff' ? 0.62 : 0.8))); if(R.k !== 'puff') emo(g, '✉️', vx + k * 0.32, ry + k * 0.18 + bob, Math.round(k * 0.36));
+    if(G.t - R.typo < 0.5) emo(g, '💢', vx + k * 0.45, ry - k * 0.45, Math.round(k * 0.42)); }   /* 🚁 Zip's typos you can see */
+  g.font = '800 ' + Math.round(Math.max(11, k * 0.3)) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#FFFFFF'; g.strokeStyle = 'rgba(30,42,68,.7)'; g.lineWidth = 3;
+  const nm = R.k === 'ghost' ? '👻 You' : R.B.name, tag = (off > 0 ? nm + ' ▶' : off < 0 ? '◀ ' + nm : nm) + (R.doneT != null ? ' 🏁' : '');
+  if(R.k === 'ghost'){ g.textAlign = off > 0 ? 'right' : 'left'; g.textBaseline = 'middle'; const tx = off > 0 ? vx - gu * 0.55 : vx + gu * 0.55, ty = gb - gu * 0.55; g.strokeText(tag, tx, ty); g.fillText(tag, tx, ty); return; }   /* 👻 the tag beside the ghost */ g.strokeText(tag, vx, ry - k * 0.42); g.fillText(tag, vx, ry - k * 0.42);
+}
+/* 👻 ty-r4e Ghost Qwerty: Qwerty's own shape (body · mouth · paper hat · eyes) in see-through moonlight blue, a wavy ghost hem instead of feet */
+function drawGhostQ(x, gy, u, t){
+  const fl = Math.sin(t * 3) * u * 0.04, bw = u * 0.9, bh = u * 0.56, top = gy - u * 0.16 - bh + fl, bx = x - bw / 2, lw = Math.max(1.5, u * 0.035);
+  g.save(); g.globalAlpha = 0.78; g.shadowColor = 'rgba(190,210,255,.9)'; g.shadowBlur = u * 0.25; g.lineWidth = lw; g.strokeStyle = '#4A5C9A';
+  g.fillStyle = '#C9D7FF'; g.beginPath(); g.moveTo(bx, top + u * 0.12); g.quadraticCurveTo(bx, top, bx + u * 0.12, top); g.lineTo(bx + bw - u * 0.12, top); g.quadraticCurveTo(bx + bw, top, bx + bw, top + u * 0.12);
+  const hy = top + bh + u * 0.1; g.lineTo(bx + bw, hy); for(let i = 4; i >= 1; i--){ const xx = bx + bw * (i - 1) / 4; g.quadraticCurveTo(xx + bw / 8, hy + u * 0.12 + Math.sin(t * 6 + i) * u * 0.04, xx, hy); } g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke();
+  const mx = x + u * 0.03, my = top + bh * 0.48, mw = bw * 0.76, mh = u * 0.1; g.fillStyle = '#3A3F6E'; g.beginPath(); g.ellipse(mx, my, mw / 2, mh, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#FFFFFF'; for(let i = 0; i < 6; i++){ g.beginPath(); g.arc(mx - mw * 0.36 + i * mw * 0.144, my - mh * 0.45, u * 0.035, 0, 7); g.fill(); }
+  const cy = top - u * 0.06; g.fillStyle = '#5A6496'; rr(bx - u * 0.04, cy - u * 0.05, bw + u * 0.08, u * 0.11, u * 0.05); g.fill(); g.stroke();
+  g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x - u * 0.3, cy - u * 0.04); g.lineTo(x - u * 0.27, cy - u * 0.38); g.quadraticCurveTo(x, cy - u * 0.43, x + u * 0.28, cy - u * 0.39); g.lineTo(x + u * 0.3, cy - u * 0.04); g.fill(); g.stroke();
+  [[-0.15, 0.1], [0.13, 0.12]].forEach(([f, r]) => { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x + u * f, cy - u * 0.18, u * r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2A3360'; g.beginPath(); g.arc(x + u * f + u * r * 0.3, cy - u * 0.17, u * r * 0.45, 0, 7); g.fill(); });
+  g.restore();
+}
+function drawSignal(W, TH, t){   /* 🚦 3 red lamps light one by one, then all green */
+  const left = G.go - G.t, lit = left > 2 ? 1 : left > 1 ? 2 : 3, u = Math.min(TH * 0.12, W * 0.07), x = W / 2 - u * 1.9, y = TH * 0.3;
+  g.fillStyle = 'rgba(30,42,68,.92)'; g.strokeStyle = GOLD; g.lineWidth = 3; rr(x, y, u * 3.8, u * 1.5, u * 0.4); g.fill(); g.stroke();
+  for(let i = 0; i < 3; i++){ g.fillStyle = i < lit ? '#FF4D4D' : '#4A3040'; g.beginPath(); g.arc(x + u * (0.7 + i * 1.2), y + u * 0.75, u * 0.45, 0, 7); g.fill(); }
+  g.fillStyle = '#FFFFFF'; g.font = '800 ' + Math.round(u * 0.55) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('Wait for green…', W / 2, y + u * 1.6);
+}
+function drawEggs(cx, cy, cw, ch){
+  const n = G.run.cargo, cracked = G.run.cracks, r = Math.min(cw / (n * 2.6), ch * 0.42), shake = G.t - G.crackT < 0.35 ? Math.sin(G.t * 70) * r * 0.15 : 0;
+  g.fillStyle = '#E8C46A'; g.strokeStyle = INK; g.lineWidth = 1.5; rr(cx + cw * 0.08, cy + ch * 0.12, cw * 0.84, ch * 0.34, 4); g.fill(); g.stroke();   /* the straw nest */
+  for(let j = 0; j < n; j++){
+    const ex = cx + cw * (0.5 + (j - (n - 1) / 2) * 0.3) + (j === n - cracked ? shake : 0), ey = cy + ch * 0.12, broke = j >= n - cracked;
+    g.fillStyle = broke ? '#F3E6C8' : '#FFFBF0'; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, r * 0.12); g.beginPath(); g.ellipse(ex, ey - r * 0.2, r * 0.78, r, 0, 0, 7); g.fill(); g.stroke();
+    if(broke){ g.strokeStyle = INK; g.lineWidth = Math.max(1.2, r * 0.1); g.beginPath(); g.moveTo(ex - r * 0.7, ey - r * 0.3); g.lineTo(ex - r * 0.3, ey - r * 0.6); g.lineTo(ex, ey - r * 0.25); g.lineTo(ex + r * 0.3, ey - r * 0.6); g.lineTo(ex + r * 0.7, ey - r * 0.3); g.stroke();
+      g.fillStyle = '#FFB51E'; g.beginPath(); g.ellipse(ex + r * 0.2, ey + r * 0.55, r * 0.45, r * 0.18, 0, 0, 7); g.fill(); }
+  }
+}
+function skinOf(){ try{ const v = typeof SKINS !== 'undefined' ? SKINS[myAvatar().skin] : null; return typeof v === 'string' ? v : '#F2C9A0'; }catch(e){ return '#F2C9A0'; } }   /* the ghost hands = the Avatar's own skin */
+/* ---------- ⚡→💀 ty-r4d: 💀 the blind tray (a cloth over Qwerty's keys; hold Tab or the 👀 button to peek — any peek = max 2 ⭐) · 🌋 the hiccup (keys pause 0.4 s) ---------- */
+const hicOn = () => G && G.t - G.hicT < (G.run.hic || 0) / 1000;
+function hicBubbles(x, gy, u){ if(!hicOn()) return; const hk = (G.t - G.hicT) / ((G.run.hic || 400) / 1000), my = gy - u * 0.22 - u * 0.62 * 0.54;   /* 🫧 3 bubbles float out of Qwerty's mouth + a hic! */
+  for(let i = 0; i < 3; i++){ const k = Math.min(1, hk * 0.8 + i * 0.12), bx = x + u * (0.5 + i * 0.16) + Math.sin(k * 8 + i * 2) * u * 0.05, by = my - k * u * (0.6 + i * 0.2), br = u * (0.07 + i * 0.035);
+    g.globalAlpha = 1 - k * 0.6; g.fillStyle = 'rgba(205,238,255,0.6)'; g.strokeStyle = '#5E9BD0'; g.lineWidth = Math.max(2, u * 0.018); g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(bx - br * 0.35, by - br * 0.35, br * 0.28, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = '#FFFFFF'; g.strokeStyle = INK; g.lineWidth = Math.max(3, u * 0.03); g.font = '900 ' + Math.round(u * 0.2) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.strokeText('hic!', x + u * 0.62, my - u * 0.62); g.fillText('hic!', x + u * 0.62, my - u * 0.62); }
+function trayCover(L){ const T = V.T; if(!T) return; G.eyeR = null;
+  if(L.guide === 'blind' && !G.peek && !G.over){ const u = T.u;
+    g.fillStyle = '#241A2C'; rr(T.x, T.y, T.w, T.h, u * 0.35); g.fill(); g.strokeStyle = '#5A4766'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = u * 0.12; for(let x = T.x - T.h; x < T.x + T.w; x += u * 0.45){ g.beginPath(); g.moveTo(x, T.y + T.h); g.lineTo(x + T.h, T.y); g.stroke(); }   /* cloth weave */
+    const fs = Math.round(Math.max(13, Math.min(26, u * 0.36))); g.fillStyle = '#FFE9E9'; g.font = '800 ' + fs + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('💀 Blind tray — your fingers know the way', T.x + T.w / 2, T.y + T.h * 0.4);
+    g.font = '700 ' + Math.round(fs * 0.7) + 'px Nunito, sans-serif'; g.fillStyle = '#FFB3BC'; g.fillText('hold Tab ⇥ or 👀 to peek · a peek = max 2 ⭐', T.x + T.w / 2, T.y + T.h * 0.4 + fs * 1.15);
+    const r = Math.max(18, Math.min(32, u * 0.42)), ex = T.x + T.w - r - 8, ey = T.y + r + 8; G.eyeR = {x: ex, y: ey, r};
+    g.fillStyle = '#6B0F1A'; g.strokeStyle = '#FFB3BC'; g.lineWidth = 2; g.beginPath(); g.arc(ex, ey, r, 0, 7); g.fill(); g.stroke(); g.font = Math.round(r * 1.05) + 'px sans-serif'; g.fillText('👀', ex, ey + 1); }
+  else if(G.peek){ g.strokeStyle = '#FFB3BC'; g.lineWidth = 3; rr(T.x - 2, T.y - 2, T.w + 4, T.h + 4, T.u * 0.35); g.stroke(); g.fillStyle = '#FFE9E9'; g.font = '800 ' + Math.round(Math.max(12, T.u * 0.28)) + 'px Nunito, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText('👀 peeking · max 2 ⭐', T.x + T.w - 6, T.y - 4); }
+  if(hicOn()){ const a = 1 - (G.t - G.hicT) / ((G.run.hic || 400) / 1000); g.fillStyle = 'rgba(160,200,230,' + (0.35 * a + 0.15) + ')'; rr(T.x, T.y, T.w, T.h, T.u * 0.35); g.fill();
+    g.fillStyle = '#FFFFFF'; g.font = '900 ' + Math.round(Math.max(16, T.u * 0.5)) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('hic! 🫧', T.x + T.w / 2, T.y + T.h * (L.guide === 'blind' ? 0.78 : 0.5)); } }
+function peekOn(){ if(!G || G.over || G.paused || G.L.guide !== 'blind' || G.peek) return; G.peek = {t0: G.t}; E.peek(G.run); UISound.play('tap');
+  if(!G.peekSaid++) say('👀 A peek! This run can win 2 ⭐ now — trust your fingers next time.', 'small'); hud(); }
+function peekOff(){ if(G && G.peek){ G.peek = null; } }
+addEventListener('keydown', e => { if(!G || e.key !== 'Tab' || G.L.guide !== 'blind') return; e.preventDefault(); if(!e.repeat) peekOn(); });
+addEventListener('keyup', e => { if(e.key === 'Tab') peekOff(); }); addEventListener('blur', peekOff);
+function drawQwerty(x, gy, u, t){
+  const chomp = Math.max(0, 1 - (G.t - G.chomp) / 0.18), yuck = G.t - G.yuck < 0.45, spit = G.t - G.spit < 0.3;
+  const hk = hicOn() ? (G.t - G.hicT) / ((G.run.hic || 400) / 1000) : -1, hhop = hk >= 0 ? Math.sin(Math.min(1, hk * 2) * Math.PI) * u * 0.12 : 0;   /* 🌋 ty-r4d hic! */
+  const walk = G.over ? 1 : Math.min(1, Math.abs(G.run.at * V.P - G.qx) / V.P), bob = Math.abs(Math.sin(t * 9)) * u * 0.03 * walk + hhop, by = gy - u * 0.22 - bob;
+
+  g.fillStyle = BLUE2; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.03);
+  [-0.28, 0.24].forEach((f, i) => { rr(x + u * f - u * 0.08, by - u * 0.02, u * 0.17, u * 0.2, u * 0.05); g.fill(); g.stroke(); g.fillStyle = INK; rr(x + u * f - u * 0.11, by + u * 0.15, u * 0.23, u * 0.07, u * 0.03); g.fill(); g.fillStyle = BLUE2; });
+  const bw = u, bh = u * 0.62, bx = x - bw / 2, top = by - bh;
+  g.fillStyle = yuck ? '#3E8F6A' : BLUE; rr(bx, top, bw, bh, u * 0.12); g.fill(); g.stroke();
+  g.fillStyle = BRASS; g.fillRect(bx + u * 0.05, top + bh * 0.82, bw - u * 0.1, u * 0.035);
+  const mo = yuck ? 0.35 : 0.45 + 0.55 * chomp, mx = x + u * 0.04, my = top + bh * 0.46, mw = u * 0.78, mh = u * 0.26 * mo;
+  g.fillStyle = '#3A1E2A'; g.beginPath(); g.ellipse(mx, my, mw / 2, Math.max(2, mh), 0, 0, 7); g.fill(); g.stroke();
+  // ribbon tongue → the rail behind (it rolls the planks out); out + wavy when yucky
+  g.strokeStyle = RIB; g.lineWidth = u * 0.06; g.lineCap = 'round'; g.beginPath(); g.moveTo(mx - mw * 0.3, my + mh * 0.3); g.quadraticCurveTo(x - u * 0.7, my + u * 0.15, x - u * 0.85, gy - u * 0.04); g.stroke();
+  if(yuck){ g.fillStyle = '#E26D8A'; g.beginPath(); g.ellipse(mx + mw * 0.2, my + mh + u * 0.05, u * 0.08, u * 0.06, 0, 0, 7); g.fill(); }
+  const kr = u * 0.055;
+  for(let i = 0; i < 7; i++){ const kx = mx - mw * 0.38 + i * mw * 0.127; [[my - mh + kr * 1.1, 0], [my + mh - kr * 1.1, 1]].forEach(([ky, row]) => { if(row && (i === 0 || i === 6)) return; if(mh < kr * 2.2 && row) return;
+    g.fillStyle = CREAM; g.strokeStyle = INK; g.lineWidth = Math.max(1, u * 0.015); g.beginPath(); g.arc(kx, ky, kr, 0, 7); g.fill(); g.stroke(); }); }
+  const cy = top - u * 0.08;
+  g.fillStyle = '#2B2B38'; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.03); rr(bx - u * 0.06, cy - u * 0.06, bw + u * 0.12, u * 0.14, u * 0.07); g.fill(); g.stroke();
+  g.fillStyle = PAPER; g.beginPath(); g.moveTo(x - u * 0.32, cy - u * 0.05); g.lineTo(x - u * 0.28, cy - u * 0.42); g.quadraticCurveTo(x, cy - u * 0.47, x + u * 0.3, cy - u * 0.43); g.lineTo(x + u * 0.32, cy - u * 0.05); g.fill(); g.stroke();
+  // the paper on its head shows the last letters it ate (the typewriter types them)
+  const done = G.run.typed.slice(-6).map(x => x.c).join('').toUpperCase(); g.fillStyle = INK; g.font = '700 ' + Math.round(u * 0.09) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(done, x, cy - u * 0.36);
+  const blink = (t % 4) > 3.85 ? 0.15 : 1;
+  [[-0.17, 0.11], [0.15, 0.14]].forEach(([f, r]) => { const ex = x + u * f, ey = cy - u * 0.2, er = u * r;
+    g.fillStyle = '#FFFFFF'; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.025); g.beginPath(); g.ellipse(ex, ey, er, er * (yuck ? 0.35 : blink), 0, 0, 7); g.fill(); g.stroke();
+    if(blink > 0.5 && !yuck){ g.fillStyle = INK; g.beginPath(); g.arc(ex + er * 0.3, ey + er * 0.1, er * 0.45, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + er * 0.42, ey - er * 0.08, er * 0.15, 0, 7); g.fill(); } });
+  const bellx = x + u * 0.38, belly = cy - u * 0.08, ring = G.t - G.chirp < 0.4 || (G.over && G.t - G.arriveT < 0.5) ? Math.sin(G.t * 50) * 0.15 : 0;
+  g.save(); g.translate(bellx, belly); g.rotate(ring); g.fillStyle = GOLD; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.02); g.beginPath(); g.arc(0, 0, u * 0.09, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.restore();
+  // 🦗 Chirrup on the bell: hops on a streak, winces on a yucky letter
+  const hop = G.t - G.chirp < 0.4 ? Math.sin((G.t - G.chirp) / 0.4 * Math.PI) * u * 0.18 : 0, cx = bellx, cyy = belly - u * 0.12 - hop, cu = u * 0.5;
+  g.fillStyle = '#5DBB4A'; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, cu * 0.035); g.beginPath(); g.ellipse(cx, cyy, cu * 0.2, cu * 0.12, yuck ? 0.3 : -0.2, 0, 7); g.fill(); g.stroke();
+  g.beginPath(); g.arc(cx + cu * 0.17, cyy - cu * 0.1, cu * 0.09, 0, 7); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(cx + cu * 0.2, cyy - cu * 0.17); g.quadraticCurveTo(cx + cu * 0.3, cyy - cu * 0.45, cx + cu * 0.45, cyy - cu * 0.4); g.stroke();
+  g.fillStyle = BLUE; g.fillRect(cx + cu * 0.09, cyy - cu * 0.22, cu * 0.16, cu * 0.05);
+}
+function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
+  return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
+function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; const box = () => cv.getBoundingClientRect();
+  UI.callout.setup({keep: () => { const r = box(); return [{l: r.left, t: r.top + V.trackH, r: r.right, b: r.bottom}]; },
+    inside: (x, y) => { const r = box(); return y > r.top + V.trackH; },
+    at: () => { const r = box(); return {x: r.left + (V.up ? V.w * 0.5 : V.w * 0.4), y: r.top + V.trackH * 0.18}; }, side: () => 0, crowd: () => null, me: S.player}); }catch(e){} }
+
+/* ================= ⑦ END + SAVE — the shared 🏁 card, saveLevelResult (+ pending queue) ================= */
+function leavePlay(){
+  if(!G || G.over){ backToMenu(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '◀', title: 'Leave this line?', body: 'Qwerty will wait at the signal. This message is not delivered yet.', okText: 'Leave', cancelText: 'Keep typing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToMenu(); });
+}
+function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function pauseGame(){ setPaused(true, 'lock'); }
+function finishGame(quiet){
+  if(!G || G.done) return; G.done = true; const thisGame = G, L = G.L, st = E.stats(G.run), mode = G.mode, failed = !!G.run.failed, R = G.rival;
+  const won = !R || R.doneT == null || G.arriveT <= R.doneT, cleared = !failed && won;   /* ⚡ beat the rival · 🥚 keep at least one egg */
+  const GR = ghostR(), beatGhost = !!GR && !failed && (GR.doneT == null || G.arriveT <= GR.doneT), R2 = G.rival2;   /* 👻 ty-r4e */
+  let ghostNew = false, ghostOld = null; if(!failed && G.gkey && G.trace.length){ ghostOld = E.ghostOf(ls.get(G.gkey)); const me = E.ghostOf(E.ghostPack(G.trace, G.text.length));
+    if(me && (beatGhost || E.ghostBetter(me, ghostOld))){ ls.set(G.gkey, E.ghostPack(G.trace, G.text.length)); ghostNew = true; } }
+  const stars = failed ? 0 : mode === 'cargo' ? E.cargoStars(G.run) : E.stars(st, G.lvl, true), score = failed ? 0 : E.score(st, G.lvl, G.fam || G.page ? G.text.length : E.SIZES[G.size]);
+  const thumb = G.taps > G.kbd, secs = Math.max(1, Math.round(st.sec)), firstClear = ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  const missed = Object.entries(G.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c === ' ' ? 'space' : G.sig && c === '.' ? '· dot' : G.sig && c === '-' ? '− dash' : keyDisp(c));
+  stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
+  if(mode === 'line' && !G.fam) openStation(G.st + 1);   /* only the Letter Line opens tunnels; Express + Cargo are challenges on open stations */
+  const theme = (G.line === 'th' ? '🇹🇭 ' : G.line === 'num' ? '🔢 ' : G.line === 'pad' ? '🧮 ' : G.line === 'sig' ? '📡 ' : '') + (G.fam ? '📝 ' : '') + (G.page ? '📄 Page · ' : '') + (mode === 'express' ? '⚡ vs ' + (R.k === 'ghost' ? '👻 ghost' : R.B.name) + (R2 ? ' + ' + (R2.k === 'ghost' ? '👻' : R2.B.name) : '') + ' · ' : mode === 'cargo' ? '🥚 Cargo · ' : '') + G.S.em + ' ' + G.S.name + ' · ' + G.size.toUpperCase() + ' · ' + (thumb ? '🖐️ thumbs' : '⌨️ keyboard') + (G.run.ink ? ' · 🖋️ Ink' : '');   /* 🖋️ ty-r4d Ink only runs are scored apart */   /* 🖐️ thumb records stay apart from ⌨️ ones (pitch §6) */
+  if(!failed && G.fam) famBest(G.fam, st, stars);   /* 📝 ty-r3c best per text */
+  if(!failed) saveWin(G.lvl, {timeSec: secs, stars, score, theme, cleared, stats: {keysTyped: st.right, kpmBest: st.kpm, accBest: Math.round(st.acc), stationsDone: mode === 'line' && !G.fam ? 1 : 0, perfectLines: st.wrong ? 0 : 1, games: 1}});
+  if(quiet) return;
+  const hasNext = G.lvl < LEVELS.length - 1;
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    const rt = R && R.doneT != null ? Math.round((R.doneT - G.go) * 10) / 10 : null, mt = Math.round((G.arriveT - G.go) * 10) / 10, tun = G.run.sw.length;
+    const nst = cleared && !G.fam && G.st + 1 < STATIONS.length && G.st + 1 <= lineOpen() ? STATIONS[G.st + 1] : null,   /* 🚉 ty-r3b the next station on the line, same level */
+      goSt = () => { hideResult(); PICK.st = G.st + 1; ls.set('st' + lsx(), PICK.st); PICK.fam = null; startGame(G.lvl); },
+      lvlUp = hasNext && cleared ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null;
+    const head = failed ? ['🥚', 'The eggs cracked!', 'Slow and steady — every right key keeps an egg safe. Try again?'] :
+      mode === 'express' && R.k === 'ghost' ? (won ? ['👻', 'You beat your ghost!', '🦗 Chirrup cheers — this run is your new ghost. ' + G.S.reply] : ['👻', 'Your ghost got there first', 'So close to your best! ' + G.S.reply]) :
+      mode === 'express' ? (won ? ['🏁', 'You beat ' + R.B.name + '!', G.S.reply] : [R.B.em, R.B.name + ' got there first', 'So close! ' + G.S.reply]) :
+      mode === 'cargo' ? ['🧺', G.run.cracks ? 'Eggs delivered!' : 'Every egg safe!', G.S.reply] :
+      G.page ? ['📄', 'Story page delivered!', G.S.reply] : G.run.ink ? ['🖋️', 'Delivered in ink!', G.S.reply] : ['📮', 'Letter delivered!', G.S.reply];
+    const rtOf = X => X.doneT != null ? Math.round((X.doneT - G.go) * 10) / 10 + ' s' : X.k === 'ghost' ? Math.round(E.ghostSec(X.gh, X.len) * 10) / 10 + ' s' : 'still on the way';   /* 👻 the ghost's time is known */
+    const extra = mode === 'express' ? [['🏁', 'you ' + mt + ' s · ' + R.B.em + ' ' + rtOf(R) + (R2 ? ' · ' + R2.B.em + ' ' + rtOf(R2) : '')]] : mode === 'cargo' ? [['🥚', st.eggs + ' of ' + G.run.cargo + ' eggs safe']] : [];
+    if(G.fam) extra.push(['📝', famBestLine(G.fam)]);
+    if(GR && GR !== R) extra.push(['👻', beatGhost ? 'You beat your ghost! 🦗 Your run is the new ghost' : 'Your ghost ' + rtOf(GR) + ' — race it again!']);
+    else if(ghostNew) extra.push(['👻', ghostOld ? 'New best run — your 👻 ghost is faster now' : 'Your 👻 ghost is saved — race it in ⚡ Express']);   /* 👻 ty-r4e */
+    if(G.L.guide === 'blind') extra.push(['👀', st.peeks ? st.peeks + (st.peeks === 1 ? ' peek' : ' peeks') + ' at the tray · max 2 ⭐' : 'no peeks — true blind typing!']);   /* 💀 ty-r4d */
+    if(G.run.ink) extra.push(['🖋️', 'Ink only badge · ' + (st.bent ? st.bent + ' bent plank' + (st.bent === 1 ? '' : 's') + ' left in ink' : 'not one bent plank!')]);
+    if(tun) extra.push(['🔀', (tun - G.run.sw.filter(s => s.slips).length) + ' of ' + tun + ' tunnels right first time']);
+    GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: head[0], title: head[1], sub: head[2], stars,
+      steps: GAME_STEPS, misses: st.wrong, first: firstClear && cleared, score,
+      stats: (failed ? [] : [['⚡', st.kpm + ' keys a minute']]).concat([['🎯', st.acc + ' % right keys']], extra, [['🩹', missed.length ? 'practise ' + missed.join(' · ') : 'no slips!']]),
+      save: failed ? null : 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => startGame(G.lvl),
+      next: nst ? goSt : lvlUp, extra: nst && lvlUp ? [{text: '⬆️ Next level', fn: lvlUp, id: 'btn-lvlup'}] : [],   /* 🚉 ty-r3b (Aowu 19:54 "next also move up the station? so its not repetitive") */
+      nextText: nst ? 'Next station ' + nst.em + ' ▶' : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+    tipResult(stars);   /* 📄 the printed page + 💡 the tip of this run (ty-r3b) */
+  }, 200);
+}
+/* ================= 💡 WHY TIPS + 🎴 WHY BOOK (ty-r3b, pitch §3b · picks 9) =================
+   Chirrup holds a tip card beside the track: ONE kid line + one tiny example (TyponsterText_en / _th, per pattern) · shown on the first sentence of a run, after a 🔀 slip and on 💡 tap ·
+   stays while you type that sentence, then folds to a 💡 dot · by level: 🌱 none · 🐣 the picture line · 🔦 ⚡ the line · 🌋 only after a slip · 💀 off (💡 tap still works) ·
+   every tip met goes into the 🎴 Why book (this device, per player) · the 🏁 shows the tip of the run. */
+const TIP_MODE = ['none', 'pic', 'line', 'line', 'slip', 'off'];
+function tipP(){ return G && !G.fam && G.S && G.S.tip ? G.S : null; }
+function tipInit(){ const P = tipP(), mode = P ? TIP_MODE[G.lvl] : 'none'; G.tip = {P, mode, open: false, fold: 0, met: false};
+  if(mode === 'pic' || mode === 'line') tipShow('first'); else tipDraw(); }
+function tipEnd(){ const e = (G.ends || []).find(x => x > G.run.at); return e == null ? G.text.length : e; }   /* the end of the sentence being typed */
+function tipShow(why){ const T = G && G.tip; if(!T || !T.P || T.mode === 'none') return; T.open = true; T.why = why; T.fold = tipEnd(); T.fresh = true;
+  if(!T.met){ T.met = true; whyMet(G.line, T.P.id); } tipDraw(); }
+function tipTick(){ const T = G && G.tip; if(T && T.open && (G.run.at >= T.fold || G.run.over)){ T.open = false; tipDraw(); } }
+function tipDraw(){ const el = $('ty-tip'), T = G && G.tip; if(!el) return; if(!T || !T.P || T.mode === 'none'){ el.className = 'ty-tip hidden'; el.innerHTML = ''; return; }
+  const P = T.P, pic = T.mode === 'pic' && T.why !== 'slip';
+  el.className = 'ty-tip' + (G.line === 'th' ? ' th' : '') + (T.open ? (pic ? ' pic' : '') + (T.fresh ? ' fresh' : '') : ' fold'); T.fresh = false;
+  el.innerHTML = T.open ? '<span class="ch">🦗</span><div class="tl"><div class="hd">💡 ' + (T.why === 'slip' ? (G.line === 'th' ? 'ทำไมทางนี้' : 'Why this tunnel?') : (G.line === 'th' ? 'ทำไมนะ' : 'Why?')) + '</div>' +
+    '<div class="tx">' + UI.esc(pic ? P.pic : P.tip) + '</div>' + (pic ? '' : '<div class="ex">' + UI.esc(P.ex) + '</div>') + '</div>' : '<span class="ch">💡</span>';
+  el.title = T.open ? 'Tap to fold the tip' : 'Tap 💡 for the why tip'; tipPlace(); }
+function tipPlace(){ const el = $('ty-tip'); if(!el || !G) return; const up = V.h > V.w * 1.05, th = V.h - (up ? Math.min(V.h * 0.46, V.w * 0.58) : V.h < 520 ? V.h * 0.54 : Math.min(V.h * 0.44, V.w * 0.36));
+  el.classList.toggle('tight', !up && V.h < 520);
+  el.style.fontSize = (up || V.h < 520 ? 13 : Math.round(Math.max(14, Math.min(20, V.w / 92)))) + 'px'; el.style.top = (up ? (V.paperB ? V.paperB + 6 : 6) : 10) + 'px'; el.style.left = (up ? 8 : 10) + 'px';
+  el.style.width = el.classList.contains('fold') ? '' : up ? (V.w - 16) + 'px' : Math.min(V.w * 0.4, 540) + 'px'; el.style.maxHeight = Math.max(46, up ? (V.paperB && V.qTop ? V.qTop - V.paperB - 8 : th * 0.2 - 8) : th * 0.42) + 'px'; }
+$('ty-tip').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const T = G && G.tip; if(!T || G.over) return; UISound.play('pop');
+  if(T.open){ T.open = false; tipDraw(); } else tipShow('tap'); });
+function tipResult(stars){ const c = $('result-card'), at = c && (c.querySelector('.gf-r-stats') || c.querySelector('.gf-r-btns')); if(!at || !G) return; const th = G.line === 'th'; let h = '';
+  if(G.page) h += '<div class="ty-printed' + (th ? ' th' : '') + '"><div class="pl-head">✉️ ' + UI.esc(G.page.title) + (th ? ' · ถึง ' : ' · to ') + UI.esc(G.S.name0) + '</div><p>' + UI.esc(G.text) + '</p><div class="pl-stamp">' + (stars ? '⭐'.repeat(stars) : '📮') + '</div></div>';
+  const T = G.tip; if(T && T.P && T.mode !== 'none') h += '<div class="ty-res-tip' + (th ? ' th' : '') + '"><span class="ch">💡</span><div><div class="tx">' + UI.esc(T.P.tip) + '</div><div class="ex">' + UI.esc(T.P.ex) + '</div></div></div>';
+  if(h) at.insertAdjacentHTML(at.classList.contains('gf-r-stats') ? 'afterend' : 'beforebegin', h); }
+const whyKey = () => 'sp_' + GAME_ID + '_why:' + (S.player || '');
+function whyGet(){ try{ return JSON.parse(localStorage.getItem(whyKey()) || '{}') || {}; }catch(e){ return {}; } }
+function whyMet(line, id){ const w = whyGet(), k = (line === 'th' ? 'th:' : line === 'sig' ? 'sig:' : 'en:') + id; w[k] = (w[k] || 0) + 1; try{ localStorage.setItem(whyKey(), JSON.stringify(w)); }catch(e){} }
+function whyAll(){ const out = []; [['en', STATIONS_EN_], ['th', STATIONS_TH_], ['sig', STATIONS_SIG_]].forEach(([l, list]) => list.forEach((s, i) => { if(s.tip) out.push({l, s, n: i + 1}); })); return out; }
+function whyCount(){ const w = whyGet(); return whyAll().filter(x => w[x.l + ':' + x.s.id]).length; }
+function openWhy(){ const w = whyGet(), box = $('why-list'); box.innerHTML = ''; const all = whyAll();
+  $('why-sub').textContent = whyCount() + ' of ' + all.length + ' tips met — every 💡 tip Chirrup showed you, read them again any time.';
+  [['en', '🇬🇧 English — the evening stations'], ['th', '🇹🇭 ไทย — สถานีริมน้ำ']].forEach(([l, head]) => { const list = all.filter(x => x.l === l); if(!list.length) return;
+    const hd = document.createElement('div'); hd.className = 'line-split'; hd.textContent = head; box.appendChild(hd); const g2 = document.createElement('div'); g2.className = 'cards'; box.appendChild(g2);
+    list.forEach(x => { const n = w[l + ':' + x.s.id] || 0, d = document.createElement('div'); d.className = 'pick card why-card' + (l === 'th' ? ' th' : '') + (n ? '' : ' locked');
+      d.innerHTML = '<div class="big">' + x.s.em + '</div><div class="nm">' + UI.esc(x.s.name) + '</div>' + (n ? '<div class="wt">' + UI.esc(x.s.tip) + '</div><div class="we">' + UI.esc(x.s.ex) + '</div><div class="wn">💡 met ' + n + (n === 1 ? ' time' : ' times') + '</div>' :
+        '<div class="wl">🔒 Meet it at station ' + x.n + ' · ' + UI.esc(x.s.name) + ' (🐣 Junior or higher)</div>'); g2.appendChild(d); }); });
+  showScreen('why'); }
+window.TY_TIP = () => G && G.tip ? {mode: G.tip.mode, open: G.tip.open, why: G.tip.why, fold: G.tip.fold, id: G.tip.P && G.tip.P.id} : null;   /* tests */
+
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ if(DEMO) return; const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvlIdx, extra, tries){
+  tries = tries || 0; const name = S.player;
+  if(DEMO){ const p = progressOf(name); if(extra.cleared) p.unlocked = Math.max(p.unlocked || 0, lvlIdx + 1); try{ localStorage.setItem('sp_starter_prog:' + name, JSON.stringify(p)); }catch(e){} return; }
+  const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
+  google.script.run.withSuccessHandler(res => {
+      const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).withFailureHandler(err => {
+      if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
+    }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function hideResult(){ $('result').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+
+/* ================= ⑧ BOOT — one server call, then the cover ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
+      flushPending();
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(DEMO ? 'hopper' : GAME_ID, CURRENT_PLAYER);   // the demo borrows Hopper's boot call (players + avatars); a real game asks for its own
+}
+boot();
