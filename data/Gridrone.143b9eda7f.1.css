@@ -41,6 +41,42 @@
   .opts{display:flex;flex-wrap:wrap;gap:8px;}
   .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
   .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* 🎨 gd-r3b1 START — Mira's chart table (Story UI rule, Aowu 2026-12-11 23:16 · ✨ Polish ui-st0p ask · pitch gd-r3bp §5, Aowu 23:45 "ok")
+     📖 Story: Grandma Mira's Map Lighthouse — you plan Pip's flight at her old chart table. 🌱 Origin: a wooden table, her Great Chart (sea-teal grid, compass rose), brass pins,
+     the 📔 Rover Logbook's leather tabs. 🎨 setup = the chart sheet on the table · maps = chart sheets with a brass pin · levels = logbook tabs · ▶ = 🛸 Launch Pip. Story skin wins over the player's look here. */
+  html:has(body.gd-story){background:#5a3a20 !important;}
+  body.gd-story{background-color:#5f3d22 !important;background-image:repeating-linear-gradient(91deg,rgba(255,255,255,.05) 0 3px,transparent 3px 19px,rgba(0,0,0,.08) 19px 22px,transparent 22px 41px),linear-gradient(180deg,#6b4527,#553519) !important;}
+  body.gd-story #scr-menu{position:relative;margin-top:50px;margin-bottom:22px;padding-top:20px;border-radius:6px;color:#2b2116;
+    background:radial-gradient(circle at 92% 6%,rgba(140,90,40,.22),transparent 26%),radial-gradient(circle at 6% 96%,rgba(140,90,40,.2),transparent 30%),
+      repeating-linear-gradient(0deg,transparent 0 47px,rgba(31,122,140,.13) 47px 48px),repeating-linear-gradient(90deg,transparent 0 47px,rgba(31,122,140,.13) 47px 48px),#f3e6c4;
+    box-shadow:0 0 0 3px #2b2116,0 0 0 9px #c8a76a,0 0 0 11px #2b2116,0 18px 30px rgba(0,0,0,.45);}
+  body.gd-story #scr-menu:before{content:'';position:absolute;right:14px;top:12px;width:78px;height:78px;opacity:.5;pointer-events:none;border-radius:50%;
+    background:conic-gradient(from -22.5deg,transparent 0 40deg,#b3261e 40deg 50deg,transparent 50deg 130deg,#2b2116 130deg 140deg,transparent 140deg 220deg,#2b2116 220deg 230deg,transparent 230deg 310deg,#2b2116 310deg 320deg,transparent 320deg),
+      radial-gradient(circle,transparent 0 34%,#2b2116 35% 37%,transparent 38% 64%,#2b2116 65% 67%,transparent 68%);}   /* 🧭 her compass rose */
+  body.gd-story #scr-menu .title h1{color:#2b2116 !important;letter-spacing:.5px} body.gd-story #scr-menu .title p{color:#6a5232 !important;font-style:italic}
+  body.gd-story #scr-menu .who{background:#fffaf0 !important;color:#2b2116 !important;border:2px solid #2b2116;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+  body.gd-story #scr-menu .section-head{display:table;margin:20px 0 10px !important;padding:3px 16px 4px 12px;color:#f3e6c4 !important;background:#2b2116;border-radius:4px 14px 14px 4px;box-shadow:3px 3px 0 #c8a76a}
+  body.gd-story #scr-menu .ui-mgroup{background:rgba(255,250,236,.75) !important;border:2px solid #2b2116 !important;border-radius:12px !important;box-shadow:0 3px 0 rgba(43,33,22,.25) !important}
+  body.gd-story #scr-menu .ui-mbtn{background:#fffaf0 !important;border:2px solid #2b2116 !important;color:#2b2116 !important;box-shadow:0 3px 0 rgba(43,33,22,.3) !important}
+  body.gd-story #scr-menu .ui-mbtn *{color:#2b2116 !important}
+  body.gd-story #scr-menu .ui-mbtn.on{background:#fff1c6 !important;outline:3px solid #8b5cf6;outline-offset:1px}
+  body.gd-story #scr-menu .map{background:linear-gradient(180deg,transparent 58%,rgba(47,143,160,.28) 58% 61%,rgba(47,143,160,.16) 61%),repeating-linear-gradient(90deg,transparent 0 23px,rgba(31,122,140,.16) 23px 24px),#fbf2d8 !important;
+    border:2px solid #2b2116 !important;border-radius:3px !important;box-shadow:3px 4px 0 rgba(43,33,22,.3) !important;color:#2b2116 !important;padding-top:18px !important}
+  body.gd-story #scr-menu .map:before{content:'';position:absolute;left:50%;top:-7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#c99a2e 55%,#7a5a1a);border:2px solid #2b2116;z-index:1}   /* the brass pin */
+  body.gd-story #scr-menu .map:nth-child(odd){transform:rotate(-1.2deg)} body.gd-story #scr-menu .map:nth-child(even){transform:rotate(1deg)}
+  body.gd-story #scr-menu .map .sub,body.gd-story #scr-menu .lvl .sub{color:#6a5232 !important}
+  body.gd-story #scr-menu .lvl{background:repeating-linear-gradient(180deg,transparent 0 21px,rgba(31,122,140,.14) 21px 22px),#fbf2d8 !important;border:2px solid #2b2116 !important;border-radius:4px 4px 10px 10px !important;
+    color:#2b2116 !important;box-shadow:0 4px 0 rgba(43,33,22,.3) !important;padding-top:24px !important;overflow:visible}
+  body.gd-story #scr-menu .lvl:before{content:'';position:absolute;left:-2px;right:-2px;top:-2px;height:15px;border:2px solid #2b2116;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#5a3418,#8a5428 50%,#5a3418);
+    box-shadow:inset 0 -4px 0 -2px #e8b04b}   /* the logbook's leather tab */
+  body.gd-story #scr-menu .lvl .num{top:20px !important;color:#7a5a2a !important} body.gd-story #scr-menu .lvl .goal{color:#9a3b16 !important}
+  body.gd-story #scr-menu .lvl.hardcore{background:repeating-linear-gradient(180deg,transparent 0 21px,rgba(255,255,255,.06) 21px 22px),#2a1c14 !important;color:#f3e6c4 !important}
+  body.gd-story #scr-menu .lvl.hardcore *{color:#f3e6c4 !important}
+  body.gd-story #scr-menu .sp-secondary{background:#fffaf0 !important;border:2px solid #2b2116 !important;color:#2b2116 !important}
+  body.gd-story #btn-start{background:linear-gradient(180deg,#f2cf6b,#c99a2e) !important;border:2px solid #2b2116 !important;color:#2b2116 !important;box-shadow:0 5px 0 #6b4a12,0 10px 22px rgba(0,0,0,.35) !important;border-radius:16px !important;font-weight:800}
+  body.gd-story .top-btn{background:#f3e6c4 !important;color:#2b2116 !important;border:2px solid #2b2116}
+  @media (max-width:560px){ body.gd-story #scr-menu{margin-left:8px;margin-right:8px;padding-left:12px;padding-right:12px} body.gd-story #scr-menu:before{width:54px;height:54px} }
+  /* 🎨 gd-r3b1 END */
   /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
   #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
   .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
@@ -69,7 +105,8 @@
   #gd-send span{font-size:.72rem;font-weight:900;} #gd-send:active,#gd-send.down{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3);}
   #gd-send:disabled{filter:grayscale(.7);opacity:.7;}
   body.gd-thumbs #gd-radio{left:0;right:0;transform:none;justify-content:space-between;padding:0 calc(10px + env(safe-area-inset-right, 0px)) 0 calc(46px + env(safe-area-inset-left, 0px));}   /* left pad clears the latitude ruler */
-  body.gd-thumbs #gd-send{order:3;height:64px;min-width:72px;} body.gd-thumbs #pad-lon{order:2;margin-left:auto;}
+  body.gd-thumbs #gd-send{position:absolute;right:calc(10px + env(safe-area-inset-right, 0px));top:0;height:64px;min-width:96px;} body.gd-thumbs #pad-lon{margin-left:auto;}   /* Aowu 21:57: sideways = lat pad left thumb · lon pad bottom-right corner · 📡 Send stacked above it */
+  body.gd-thumbs #gd-radio{min-height:150px;}
   body.gd-stack #gd-radio{position:relative;left:auto;bottom:auto;transform:none;justify-content:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom, 0px));background:var(--paper);border-top:2px solid var(--ink);gap:8px;}
   body.gd-stack .gd-pad{padding:5px 6px;} body.gd-stack .gd-pad button{width:46px;height:44px;} body.gd-stack .gd-val{min-width:62px;font-size:1rem;height:40px;} body.gd-stack #gd-send{min-width:72px;height:88px;} body.gd-stack .gd-pt i{display:none;}
   .gd-pt i{font-style:normal;}
