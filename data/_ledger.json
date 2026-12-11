@@ -1,6 +1,10 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "Dashboree.7509688e27.1.css": "2026-12-11T02:18:57.392Z",
+  "Dashboree.7509688e27.2.js": "2026-12-11T02:18:57.392Z",
+  "DashboreeRoad.d031639496.1.js": "2026-12-11T02:18:57.392Z",
+  "DashboreeRoad.d031639496.2.js": "2026-12-11T02:18:57.392Z",
   "FlingdomFair.3356e85b87.1.css": "2026-12-11T01:57:32.139Z",
   "FlingdomFair.3356e85b87.2.js": "2026-12-11T01:57:32.139Z"
  }
