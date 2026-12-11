@@ -2,7 +2,6 @@
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
   "AvatarActs.87a7afd686.1.js": "2026-12-11T10:15:30.574Z",
-  "AvatarMotion.091220cb92.1.js": "2026-12-11T08:19:44.412Z",
   "Closecret.e4f26f0ebe.1.css": "2026-12-11T09:38:48.265Z",
   "Closecret.e4f26f0ebe.2.js": "2026-12-11T09:38:48.265Z",
   "Dashboree.c63b9194f2.1.css": "2026-12-11T09:33:34.247Z",
