@@ -1,0 +1,145 @@
+
+  /* 🧩 your game's own colours: menus follow the player's look (themeGameMenus); the play screen keeps the game's art */
+  :root{
+    --bg:#2A2260; --card:#FFFFFF; --panel:#EEF0FF; --ink:#24254A; --ink-soft:#5F628F;
+    --gold:#FFC845; --sky:#3A2D7A; --grass:#3F8F57; --danger:#E5484D;
+    --terracotta:#2E9AD6; --mustard:#FF4FA3; --dusty-blue:#5F628F; /* used by UiKit + the shared bar (--game-a / --game-b) */
+    --game-a:#2EC4FF; --game-b:#FF4FA3;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;background:#F1F2FF;}
+  body{margin:0;min-height:100%;min-height:100dvh;background:#F1F2FF;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
+  .hidden{display:none !important;}
+  h1,h2,h3{font-family:SPThai,'Fredoka',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:none;border-radius:14px;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;padding:8px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.82rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+  /* ---------- menus (section.screen = they wear the player's look) ---------- */
+  .screen{max-width:920px;margin:0 auto;padding:62px 16px 24px;}
+  .title{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;}
+  .title .logo{font-size:2.6rem;animation:st-bob 1.6s ease-in-out infinite;}
+  @keyframes st-bob{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-8px) rotate(8deg);}}
+  .title h1{font-size:1.9rem;} .title p{margin:0;color:var(--ink-soft);font-weight:700;}
+  .who{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:var(--card);border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.85rem;}
+  .who button{border:none;background:none;color:var(--terracotta);font-weight:800;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .pick{background:var(--card);border:3px solid transparent;border-radius:20px;padding:12px 10px;cursor:pointer;position:relative;display:flex;flex-direction:column;
+    align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,0.07);color:inherit;}
+  .pick:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,0.07);}
+  .pick .big{font-size:2rem;line-height:1;} .pick .nm{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1rem;} .pick .sub{font-size:0.75rem;color:var(--ink-soft);font-weight:700;}
+  .pick canvas{width:72px;height:84px;}
+  .section-head{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.12rem;margin:18px 4px 8px;}
+  /* big choice buttons, 2 a row on phones (Game Baseline §4) */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  @media (max-width:560px){ .cards{grid-template-columns:1fr 1fr;} }
+  .card{min-height:76px;}
+  .lvl .num{position:absolute;top:8px;left:10px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.75rem;color:var(--ink-soft);}
+  .lvl .badge{position:absolute;top:6px;right:8px;font-size:1rem;}
+  .lvl .goal{font-size:0.7rem;font-weight:800;color:var(--terracotta);}
+  .lvl.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6);}
+  .lvl.hardcore{background:linear-gradient(160deg,#6B0F1A,#1A0507) !important;border-color:#C0283A !important;color:#FFE9E9 !important;}
+  .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
+  .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
+  .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
+  #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
+  .tg-mount{position:absolute;inset:0;}
+  .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(20,16,50,.55);padding:16px;overflow:auto;}
+  .result::after{content:'';flex:0 0 var(--safe-b,18px);}
+  .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
+  .sc-card{margin:12px auto 2px;border-collapse:collapse;font-weight:800;font-size:.9rem;}
+  .sc-card td,.sc-card th{border:2px solid #E3E6F3;padding:4px 10px;text-align:center;} .sc-card th{background:#EAF7FF;font-size:.78rem;color:var(--ink-soft);}
+  .sc-card td:first-child{text-align:left;}
+  /* 🎨 tg-ui1 (Aowu 2026-12-07 00:36 "go", pitch tg-ui1p): setup ✓ sits on the chip's corner, never on its words */
+  section.screen .chip{overflow:visible;} section.screen .chip > .gf-tick{top:-9px;right:-9px;bottom:auto;width:22px;height:22px;font-size:13px;line-height:22px;}
+  /* 🏁 result = the jar pops, the yard lights, then the stars (Glowl + Dimmer both get what they want) */
+  .tg-scene{position:relative;height:150px;margin:-18px -18px 8px;border-radius:22px 22px 0 0;overflow:hidden;background:linear-gradient(#1B1540 0%,#3A2D7A 45%,#C9709A 85%,#FFB27A 100%);}
+  .tg-scene .gr{position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(#4F8F4A,#2F6B3A);}
+  .tg-scene .fe{position:absolute;left:0;right:0;bottom:22px;height:22px;background:repeating-linear-gradient(90deg,#C9A27A 0 10px,transparent 10px 16px);opacity:.55;}
+  .tg-scene .jar{position:absolute;left:50%;bottom:16px;width:64px;height:78px;margin-left:-32px;border-radius:14px 14px 20px 20px;background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,.45) 30%,rgba(255,255,255,.1) 60%,rgba(255,255,255,.3));
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.8),0 0 30px 10px var(--w),inset 0 -70px 26px -14px var(--w),inset 0 0 26px 6px #FFFBEA;animation:tg-pop 1.6s ease-out both;}
+  .tg-scene .jar::before{content:'';position:absolute;left:10px;right:10px;top:-9px;height:11px;border-radius:5px;background:var(--w);animation:tg-lid 1.6s ease-out both;}
+  @keyframes tg-pop{0%{transform:scale(.6)}35%{transform:scale(1.15)}50%,100%{transform:scale(1)}} @keyframes tg-lid{0%,40%{transform:none}70%,100%{transform:translateY(-36px) rotate(-28deg);opacity:.9}}
+  .tg-scene .ff{position:absolute;left:50%;bottom:60px;width:7px;height:7px;border-radius:50%;background:#FFFBEA;box-shadow:0 0 6px 3px var(--w);animation:tg-out 2.4s ease-out both;}
+  @keyframes tg-out{0%{transform:none;opacity:0}25%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:.95}}
+  .tg-scene .sx{position:absolute;color:#FFF3C4;font-size:.7rem;opacity:0;animation:tg-tw 1.8s ease-in-out both;text-shadow:0 0 6px #fff;} @keyframes tg-tw{0%,55%{opacity:0;transform:scale(.3)}80%{opacity:1;transform:scale(1.2)}100%{opacity:.85;transform:none}}
+  .tg-scene .who{position:absolute;bottom:20px;display:flex;flex-direction:column;align-items:center;gap:3px;font:800 .64rem SPThai,'Fredoka',sans-serif;color:#2A2260;} .tg-scene .who.l{left:14px;} .tg-scene .who.r{right:14px;}
+  .tg-scene .who b{font-size:1.9rem;line-height:1;filter:drop-shadow(0 0 6px #FFD27A);} .tg-scene .who.r b{filter:drop-shadow(0 0 6px #BFD3FF);}
+  .tg-scene .who span{background:#FFF8E6;border-radius:10px;padding:2px 7px;max-width:96px;text-align:center;line-height:1.15;}
+  .tg-scene .ln{position:absolute;left:0;right:0;top:8px;text-align:center;font:800 .74rem SPThai,'Fredoka',sans-serif;color:#FFF3C4;text-shadow:0 1px 3px #1B1530;}
+  @media (prefers-reduced-motion: reduce){ .tg-scene *{animation-duration:.01s !important;} }
+  .result-card.tg-story .gf-r-ic{display:none;}
+  .result-card.tg-story .sc-card{width:100%;margin:8px 0 4px;border-collapse:separate;border-spacing:0 5px;} .result-card.tg-story .sc-card th{background:none;border:none;font-size:.72rem;}
+  .result-card.tg-story .sc-card td{border:none;background:var(--panel,#EEF0FF);padding:6px 10px;} .result-card.tg-story .sc-card td:first-child{border-radius:12px 0 0 12px;} .result-card.tg-story .sc-card td:last-child{border-radius:0 12px 12px 0;}
+  .result-card.tg-story .sc-card tr.c td:first-child{box-shadow:inset 5px 0 0 #2EC4FF;} .result-card.tg-story .sc-card tr.p td:first-child{box-shadow:inset 5px 0 0 #FF4FA3;}
+
+/* 🎨 tg-ui2 START — story skin (Story UI rule, Aowu 2026-12-11 23:16 · pitch tg-ui1p §3 + §6) · the story skin wins over the player's look on Taglight's own screens
+   📖 Story: Tiny in the Toy Yard — at bedtime two toy-sized crews fill the ✨ Glow Jar before the yard goes dark; 🦉 Glowl wants it bright, 🌙 Dimmer wants the stars.
+   🌱 Origin: a kid's bedtime toy box opened on the lawn at dusk — paper cards, crayon tabs, a cardboard box, only crew things glow (cyan / pink), the lamp is warm yellow
+   🎨 setup = dusk sky + stars, crayon-tab heads 1–5, paper cards, cardboard toy-box mode groups, picked = your crew's cyan glow, map cards = a top-down crayon drawing of the real map,
+      crews = glow bands, ⚙️ crosshair + look speed folded into one 🎒 Backpack row, ▶ = "✨ Light the jar" lamp button · play = unchanged (tg-ui1) · result = tg-ui1 jar-pop scene on paper */
+html:has(body.tg-story){background:#1B1540 !important;}
+body.tg-story{background:radial-gradient(1.3px 1.3px at 23px 31px,#FFF6D8 98%,transparent) 0 0/97px 83px,radial-gradient(1px 1px at 61px 12px,#FFF6D8 98%,transparent) 0 0/131px 71px,
+  radial-gradient(1.6px 1.6px at 90px 50px,rgba(255,246,216,.8) 98%,transparent) 0 0/173px 149px,linear-gradient(180deg,#1B1540 0%,#3A2D7A 38%,#6B4A94 72%,#B8679A 100%) fixed !important;--gf-pick:#2EC4FF;}
+body.tg-story :is(#scr-menu,#scr-player) .title .logo{filter:drop-shadow(0 0 14px #FFD27A);}
+body.tg-story :is(#scr-menu,#scr-player) .title h1{color:#FFF8E6 !important;text-shadow:0 0 14px rgba(255,210,122,.75),0 3px 0 #1B1540;}
+body.tg-story :is(#scr-menu,#scr-player) .title p{color:#2A2260 !important;background:#FFF8E6;border-radius:12px;padding:3px 12px;box-shadow:0 3px 0 rgba(27,21,64,.5);}
+body.tg-story :is(#scr-menu,#scr-player) .who{background:#FFF8E6 !important;color:#2A2260 !important;box-shadow:0 3px 0 rgba(27,21,64,.5);}
+body.tg-story :is(#scr-menu,#scr-player) .who button{color:#C2185B !important;}
+/* 🖍️ crayon tabs 1–5: paper label band, pointed tip */
+body.tg-story :is(#scr-menu,#scr-player) .section-head{display:table;margin:14px auto 8px !important;--cr:#E5484D;color:#FFF8E6 !important;font-size:1rem !important;padding:5px 36px 5px 20px;border-radius:7px 0 0 7px;
+  background:linear-gradient(90deg,rgba(0,0,0,.22) 0 9px,transparent 9px 14px,rgba(255,255,255,.28) 14px 17px,transparent 17px calc(100% - 34px),rgba(0,0,0,.2) calc(100% - 34px) calc(100% - 31px),transparent calc(100% - 31px)),var(--cr) !important;
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,0 100%);text-shadow:0 1px 0 rgba(0,0,0,.35);}
+body.tg-story :is(#scr-menu,#scr-player) .section-head.tg-c2{--cr:#2E8BFF;} body.tg-story :is(#scr-menu,#scr-player) .section-head.tg-c3{--cr:#2FA36B;} body.tg-story :is(#scr-menu,#scr-player) .section-head.tg-c4{--cr:#F08A24;} body.tg-story :is(#scr-menu,#scr-player) .section-head.tg-c5{--cr:#8E5CD9;}
+/* 📄 paper cards from the toy box */
+body.tg-story :is(#scr-menu,#scr-player) .chip,body.tg-story :is(#scr-menu,#scr-player) .lvl,body.tg-story :is(#scr-menu,#scr-player) .pick,body.tg-story :is(#scr-menu,#scr-player) .ui-mbtn{background:linear-gradient(180deg,#FFFDF6,#FFF1D6) !important;border:2px solid #2A2260 !important;border-radius:16px !important;box-shadow:0 4px 0 #2A2260 !important;color:#2A2260 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .chip *,body.tg-story :is(#scr-menu,#scr-player) .lvl .nm,body.tg-story :is(#scr-menu,#scr-player) .pick .nm,body.tg-story :is(#scr-menu,#scr-player) .ui-mbtn *{color:inherit;}
+body.tg-story :is(#scr-menu,#scr-player) .pick .sub,body.tg-story :is(#scr-menu,#scr-player) .lvl .num{color:#5F5890 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .lvl .goal{color:#C2185B !important;}
+/* ✨ picked = it glows in YOUR crew's colour (only crew things glow) */
+body.tg-story :is(#scr-menu,#scr-player) .gf-picked,body.tg-story :is(#scr-menu,#scr-player) .chip.on,body.tg-story :is(#scr-menu,#scr-player) .ui-mbtn.on{border-color:#2EC4FF !important;box-shadow:0 0 0 3px #2EC4FF,0 0 18px 5px rgba(46,196,255,.7),0 4px 0 #2A2260 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .chip.gf-picked,body.tg-story :is(#scr-menu,#scr-player) .chip.on{--ink:#2A2260;--card:#FFFDF6;}   /* the shared 24g pick paints var(--ink) */
+body.tg-story :is(#scr-menu,#scr-player) .lvl.hardcore{background:linear-gradient(160deg,#3A1240,#120820) !important;border-color:#FF4FA3 !important;color:#F4F4F4 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .lvl.hardcore *{color:#F4F4F4 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .locked{opacity:.6;}
+/* 📦 the cardboard toy box holds the ways to play */
+body.tg-story :is(#scr-menu,#scr-player) .ui-mgroup{background:linear-gradient(180deg,#E9C894,#D7AA6C) !important;border:2px solid #8A5E2E !important;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),0 4px 0 #6E4620 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .ui-mgroup > *:first-child{color:#4A2E12 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .sp-secondary{background:#FFF8E6 !important;border:2px solid #2A2260 !important;color:#2A2260 !important;}
+body.tg-story #btn-start{background:radial-gradient(circle at 50% 125%,#FFF6CF,#FFD27A 45%,#F2A93B) !important;color:#2A2260 !important;border:3px solid #FFF8E6 !important;
+  box-shadow:0 5px 0 #9A6A1E,0 0 24px 6px rgba(255,210,122,.55) !important;border-radius:999px !important;font-weight:800;}
+body.tg-story .top-btn{background:#FFF8E6 !important;color:#2A2260 !important;}
+/* 🗺️ map cards = a top-down crayon drawing of the real map (TaglightEngine pieces) */
+body.tg-story :is(#scr-menu,#scr-player) .map .tg-mm{display:block;width:100%;max-width:210px;height:auto;aspect-ratio:8/5;margin:0 auto 4px;border-radius:12px;}
+body.tg-story :is(#scr-menu,#scr-player) .map .big{display:none;}
+body.tg-story :is(#scr-menu,#scr-player) .map .nm{font-size:.95rem;}
+/* 👥 crews = glow bands round each avatar */
+body.tg-story :is(#scr-menu,#scr-player) #lineup .chip.c{box-shadow:0 0 0 3px #2EC4FF,0 0 14px 3px rgba(46,196,255,.65),0 4px 0 #2A2260 !important;}
+body.tg-story :is(#scr-menu,#scr-player) #lineup .chip.p{box-shadow:0 0 0 3px #FF4FA3,0 0 14px 3px rgba(255,79,163,.6),0 4px 0 #2A2260 !important;}
+/* 🎒 the Backpack: crosshair + look speed folded into one row */
+.tg-pack{margin:10px 0 4px;border-radius:16px;background:var(--card,#fff);border:2px solid rgba(42,34,96,.18);}
+body.tg-story :is(#scr-menu,#scr-player) .tg-pack{background:#C98B4E;border:2px solid #6E4620;box-shadow:inset 0 3px 0 rgba(255,255,255,.25),0 4px 0 #6E4620;}
+.tg-pack > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;font:800 .9rem 'Fredoka',sans-serif;color:var(--ink,#2A2260);}
+body.tg-story :is(#scr-menu,#scr-player) .tg-pack > summary{color:#FFF8E6;}
+.tg-pack > summary::-webkit-details-marker{display:none;}
+.tg-pack > summary em{font-style:normal;font-size:.78rem;background:#FFF8E6;color:#2A2260;border-radius:10px;padding:3px 9px;white-space:nowrap;}
+.tg-pack[open] > summary em::after{content:' ▴';} .tg-pack:not([open]) > summary em::after{content:' ▾';}
+.tg-pack > .tg-pk-h{font:800 .85rem 'Fredoka',sans-serif;margin:4px 14px 4px;color:var(--ink,#2A2260);}
+body.tg-story :is(#scr-menu,#scr-player) .tg-pack > .tg-pk-h{color:#FFF8E6;}
+.tg-pack > .opts{padding:0 12px 12px;}
+/* 🏁 result card on paper (the tg-ui1 jar-pop scene stays) */
+body.tg-story .result{background:rgba(27,21,64,.6) !important;}
+body.tg-story .result-card{--gf-rc-bg:#FFF8E6;background:#FFF8E6 !important;border:3px solid #2A2260 !important;color:#2A2260 !important;box-shadow:0 0 0 4px rgba(255,210,122,.55),0 10px 30px rgba(0,0,0,.4) !important;}
+body.tg-story .result-card .sp-primary{background:radial-gradient(circle at 50% 125%,#FFF6CF,#FFD27A 45%,#F2A93B) !important;color:#2A2260 !important;border:2px solid #2A2260 !important;}
+body.tg-story :is(#scr-menu,#scr-player) .pick > .gf-tick{top:-9px;right:-9px;bottom:auto;left:auto;}   /* ✓ on the card's corner, never on its words (like the chips, tg-ui1) */
+/* 📱 phones: 3 yards a row · levels = picture + name + goal (pitch tg-ui1p §5.3) → setup ≤ 2 phone screens */
+@media (max-width:560px){ body.tg-story :is(#scr-menu,#scr-player) .section-head{font-size:.95rem !important;margin:10px auto 6px !important;} body.tg-story :is(#scr-menu,#scr-player) .title .logo{font-size:1.9rem;} body.tg-story :is(#scr-menu,#scr-player) .title h1{font-size:1.6rem;} body.tg-story :is(#scr-menu,#scr-player) .title{margin-bottom:6px;} body.tg-story :is(#scr-menu,#scr-player){padding-top:54px;padding-bottom:8px;} body.tg-story :is(#scr-menu,#scr-player) .b3-start{margin-top:2px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);} body.tg-story :is(#scr-menu,#scr-player) .ui-mgroup{margin-bottom:6px;}
+  body.tg-story :is(#scr-menu,#scr-player) #map-list,body.tg-story :is(#scr-menu,#scr-player) #level-list{grid-template-columns:repeat(3,1fr) !important;gap:8px;}
+  body.tg-story :is(#scr-menu,#scr-player) #map-list .map{padding:6px 5px;gap:3px;} body.tg-story :is(#scr-menu,#scr-player) #map-list .map .nm{font-size:.8rem;} body.tg-story :is(#scr-menu,#scr-player) #map-list .map .sub{font-size:.64rem;}
+  body.tg-story :is(#scr-menu,#scr-player) #level-list .lvl{padding:17px 4px 6px;min-height:0;gap:3px;} body.tg-story :is(#scr-menu,#scr-player) #level-list .lvl .sub{display:none;} body.tg-story :is(#scr-menu,#scr-player) #level-list .lvl .big{font-size:1.6rem;} body.tg-story :is(#scr-menu,#scr-player) #level-list .lvl .nm{font-size:.88rem;} body.tg-story :is(#scr-menu,#scr-player) #level-list .lvl .goal{font-size:.62rem;} }
+/* 🎨 tg-ui2 END */
