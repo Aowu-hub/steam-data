@@ -1,0 +1,60 @@
+
+  /* 🧾 bo-cover: ONE setup page — 🎮 Mode → 🏟️ Pitch → 🎚️ Level → 👥 Who plays → ⚙️ Options → ▶ Start (📖 how-to + 🏆 leaders live on the 🎬 cover now) */
+  #scr-menu .title{margin-bottom:6px;} #scr-menu .title .who, #scr-menu details.rules, #scr-menu #leaders{display:none !important;}
+  #scr-menu .title .logo img.bo-mainlogo{width:auto !important;max-height:min(104px,15vh);}
+  .bo-sec{max-width:980px;margin:0 auto;} .bo-sec.bo-off{display:none !important;}
+  .bo-h, #scr-menu #lvl-head{display:flex;align-items:center;justify-content:center;gap:8px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.08rem;margin:18px 0 10px;color:var(--ink);text-align:center;}
+  .bo-h::before, #scr-menu #lvl-head::before{content:attr(data-n);display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;font-size:.86rem;color:#fff;
+    background:linear-gradient(135deg,var(--game-a,#2DBE6C),var(--game-b,#FF5A1F));box-shadow:0 2px 0 rgba(0,0,0,.18);}
+  .bo-sec .setup{gap:10px;} .bo-sec h3.bo-dup{display:none;}
+  .bo-sub{max-width:760px;margin:8px auto 0;text-align:center;font-weight:700;font-size:.9rem;color:var(--ink-soft);}
+  /* 🔘 24g: the pitch cards + challenges = the ONE picked look (GameFrame's green ring + ✓), not BlasOff's old orange ring */
+  html body #look-list > .look.on.gf-picked, html body #drill-list > .drill.on.gf-picked{border-color:transparent !important;background-color:var(--card,#fff);
+    box-shadow:inset 0 0 0 3px #FFFFFF,inset 0 0 0 7px var(--gf-pick,#22C55E),inset 0 0 38px color-mix(in srgb,var(--gf-pick,#22C55E) 50%,transparent) !important;}
+  html body #look-list > .look.gf-picked::after, html body #drill-list > .drill.gf-picked::after{display:none !important;}
+  .bo-gobar{position:sticky;bottom:0;z-index:30;display:flex;justify-content:center;padding:12px 10px max(12px,env(safe-area-inset-bottom));margin-top:14px;
+    background:linear-gradient(to bottom,transparent,var(--bo-pagebg,#EEF4FF) 38%);}
+  .bo-gobar #go-btn{min-width:min(420px,92vw);}
+  /* 📱 a phone held sideways (Aowu bo-cover ⭐ Q3): no logo on the setup page — the cover shows it, so the modes come up higher */
+  @media (max-height:430px){ .bo-h, #scr-menu #lvl-head{margin:10px 0 6px;font-size:.98rem;} .bo-gobar{padding-top:6px;} #scr-menu .title .logo{display:none;} }
+  /* 🎨 bo-st1 START — ⚽ story skin (Story UI rule, Aowu 2026-12-11 23:16) · the skin wins over the player's look on BlasOff's own screens
+     📖 Story: kick-off day at the town pitch — the whole street comes out, scarves on, the robot keepers stretch, and the ref's whistle is about to go.
+     🌱 Origin: a mown grass pitch with white chalk lines (halfway line + centre circle behind the title), knitted team scarves, the ref's orange ball · ⏳ Saturday morning, kick-off
+     🎨 setup = striped mown grass + chalk touchlines · section heads = knitted team scarves (fringe ends) · mode groups = 4 club scarves · cards = chalk-lined pitch boards · ▶ "⚽ Kick off!" ball-orange · play = unchanged · result = full-time card under a scarf */
+  html:has(body.bl-story){background:#4FA957 !important;}
+  body.bl-story{background-color:#52AE58 !important;background-image:
+      radial-gradient(circle at 50% 118px,transparent 0 92px,rgba(255,255,255,.8) 93px 96px,transparent 97px),
+      linear-gradient(180deg,transparent 116px,rgba(255,255,255,.8) 116px 120px,transparent 120px),
+      linear-gradient(90deg,transparent 8px,rgba(255,255,255,.8) 8px 11px,transparent 11px calc(100% - 11px),rgba(255,255,255,.8) calc(100% - 11px) calc(100% - 8px),transparent calc(100% - 8px)),
+      repeating-linear-gradient(180deg,#5DBB63 0 90px,#4FA957 90px 180px) !important;}
+  body.bl-story #scr-menu .title h1{color:#FFFFFF !important;-webkit-text-stroke:2px #14532D;paint-order:stroke;text-shadow:0 4px 0 #0E3B20;}
+  body.bl-story #scr-menu .title p{display:table;margin:4px auto 0;color:#14532D !important;background:rgba(255,253,244,.94);border-radius:12px;padding:3px 12px;box-shadow:0 3px 0 #2F7A3A;}
+  body.bl-story #scr-menu .ui-also{background:#FFFDF4 !important;border:2px solid #FFFFFF !important;box-shadow:0 0 0 2px #2F8A45,0 4px 0 #1F5E2E !important;}
+  /* 🧣 section heads = knitted home scarves (bottle green + ball orange, fringe on both ends) */
+  body.bl-story #scr-menu .bo-h,body.bl-story #scr-menu #lvl-head{width:fit-content;margin:18px auto 10px;padding:6px 26px;color:#FFFFFF !important;text-shadow:0 2px 0 rgba(0,0,0,.35);border-radius:3px;
+      background:repeating-linear-gradient(180deg,#17713B 0 3px,transparent 3px 6px) left/10px 100% no-repeat,repeating-linear-gradient(180deg,#17713B 0 3px,transparent 3px 6px) right/10px 100% no-repeat,
+        linear-gradient(180deg,#17713B 0 4px,#FF8A3D 4px 8px,#17713B 8px calc(100% - 8px),#FF8A3D calc(100% - 8px) calc(100% - 4px),#17713B calc(100% - 4px)) center/calc(100% - 20px) 100% no-repeat !important;
+      filter:drop-shadow(0 3px 0 rgba(14,59,32,.55));}
+  body.bl-story #scr-menu .bo-h::before,body.bl-story #scr-menu #lvl-head::before{background:#FFFDF4 !important;color:#17713B !important;text-shadow:none;}
+  body.bl-story #scr-menu .bo-sub{color:#14532D !important;background:rgba(255,253,244,.92);border-radius:10px;padding:4px 10px;width:fit-content;}
+  /* 🏟️ cards = chalk-lined pitch boards: cream board, white chalk edge, painted green line around it */
+  body.bl-story #scr-menu .ui-mgroup,body.bl-story #scr-menu .setup .box,body.bl-story #scr-menu .lvl,body.bl-story #scr-menu .look,body.bl-story #scr-menu .drill{background-color:#FFFDF4 !important;border:2px solid #FFFFFF !important;box-shadow:0 0 0 2px #2F8A45,0 5px 0 #1F5E2E !important;}
+  body.bl-story #scr-menu .lvl.hardcore{background-color:#1E2A22 !important;}
+  body.bl-story #scr-menu .ui-mbtn,body.bl-story #scr-menu .chip{background:#FFFFFF !important;border:2px solid #CFE8D2 !important;color:#14532D !important;box-shadow:0 3px 0 #9CCFA4 !important;}
+  body.bl-story #scr-menu .ui-mbtn.on,body.bl-story #scr-menu .chip.on{background:#17713B !important;border-color:#FF8A3D !important;color:#FFFFFF !important;box-shadow:0 3px 0 #0E3B20 !important;--ink:#17713B;--card:#FFFFFF;}
+  body.bl-story #scr-menu .ui-mbtn.on *,body.bl-story #scr-menu .chip.on *{color:#FFFFFF !important;}
+  /* 🧣 the four mode groups = four club scarves (match green · futsal blue · tricks purple · cups red) */
+  body.bl-story #scr-menu .ui-mgroup .ui-mg-h{--sa:#17713B;--sb:#FF8A3D;color:#FFFFFF !important;text-shadow:0 2px 0 rgba(0,0,0,.35);border-radius:3px;
+      background:linear-gradient(180deg,var(--sa) 0 4px,var(--sb) 4px 7px,var(--sa) 7px calc(100% - 7px),var(--sb) calc(100% - 7px) calc(100% - 4px),var(--sa) calc(100% - 4px)) !important;}
+  body.bl-story #scr-menu .ui-mgroup .ui-mg-h *{color:#FFFFFF !important;}
+  body.bl-story #scr-menu .ui-mgroup.g-small .ui-mg-h{--sa:#1F5FBF;--sb:#FFD23F;}
+  body.bl-story #scr-menu .ui-mgroup.g-skill .ui-mg-h{--sa:#6B35B8;--sb:#FF8FC8;}
+  body.bl-story #scr-menu .ui-mgroup.g-cup .ui-mg-h{--sa:#B3261E;--sb:#F2C14E;}
+  /* ▶ the kick-off button = the ref's orange match ball */
+  body.bl-story #go-btn{background:radial-gradient(circle at 30% 25%,#FFB066,#FF6A1F 45%,#D9480F) !important;border:3px solid #FFFFFF !important;color:#FFFFFF !important;text-shadow:0 2px 0 rgba(120,30,0,.5);box-shadow:0 0 0 3px #17713B,0 6px 0 #0E3B20 !important;border-radius:999px !important;}
+  body.bl-story .bo-gobar{--bo-pagebg:#52AE58;}
+  /* 🏁 result = a full-time card under the home scarf */
+  body.bl-story .result{background:rgba(8,40,20,.55) !important;}
+  body.bl-story .result-card{--gf-rc-bg:#FFFDF4;background:linear-gradient(180deg,#17713B 0 5px,#FF8A3D 5px 9px,#17713B 9px 16px,transparent 16px) top/100% 16px no-repeat,
+      linear-gradient(180deg,#17713B 0 7px,#FF8A3D 7px 11px,#17713B 11px 16px) bottom/100% 16px no-repeat,#FFFDF4 !important;border:3px solid #FFFFFF !important;box-shadow:0 0 0 3px #2F8A45,0 10px 20px rgba(0,0,0,.35) !important;padding-top:22px !important;padding-bottom:22px !important;}
+  /* 🎨 bo-st1 END */
