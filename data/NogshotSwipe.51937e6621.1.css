@@ -1,0 +1,32 @@
+
+  .sw-ring{position:absolute;z-index:74;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;pointer-events:none;display:none;
+    border:4px dashed rgba(255,248,230,.95);box-shadow:0 0 0 3px rgba(42,34,51,.55),inset 0 0 0 3px rgba(42,34,51,.35);}
+  .sw-ring.on{display:block;animation:swring var(--sp,.5s) ease-in-out infinite;}
+  .sw-ring b{position:absolute;left:50%;top:-30px;transform:translateX(-50%);padding:1px 9px 2px;border-radius:9px;background:#2A2233;color:#FFF8E6;font:400 1.05rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.06em;white-space:nowrap;}
+  @keyframes swring{0%,100%{transform:scale(1) rotate(0);}50%{transform:scale(1.12) rotate(18deg);}}
+  .sw-tally{position:absolute;left:calc(10px + env(safe-area-inset-left));top:64px;z-index:71;display:flex;align-items:center;gap:3px;padding:3px 9px 3px 5px;border-radius:14px;pointer-events:none;
+    background:linear-gradient(180deg,#5B5E66,#3C3F47);border:2px solid #23252B;box-shadow:0 2px 0 rgba(0,0,0,.3);color:#F2F0EA;font:800 .82rem 'Fredoka',SPThai,sans-serif;}
+  .sw-tally svg{width:38px;height:20px;display:block;} .sw-tally .g{opacity:.45;filter:grayscale(1);}
+  .sw-tally.bump{animation:swbump .5s ease-out;} @keyframes swbump{40%{transform:scale(1.25) rotate(-4deg);}}
+  /* 🦝 Swipe's scribbled challenge card */
+  .sw-card{position:relative;max-width:520px;margin:8px auto 6px;padding:14px 16px 12px;color:#2E2A26;font-family:'Fredoka',SPThai,sans-serif;text-align:left;transform:rotate(-1.2deg);
+    background:radial-gradient(ellipse 34px 16px at 70% 92%,rgba(107,74,43,.2),transparent 70%),radial-gradient(ellipse 20px 12px at 6% 60%,rgba(107,74,43,.16),transparent 70%),
+      repeating-linear-gradient(0deg,rgba(90,120,170,.16) 0 1px,transparent 1px 24px),linear-gradient(170deg,#FBF5E6,#EEE1C2);
+    clip-path:polygon(0 3%,6% 0,18% 2%,31% 0,46% 2%,60% 0,74% 2%,88% 0,100% 3%,99% 22%,100% 41%,98% 60%,100% 79%,99% 97%,86% 100%,70% 98%,53% 100%,37% 98%,20% 100%,5% 98%,0 100%,1% 76%,0 55%,2% 34%,0 15%);
+    box-shadow:0 4px 0 rgba(0,0,0,.18);}
+  .sw-card .tt{padding-right:52px;font:400 1.25rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.05em;color:#3C3F47;} .sw-card .tt small{font:700 .78rem 'Fredoka',SPThai,sans-serif;color:#6B5A44;letter-spacing:0;margin-left:6px;}
+  .sw-card .sw-row{display:grid;grid-template-columns:44px 1fr 64px;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dashed rgba(70,60,50,.25);}
+  .sw-card .sw-who{font-weight:800;font-size:1rem;background:none;padding:0;} .sw-card .face{width:40px;height:40px;}
+  .sw-card .you{font:700 2rem 'Architects Daughter','Fredoka',sans-serif;color:#4A4F5A;text-align:center;transform:rotate(-2deg);}
+  .sw-card .his{font:800 2rem 'Fredoka',sans-serif;color:#6B4A2B;text-align:center;transform:rotate(7deg) skewX(-8deg);text-shadow:2px 2px 0 rgba(107,74,43,.25);}
+  .sw-card .his i{font-size:.9rem;font-style:normal;margin-left:2px;}
+  .sw-card .cap{position:absolute;right:12px;top:10px;width:46px;height:46px;transform:rotate(14deg);}
+  .sw-card .end{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:800;font-size:1rem;}
+  .sw-card .end svg{width:54px;height:54px;flex:0 0 auto;} .sw-card.win .end svg{animation:swflag 1.2s cubic-bezier(.2,1.4,.4,1);}
+  @keyframes swflag{0%{transform:translate(-40px,30px) rotate(-30deg);opacity:0;}100%{transform:none;opacity:1;}}
+  .sw-card .say{font-size:.86rem;font-weight:700;color:#5A4A38;margin-top:4px;}
+  /* setup panel = Swipe's hollow willow log */
+  .sw-panel{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;color:#F2F0EA;text-align:left;
+    background:radial-gradient(circle at 92% 20%,rgba(255,230,150,.25) 0 10px,transparent 11px),linear-gradient(180deg,#4F6B5A,#3A5246);border:2px solid #23302A;box-shadow:0 3px 0 #1C2621;}
+  .sw-panel svg{width:92px;height:64px;flex:0 0 auto;} .sw-panel b{display:block;font:400 1.1rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.05em;color:#FFF3C4;}
+  .sw-panel span{font-size:.84rem;font-weight:700;line-height:1.25;} .sw-panel .fl{margin-top:3px;font-size:.8rem;color:#DDE8D8;}
