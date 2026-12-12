@@ -1,7 +1,12 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "Avateer.1017f3e49b.1.css": "2026-12-12T02:45:16.732Z",
+  "Avateer.1017f3e49b.2.js": "2026-12-12T02:45:16.732Z",
+  "Avateer.1017f3e49b.3.js": "2026-12-12T02:45:16.732Z",
+  "AvateerFarm3D.cfafe8d549.1.js": "2026-12-12T02:45:16.732Z",
   "AvateerView3D.8cf3529610.1.js": "2026-12-12T02:13:30.076Z",
+  "AvateerView3D.d56148cd5a.1.js": "2026-12-12T02:45:16.732Z",
   "EyesBrainRiot.8661065c46.1.css": "2026-12-12T02:34:43.436Z",
   "EyesBrainRiot.8661065c46.2.js": "2026-12-12T02:34:43.436Z",
   "EyesBrainRiot.8661065c46.3.js": "2026-12-12T02:34:43.436Z",
