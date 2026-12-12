@@ -87,4 +87,4 @@
   body.v3on #stick, body.v3on #btns, body.v3on #goal, body.v3on #hand, body.v3on #emotes{visibility:hidden !important;}
   #b-3d.on{background:#2EC4B6;color:#fff;}
 body.farmonly #b-swing, body.farmonly #lv { display: none !important; }
-body:not(.farmonly) #b-fbook { display: none !important; }   /* 📖 av-farm3b: Grandma's fish page (AvateerFarm3D draws it) */   /* 🌱 av-farm3: no ⚔️ Fight · no Lv chip (the farm game) */
+body:not(.farmonly) #b-fbook, body:not(.farmonly) #b-tool { display: none !important; }   /* 🧰 av-farm3e: the tool in hand */   /* 📖 av-farm3b: Grandma's fish page (AvateerFarm3D draws it) */   /* 🌱 av-farm3: no ⚔️ Fight · no Lv chip (the farm game) */
