@@ -3,7 +3,7 @@
 const GAME_ID = 'gridrone';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Gridrone';
 const GAME_ICON = '🛸';
-const GAME_VERSION = '0.6';           // gd-r4b 🧳
+const GAME_VERSION = '0.8';           // gd-r5a 🛟
 const GAME_GOAL = 'Fly, spot it, radio its spot — fill the map!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['learn', 'rules', 'plan', 'adapt'];   // 🌟 b6b: the Steps of Creation this game trains
 const MOOD_FAMILY = 'detective';      // 🎵 calm wonder + "there!" (until the 🎵 lane gives Gridrone its own recipe)
@@ -34,19 +34,20 @@ const LEVELS = ENG.LEVELS.map((L, i) => Object.assign({}, L, {emoji: L.icon, goa
   blurb: ['Letter + number squares (B 4)', 'Steps from the middle lines (3 N · 2 E)', 'Degrees every 10° (30° N · 20° W)', '⏱ Before sunset · every 5° · clouds · 🆘 rafts', '🌙 Exact degree · look-alikes · HQ looks 2 s later'][i]}));
 const HUNT_BLURB = ['Square clues (C 4)', 'Step clues (2 S · 3 W)', 'Degree clues (10° N · 20° W)', 'Sum clues: from your last X', 'Half-way riddles · 🐦 Snatch'];   // 🗺️ 🔗 gd-r3a: the 🪜 clue ladder on the level cards
 const OPEN_TO = LEVELS.length - 1;   // gd-r2: every level open for everyone (gd-r1 look test opened 🌱 🌿 ⭐ only)
-const WORLD_CARDS = [{k: 'play', icon: '🎮', name: 'STEAM Playground World', sub: 'one island per game'}, {k: 'real', icon: '🌍', name: 'Real World', sub: "Mira's old sailing chart", modes: ['scout', 'trail'], part: 'GridroneEarth'}, {k: 'avateer', icon: '🧳', name: 'Avateer World', sub: "Grandma Noi's garden journey", modes: ['scout', 'trail'], part: 'GridroneGarden'}];
+const WORLD_CARDS = [{k: 'play', icon: '🎮', name: 'STEAM Playground World', sub: 'one island per game'}, {k: 'real', icon: '🌍', name: 'Real World', sub: "Mira's old sailing chart", modes: ['scout', 'trail', 'post'], part: 'GridroneEarth'}, {k: 'avateer', icon: '🧳', name: 'Avateer World', sub: "Grandma Noi's garden journey", modes: ['scout', 'trail', 'post'], part: 'GridroneGarden'}];
 const MODE_GROUPS = [{k: 'scout', icon: '🧭', en: 'Scout', th: 'สำรวจ', c: '#1f7a8c'}, {k: 'treasure', icon: '🗺️', en: 'Treasure', th: 'ล่าสมบัติ', c: '#b45309'}, {k: 'logbook', icon: '📔', en: 'Logbook', th: 'สมุดบันทึก', c: '#7a4f24'}];   // gd-r3a: + 🗺️ Treasure · gd-r3b1: + 📔 Mira's Logbook
 const MODES = [{k: 'scout', g: 'scout', icon: '🛸', name: 'Scout Mission', type: 'A map game', sub: 'Spot the movers, radio their spots to HQ'},
   {k: 'trail', g: 'treasure', icon: '🗺️', name: 'Treasure Trail', type: 'A map hunt', sub: "Mira's bottles: each note gives the next spot → 🎁"},   // gd-r3a (GridroneTrail part)
   {k: 'chain', g: 'treasure', icon: '🔗', name: 'Chain Hunt', type: 'A Playground hunt', sub: 'Notes + game seals: beat a game to open the next note'},
   {k: 'expedition', g: 'logbook', icon: '🧭', name: 'Expedition', type: 'A map adventure', sub: "Mira's places: radio the spot, your scout rows there, you flag the orders 🚩"}];   // gd-r3b1 (GridronePlaces part)
-window.MODE_TYPE = {scout: 'A map game', trail: 'A map hunt', chain: 'A Playground hunt', expedition: 'A map adventure'};
+window.MODE_TYPE = {scout: 'A map game', trail: 'A map hunt', chain: 'A Playground hunt', expedition: 'A map adventure', post: 'A family bottle'};   // 💌 gd-r4c: 'post' is never on the mode list — the 📬 rack starts it
 const EXP_BLURB = ['Square pages (C 4)', 'Step pages (2 S · 3 W)', 'Degree pages (10° N · 20° W)', 'Sum pages: from the last place', 'Half-way riddles'];   // 🧭 gd-r3b1: the 🪜 clue ladder on the level cards
 const MOVER_ORDER = ['whale', 'raft', 'goat', 'turtle', 'bird', 'boat', 'flamingo', 'kite', 'sandbar'];   // gd-r2: the full set (pitch §5)
 const WORLD_PART = () => { const W = WORLD_CARDS.find(w => w.k === PICK.world); return W && W.part && !(W.modes && !W.modes.includes(PICK.mode)) ? W.part : null; };   /* 🌍 gd-r4a: a sheet in its own lazy part (GridroneEarth) */
-const PART_OF = mode => mode === 'trail' || mode === 'chain' ? 'GridroneTrail' : mode === 'expedition' ? 'GridronePlaces' : null;   // gd-r3b1: 🧭 Expedition = GridronePlaces (Test Harness/parts/Gridrone/places.js)
+const PART_OF = mode => mode === 'trail' || mode === 'chain' ? 'GridroneTrail' : mode === 'expedition' ? 'GridronePlaces' : mode === 'post' ? 'GridronePost' : null;   // gd-r3b1: 🧭 Expedition = GridronePlaces (Test Harness/parts/Gridrone/places.js)
 const PLACES_ON = () => !!(G && G.exp && window.GridronePlaces);   // 🌱 born split (gd-r3a): 🗺️ Treasure Trail + 🔗 Chain Hunt = GridroneTrail (Test Harness/parts/Gridrone/trail.js) · 🧭 Expeditions next (GridronePlaces)
 const TRAIL = () => !!(G && G.trail && window.GridroneTrail);
+const POST = () => !!(G && G.post && G.post.kind && window.GridronePost);   /* 💌 gd-r4c Family Post (GridronePost part: Test Harness/parts/Gridrone/post.js) */
 function partPrefetch(mode){ const f = PART_OF(mode); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f, ok => { if(ok && S.player && !G) renderSetup(); }); digPrefetch(mode); }
 /* 🌴 gd-r3b2: the Trail X dig lives in GridronePlaces — fetched beside the Trail, never waited for (no part = Pip finds the bottle like before) */
 function digPrefetch(mode){ if(PART_OF(mode) === 'GridroneTrail' && typeof GameParts !== 'undefined' && !GameParts.has('GridronePlaces')) GameParts.need('GridronePlaces', () => {}); }
@@ -82,9 +83,11 @@ function choosePlayer(name){
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.helpers = ls.get('helpers') !== '0';
   const lm = MODES.find(m => m.k === (MODE_LINK || ls.get('mode'))); PICK.mode = lm ? lm.k : 'scout'; partPrefetch(PICK.mode);   // gd-r3a: ?mode=trail|chain links + the last way played
-  try{ const hr = JSON.parse(localStorage.getItem('sp_gridrone_hunt:' + name) || 'null'); if(hr && (hr.done || hr.trail || hr.chain)) partPrefetch('trail'); }catch(e){}   // 🎨 Pip's paint + ▶ Continue live in the part
+  if(typeof GameParts !== 'undefined' && !GameParts.has('GridronePost')) GameParts.need('GridronePost', ok => { if(ok && S.player && !G) renderSetup(); });
+  if(typeof GameParts !== 'undefined' && !GameParts.has('GridroneRescue')) GameParts.need('GridroneRescue', () => {});   /* 🛟 gd-r5a: PAN-PAN sea rescue calls (fetched for everyone, never waited for — no part = the R2 🆘 raft like before) */   /* 💌 gd-r4c: the 📬 rack chip (small, fetched for everyone) */
+  try{ const hr = JSON.parse(localStorage.getItem('sp_gridrone_hunt:' + name) || 'null'); if((hr && (hr.done || hr.trail || hr.chain)) || (window.GridroneDaily && GridroneDaily.earned(name, ((S.gdDaily || {}).days || {})[name]))) partPrefetch('trail'); }catch(e){}   /* 🎨 gd-r6c: the Airmail paint lives in the Trail part too */   // 🎨 Pip's paint + ▶ Continue live in the part
   $('who-name').textContent = name; renderSetup(); showScreen('menu');
-  if(MODE_LINK) startSetup(); else openCover();
+  if(MODE_LINK === 'signal') flySignal(); else if(MODE_LINK) startSetup(); else openCover();   // 📡 gd-r4d: ?mode=signal (🏠 Dashboard telegram) flies straight to today's signal
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
@@ -97,6 +100,26 @@ function openCover(){
       onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
   Cover.show();
 }
+/* 📡 gd-r4d Daily signal (GridroneDaily): ONE telegram a day for the whole family (the SERVER's day) · tier by age (🌱 square · ⭐ coordinates · 🔥 riddle, the kid can switch) ·
+   🛸 Fly there = a 💌 Family Post find with its own ending (GridronePost.hunt) · first find of the day saves a "📡 Daily signal <day> · <tier>" Scores row (cleared: false) → the 📮 stamp */
+function sigDay(){ const d = S.gdDaily && S.gdDaily.today; if(d) return d; const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+function sigTier(){ const k = ls.get('sigTier'); return k === 'sq' || k === 'xy' || k === 'riddle' ? k : GridroneDaily.tierFor(S.age); }
+function sigMine(){ const d = S.gdDaily; return !!(d && d.today === sigDay() && (d.fam || []).some(f => f.name === S.player)); }
+function renderSignal(){ const host = $('gd-signal'); if(!host || !window.GridroneDaily || !S.player) return; const d = S.gdDaily || {};
+  GridroneDaily.mount(host, {day: sigDay(), me: S.player, tier: sigTier(), fam: d.today === sigDay() ? d.fam || [] : [], runs: d.runs || {}, days: (d.days || {})[S.player] || [], players: S.players.map(p => p.Name), book: true,
+    onTier: k => { UISound.play('pop'); ls.set('sigTier', k); renderSignal(); }, onFly: k => flySignal(k)}); }
+function flySignal(tier){ tier = tier || sigTier(); const c = GridroneDaily.dailyClue(sigDay()); UISound.play('pop');
+  const b = {signal: true, story: true, from: 'Pip', world: c.sheet, lat: c.spot.lat, lon: c.spot.lon, tier, lvl: c.lvl[tier], clue: c.clue[tier], icon: c.prize.icon, place: c.spot.name, day: c.day};
+  const go = () => GridronePost.hunt(b, {onFound: signalFound});
+  if(window.GridronePost) return go(); if(typeof GameParts === 'undefined') return; GameParts.need('GridronePost', ok => { if(ok) go(); else UI.toast('📡 Could not tune the radio — try again', 'err'); }); }
+function signalFound(b){ const again = sigMine(), day = b.day, me = S.player, t = new Date(), hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  if(!again){ const d = S.gdDaily || (S.gdDaily = {today: day, fam: [], runs: {}, days: {}}); if(d.today !== day){ d.today = day; d.fam = []; }
+    d.fam = (d.fam || []).concat([{name: me, t: hhmm, tier: b.tier}]); d.days = d.days || {}; const mine = (d.days[me] || []).concat([day]); d.days[me] = mine;
+    let run = 0, k = new Date(day + 'T12:00:00Z'); const has = new Set(mine); while(has.has(k.toISOString().slice(0, 10)) && run < 400){ run++; k.setUTCDate(k.getUTCDate() - 1); } d.runs = Object.assign({}, d.runs, {[me]: run});
+    saveWin(b.lvl, {cleared: false, stars: 3, score: 0, timeSec: Math.max(1, Math.round(G ? G.t : 1)), theme: '📡 Daily signal ' + day + ' · ' + b.tier, stats: {signals: 1, games: 1}}); }
+  if(G) setPaused(true, 'note'); const d = S.gdDaily || {};
+  const ov = GridroneDaily.found({day, me, tier: b.tier, fam: d.fam || [], runs: d.runs || {}, days: (d.days || {})[me] || [], again, onClose: () => { if(G){ G.over = true; } backToMenu(); }});
+  if(ov && ov.mile && typeof GameParts !== 'undefined') GameParts.need('GridroneTrail', ok => { if(ok && window.GridroneTrail && GridroneTrail.wear) GridroneTrail.wear(GridroneDaily.PAINT.k); }); }   // 🎨 gd-r6c: a full 📮 stamp page = Pip puts on the Airmail paint
 function renderSetup(){
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); if(!WORLD_PART() && WORLD_CARDS.some(w => w.k === PICK.world && w.modes)) PICK.world = 'play'; partPrefetch(k); renderSetup(); return false; }});
   const mb = $('map-list'); mb.innerHTML = '';
@@ -116,7 +139,10 @@ function renderSetup(){
   const hp = document.createElement('button'); hp.className = 'sp-btn sp-secondary chip'; hp.id = 'opt-helpers'; hp.setAttribute('data-sound', 'pop');
   hp.onclick = () => { PICK.helpers = !PICK.helpers; ls.set('helpers', PICK.helpers ? 1 : 0); markPicks(); }; ob.appendChild(hp);
   if(window.GridroneTrail){ GridroneTrail.paintChip(ob); if(PART_OF(PICK.mode) === 'GridroneTrail'){ const rb = document.createElement('div'); rb.className = 'gt-resume'; rb.id = 'gt-resume'; ob.appendChild(rb); GridroneTrail.setup(rb); } }
-  if(window.GridronePlaces && PICK.mode === 'expedition'){ const rb = document.createElement('div'); rb.className = 'gt-resume'; rb.id = 'gt-resume'; ob.appendChild(rb); GridronePlaces.setup(rb); }   // 📔 ▶ Continue logbook (gd-r3b1)   // 🎨 Pip paints · ▶ Continue hunt (gd-r3a)
+  if(window.GridronePlaces && PICK.mode === 'expedition'){ const rb = document.createElement('div'); rb.className = 'gt-resume'; rb.id = 'gt-resume'; ob.appendChild(rb); GridronePlaces.setup(rb); }
+  if(window.GridronePost) GridronePost.setup(ob);   // 💌 gd-r4c: 📬 Family Post — Mira's letter rack
+  renderSignal();   // 📡 gd-r4d: today's telegram on top of the table
+  // 📔 ▶ Continue logbook (gd-r3b1)   // 🎨 Pip paints · ▶ Continue hunt (gd-r3a)
   markPicks();
 }
 function markPicks(){
@@ -226,7 +252,7 @@ function drawBalcony(t){ const w = av.width, h = av.height; ga.setTransform(1, 0
   ga.beginPath(); ga.arc(rx + w * 0.06, ry + h * 0.07, w * 0.03, 0, 7); ga.fill(); ga.fillStyle = '#e8b04b'; ga.fillRect(rx + w * 0.12, ry + h * 0.04, w * 0.09, h * 0.06); }
 
 /* ================= the game ================= */
-function newMover(i){ const sos = G.L.sos && G.spawned >= G.L.onScreen && !G.movers.some(x => x.sos && !x.gone) && G.spawned % 3 === 0;   /* 🆘 every 3rd new mover at 🔥 💀 = a raft drifting to the rocks */
+function newMover(i){ const sos = G.L.sos && !G.rq && G.spawned >= G.L.onScreen && !G.movers.some(x => x.sos && !x.gone) && G.spawned % 3 === 0;   /* 🆘 every 3rd new mover at 🔥 💀 = a raft drifting to the rocks */
   const MO = G.world.movers || MOVER_ORDER, kind = sos ? 'raft' : MO[((G.kindN = (G.kindN || 0) + 1) - 1 + G.seed) % MO.length]   /* an 🆘 raft never takes another mover's turn */, lane = G.world.lanes[kind] || G.world.box;   /* 🌍 gd-r4a: a world may bring its own movers + real paths (G.world.movers) */
   const m = ENG.mover(kind, G.seed * 13 + G.spawned * 7 + 1, lane, {speed: G.L.speed}); G.spawned++;
   const o = {id: G.spawned, kind, m, p: m.at(G.t), trail: [], born: G.t, gone: 0};
@@ -244,7 +270,8 @@ function startGame(lvl){
   G = {lvl, L, world, grid, seed, t: 0, last: performance.now(), pz: {}, paused: false, over: false, busy: false, planet: false, right: 0, wrong: 0, streak: 0, best: 0,
     movers: [], pins: [], spawned: 0, lock: null, fx: [], bubbles: [], call: L.grid === 'letters' ? {a: 'C', b: 3} : (c => ({a: c.a, b: c.b}))(ENG.cellOf(grid, world.hq.lat, world.hq.lon)) /* gd-r4a: the radio starts on HQ's lines (0° · 0° on 🎮, 10° N · 100° E on 🌍) */, act: null, fly: null,
     me: {name: S.player, av: myAvatar()}, helpers: PICK.helpers, sosSaved: 0, sosLost: 0, decoys: [], clouds: null, cl: [], warned: {}};
-  document.body.classList.remove('gt-on', 'ge-on', 'ge-ord-on'); ['gt-note', 'gt-dim', 'gt-tag', 'ge-log', 'ge-ord', 'ge-dim', 'ge-tag'].forEach(id => { const e = $(id); if(e) e.remove(); });
+  if(window.GridroneRescue) GridroneRescue.start();   /* 🛟 gd-r5a: the round's queue of PAN-PAN calls (G.rq) — the 🛶 raft event takes over the R2 🆘 raft */
+  document.body.classList.remove('gt-on', 'ge-on', 'ge-ord-on'); ['gt-note', 'gt-dim', 'gt-tag', 'ge-log', 'ge-ord', 'ge-dim', 'ge-tag', 'gp-tag'].forEach(id => { const e = $(id); if(e) e.remove(); });
   const n = hunt ? 0 : L.onScreen; for(let i = 0; i < n; i++) G.movers.push(newMover(i));
   if(L.clouds) G.clouds = ENG.clouds(seed, world.box, L.step === 1 ? 6 : 5);
   if(L.decoys) G.decoys = makeDecoys();
@@ -252,7 +279,7 @@ function startGame(lvl){
   BAR.level(L.emoji + ' ' + L.name + ' · ' + world.icon + ' ' + world.name.replace('STEAM ', ''), L.hardcore ? 'hc' : ''); BAR.score(0);
   showScreen('play'); BAR.fit(); layout(); padShow(); hud();
   G.mood = startMood(); act('launch', 0.45);
-  if(hunt){ if(part === 'GridronePlaces') GridronePlaces.start(); else GridroneTrail.start(PICK.mode); hud(); G.last = performance.now(); rafId = requestAnimationFrame(loop); return; }
+  if(hunt){ if(part === 'GridronePost') GridronePost.start(); else if(part === 'GridronePlaces') GridronePlaces.start(); else GridroneTrail.start(PICK.mode); hud(); G.last = performance.now(); rafId = requestAnimationFrame(loop); return; }
   mira(L.grid === 'letters' ? '📻 Mira: Pip is up! Tap something that moves, then read its ROW letter and COLUMN number.' : L.grid === 'steps' ? '📻 Mira: Count the steps from the gold middle lines — up-down first, then across.'
     : L.ahead ? '🌙 Mira: Lantern night. Exact degrees — and HQ looks 2 s after you call, so call where it WILL be. Mind the look-alikes!'
     : L.clock ? '🌥️ Mira: Windy afternoon! Clouds hide some movers. Pin ' + L.goal + ' before the sun sets ⏱' : '📻 Mira: Read the nearest lines — latitude first (N / S), then longitude (E / W).');
@@ -266,6 +293,8 @@ function sendCall(){ if(!G || G.over || G.busy || G.planet) return; G.busy = tru
   if(G.L.ahead) mira('📻 HQ: Copy ' + callLabel(G.call) + ' — looking in 2 s…'); }
 /* 💀 HQ looks `ahead` s after the call (ENG.hitAt, a ½ s window) — every other level checks the spot right away */
 function resolveCall(call, t0){ const grid = G.grid, L = G.L; let hit = null;
+  if(G.post && window.GridronePost && GridronePost.resolve(call, t0)){ hud(); G.busy = false; $('gd-send').disabled = false; return; }
+  if(G.rq && window.GridroneRescue && GridroneRescue.resolve(call, t0)){ hud(); G.busy = false; $('gd-send').disabled = false; return; }   /* 🛟 a PAN-PAN call: the rescue sets off (gd-r5a) */   /* 💌 a bottle: mark / find / a 🆘 story bottle (gd-r4c) */
   if(TRAIL() && GridroneTrail.resolve(call, t0)){ hud(); G.busy = false; $('gd-send').disabled = false; return; }   /* 🗺️ 🔗 the hunt takes the call (gd-r3a) */
   if(PLACES_ON() && GridronePlaces.resolve(call, t0)){ hud(); G.busy = false; $('gd-send').disabled = false; return; }   /* 🧭 the scout sets off (gd-r3b1) */
   const live = G.movers.filter(m => !m.gone), order = G.lock && !G.lock.gone && !G.lock.decoy ? [G.lock].concat(live.filter(m => m !== G.lock)) : live;
@@ -291,8 +320,8 @@ function hintText(call, ck){ const L = G.L, a = L.grid === 'letters' ? 'row ' + 
   if(ck.hint.lon) bits.push((bits.length ? 'And ' : 'We checked ') + b + ' — is it more ' + (ck.hint.lon === 'east' ? 'East ➡' : 'West ⬅') + '?');
   if(!bits.length) bits.push('So close — look again!'); if(ck.latOk && !ck.lonOk) bits.unshift('✅ ' + (L.grid === 'letters' ? 'Row' : 'Latitude') + ' is right!'); if(ck.lonOk && !ck.latOk) bits.unshift('✅ ' + (L.grid === 'letters' ? 'Column' : 'Longitude') + ' is right!');
   return bits.join(' '); }
-function scoreNow(){ return Math.round(ENG.score(G.right, G.wrong, G.lvl) + 150 * G.sosSaved); }
-function hud(){ BAR.score(scoreNow()); if(TRAIL()) return GridroneTrail.hud(); if(PLACES_ON()) return GridronePlaces.hud(); BAR.count('spots', '📍', G.right + '/' + G.L.goal, 'Spots radioed to HQ'); $('gd-hq').textContent = '📍 HQ ' + G.right + '/' + G.L.goal; }
+function scoreNow(){ return Math.round(ENG.score(G.right, G.wrong, G.lvl) + 150 * G.sosSaved + (G.rq && window.GridroneRescue ? GridroneRescue.bonus() : 0)); }   /* 🛟 +100 a rescue (🔥 💀: +150 via sosSaved) */
+function hud(){ BAR.score(scoreNow()); if(POST() && GridronePost.hud()) return; if(TRAIL()) return GridroneTrail.hud(); if(PLACES_ON()) return GridronePlaces.hud(); BAR.count('spots', '📍', G.right + '/' + G.L.goal, 'Spots radioed to HQ'); $('gd-hq').textContent = '📍 HQ ' + G.right + '/' + G.L.goal; }
 function loop(now){
   if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
   if(!G.paused){ G.t += dt;
@@ -301,6 +330,7 @@ function loop(now){
     if(G.clouds) G.cl = G.clouds.at(G.t);
     G.movers.forEach(m => { if(m.gone) return; m.p = m.m.at(G.t); m.hid = G.cl.length && ENG.hidden(G.cl, m.p.lat, m.p.lon); if(!m.lt || G.t - m.lt > 0.6){ m.lt = G.t; m.trail.push([m.p.lat, m.p.lon]); if(m.trail.length > 7) m.trail.shift(); } });
     if(!G.over) tickMission();
+    if(G.rq && window.GridroneRescue) GridroneRescue.tick();   /* 🛟 calls come in · rings run · the rescue beats (gd-r5a) */
     if(G.act && G.act.run){ const f = G.act.run.at(G.t + 1e-7); if(f.done) G.act = null; }   /* the act first: the radio's SPEAK contact lands in this tick, then HQ answers */
     if(G.pending && G.t >= G.pending.at){ const pd = G.pending; G.pending = null; if(!G.over) resolveCall(pd.call, pd.t0); else { G.busy = false; } }
     moodTick(); }
@@ -371,6 +401,8 @@ function drawView(t){ const s = V.s; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); c
     g.fillStyle = '#fff'; g.strokeStyle = MAPS.COL.ink; g.lineWidth = 2; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 13, w, 26, 12) : g.rect(x - w / 2, y - 13, w, 26); g.fill(); g.stroke(); g.fillStyle = MAPS.COL.ink; g.fillText(b.text, x, y + 1); g.globalAlpha = 1; });
   if(TRAIL()) GridroneTrail.draw(t);   /* 🗺️ the red route · X marks · 🔒 sealed islands · 🎁 chest (gd-r3a) */
   if(PLACES_ON()) GridronePlaces.draw(t);   /* 🧭 Mira's places · the scout + the Inkpot · wake / boot prints · Pip's eye (gd-r3b1) */
+  if(G.post && window.GridronePost) GridronePost.draw(t);
+  if(G.rq && window.GridroneRescue) GridroneRescue.draw(t);   /* 🛟 the call on the sea · its ring · the rescue beats · 🆘 edge arrow (gd-r5a) */   /* 💌 the glowing square · the marked spot · the bottle toss + dig-up · 🆘 story bottles (gd-r4c) */
   drawPip(t); drawLook(); drawRulers();
 }
 function drawLook(){ const s = V.s;
@@ -467,11 +499,12 @@ function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(
 function leavePlay(){
   if(!G || G.over){ backToMenu(); return; }
   setPaused(true, 'leave');
-  UI.confirm({icon: '◀', title: TRAIL() ? 'Leave this hunt?' : PLACES_ON() ? 'Leave this expedition?' : 'Leave this mission?', body: TRAIL() ? 'The hunt is saved — ▶ Continue it any time.' : PLACES_ON() ? 'The logbook is saved — ▶ Continue it any time.' : 'Your pins so far will be saved.', okText: 'Leave', cancelText: 'Keep flying'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
+  UI.confirm({icon: '◀', title: POST() && G.post.b && G.post.b.signal ? 'Leave the signal?' : POST() ? 'Leave the bottle?' : TRAIL() ? 'Leave this hunt?' : PLACES_ON() ? 'Leave this expedition?' : 'Leave this mission?', body: POST() && G.post.b && G.post.b.signal ? 'It keeps beeping until midnight — fly again from Pip\'s 📡 telegram.' : POST() ? 'It waits on Mira\'s desk — fly again any time from 📬 Family Post.' : TRAIL() ? 'The hunt is saved — ▶ Continue it any time.' : PLACES_ON() ? 'The logbook is saved — ▶ Continue it any time.' : 'Your pins so far will be saved.', okText: 'Leave', cancelText: 'Keep flying'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
 }
-function backToMenu(){ stopMood(); document.body.classList.remove('gd-planet-on', 'gt-on', 'ge-on', 'ge-ord-on'); ['gt-note', 'gt-dim', 'gt-tag', 'ge-log', 'ge-ord', 'ge-dim', 'ge-tag'].forEach(id => { const e = $(id); if(e) e.remove(); }); if(window.GridronePlanet && GridronePlanet.isOpen()) try{ GridronePlanet.close(); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ if(window.GridronePost) GridronePost.left(); if(window.GridroneRescue) GridroneRescue.left(); stopMood(); document.body.classList.remove('gd-planet-on', 'gt-on', 'ge-on', 'ge-ord-on'); ['gt-note', 'gt-dim', 'gt-tag', 'ge-log', 'ge-ord', 'ge-dim', 'ge-tag'].forEach(id => { const e = $(id); if(e) e.remove(); }); if(window.GridronePlanet && GridronePlanet.isOpen()) try{ GridronePlanet.close(); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
+  if(POST()) return GridronePost.finish(quiet);   /* 💌 a bottle saves nothing on Scores (gd-r4c) */
   if(TRAIL()) return GridroneTrail.finish(quiet);   /* 🗺️ 🔗 the hunt saves its own way (gd-r3a) */
   if(PLACES_ON()) return GridronePlaces.finish(quiet);   /* 🧭 the logbook saves its own way (gd-r3b1) */
   if(!G || G.done) return; G.done = true; G.over = true; const thisGame = G, L = G.L, secs = Math.max(1, Math.round(G.t)), cleared = !!G.cleared;
@@ -486,7 +519,7 @@ function finishGame(quiet){
     GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🗺️' : GAME_ICON,
       title: cleared ? 'The chart is coming back!' : G.timeUp ? 'The sun went down 🌇' : 'Mission paused', sub: cleared ? 'You radioed ' + G.right + ' spots to HQ — Mira pinned them all!' : 'You radioed ' + G.right + ' of ' + L.goal + (G.timeUp ? ' — fly again before sunset!' : ''), stars: cleared ? stars : null,
       steps: GAME_STEPS, misses: G.wrong, first: firstClear,
-      score, stats: [['📍', G.right + ' right'], ['🤔', G.wrong + ' look-agains'], ['🔥', 'best ' + G.best + ' in a row'], ['⏱', secs + ' s']].concat(L.sos ? [['🆘', G.sosSaved + (G.sosSaved === 1 ? ' raft saved' : ' rafts saved')]] : []),
+      score, stats: [['📍', G.right + ' right'], ['🤔', G.wrong + ' look-agains'], ['🔥', 'best ' + G.best + ' in a row'], ['⏱', secs + ' s']].concat(G.rq && window.GridroneRescue ? GridroneRescue.rows() : L.sos ? [['🆘', G.sosSaved + (G.sosSaved === 1 ? ' raft saved' : ' rafts saved')]] : []),
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } : null, nextText: 'Next level ▶'});
@@ -497,7 +530,7 @@ function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY)
 function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
 function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
 function saveWin(lvlIdx, extra, tries){
-  tries = tries || 0; const name = S.player;
+  tries = tries || 0; const name = S.player; if(!tries && G && G.rq && window.GridroneRescue && extra.stats) Object.assign(extra.stats, GridroneRescue.stats());   /* 🛟 gd-r5a: rescues ride every way's save */
   const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
   google.script.run.withSuccessHandler(res => {
       const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
@@ -523,7 +556,7 @@ function boot(){
   UI.loading(GAME_ID);
   google.script.run.withSuccessHandler(d => {
       UI.loaded();
-      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.gdDaily = d.gdDaily || null;   // 📡 gd-r4d
       UISound.applySettings(S.settings);
       const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
       lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});

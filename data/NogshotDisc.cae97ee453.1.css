@@ -1,0 +1,43 @@
+
+  /* 🧺 the picnic basket (3 tins) + the tilt rail (3 tins on a fence rail) — Knot's pie-day picnic: gingham · tin · apples · chalk */
+  .dg-hud{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:72;display:flex;gap:8px;align-items:flex-end;pointer-events:none;}
+  .dg-hud.dg-off{display:none;}
+  .dg-bask,.dg-rail{pointer-events:auto;display:flex;gap:4px;padding:5px 7px 6px;border-radius:12px;position:relative;}
+  .dg-bask{background:repeating-linear-gradient(90deg,#C98B4A 0 6px,#B07534 6px 12px);border:3px solid #7A4A22;box-shadow:0 3px 0 rgba(0,0,0,.28);}
+  .dg-bask::before{content:'';position:absolute;left:10%;right:10%;top:-16px;height:22px;border:4px solid #7A4A22;border-bottom:none;border-radius:40px 40px 0 0;}
+  .dg-rail{background:linear-gradient(180deg,#A8743F 0 30%,transparent 30%),linear-gradient(180deg,transparent 70%,#8A5A2E 70%);border-radius:6px;padding:4px 6px 10px;}
+  .dg-t{width:52px;height:52px;border:none;border-radius:12px;background:repeating-conic-gradient(#E8473A 0 25%,#FFF6EA 0 50%) 0 0/14px 14px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.75),0 2px 0 rgba(0,0,0,.25);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:0;font:800 .58rem 'Fredoka',SPThai,sans-serif;color:#3A2A1E;}
+  .dg-t svg{width:40px;height:30px;display:block;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25));}
+  .dg-t i{font-style:normal;background:#FFF6EA;border-radius:6px;padding:0 4px;line-height:1.15;}
+  .dg-t.on{transform:translateY(-6px) scale(1.08);box-shadow:inset 0 0 0 3px #FFE066,0 0 0 3px #FFE066,0 6px 10px rgba(0,0,0,.3);}
+  .dg-t.lock{opacity:.35;filter:grayscale(.8);pointer-events:none;}
+  .dg-rail .dg-t{background:linear-gradient(180deg,#DCE6EE,#B8C6D2);width:46px;height:46px;}
+  .dg-crate{position:absolute;right:calc(10px + env(safe-area-inset-right));top:64px;z-index:71;pointer-events:none;padding:3px 10px 4px;border-radius:6px;
+    background:repeating-linear-gradient(0deg,#C9955A 0 9px,#B9844A 9px 11px);border:2px solid #6E4522;color:#FFF6EA;font:400 1rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.05em;text-shadow:0 2px 0 #6E4522;}
+  .dg-crate small{display:block;font:800 .62rem 'Fredoka',SPThai,sans-serif;letter-spacing:0;text-shadow:none;color:#FFE9C8;}
+  /* 🥧 the result card = Knot's pie, one slice a hole */
+  .dg-card{max-width:520px;margin:8px auto 6px;padding:12px 14px 12px;border-radius:18px;color:#3A2A1E;font-family:'Fredoka',SPThai,sans-serif;
+    background:repeating-conic-gradient(#E8473A 0 25%,#FFF6EA 0 50%) 0 0/22px 22px;box-shadow:0 4px 0 rgba(0,0,0,.2);position:relative;}
+  .dg-card .in{background:#FFF8EE;border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;}
+  .dg-card .tt{grid-column:1/-1;font:400 1.25rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.05em;color:#8A3A22;}
+  .dg-card .tt small{font:700 .78rem 'Fredoka',SPThai,sans-serif;color:#7A5A44;letter-spacing:0;margin-left:6px;}
+  .dg-card svg.pie{width:150px;height:150px;display:block;}
+  .dg-card .rows{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:.9rem;}
+  .dg-card .rows b{font:400 1.6rem 'Luckiest Guy','Fredoka',sans-serif;color:#8A3A22;letter-spacing:.04em;}
+  .dg-card .say{grid-column:1/-1;font-weight:800;font-size:.95rem;color:#5A3A22;}
+  .dg-card .key{display:flex;gap:10px;font-size:.72rem;font-weight:700;color:#7A5A44;flex-wrap:wrap;}
+  .dg-card .key span{display:inline-flex;align-items:center;gap:3px;} .dg-card .key i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1.5px solid #6E4522;}
+  /* 🎪 setup: the gingham picnic cloth + pie-slice sizes */
+  .dg-panel{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:repeating-conic-gradient(#E8473A 0 25%,#FFF6EA 0 50%) 0 0/18px 18px;}
+  .dg-panel .in{background:#FFF8EE;border-radius:10px;padding:6px 10px;font:700 .85rem 'Fredoka',SPThai,sans-serif;color:#5A3A22;flex:1;}
+  .dg-panel svg{width:54px;height:54px;flex:0 0 auto;}
+  /* 🥧 nog-r6a setup sizes = pie slices on the picnic cloth · the noon pie break (between rows 4 and 5 of the Orchard Nine) */
+  .nd-on .dg-cloth{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:16px;background:repeating-conic-gradient(#E8473A 0 25%,#FFF6EA 0 50%) 0 0/20px 20px;}
+  .dg-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .dg-sizes .map{background:#FFF8EE;border:3px solid #E9BC74;border-radius:14px;padding:6px 4px;color:#5A3A22;font-family:'Fredoka',SPThai,sans-serif;min-height:0;}
+  .dg-sizes .map svg{width:52px;height:52px;display:block;margin:0 auto;}
+  .dg-sizes .map .nm{font:400 .95rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.04em;color:#8A3A22;}
+  .dg-sizes .map .sub{font-size:.68rem;font-weight:700;color:#7A5A44;}
+  .dg-noon{display:flex;align-items:center;gap:8px;justify-content:center;margin:4px 0;font:400 1rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.05em;color:#8A3A22;}
+  .dg-noon svg{width:46px;height:46px;}

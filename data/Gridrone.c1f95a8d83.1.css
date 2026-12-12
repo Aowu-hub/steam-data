@@ -77,6 +77,20 @@
   body.gd-story .top-btn{background:#f3e6c4 !important;color:#2b2116 !important;border:2px solid #2b2116}
   @media (max-width:560px){ body.gd-story #scr-menu{margin-left:8px;margin-right:8px;padding-left:12px;padding-right:12px} body.gd-story #scr-menu:before{width:54px;height:54px} }
   /* 🎨 gd-r3b1 END */
+  /* 📡 gd-r4d START — the Daily signal telegram on Mira's chart table + 🎨 the result card = Mira's HQ report (Story UI: setup was gd-r3b1, result card now)
+     📖 Pip prints the morning signal on telegram tape at the lighthouse; a finished flight is written up on an HQ report page with a brass pin. */
+  #gd-signal{margin:4px 0 2px} #gd-signal:empty{display:none}
+  body.gd-story #gd-signal .gds{transform:rotate(-.6deg)}
+  body.gd-story #result-card{background:repeating-linear-gradient(180deg,transparent 0 25px,rgba(31,122,140,.13) 25px 26px),#f3e6c4 !important;border:3px solid #2b2116 !important;border-radius:6px 6px 16px 16px !important;
+    box-shadow:0 6px 0 #b8925a,0 16px 32px rgba(0,0,0,.35) !important;position:relative;color:#2b2116}
+  body.gd-story #result-card:before{content:'';position:absolute;left:50%;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#c99a2e 55%,#7a5a1a);border:2px solid #2b2116;z-index:2}
+  body.gd-story #result .gf-rc h2{color:#2b2116 !important} body.gd-story #result .gf-rc .gf-r-sub{color:#6a5232 !important;font-style:italic}
+  body.gd-story #result .gf-rc .gf-r-stats span{background:#fffaf0 !important;border:2px solid rgba(43,33,22,.3);color:#2b2116 !important}
+  body.gd-story #result .gf-rc .gf-r-score{color:#8b2e1e !important}
+  body.gd-story #result .gf-rc{--gf-rc-bg:#f3e6c4 !important} body.gd-story #result .gf-rc .gf-r-btns{background:#f3e6c4 !important}
+  body.gd-story #result .gf-r-btns .sp-secondary{background:#fffaf0 !important;border:2px solid #2b2116 !important;color:#2b2116 !important;box-shadow:0 3px 0 rgba(43,33,22,.3) !important}
+  body.gd-story #result .gf-r-btns .sp-primary{background:linear-gradient(180deg,#f2cf6b,#c99a2e) !important;border:2px solid #2b2116 !important;color:#2b2116 !important;box-shadow:0 4px 0 #6b4a12 !important}
+  /* 📡 gd-r4d END */
   /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
   #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
   .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
