@@ -1,6 +1,9 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
+  "ImaWord.179e8cfe00.1.css": "2026-12-13T05:19:25.052Z",
+  "ImaWord.179e8cfe00.2.js": "2026-12-13T05:19:25.052Z",
+  "ImaWord.179e8cfe00.3.js": "2026-12-13T05:19:25.052Z",
   "ImaWord.35874cbb31.1.css": "2026-12-13T04:03:59.519Z",
   "ImaWord.35874cbb31.2.js": "2026-12-13T04:03:59.519Z",
   "ImaWord.35874cbb31.3.js": "2026-12-13T04:03:59.519Z",
@@ -8,6 +11,7 @@
   "ImaWord.6f24fa1dbe.2.js": "2026-12-13T03:22:06.568Z",
   "ImaWord.6f24fa1dbe.3.js": "2026-12-13T03:22:06.568Z",
   "ImaWordArt.e9489b5349.1.js": "2026-12-13T04:03:59.519Z",
+  "ImaWordMash.15c9f805d1.1.js": "2026-12-13T05:19:25.052Z",
   "ImaWordMash.cd5170875f.1.js": "2026-12-13T04:03:59.519Z"
  }
 }
