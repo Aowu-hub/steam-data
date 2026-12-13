@@ -134,6 +134,7 @@
   .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
   .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
 
+/* 🃏 iw-r17: Word Book stickers */ .wpd-chip img.iw-chip-stk{width:34px;height:34px;object-fit:contain;margin:-4px 0 -4px -6px;flex:none;} .wpd-pic img.iw-card-stk{display:block;width:min(150px,36vw);height:min(150px,36vw);object-fit:contain;margin:0 auto;} @media (max-height:420px){ .wpd-pic img.iw-card-stk{width:84px;height:84px;} }
 /* 🎨 iw-st1 START — story skin (Story UI rule, Aowu 2026-12-11 23:16) · story skin wins over the player's look here
    📖 Story: ImaWord's sticker book — in Mixo's inventor lab every word you make is a new sticker; two picture stickers CLAP together into one word sticker and you stick it in your book (📖 My words). 🦝 Jumbles tries to mix the letters up.
    🌱 Origin: a kid's sticker album on the lab table — cream dotted pages, a spiral binding, washi-tape labels, die-cut stickers with a white edge and a peeling corner, photo corners holding each page · ⏳ the moment a new sticker gets stuck in

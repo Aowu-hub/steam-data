@@ -356,6 +356,8 @@ var IwArt = (function(){
   const drawn = w => !!(w && DRAW[String(w).toUpperCase()]);
   // ✏️ IwArt.part(g, ch, word, x, y, size[, alpha]) — the word's own drawing when it has one, else the centred emoji (IwArt.pic)
   function part(g, ch, w, x, y, size, alpha){
+    const st = w && window.IwMash && IwMash.clueOf ? (IwMash.clueOf(w) || (IwMash.stickerOf && IwMash.stickerOf(w))) : null;  // 🖼️ iw-r18: a clue word with only a Ta-da sticker (TULIP, KITTEN …) uses it   // 🃏 iw-r16: Aowu's Gemini clue-card sticker wins once loaded (else the drawing / emoji below)
+    if(st){ if(!(size > 0.5)) return; const a0 = g.globalAlpha, q = size * 1.2; if(alpha != null) g.globalAlpha = a0 * alpha; g.drawImage(st, x - q / 2, y - q / 2, q, q); g.globalAlpha = a0; return; }
     const d = w && DRAW[String(w).toUpperCase()];
     if(!d) return pic(g, ch, x, y, size, alpha);
     if(!(size > 0.5)) return;
