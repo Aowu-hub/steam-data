@@ -1,0 +1,31 @@
+
+.csp-hud{position:absolute;inset:0;pointer-events:none;z-index:4;font-family:inherit;--brass:#C99A3E;--brass2:#7A5A1E;--paper:#F6ECD2;--ink:#3A2810;--leather:#5A3A22}
+.csp-hud.lens .csp-roam,.csp-hud.lens .csp-page{display:none}
+.csp-cam{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));width:82px;height:82px;border-radius:50%;pointer-events:auto;cursor:pointer;
+ border:3px solid var(--brass);background:radial-gradient(circle at 50% 40%,#7A5236,var(--leather) 62%,#2E1C0E);box-shadow:0 4px 0 #24160C,inset 0 0 0 5px rgba(0,0,0,.25);display:grid;place-items:center}
+.csp-cam i{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#BFD8F0,#2C4A68 46%,#0E1A28 70%);border:4px solid var(--brass);box-shadow:0 0 0 2px #24160C}
+.csp-cam b{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;color:var(--paper);text-shadow:0 1px 2px #000;letter-spacing:.06em}
+.csp-cam.glow{animation:cspGlow 1.2s ease-in-out infinite}@keyframes cspGlow{50%{box-shadow:0 4px 0 #24160C,0 0 0 8px rgba(255,214,110,.55)}}
+.csp-crouch{position:absolute;right:calc(112px + env(safe-area-inset-right,0px));bottom:calc(40px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:14px;pointer-events:auto;cursor:pointer;
+ border:2px solid var(--brass);background:linear-gradient(#6A4A2E,#3A2414);color:var(--paper);font-size:24px;box-shadow:0 3px 0 #24160C;display:grid;place-items:center}
+.csp-crouch.on{background:linear-gradient(#FFE6A0,var(--brass));color:var(--ink)}
+.csp-comp{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;
+ background:radial-gradient(circle,#FBF3DE 0 56%,#E9D7A8 57% 62%,var(--brass) 63% 74%,var(--brass2) 75%);box-shadow:0 3px 0 #24160C}
+.csp-comp:after{content:'';position:absolute;left:-10px;right:-10px;top:30px;height:24px;z-index:-1;border-radius:6px;background:linear-gradient(#6A4A2E,#3A2414)}
+.csp-rose,.csp-clue{position:absolute;inset:0;transition:transform .12s linear}
+.csp-rose span{position:absolute;left:50%;top:50%;font-size:10px;font-weight:900;color:var(--ink);transform:translate(-50%,-50%)}
+.csp-clue i{position:absolute;left:50%;top:16px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:26px solid #2E9E5B;transform:translateX(-50%);filter:drop-shadow(0 1px 0 #1D5E36)}
+.csp-clue.off{opacity:0}
+.csp-comp em{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2px var(--brass2)}
+.csp-move{position:absolute;left:calc(104px + env(safe-area-inset-left,0px));bottom:calc(40px + env(safe-area-inset-bottom,0px));padding:5px 10px 6px;border-radius:9px;background:var(--paper);color:var(--ink);font-weight:900;font-size:13px;
+ box-shadow:0 2px 0 rgba(0,0,0,.25);transform:rotate(-1.5deg)}
+.csp-move u{display:block;text-decoration:none;font-size:11px;letter-spacing:1px}
+.csp-page{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));padding:6px 10px 7px 8px;border-radius:6px;background:var(--paper);color:var(--ink);font-weight:900;font-size:13px;
+ box-shadow:0 3px 0 rgba(0,0,0,.25);transform:rotate(1.5deg);display:flex;gap:6px;align-items:center;min-width:92px}
+.csp-page:before{content:'';position:absolute;left:28%;top:-7px;width:30px;height:12px;background:rgba(240,220,150,.8);transform:rotate(-4deg)}
+.csp-page big{font-size:24px;line-height:1}.csp-page s{display:block;text-decoration:none;font-size:12px;letter-spacing:2px;color:#2E9E5B}
+.csp-stick{position:absolute;width:108px;height:108px;margin:-54px;border-radius:50%;border:3px solid rgba(201,154,62,.85);background:rgba(58,40,16,.25);display:none}
+.csp-stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFE6A0,var(--brass) 60%,var(--brass2))}
+.csp-stick.on{display:block}
+.csp-go{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;border:3px solid #FFE6A0;display:none;animation:cspGo .6s ease-out}@keyframes cspGo{from{transform:scale(1.8);opacity:0}}
+.csp-hide{display:none!important}
