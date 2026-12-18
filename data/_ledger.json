@@ -2,6 +2,7 @@
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
   "GridroneTrail.5a52a643a9.1.js": "2026-12-18T01:18:39.566Z",
+  "GridroneTricks.91323c56f7.1.js": "2026-12-18T01:29:17.898Z",
   "GridroneTricks.b585a2eee2.1.js": "2026-12-18T01:18:39.566Z",
   "ImaWord.c36027c07c.1.css": "2026-12-18T01:06:56.417Z",
   "ImaWord.c36027c07c.2.js": "2026-12-18T01:06:56.417Z",
