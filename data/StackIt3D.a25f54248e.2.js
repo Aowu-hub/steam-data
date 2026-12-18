@@ -1,0 +1,67 @@
+
+const GAME_ID = 'stacking-sim3d', GAME_NAME = 'Stack It 3D', GAME_ICON = '📦', GAME_VERSION = '0.1';
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Grandpa Bo is opening the workshop', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['The workshop is flooding! Stack the things lying around into steps up to the way out (look for Grandpa Bo’s gold arrow).',
+  'Tap a block to lift it: its name shows (Crate = a cube). Drag it where you want it; the gold ring shows where it will land.', '⟲ ⟳ turn it · ⤵ tip it over · ✓ put it down (or tap the floor). Drag the empty room to look around, 📷 jumps to the next corner.',
+  'A step up can be knee high; a gap can be one jump. When your steps reach the way out, a gold line glows and your Avatar climbs out by itself.', 'Things under the water are lost, so grab the good ones early!'];
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[3]) || null;
+const DURATION_MIN = Number(SP_TV[4]) || null;
+const $ = id => document.getElementById(id);
+const SE = window.StackIt3DEngine;
+const S = {players: [], settings: {}, avatars: {}, player: '', age: ''};
+const PICK = {lvl: 1, room: 'workshop'};
+let VIEW = null, VIEW_P = null, G = null, lockHandle = null;
+
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a || (window.defaultAvatar ? defaultAvatar(name || S.player || GAME_ID) : {}); }
+function showScreen(name){ ['player', 'book', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name)); $('back-btn').classList.toggle('hidden', name === 'play'); window.scrollTo(0, 0); }
+function renderPlayers(){ const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop'); const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    try { drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); } catch(e){} b.onclick = () => choosePlayer(p.Name); box.appendChild(b); }); }
+function choosePlayer(name){ UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true})); S.player = name; const p = S.players.find(x => x.Name === name); S.age = p ? p.Age : '';
+  $('who-name').textContent = name; renderBook(); showScreen('book'); }
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+/* ✏️ pencil sketches of the three rooms (the 🛁 workshop is open; the 🌋 cave + 🏜️ pyramid are Grandpa Bo's tales, coming next) */
+const SKETCH = {
+  workshop: '<svg viewBox="0 0 120 50"><g fill="none" stroke="#5A5A66" stroke-width="1.6" stroke-linecap="round"><path d="M10 46 L10 8 L110 8"/><rect x="74" y="12" width="20" height="13"/><path d="M84 12v13M74 18h20"/><path d="M16 46v-12h30v12M18 34v-4h26"/><rect x="92" y="28" width="14" height="18"/><path d="M60 46h8v-8h8v-8"/></g><path d="M10 40 Q60 36 110 40 L110 46 L10 46Z" fill="#7FC4E0" opacity=".6"/></svg>',
+  cave: '<svg viewBox="0 0 120 50"><g fill="none" stroke="#5A5A66" stroke-width="1.6" stroke-linecap="round"><path d="M8 46 Q14 8 60 6 Q106 8 112 46"/><path d="M40 16 l4 10 4-10M70 14 l3 8 3-8"/></g><path d="M8 42 Q60 36 112 42 L112 46 L8 46Z" fill="#F0A64E" opacity=".7"/></svg>',
+  pyramid: '<svg viewBox="0 0 120 50"><g fill="none" stroke="#5A5A66" stroke-width="1.6" stroke-linecap="round"><path d="M10 46 L60 6 L110 46"/><path d="M48 46v-10h24v10"/><path d="M58 10l4 0"/></g><path d="M22 46 Q60 30 98 46Z" fill="#E8C27A" opacity=".75"/></svg>'};
+function renderBook(){ const rb = $('rooms'); rb.innerHTML = '';
+  Object.keys(SE.ROOMS).forEach(id => { const r = SE.ROOMS[id], b = document.createElement('button'); b.className = 'room' + (r.ready ? '' : ' lock') + (PICK.room === id ? ' on' : ''); b.setAttribute('data-sound', r.ready ? 'pop' : 'none');
+    b.innerHTML = SKETCH[id] + '<div class="nm">' + r.icon + ' ' + UI.esc(r.name.replace('The ', '')) + '</div><div class="sb">' + (r.ready ? (r.danger === 'water' ? '💧 rising water' : '') : 'Grandpa’s tale, soon') + '</div>';
+    b.onclick = () => { if(!r.ready){ UI.toast(r.icon + ' Grandpa Bo will tell this one soon!'); return; } PICK.room = id; renderBook(); }; rb.appendChild(b); });
+  const pins = $('pins'); pins.innerHTML = '';
+  SE.LEVELS.forEach((L, i) => { const b = document.createElement('button'); b.className = 'pin' + (i === PICK.lvl ? ' on' : ''); b.setAttribute('data-sound', 'pop');
+    b.innerHTML = L.emoji + ' ' + L.name + '<small>' + UI.esc(L.blurb) + '</small>'; b.onclick = () => { PICK.lvl = i; renderBook(); }; pins.appendChild(b); }); }
+function viewReady(go){ if(VIEW) return go(VIEW);
+  if(!VIEW_P) VIEW_P = StackIt3DView.boot({canvas: $('cv'), root: $('stage'), player: S.player}).then(V => { VIEW = V; return V; });
+  VIEW_P.then(go, e => { console.error(e); VIEW_P = null; UI.toast('📡 The 3D workshop did not load — check the internet, then try again', 'err'); showScreen('book'); }); }
+function goDown(seed){ hideStamp(); const plan = SE.plan(PICK.lvl, {seed: seed || ((Date.now() >>> 0) ^ 0x57ac), room: PICK.room}); G = {plan, over: false}; const g0 = G;
+  showScreen('play');
+  viewReady(V => { if(G !== g0) return; window.ST_VIEW = V;
+    V.play({plan, avatar: myAvatar(), lang: 'en', on: {win: sum => { if(G === g0){ G.over = true; stamp(true, sum); } }, fail: sum => { if(G === g0){ G.over = true; stamp(false, sum); } }}}); }); }
+function stamp(won, sum){ const L = G.plan.L, c = $('stamp-card');
+  c.innerHTML = won ? '<h2>📒 Out of the workshop!</h2><div class="sub">Grandpa Bo stamps his Escape Book</div><div class="seal"><big>' + '⭐'.repeat(sum.stars) + '</big>ESCAPED<br>' + L.emoji + ' ' + L.name + '</div>'
+      + '<div class="rows"><div>⏱ ' + Math.floor(sum.secs / 60) + ':' + String(sum.secs % 60).padStart(2, '0') + '</div><div>🧱 ' + sum.used + ' moved</div><div>💧 ' + sum.water + ' m</div><div>🏅 ' + sum.score + '</div></div>'
+      : '<h2>🪢 Grandpa Bo’s rope!</h2><div class="sub">The water got too high. He pulled you up. Try a new way!</div><div class="rows"><div>⏱ ' + sum.secs + ' s</div><div>🧱 ' + sum.used + ' moved</div></div>';
+  c.innerHTML += '<div class="btn-row"><button class="ok" data-sound="pop" onclick="goDown()">🔁 New room</button><button data-sound="pop" onclick="backToBook()">📒 The book</button></div>';
+  $('stamp').classList.remove('hidden'); }
+function hideStamp(){ $('stamp').classList.add('hidden'); }
+function leave(){ if(!G || G.over){ backToBook(); return; } if(VIEW) VIEW.pause(true);
+  UI.confirm({icon: '📒', title: 'Back to the Escape Book?', body: 'This escape ends here.', okText: 'Back to the book', cancelText: 'Keep building'}).then(ok => { if(VIEW) VIEW.pause(false); if(ok) backToBook(); }); }
+function backToBook(){ if(VIEW) VIEW.stop(); G = null; hideStamp(); renderBook(); showScreen('book'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goBack(){ UI.back(WEBAPP_URL + '?page=stacking' + sessionQuery(), 'rooms'); }
+/* ▶ boot: one server call (the 2D game's getLevelGameData: players + avatars; c3-st2 switches to its own 'stacking-sim3d' scores) */
+function boot(){ UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => { UI.loaded(); S.players = d.players || []; S.settings = d.settings || {}; S.avatars = d.avatars || {}; try { UISound.applySettings(S.settings); } catch(e){}
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      try { lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: () => VIEW && VIEW.pause(true)}); } catch(e){}
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); } })
+    .withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData('stacking-sim'); }
+boot();
