@@ -1,0 +1,559 @@
+
+// 🗂️ FAMILY cr START — 🐞 critters: 12 Island 1 bugs at true size, close-up + far LOD (🧳 Avateer av-farm5p bug journal · 🔭 Creatursue reuse) · 🦜 hornbill (own build since 3d-bug3) · 🐒 Monkeynip
+window.ThreeProps.family('cr', P => {
+  const T = P.T, G = P.G, M = (...a) => P.M0(...a), PI = Math.PI, TAU = PI * 2;
+  const V = (x, y, z) => new T.Vector3(x, y, z), C = h => new T.Color(h);
+  const hs = (a, b, c) => { const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return s - Math.floor(s); };
+  const fr = v => v - Math.floor(v), cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const SPH = {hi: new T.SphereGeometry(1, 18, 12), md: new T.SphereGeometry(1, 12, 8), lo: new T.SphereGeometry(1, 7, 5)};
+  const DOME = new T.SphereGeometry(1, 20, 8, 0, TAU, 0, PI / 2), DOMEhi = new T.SphereGeometry(1, 36, 14, 0, TAU, 0, PI / 2), DOMElo = new T.SphereGeometry(1, 8, 3, 0, TAU, 0, PI / 2);
+  /* see-through wings (dragonfly · bee · cicada): vertex colours on one shared material, never inked */
+  const WINGM = new T.MeshBasicMaterial({vertexColors: true, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false});
+  const glowMat = (op) => new T.MeshBasicMaterial({color: '#E4F27C', transparent: true, opacity: op, depthWrite: false});
+
+  /* a mirrored matrix (left wing = right wing × scale x −1) turns faces inside out: flip the winding back so the kit lights + culls them right */
+  const flipW = g => { const n = g.index ? g.toNonIndexed() : g.clone(), a = n.attributes.position.array; for(let i = 0; i < a.length; i += 9) for(let k = 0; k < 3; k++){ const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } return n; };
+  const side = (sd, m) => sd < 0 ? new T.Matrix4().makeScale(-1, 1, 1).multiply(m) : m;   /* the left wing = the right wing's matrix mirrored across the body */
+  const fixW = (g, m) => m.determinant() < 0 ? flipW(g) : g;
+  /* ---------- 🧰 the bug kit: everything is drawn in BODY UNITS and scaled by s (true size in metres) ---------- */
+  function kit(x, s){ const U = x.M(0, 0, 0, 0, 0, 0, s), b = x.b;
+    const um = (px, py, pz, rx, ry, rz, sx, sy, sz) => x.mm(U, M(px, py, pz, rx, ry, rz, sx, sy, sz));
+    const paintL = (g, fn, m) => { const iv = m.clone().invert(), lv = new T.Vector3(); b.paintV(fixW(g, m), (px, py, pz, nx, ny, nz) => { lv.set(px, py, pz).applyMatrix4(iv); return fn(lv.x, lv.y, lv.z, ny); }, m); };   /* paint in the part's OWN coords (unit sphere / wing plane) */
+    const paintF = (g, fn, m) => { const iv = m.clone().invert(), lv = new T.Vector3(); b.paint(fixW(g, m), (f, gl) => { const q = gl.attributes.position.array, i = Math.round(f) * 9; lv.set((q[i] + q[i + 3] + q[i + 6]) / 3, (q[i + 1] + q[i + 4] + q[i + 7]) / 3, (q[i + 2] + q[i + 5] + q[i + 8]) / 3).applyMatrix4(iv); return fn(lv.x, lv.y, lv.z, 1); }, m); };   /* crisp wing patterns: one colour per face, in the part's own coords */
+    const addM = (g, col, m) => b.add(fixW(g, m), col, m);
+    const ell = (col, p, r, rot, q) => { const m = um(p[0], p[1], p[2], rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0, r[0], r[1], r[2]); if(typeof col === 'function') paintL(SPH[q || 'md'], col, m); else b.add(SPH[q || 'md'], col, m); };
+    const segG = (a, c, r0, r1, rad) => { const d = V(c[0] - a[0], c[1] - a[1], c[2] - a[2]), L = Math.max(1e-4, d.length()), g = new T.CylinderGeometry(r1, r0, L, rad || 5, 1);
+      g.translate(0, L / 2, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(a[0], a[1], a[2]); return g; };
+    const seg = (a, c, r0, r1, col, rad) => b.add(segG(a, c, r0, r1 == null ? r0 : r1, rad), col, U);
+    const knob = (p, r, col) => b.add(G.ico1, col, um(p[0], p[1], p[2], 0, 0, 0, r * 2));
+    /* a jointed leg (right side given, mirrored with sd) — pts = hip · knee · ankle · foot, radii taper r0 → r1 */
+    const leg = (pts, r0, r1, col, sd) => { const q = pts.map(p => [p[0] * sd, p[1], p[2]]);
+      for(let i = 0; i < q.length - 1; i++){ const ra = r0 + (r1 - r0) * i / (q.length - 1), rb = r0 + (r1 - r0) * (i + 1) / (q.length - 1); seg(q[i], q[i + 1], ra, rb, col); if(i) knob(q[i], ra * 1.05, col); } return q; };
+    const tube = (pts, r, col, n, rad) => b.add(P.tube(pts, r, n || 10, rad || 4), col, U);
+    return {U, um, b, ell, seg, segG, knob, leg, tube, paintL, paintF, addM}; }
+  /* a wing as a polar fan from its root (butterflies · moths): angle a from +x (out) toward +z (front), radius R(t) t = 0…1 across the fan · both faces */
+  function fan(Rf, a0, a1, na, nr, lift){ const pos = [0, 0, 0], idx = [];
+    for(let j = 1; j <= nr; j++) for(let i = 0; i <= na; i++){ const t = i / na, a = a0 + (a1 - a0) * t, r = Rf(t) * j / nr; pos.push(Math.cos(a) * r, (lift || 0) * (j / nr) * (j / nr), Math.sin(a) * r); }
+    const v = (j, i) => 1 + (j - 1) * (na + 1) + i;
+    for(let i = 0; i < na; i++) idx.push(0, v(1, i + 1), v(1, i));
+    for(let j = 1; j < nr; j++) for(let i = 0; i < na; i++){ const a = v(j, i), c = v(j, i + 1), d = v(j + 1, i), e = v(j + 1, i + 1); idx.push(a, c, e, a, e, d); }
+    return twoFace(pos, idx); }
+  /* a wing as a strip along +x (dragonfly · bee · cicada · lantern bug): span L, front edge zf(u), back edge zb(u) */
+  function strip(L, zf, zb, nu, nv){ const pos = [], idx = [];
+    for(let i = 0; i <= nu; i++) for(let j = 0; j <= nv; j++){ const u = i / nu, w = j / nv; pos.push(L * u, 0, zb(u) + (zf(u) - zb(u)) * w); }
+    for(let i = 0; i < nu; i++) for(let j = 0; j < nv; j++){ const a = i * (nv + 1) + j, c = a + 1, d = a + nv + 1, e = d + 1; idx.push(a, c, e, a, e, d); }
+    return twoFace(pos, idx); }
+  function twoFace(pos, idx){ const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const u = new T.BufferGeometry(); u.setAttribute('position', new T.Float32BufferAttribute(pos.map((v, i) => i % 3 === 1 ? v - 0.004 : v), 3)); u.setIndex(idx.slice().reverse());
+    return P.merge([g, u]); }
+  /* a see-through wing mesh: colours per vertex from fn(u, w) (u along the span, w across) */
+  function glass(g, fn){ const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color(); let x0 = 1e9, x1 = -1e9;
+    for(let i = 0; i < p.count; i++){ x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); }
+    for(let i = 0; i < p.count; i++){ fn((p.getX(i) - x0) / (x1 - x0 || 1), p.getZ(i), c); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); const m = new T.Mesh(g, WINGM); m.userData.ink = false; m.userData.noFoot = true; return m; }
+  const lerpR = keys => t => { for(let i = 0; i < keys.length - 1; i++) if(t <= keys[i + 1][0]){ const k = sm(keys[i][0], keys[i + 1][0], t); return keys[i][1] + (keys[i + 1][1] - keys[i][1]) * k; } return keys[keys.length - 1][1]; };
+  const info = (s, len, look, eye, lod, more) => Object.assign({len: +(len * s).toFixed(4), look: +look.toFixed(3), eye: eye.map(v => +(v * s).toFixed(4)), lod: lod || 'close'}, more || {});
+  const far = x => x.o.lod === 'far';
+  const META = (name, tags, size, story) => ({solid: false, fine: true, kind: 'hero', name, tags: tags + ' bug island1', size, story, by: '🧳 av-farm5p → 3dkit 3d-bug1'});
+
+  /* 🐞 เต่าทอง LADYBIRD (Coccinella transversalis, the Thai garden one): shiny red dome, black spots + seam, black shield with two white patches, short clubbed feelers · 7.5 mm */
+  P.add('cr-ladybird1', META('ladybird เต่าทอง 7 mm, black spots {lod far}', 'ladybird ladybug beetle aphid garden', [0.0071, 0.0091, 0.0039], 'one ladybird eats many aphids a day'), x => {
+    const s = 0.0075, k = kit(x, s), RED = C('#C22A1C'), HI = C('#E86A52'), BLK = C('#1E1A18'), c = new T.Color();
+    if(far(x)){ k.b.add(DOMElo, '#C22A1C', k.um(0, 0.06, -0.05, 0, 0, 0, 0.4, 0.42, 0.48)); k.ell('#1E1A18', [0, 0.1, 0.38], [0.2, 0.12, 0.14], 0, 'lo'); return info(s, 1, 0.05, [0, 0.12, 0.5], 'far'); }
+    const SP = [[0, 0.82, 0.2], [0.46, 0.42, 0.2], [0.62, -0.18, 0.2], [0.34, -0.66, 0.17]];   /* spot centres on the dome (x, z) + size, mirrored */
+    k.paintL(DOMEhi, (lx, ly, lz, ny) => { c.copy(RED); if(Math.abs(lx) < 0.035 && lz < 0.9) return c.copy(BLK).lerp(RED, 0.25);   /* the seam between the wing cases */
+      if(ny > 0.75 && lx > 0.05 && lz > 0.1) c.lerp(HI, 0.45 * (ny - 0.75) / 0.25); return c.lerp(BLK, ly < 0.12 ? 0.25 : 0); }, k.um(0, 0.08, -0.07, 0, 0, 0, 0.41, 0.42, 0.47));
+    for(const [sx0, sz, r] of SP) for(const sd of sx0 ? [-1, 1] : [1]){ const sx = sx0 * sd, ly = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz)), n = V(sx / 0.41, ly / 0.42, sz / 0.47).normalize();   /* round black spots sit ON the dome */
+      k.b.add(SPH.md, '#1E1A18', x.mm(k.um(sx * 0.41, 0.08 + ly * 0.42, -0.07 + sz * 0.47), new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), n)).multiply(new T.Matrix4().makeScale(r * 0.42, 0.012, r * 0.42)))); }
+    k.ell('#2A2220', [0, 0.085, -0.05], [0.39, 0.04, 0.45], 0, 'lo');   /* belly plate closes the dome */
+    k.ell((lx, ly, lz) => c.copy(Math.abs(lx) > 0.62 && lz > 0.15 && ly > -0.2 ? C('#E8E2CC') : BLK), [0, 0.15, 0.34], [0.27, 0.13, 0.15], [0.15, 0, 0]);   /* pronotum: the black shield with white side patches */
+    k.ell((lx, ly, lz) => c.copy(Math.abs(lx) > 0.5 && Math.abs(lx) < 0.8 && ly > 0.25 && lz > 0.45 ? C('#E0D8C0') : BLK), [0, 0.1, 0.45], [0.17, 0.1, 0.1]);   /* head + the two pale eye marks */
+    for(const sd of [-1, 1]){ k.tube([[sd * 0.07, 0.12, 0.53], [sd * 0.14, 0.17, 0.6], [sd * 0.19, 0.17, 0.64]], 0.012, '#2A2220', 6, 3); k.knob([sd * 0.2, 0.17, 0.65], 0.025, '#2A2220');
+      for(const z of [0.24, 0.06, -0.12]) k.leg([[0.12, 0.09, z], [0.33, 0.13, z + 0.04], [0.42, 0.02, z + (z > 0.1 ? 0.1 : -0.04)], [0.46, 0, z + (z > 0.1 ? 0.14 : -0.08)]], 0.034, 0.02, '#1E1A18', sd); }
+    return info(s, 1, 0.045, [0, 0.12, 0.5]); });
+
+  /* 🙏 ตั๊กแตนตำข้าว PRAYING MANTIS (Hierodula): long neck (prothorax), triangle head with big eyes + dark pupils, folded spiked front legs, leaf-green wing cases · head = own child mesh 'head' (pivot at the neck, TURN IT to look at the kid) · 8 cm */
+  P.add('cr-mantis1', META('praying mantis ตั๊กแตนตำข้าว 8 cm, head turns {lod far}', 'mantis praying hunter garden', [0.0543, 0.0915, 0.0478], 'turns its head to look right at you'), x => {
+    const s = 0.08, k = kit(x, s), G1 = '#76A646', G2 = '#5C8C38', G3 = '#9CC468', c = new T.Color(), gc = C(G1), gd = C(G2), gl = C(G3);
+    if(far(x)){ k.seg([0, 0.2, -0.45], [0, 0.22, 0.1], 0.07, 0.05, G1); k.seg([0, 0.22, 0.1], [0, 0.32, 0.4], 0.03, 0.025, G1); k.ell(G1, [0, 0.34, 0.43], [0.08, 0.05, 0.05], 0, 'lo');
+      for(const sd of [-1, 1]){ k.seg([sd * 0.03, 0.2, 0], [sd * 0.3, 0, 0.15], 0.015, 0.012, G2); k.seg([sd * 0.03, 0.2, -0.05], [sd * 0.32, 0, -0.3], 0.015, 0.012, G2); } return info(s, 1, 0.3, [0, 0.34, 0.45], 'far'); }
+    k.ell((lx, ly, lz) => c.copy(gc).lerp(gd, fr(lz * 4.5) < 0.18 ? 0.6 : ly < -0.3 ? 0.25 : 0), [0, 0.19, -0.25], [0.075, 0.06, 0.27], [0.12, 0, 0]);   /* abdomen, segment rings */
+    k.ell((lx, ly, lz) => { c.copy(gc).lerp(gl, 0.35); if(Math.abs(lx) < 0.06) c.lerp(gd, 0.5); if(Math.hypot(lx - 0.35, lz - 0.45) < 0.12) c.lerp(C('#E8E2B0'), 0.6); return c; }, [0, 0.245, -0.26], [0.09, 0.03, 0.32], [0.1, 0, 0]);   /* tegmina: leaf wing cases with a mid vein + pale stigma */
+    k.ell(G1, [0, 0.21, 0.04], [0.05, 0.045, 0.1]); k.seg([0, 0.21, 0.1], [0, 0.31, 0.36], 0.03, 0.022, G1, 7); k.ell(G2, [0, 0.29, 0.31], [0.04, 0.03, 0.05]);   /* thorax + long prothorax "neck" */
+    for(const sd of [-1, 1]){   /* raptorial front legs folded like praying hands: coxa down, femur up with spines, tibia folded back */
+      const q = k.leg([[0.025, 0.29, 0.32], [0.045, 0.19, 0.42], [0.05, 0.31, 0.49], [0.04, 0.235, 0.45]], 0.024, 0.014, G1, sd);
+      for(let i = 1; i <= 3; i++){ const t = i / 4, p = [q[1][0] + (q[2][0] - q[1][0]) * t, q[1][1] + (q[2][1] - q[1][1]) * t, q[1][2] + (q[2][2] - q[1][2]) * t]; k.b.add(new T.ConeGeometry(0.006, 0.03, 4), '#B8C27A', k.um(p[0] - sd * 0.012, p[1], p[2] - 0.012, 0, 0, sd * 1.3)); }
+      k.leg([[0.04, 0.2, 0.06], [0.2, 0.3, 0.13], [0.3, 0.03, 0.2], [0.33, 0, 0.24]], 0.014, 0.01, G2, sd);   /* mid leg */
+      k.leg([[0.04, 0.19, -0.02], [0.22, 0.3, -0.13], [0.31, 0.03, -0.32], [0.33, 0, -0.37]], 0.014, 0.01, G2, sd); }   /* hind leg */
+    /* the head: own mesh, built around its neck pivot */
+    const hb = new P.K.Bld(), hm = (px, py, pz, rx, ry, rz, sx, sy, sz) => M(px, py, pz, rx, ry, rz, sx, sy, sz);
+    hb.add(SPH.md, G1, hm(0, 0.01, 0.03, 0, 0, 0, 0.07, 0.055, 0.035)); hb.add(new T.ConeGeometry(0.03, 0.06, 6), G2, hm(0, -0.045, 0.045, PI, 0, 0));   /* face + mouth parts */
+    for(const sd of [-1, 1]){ const ev = new T.SphereGeometry(1, 10, 8), EYE = C('#B8CC7A'), PUP = C('#2A2A1E'), cc = new T.Color();
+      const em = hm(sd * 0.072, 0.03, 0.03, 0, 0, 0, 0.038, 0.048, 0.04), iv = em.clone().invert(), lv = new T.Vector3();
+      hb.paintV(ev, (px, py, pz) => { lv.set(px, py, pz).applyMatrix4(iv); return cc.copy(lv.z > 0.78 && Math.abs(lv.y) < 0.45 ? PUP : EYE); }, em);   /* the dark pseudo-pupil that "follows" you */
+      hb.add(P.tube([[sd * 0.02, 0.04, 0.05], [sd * 0.1, 0.17, 0.16], [sd * 0.18, 0.26, 0.12]], 0.005, 10, 3), G2); }
+    const head = hb.mesh(); head.name = 'head'; x.extra(head, k.um(0, 0.325, 0.4));
+    return info(s, 1, 0.24, [0, 0.35, 0.45], 'close', {head: 'head', pivot: [0, +(0.325 * s).toFixed(4), +(0.4 * s).toFixed(4)]}); });
+
+  /* 🦋 ผีเสื้อหางติ่ง LIME BUTTERFLY (Papilio demoleus — the lime swallowtail has NO tails): black-brown wings, yellow spot bands, red + blue eye spot on each hind wing · basks with wings open
+     {open 0–1 (1 flat, 0 = closed up)} · {stage: 'egg' 1 mm · 'caterpillar' 4 cm green with a brown-white saddle + false eyes · 'chrysalis' 3 cm green, horned, silk belt (origin = its tail tip, leans up +z) · 'adult'} · wingspan 9 cm */
+  const LF = {fwR: lerpR([[0, 0.3], [0.45, 0.43], [0.8, 0.5], [0.92, 0.42], [1, 0.15]]), hwR: lerpR([[0, 0.19], [0.3, 0.33], [0.62, 0.37], [1, 0.28]])};
+  function caterpillar(x, L){ const k = kit(x, L), GR = C('#78AC46'), GD = C('#4E7E30'), BR = C('#7A5A3A'), WH = C('#E6E0CC'), c = new T.Color();
+    const prof = [[0, -0.5], [0.05, -0.47], [0.08, -0.4], [0.085, -0.2], [0.09, 0.05], [0.11, 0.2], [0.12, 0.3], [0.1, 0.4], [0.07, 0.46], [0, 0.48]].map(([r, y]) => new T.Vector2(r, y));
+    const g = new T.LatheGeometry(new T.SplineCurve(prof).getPoints(30), 14); g.rotateX(PI / 2);   /* lathe axis → +z (head front) */
+    k.paintL(g, (lx, ly, lz) => { c.copy(GR); const a = Math.atan2(lx, ly);   /* a = 0 on top */
+      if(fr((lz + 0.5) * 11) < 0.1) c.lerp(GD, 0.5);   /* segment creases */
+      if(Math.abs(lz + 0.02 + 0.25 * Math.abs(a)) < 0.06 && Math.abs(a) < 1.6) c.copy(BR).lerp(WH, Math.abs(a) > 1.1 ? 0.7 : 0);   /* the slanted brown-white saddle */
+      if(lz > 0.22 && lz < 0.3 && Math.abs(Math.abs(a) - 0.6) < 0.18) c.copy(C('#1E1A16'));   /* false eye spots on the hump */
+      if(ly < -0.06) c.lerp(C('#A8C88A'), 0.4); return c; }, k.um(0, 0.1, 0));
+    k.ell('#8A6A3E', [0, 0.07, 0.49], [0.055, 0.05, 0.04]);   /* head */
+    for(const sd of [-1, 1]) for(const z of [-0.42, -0.2, -0.12, -0.04, 0.04, 0.32, 0.38, 0.43]) k.ell(z > 0.3 ? '#5A4A30' : '#6E9A40', [sd * 0.055, 0.02, z], [0.022, 0.025, 0.022], 0, 'lo');   /* true legs (dark, front) + prolegs */
+    return info(L, 1, 0.12, [0, 0.12, 0.5], 'close', {stage: 'caterpillar'}); }
+  function chrysalis(x){ const L = 0.03, k = kit(x, L), GR = C('#7CB050'), GL = C('#A8CC70'), c = new T.Color(), TILT = 0.62;
+    const prof = [[0, 0], [0.04, 0.04], [0.1, 0.18], [0.14, 0.4], [0.13, 0.55], [0.09, 0.7], [0.1, 0.8], [0.06, 0.92], [0, 0.95]].map(([r, y]) => new T.Vector2(r, y));
+    const g = new T.LatheGeometry(new T.SplineCurve(prof).getPoints(16), 7);   /* 7 sides = the angular pupa */
+    k.paintL(g, (lx, ly, lz) => c.copy(GR).lerp(GL, Math.abs(Math.sin(Math.atan2(lx, lz) * 3.5)) < 0.3 ? 0.55 : 0).lerp(C('#C8B860'), ly > 0.5 && ly < 0.56 ? 0.5 : 0), k.um(0, 0, 0, TILT, 0, 0, 1, 1, 0.8));
+    const top = [0, 0.95 * Math.cos(TILT), 0.95 * Math.sin(TILT)];
+    for(const sd of [-1, 1]) k.b.add(new T.ConeGeometry(0.03, 0.12, 5), '#6E9E44', k.um(sd * 0.04, top[1] - 0.05, top[2] + 0.02, TILT - 0.3, 0, -sd * 0.3));   /* the 2 head horns */
+    k.b.add(new T.TorusGeometry(0.15, 0.006, 3, 16), '#D8D0B8', k.um(0, 0.42 * Math.cos(TILT), 0.42 * Math.sin(TILT) - 0.06, TILT + 0.2, 0, 0));   /* the silk belt */
+    k.ell('#5A4A30', [0, 0.01, 0], [0.03, 0.02, 0.03], 0, 'lo');   /* cremaster stuck to the twig */
+    return info(L, 1, 0.1, top, 'close', {stage: 'chrysalis', top: top.map(v => +(v * L).toFixed(4))}); }
+  P.add('cr-limefly1', META('lime butterfly ผีเสื้อหางติ่ง {open, stage, lod}', 'butterfly swallowtail caterpillar chrysalis egg life cycle', [0.0876, 0.0744, 0.0193], 'egg → caterpillar → chrysalis → butterfly'), x => {
+    const st = x.o.stage || 'adult';
+    if(st === 'egg'){ const k = kit(x, 0.0012); k.ell('#E2CE6A', [0, 0.45, 0], [0.5, 0.45, 0.5], 0, 'md'); return info(0.0012, 1, 0.012, [0, 0.5, 0], 'close', {stage: 'egg'}); }
+    if(st === 'caterpillar') return caterpillar(x, 0.042);
+    if(st === 'chrysalis') return chrysalis(x);
+    const s = 0.105, k = kit(x, s), open = cl(x.o.open == null ? 0.85 : +x.o.open, 0, 1), tilt = (1 - open) * PI * 0.48, DK = C('#3B3128'), YE = C('#E6C65A'), RD = C('#C8442E'), BL = C('#4A6EA8'), c = new T.Color();
+    if(far(x)){ for(const sd of [-1, 1]){ k.addM(fan(LF.fwR, -0.25, 1.1, 4, 1), '#4A3E30', k.um(sd * 0.02, 0.07, 0.04, 0, 0, sd * tilt, sd, 1, 1)); k.addM(fan(LF.hwR, -1.65, -0.2, 3, 1), '#A08A3E', k.um(sd * 0.02, 0.068, 0, 0, 0, sd * tilt, sd, 1, 1)); }
+      k.seg([0, 0.06, -0.18], [0, 0.065, 0.1], 0.02, 0.025, '#2A2320'); k.seg([0, 0.06, 0.02], [0, 0, 0.02], 0.01, 0.01, '#2A2320'); return info(s, 0.3, 0.2, [0, 0.07, 0.1], 'far', {open}); }
+    const FW = (lx, ly, lz) => { const a = Math.atan2(lz, lx), t = (a + 0.26) / 1.34, u = Math.hypot(lx, lz) / Math.max(0.05, LF.fwR(cl(t, 0, 1))); c.copy(DK);
+      if(u > 0.95) return c.lerp(C('#5A4C3C'), 0.6);
+      if(u < 0.3 && t > 0.15 && t < 0.75 && fr(t * 5) < 0.35) return c.copy(YE).lerp(DK, 0.45);   /* dusky yellow streaks at the base */
+      const cell = Math.floor(t * 7), ce = 0.54 + 0.06 * Math.sin(cell * 2.3); if(Math.abs(u - ce) < 0.1 && fr(t * 7) > 0.12 && fr(t * 7) < 0.84 && t < 0.97) return c.copy(YE);   /* the spot band */
+      if(u > 0.82 && u < 0.92 && fr(t * 11) > 0.25 && fr(t * 11) < 0.75) return c.copy(YE);   /* edge dots */
+      return c; };
+    const HW = (lx, ly, lz) => { const a = Math.atan2(lz, lx), t = (a + 1.66) / 1.45, u = Math.hypot(lx, lz) / Math.max(0.05, LF.hwR(cl(t, 0, 1))); c.copy(DK);
+      const e = Math.hypot((t - 0.08) * 1.6, u - 0.45); if(e < 0.07) return c.copy(RD); if(e < 0.1) return c.copy(BL);   /* red eye spot + blue ring by the body */
+      if(t > 0.86 && u > 0.55 && u < 0.7) return c.copy(BL).lerp(DK, 0.2); if(t > 0.85 && Math.abs(u - 0.42) < 0.06) return c.copy(C('#C8642E'));
+      if(u > 0.27 && u < 0.6 && t > 0.18) return fr(t * 9) < 0.08 ? c.lerp(YE, 0.35) : c.copy(YE);   /* the broad yellow band, dark veins */
+      if(u > 0.78 && u < 0.9 && fr(t * 8) > 0.2 && fr(t * 8) < 0.8) return c.copy(YE);
+      return u > 0.96 ? c.lerp(C('#4A3E30'), 0.5) : c; };
+    for(const sd of [-1, 1]){ const scal = t => 1 - 0.05 * Math.abs(Math.sin(t * PI * 6));
+      k.paintF(fan(LF.fwR, -0.26, 1.08, 22, 10, 0.02), FW, k.um(sd * 0.022, 0.07, 0.04, 0, 0, sd * tilt, sd, 1, 1));
+      k.paintF(fan(t => LF.hwR(t) * scal(t), -1.66, -0.21, 18, 8, 0.015), HW, k.um(sd * 0.02, 0.066, 0.005, 0, 0, sd * tilt, sd, 1, 1));
+      k.tube([[sd * 0.012, 0.08, 0.1], [sd * 0.05, 0.11, 0.19], [sd * 0.075, 0.125, 0.27]], 0.004, '#2A2320', 8, 3); k.ell('#2A2320', [sd * 0.077, 0.126, 0.275], [0.012, 0.012, 0.02], 0, 'lo');   /* clubbed feelers */
+      for(const [z, fz] of [[0.06, 0.13], [0.035, 0.04], [0.01, -0.06]]) k.leg([[0.012, 0.05, z], [0.05, 0.07, (z + fz) / 2], [0.075, 0, fz]], 0.005, 0.004, '#3A3028', sd); }
+    k.ell((lx, ly, lz) => c.copy(DK).lerp(YE, Math.abs(lx) > 0.6 && ly < 0.3 ? 0.6 : 0), [0, 0.065, 0.03], [0.028, 0.03, 0.05]);   /* thorax, pale side lines */
+    k.ell((lx, ly) => c.copy(DK).lerp(C('#D8C890'), ly < 0 ? 0.7 : 0), [0, 0.058, -0.09], [0.02, 0.02, 0.105]);   /* abdomen, pale belly */
+    k.ell('#2A2320', [0, 0.068, 0.09], [0.024, 0.024, 0.024]); for(const sd of [-1, 1]) k.ell('#5A5040', [sd * 0.017, 0.072, 0.098], [0.012, 0.014, 0.012], 0, 'lo');
+    return info(s, 0.3, 0.16, [0, 0.07, 0.1], 'close', {open, stage: 'adult'}); });
+
+  /* 🐝 ชันโรง STINGLESS BEE (Tetragonula): a tiny black bee, big head, elbowed feelers, see-through wings longer than the body with WHITE TIPS, pollen baskets on the hind legs · 4.5 mm */
+  P.add('cr-bee1', META('stingless bee ชันโรง 4.5 mm {lod far}', 'bee stingless pollinate melon hive', [0.0027, 0.0061, 0.0024], 'Thai farmers keep them in log hives to pollinate fruit'), x => {
+    const s = 0.0045, k = kit(x, s), BK = C('#1E1A18'), FZ = C('#6E6A62'), c = new T.Color();
+    if(far(x)){ k.ell('#1E1A18', [0, 0.25, 0.05], [0.15, 0.15, 0.45], 0, 'lo'); k.seg([0, 0.25, 0], [0, 0, 0], 0.05, 0.05, '#2A2420'); return info(s, 1, 0.03, [0, 0.27, 0.4], 'far'); }
+    k.ell((lx, ly) => c.copy(BK).lerp(C('#3A2A20'), ly > 0.6 ? 0 : 0.2), [0, 0.27, 0.36], [0.17, 0.16, 0.12]);   /* head */
+    for(const sd of [-1, 1]) k.ell('#3A2C22', [sd * 0.13, 0.29, 0.37], [0.05, 0.1, 0.07], 0, 'lo');   /* eyes */
+    k.ell((lx, ly, lz) => c.copy(BK).lerp(FZ, Math.abs(lx) > 0.55 && hs(Math.round(lx * 20), Math.round(ly * 20), Math.round(lz * 20)) > 0.4 ? 0.7 : 0), [0, 0.28, 0.13], [0.17, 0.16, 0.18]);   /* fuzzy thorax */
+    k.ell((lx, ly, lz) => c.copy(C('#2E241C')).lerp(C('#5A4632'), fr((lz + 1) * 2.5) < 0.2 ? 0.7 : 0), [0, 0.23, -0.2], [0.15, 0.13, 0.22]);   /* abdomen, pale bands */
+    for(const sd of [-1, 1]){ k.tube([[sd * 0.05, 0.34, 0.45], [sd * 0.1, 0.46, 0.5]], 0.014, '#2A2018', 4, 3); k.tube([[sd * 0.1, 0.46, 0.5], [sd * 0.16, 0.5, 0.66], [sd * 0.2, 0.46, 0.8]], 0.013, '#2A2018', 8, 3);   /* elbowed feelers */
+      k.leg([[0.08, 0.17, 0.2], [0.18, 0.2, 0.27], [0.22, 0, 0.33]], 0.028, 0.018, '#1E1A18', sd); k.leg([[0.09, 0.17, 0.1], [0.21, 0.2, 0.1], [0.26, 0, 0.06]], 0.028, 0.018, '#1E1A18', sd);
+      const hq = k.leg([[0.09, 0.17, 0.02], [0.22, 0.22, -0.1], [0.27, 0, -0.28]], 0.03, 0.024, '#1E1A18', sd); k.ell('#C8963C', [(hq[1][0] + hq[2][0]) / 2, (hq[1][1] + hq[2][1]) / 2, (hq[1][2] + hq[2][2]) / 2], [0.04, 0.05, 0.06], 0, 'lo');   /* pollen basket */
+      const wg = strip(0.68, u => 0.05 + 0.07 * Math.sin(PI * Math.pow(u, 0.7)), u => -0.03 - 0.06 * Math.sin(PI * u), 8, 3);
+      const wm = glass(wg, (u, w, cc) => cc.set(u > 0.82 ? '#F4F4EE' : '#C8D0D4').lerp(C('#4A4038'), w > 0.08 && u < 0.5 ? 0.5 : 0));
+      x.extra(wm, x.mm(k.U, side(sd, x.mm(M(0.09, 0.4, 0.14), x.mm(M(0, 0, 0, 0, 0, 0.25), M(0, 0, 0, 0, PI / 2 - 0.15, 0)))))); }
+    return info(s, 1, 0.025, [0, 0.3, 0.45]); });
+
+  /* 🐉 แมลงปอ DRAGONFLY (Crocothemis servilia, the scarlet skimmer of Thai ditches): huge eyes meeting on top, red body with a thin black back line, 4 flat see-through wings
+     with dark wing spots + amber hind-wing bases · {perch: h m} = sits on a reed tip h above the ground (info.perch) · 4.5 cm body, 7 cm span */
+  P.add('cr-dragonfly1', META('scarlet dragonfly แมลงปอ {perch h, lod far}', 'dragonfly skimmer ditch pond clean water', [0.0746, 0.0558, 0.0182], 'its babies live under water, only in clean water'), x => {
+    const s = 0.045, k = kit(x, s), RD = C('#B8402E'), RL = C('#D0664A'), BK = C('#2A1E1A'), c = new T.Color(), ph = Math.max(0, +x.o.perch || 0), up = ph / s;
+    const Y = (v) => v + up;
+    if(ph){ const rh = up - 0.02; k.tube([[0.0, 0, -0.06], [0.02, rh * 0.5, -0.05], [0.0, rh, -0.03]], 0.035, '#8A8A4A', 8, 5); k.ell('#A49A5A', [0, rh, -0.03], [0.045, 0.06, 0.045], 0, 'lo'); }
+    if(far(x)){ k.seg([0, Y(0.25), -0.6], [0, Y(0.25), 0.4], 0.035, 0.06, '#B8402E'); k.ell('#9A3A2A', [0, Y(0.3), 0.46], [0.14, 0.1, 0.08], 0, 'lo');
+      for(const sd of [-1, 1]) for(const z of [0.36, 0.25]){ const w = strip(0.78, () => 0.06, () => -0.06, 1, 1); x.extra(glass(w, (u, ww, cc) => cc.set('#D8DEDE')), k.um(sd * 0.04, Y(0.3), z, 0, 0, 0, sd, 1, 1)); }
+      k.seg([0, Y(0.2), 0.3], [0, Y(0), 0.3], 0.02, 0.02, '#2A1E1A'); return info(s, 1, 0.2, [0, Y(0.3), 0.5], 'far', {perch: ph ? [0, +ph.toFixed(3), 0] : null}); }
+    const ab = new T.LatheGeometry(new T.SplineCurve([[0, -0.66], [0.022, -0.6], [0.03, -0.45], [0.034, -0.1], [0.04, 0.08], [0.052, 0.16], [0.045, 0.22], [0, 0.24]].map(([r, y]) => new T.Vector2(r, y))).getPoints(24), 9); ab.rotateX(PI / 2);
+    k.paintL(ab, (lx, ly, lz) => { c.copy(RD); if(ly > 0.02 && Math.abs(lx) < 0.009) return c.copy(BK); if(fr((lz + 1) * 9) < 0.08) c.lerp(BK, 0.45); if(ly < -0.01) c.lerp(RL, 0.4); return c; }, k.um(0, Y(0.26), 0.0, 0, 0, 0, 1, 0.85, 1));   /* slim abdomen */
+    k.ell((lx, ly) => c.copy(RD).lerp(C('#7A2E22'), ly > 0.4 ? 0.4 : 0), [0, Y(0.25), 0.31], [0.085, 0.1, 0.13], [-0.35, 0, 0]);   /* thorax */
+    for(const sd of [-1, 1]) k.ell((lx, ly) => c.copy(C('#A83C2C')).lerp(C('#5A2018'), ly > 0.3 ? 0.55 : 0).lerp(C('#D89070'), ly < -0.5 ? 0.4 : 0), [sd * 0.062, Y(0.3), 0.46], [0.1, 0.1, 0.1], 0, 'hi');   /* the big eyes */
+    k.ell('#C8786A', [0, Y(0.25), 0.53], [0.07, 0.06, 0.05]);   /* face */
+    const vein = '#5A4038';
+    for(const sd of [-1, 1]){
+      for(const [z, hind] of [[0.36, false], [0.27, true]]){ const L = hind ? 0.74 : 0.79, zf = u => 0.045 + 0.02 * Math.sin(PI * u) - 0.04 * u * u, zb = hind ? (u => -0.04 - 0.16 * Math.pow(1 - u, 1.6) + 0.03 * u * u) : (u => -0.05 - 0.03 * Math.sin(PI * u) + 0.04 * u * u);
+        const g = strip(L, zf, zb, 12, 4), at = k.um(sd * 0.04, Y(0.33), z, 0, 0, sd * -0.04, sd, 1, 1);
+        x.extra(glass(g, (u, w, cc) => { cc.set('#DCE4E4'); if(u > 0.8 && u < 0.89 && w > zf(u) - 0.035) return cc.set('#4A2E22'); if(hind && u < 0.2) cc.lerp(C('#D49A46'), 0.8 * (1 - u / 0.2)); return cc; }), at);
+        k.b.add(P.tube([0, 0.2, 0.45, 0.7, 0.98].map(u => [u * L, 0.002, zf(u) - 0.004]), 0.006, 10, 3), vein, at);   /* the leading-edge vein (reads as the wing's outline) */
+        k.b.add(new T.BoxGeometry(0.08, 0.008, 0.03), '#4A2E22', x.mm(at, M(0.845 * L, 0.003, zf(0.845) - 0.02))); }   /* pterostigma */
+      for(const [z, fz] of [[0.38, 0.46], [0.32, 0.3], [0.27, 0.14]]) k.leg([[0.03, Y(0.18), z], [0.12, Y(0.16), (z + fz) / 2], [0.17, Y(0), fz]], 0.014, 0.01, '#2A1E1A', sd); }
+    return info(s, 1, 0.18, [0, Y(0.32), 0.5], 'close', {perch: ph ? [0, +ph.toFixed(3), 0] : null}); });
+
+  /* 🛶 จิงโจ้น้ำ WATER STRIDER (Gerridae): slim dark body on 4 long oar legs that only dent the water skin — a bright dimple ring under each foot · origin = the water surface · 1.4 cm body */
+  P.add('cr-strider1', META('water strider จิงโจ้น้ำ, dimple rings {lod far}', 'strider pond skater surface tension', [0.0315, 0.0278, 0.0037], 'stands on the water\'s "skin" (surface tension)'), x => {
+    const s = 0.014, k = kit(x, s), BK = '#2E2A26', c = new T.Color(), feet = [];
+    const ring = (p) => { const g = new T.RingGeometry(0.05, 0.1, 18); g.rotateX(-PI / 2); const m = new T.Mesh(g, new T.MeshBasicMaterial({color: '#F2F6F0', transparent: true, opacity: 0.55, depthWrite: false})); m.userData.ink = false; m.userData.noFoot = true; x.extra(m, k.um(p[0], 0.003, p[2])); feet.push(p); };
+    if(far(x)){ k.ell(BK, [0, 0.13, 0], [0.08, 0.05, 0.5], 0, 'lo'); for(const sd of [-1, 1]){ k.seg([sd * 0.05, 0.13, 0.15], [sd * 1.0, 0, 0.35], 0.012, 0.012, BK); k.seg([sd * 0.05, 0.13, 0], [sd * 0.7, 0, -1.05], 0.012, 0.012, BK); }
+      return info(s, 1, 0.08, [0, 0.16, 0.55], 'far'); }
+    k.ell((lx, ly) => c.copy(C(BK)).lerp(C('#A8A69C'), ly < -0.35 ? 0.7 : 0).lerp(C('#4A4236'), ly > 0.7 ? 0.4 : 0), [0, 0.13, 0], [0.085, 0.06, 0.5]);
+    k.ell(BK, [0, 0.145, 0.52], [0.06, 0.05, 0.08]); for(const sd of [-1, 1]) k.ell('#5A4434', [sd * 0.05, 0.165, 0.52], [0.035, 0.04, 0.04], 0, 'lo');
+    for(const sd of [-1, 1]){ k.tube([[sd * 0.03, 0.17, 0.58], [sd * 0.07, 0.21, 0.72], [sd * 0.1, 0.2, 0.86]], 0.01, BK, 8, 3);
+      k.leg([[0.05, 0.12, 0.38], [0.12, 0.17, 0.52], [0.12, 0.03, 0.64]], 0.018, 0.012, BK, sd);   /* short front legs (grab food) */
+      const m = k.leg([[0.06, 0.11, 0.16], [0.36, 0.24, 0.33], [0.78, 0.01, 0.34], [1.12, 0.0, 0.1]], 0.02, 0.01, BK, sd); ring(m[2]); ring([(m[2][0] + m[3][0]) / 2, 0, (m[2][2] + m[3][2]) / 2]);   /* middle "oar" legs */
+      const h = k.leg([[0.05, 0.11, 0.04], [0.3, 0.22, -0.15], [0.66, 0.01, -0.86], [0.74, 0, -1.12]], 0.018, 0.01, BK, sd); ring(h[2]); }
+    return info(s, 1, 0.07, [0, 0.16, 0.55], 'close', {feet: feet.map(p => p.map(v => +(v * s).toFixed(4)))}); });
+
+  /* 🐜 มดแดง WEAVER ANT (Oecophylla smaragdina) worker: amber-red, long legs, big hooked jaws, elbowed feelers, narrow waist, raised gaster · 9 mm */
+  P.add('cr-weaverant1', META('weaver ant มดแดง 9 mm {lod far}', 'ant weaver red mango guard nest', [0.0082, 0.0112, 0.0043], 'farmers let them guard mango trees from pests'), x => {
+    const s = 0.009, k = kit(x, s), AM = '#C06A32', AL = '#D08A4A', c = new T.Color();
+    if(far(x)){ k.ell(AM, [0, 0.24, 0.32], [0.12, 0.1, 0.12], 0, 'lo'); k.seg([0, 0.25, 0.2], [0, 0.26, -0.1], 0.05, 0.05, AM); k.ell(AL, [0, 0.27, -0.28], [0.11, 0.09, 0.15], 0, 'lo'); for(const sd of [-1, 1]) k.seg([sd * 0.03, 0.22, 0.05], [sd * 0.4, 0, 0.05], 0.02, 0.02, AM);
+      return info(s, 1, 0.06, [0, 0.26, 0.42], 'far'); }
+    k.ell((lx, ly) => c.copy(C(AM)).lerp(C('#9A4A22'), ly > 0.5 ? 0.3 : 0), [0, 0.24, 0.33], [0.13, 0.11, 0.14]);
+    for(const sd of [-1, 1]){ k.ell('#1E1A16', [sd * 0.115, 0.27, 0.37], [0.035, 0.05, 0.05], 0, 'lo');
+      k.tube([[sd * 0.05, 0.2, 0.44], [sd * 0.08, 0.2, 0.52], [sd * 0.02, 0.19, 0.6]], 0.02, '#8A3A1E', 8, 4);   /* hooked jaws */
+      k.tube([[sd * 0.05, 0.3, 0.44], [sd * 0.16, 0.42, 0.48]], 0.014, AM, 4, 3); k.tube([[sd * 0.16, 0.42, 0.48], [sd * 0.24, 0.45, 0.66], [sd * 0.3, 0.4, 0.8]], 0.013, AM, 8, 3);   /* elbowed feelers */
+      for(const [z, fz, ky] of [[0.16, 0.48, 0.36], [0.08, 0.04, 0.38], [0.0, -0.4, 0.38]]) k.leg([[0.04, 0.21, z], [0.3, ky, (z * 2 + fz) / 3], [0.44, 0, fz]], 0.022, 0.014, AM, sd); }
+    k.ell(AM, [0, 0.245, 0.17], [0.06, 0.06, 0.09]); k.seg([0, 0.25, 0.12], [0, 0.27, -0.02], 0.05, 0.045, AM, 7); k.ell(AM, [0, 0.26, -0.05], [0.05, 0.05, 0.06]);   /* pronotum · mesosoma · propodeum */
+    k.ell(AM, [0, 0.25, -0.12], [0.03, 0.045, 0.03], 0, 'lo');   /* the waist node */
+    k.ell((lx, ly, lz) => c.copy(C(AL)).lerp(C('#E0B070'), fr((lz + 1) * 3) < 0.18 ? 0.6 : 0), [0, 0.28, -0.28], [0.12, 0.1, 0.17], [-0.3, 0, 0]);   /* gaster, pale bands */
+    return info(s, 1, 0.045, [0, 0.26, 0.42]); });
+
+  /* 🦏 ด้วงกว่าง SIAMESE RHINOCEROS BEETLE (Xylotrupes): glossy mahogany dome; the male's head horn curves UP and the thorax horn reaches FORWARD over it (a pincer), forked tips
+     {sex: male | female (no horns, matte)} · {stage: 'grub'} = the fat white C-grub from the compost heap · 5.5 cm */
+  P.add('cr-rhinobeetle1', META('rhinoceros beetle ด้วงกว่าง {sex, stage grub, lod}', 'beetle rhinoceros horn compost grub dusk', [0.0613, 0.0645, 0.0251], 'its grub grows in compost piles'), x => {
+    if(x.o.stage === 'grub'){ const s = 0.065, k = kit(x, s), CR = C('#E6DAC0'), GY = C('#8E8676'), c = new T.Color(), pts = [];
+      for(let i = 0; i <= 16; i++){ const a = -0.2 + i / 16 * 3.6; pts.push([0.0, 0.17 + 0.17 * Math.sin(a - 0.2), 0.2 * Math.cos(a - 0.2) - 0.0]); }   /* a C lying on its side */
+      const cv = new T.CatmullRomCurve3(pts.map(p => V(p[0] + 0.0, p[1], p[2]))), g = new T.TubeGeometry(cv, 32, 1, 10, false), p = g.attributes.position, q = new T.Vector3();
+      for(let i = 0; i <= 32; i++){ const t = i / 32, r = 0.06 + 0.07 * Math.sin(PI * Math.pow(t, 0.8)); cv.getPointAt(t, q); for(let j = 0; j <= 10; j++){ const n = i * 11 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * r, q.y + (p.getY(n) - q.y) * r, q.z + (p.getZ(n) - q.z) * r); } }
+      g.computeVertexNormals();
+      k.paintL(g, (lx, ly, lz) => { const a = Math.atan2(ly - 0.17, lz); c.copy(CR); if(a < -1.2 && a > -2.8) c.lerp(GY, 0.55); if(fr(a * 3.2) < 0.08) c.lerp(C('#BFB298'), 0.6); if(Math.abs(lx) > 0.07 && fr(a * 3.2) > 0.45 && fr(a * 3.2) < 0.55) c.copy(C('#C87A3A')); return c; }, k.um(0, 0, 0, 0, 0, PI / 2));
+      const h0 = new T.Vector3(0, pts[0][1], pts[0][2]).applyAxisAngle(V(0, 0, 1), PI / 2); k.ell('#B4702E', [h0.x, Math.max(0.06, h0.y), h0.z + 0.04], [0.07, 0.065, 0.06]);   /* brown head */
+      return info(s, 0.4, 0.2, [h0.x, 0.08, h0.z], 'close', {stage: 'grub'}); }
+    const s = 0.05, k = kit(x, s), male = x.o.sex !== 'female', MH = C(male ? '#4E2E20' : '#3E2A20'), GL = C(male ? '#9A6A4C' : '#5A4232'), BK = '#2A1C16', c = new T.Color();
+    if(far(x)){ k.ell('#4E2E20', [0, 0.2, -0.1], [0.3, 0.2, 0.42], 0, 'lo'); if(male){ k.seg([0, 0.36, 0.2], [0, 0.42, 0.6], 0.05, 0.02, '#4E2E20'); k.seg([0, 0.18, 0.4], [0, 0.42, 0.72], 0.04, 0.02, '#4E2E20'); }
+      for(const sd of [-1, 1]) k.seg([sd * 0.15, 0.15, 0], [sd * 0.5, 0, 0], 0.03, 0.03, BK); return info(s, 1.1, 0.3, [0, 0.2, 0.42], 'far', {sex: male ? 'male' : 'female'}); }
+    const gloss = (lx, ly, lz, ny) => { c.copy(MH); if(Math.abs(lx) < 0.03 && lz < 0.95) c.lerp(C('#1E140E'), 0.6); if(ny > 0.7 && lx > -0.1 && lx < 0.5) c.lerp(GL, male ? (ny - 0.7) * 2.2 : 0.3); if(ly < 0.05) c.lerp(C('#2A1C16'), 0.4); return c; };
+    k.paintL(DOME, gloss, k.um(0, 0.12, -0.17, 0, 0, 0, 0.3, 0.26, 0.38));   /* wing cases */
+    k.ell(BK, [0, 0.11, -0.05], [0.27, 0.05, 0.43], 0, 'lo');   /* underside */
+    k.paintL(SPH.hi, gloss, k.um(0, 0.22, 0.17, 0, 0, 0, 0.27, 0.19, 0.2));   /* pronotum */
+    k.ell(BK, [0, 0.14, 0.36], [0.12, 0.08, 0.1]);   /* head */
+    if(male){ const horn = (pts, r0, r1, col) => { const cv = new T.CatmullRomCurve3(pts.map(p => V(...p))), g = new T.TubeGeometry(cv, 14, 1, 7, false), p = g.attributes.position, q = new T.Vector3();
+        for(let i = 0; i <= 14; i++){ const r = r0 + (r1 - r0) * i / 14; cv.getPointAt(i / 14, q); for(let j = 0; j <= 7; j++){ const n = i * 8 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * r, q.y + (p.getY(n) - q.y) * r, q.z + (p.getZ(n) - q.z) * r); } }
+        g.computeVertexNormals(); k.b.add(g, col, k.U); const e = pts[pts.length - 1], d = V(e[0] - pts[pts.length - 2][0], e[1] - pts[pts.length - 2][1], e[2] - pts[pts.length - 2][2]).normalize();
+        for(const sd of [-1, 1]) k.b.add(new T.ConeGeometry(r1 * 0.9, 0.07, 5), col, x.mm(k.um(e[0] + sd * 0.025, e[1], e[2]), new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().add(V(sd * 0.6, 0, 0)).normalize())))); };   /* forked tip */
+      horn([[0, 0.34, 0.2], [0, 0.42, 0.34], [0, 0.44, 0.5], [0, 0.41, 0.6]], 0.075, 0.025, '#4E2E20');   /* thorax horn: forward, over the head horn */
+      horn([[0, 0.15, 0.42], [0, 0.17, 0.55], [0, 0.26, 0.68], [0, 0.38, 0.72]], 0.055, 0.022, '#4A2A1C'); }   /* head horn: up */
+    for(const sd of [-1, 1]){ k.tube([[sd * 0.08, 0.14, 0.44], [sd * 0.14, 0.15, 0.5]], 0.012, BK, 4, 3); k.ell('#5A3A26', [sd * 0.15, 0.15, 0.51], [0.025, 0.02, 0.03], 0, 'lo');   /* clubbed feelers */
+      for(const [hp, kn, ft, ft2] of [[[0.14, 0.11, 0.28], [0.36, 0.2, 0.42], [0.43, 0.02, 0.58], [0.45, 0, 0.66]], [[0.17, 0.1, 0.02], [0.43, 0.21, 0.06], [0.55, 0.02, 0.02], [0.6, 0, -0.03]], [[0.16, 0.1, -0.12], [0.4, 0.21, -0.25], [0.53, 0.02, -0.43], [0.56, 0, -0.5]]]){
+        const q = k.leg([hp, kn, ft, ft2], 0.04, 0.02, BK, sd); for(let i = 1; i <= 2; i++){ const t = 0.3 + i * 0.25, pp = [q[1][0] + (q[2][0] - q[1][0]) * t, q[1][1] + (q[2][1] - q[1][1]) * t, q[1][2] + (q[2][2] - q[1][2]) * t]; k.b.add(new T.ConeGeometry(0.012, 0.05, 4), BK, k.um(pp[0] + sd * 0.02, pp[1], pp[2], 0, 0, -sd * 1.2)); } } }   /* spiny digging legs */
+    return info(s, 1.1, 0.25, [0, 0.18, 0.44], 'close', {sex: male ? 'male' : 'female'}); });
+
+  /* 🎶 จักจั่น CICADA: wide head with eyes far apart + a striped face bulge, stout body, CLEAR veined wings held like a roof past the tail, 3 red ocelli · 4.5 cm body */
+  P.add('cr-cicada1', META('cicada จักจั่น, clear roof wings {lod far}', 'cicada singing summer tree', [0.0337, 0.0623, 0.02], 'lives years underground, sings a few weeks'), x => {
+    const s = 0.045, k = kit(x, s), OL = C('#6E7448'), BR = C('#5A4A34'), c = new T.Color();
+    if(far(x)){ k.ell('#5A4A34', [0, 0.24, 0.05], [0.16, 0.14, 0.4], 0, 'lo'); k.ell('#6E7448', [0, 0.27, 0.42], [0.2, 0.08, 0.08], 0, 'lo'); for(const sd of [-1, 1]){ const w = strip(1.0, () => 0.08, () => -0.08, 1, 1); x.extra(glass(w, (u, ww, cc) => cc.set('#D4DCD4')), x.mm(k.U, side(sd, x.mm(M(0.05, 0.36, 0.25, 0, 0, -0.42), M(0, 0, 0, 0, PI / 2 - 0.1, 0))))); }
+      k.seg([0, 0.2, 0.2], [0, 0, 0.2], 0.03, 0.03, '#3A3022'); return info(s, 1.4, 0.2, [0, 0.29, 0.48], 'far'); }
+    k.ell(OL, [0, 0.27, 0.43], [0.17, 0.08, 0.08]); for(const sd of [-1, 1]) k.ell((lx, ly) => c.copy(C('#7A3A2A')).lerp(C('#3A1E16'), ly > 0.3 ? 0.4 : 0), [sd * 0.17, 0.28, 0.42], [0.06, 0.065, 0.065], 0, 'md');
+    k.ell((lx, ly) => c.copy(C('#4A3E2A')).lerp(C('#8A7A50'), fr((ly + 1) * 4) < 0.45 ? 0.7 : 0), [0, 0.22, 0.5], [0.065, 0.065, 0.055]);   /* striped face bulge (the pump of its song muscles) */
+    for(const [ox, oz] of [[0, 0.44], [-0.035, 0.41], [0.035, 0.41]]) k.ell('#C84A3A', [ox, 0.345, oz], [0.012, 0.01, 0.012], 0, 'lo');   /* 3 ocelli */
+    k.ell((lx, ly, lz) => c.copy(OL).lerp(BR, Math.abs(lx) < 0.25 || fr(lx * 3) < 0.2 ? 0.5 : 0), [0, 0.3, 0.32], [0.2, 0.1, 0.12]);   /* pronotum */
+    k.ell((lx, ly, lz) => c.copy(OL).lerp(C('#C8BE88'), lz < -0.55 && Math.abs(Math.abs(lx) - (lz + 1) * 0.8) < 0.12 ? 0.8 : 0).lerp(BR, Math.abs(lx) < 0.2 && lz > -0.2 ? 0.5 : 0), [0, 0.31, 0.15], [0.17, 0.1, 0.15]);   /* mesonotum, the pale X at its back */
+    k.ell((lx, ly, lz) => c.copy(BR).lerp(C('#8A7454'), fr((lz + 1) * 3.5) < 0.2 ? 0.6 : 0), [0, 0.22, -0.12], [0.16, 0.14, 0.27]);   /* stout abdomen */
+    for(const sd of [-1, 1]){ k.tube([[sd * 0.13, 0.3, 0.47], [sd * 0.17, 0.32, 0.5]], 0.008, '#3A3022', 4, 3);
+      for(const [z, fz, kx] of [[0.32, 0.5, 0.2], [0.18, 0.14, 0.26], [0.06, -0.1, 0.28]]) k.leg([[0.08, 0.17, z], [kx, 0.18, (z + fz) / 2], [kx + 0.08, 0, fz]], z > 0.3 ? 0.035 : 0.025, 0.016, '#4A3E2A', sd);
+      const L = 1.08, zf = u => 0.08 + 0.09 * Math.sin(PI * Math.pow(u, 0.7)) - 0.12 * u * u, zb = u => -0.06 - 0.08 * Math.sin(PI * u);
+      const at = x.mm(k.U, side(sd, x.mm(M(0.06, 0.38, 0.26), x.mm(M(0, 0, 0, 0, 0, -0.42), M(0, 0, 0, 0, PI / 2 - 0.1, 0)))));   /* forewing: back along the body, rolled down like a roof */
+      x.extra(glass(strip(L, zf, zb, 10, 3), (u, w, cc) => cc.set('#D8E2DC').lerp(C('#8A7A5A'), u < 0.12 ? 0.6 : 0)), at);
+      for(const [w0, w1] of [[1, 1], [0.55, 0.2], [0.2, -0.2]]) k.b.add(P.tube([0, 0.3, 0.6, 0.85, 0.99].map(u => [u * L, 0.002, zb(u) + (zf(u) - zb(u)) * (w0 + (w1 - w0) * u)]), 0.006, 10, 3), '#5A4A34', at); }   /* veins */
+    return info(s, 1.4, 0.2, [0, 0.29, 0.48]); });
+
+  /* 🏮 จักจั่นงวง LANTERN BUG (Pyrops candelaria, on longan trees): long upturned RED "nose" with white specks, green fore wings with cream spots folded like a roof ·
+     {open: true} = wings spread, orange hind wings with black tips show · 4 cm */
+  P.add('cr-lanternbug1', META('lantern bug จักจั่นงวง, red snout {open, lod far}', 'lantern fulgorid snout longan rare', [0.0145, 0.0483, 0.0183], 'long "nose", lives on longan trees'), x => {
+    const s = 0.04, k = kit(x, s), RD = C('#B4382C'), GR = C('#5A7E46'), CRM = C('#E0D08A'), c = new T.Color(), open = !!x.o.open;
+    const snout = [[0, 0.2, 0.22], [0, 0.24, 0.4], [0, 0.31, 0.56], [0, 0.4, 0.67]];
+    if(far(x)){ k.tube(snout, 0.035, '#B4382C', 8, 4); k.ell('#5A7E46', [0, 0.2, -0.12], [0.1, 0.07, 0.32], 0, 'lo'); k.seg([0, 0.15, 0], [0, 0, 0], 0.03, 0.03, '#3A2A1E'); return info(s, 1, 0.16, [0, 0.22, 0.24], 'far', {open}); }
+    { const cv = new T.CatmullRomCurve3(snout.map(p => V(...p))), g = new T.TubeGeometry(cv, 14, 1, 7, false), p = g.attributes.position, q = new T.Vector3();
+      for(let i = 0; i <= 14; i++){ const r = 0.048 - 0.012 * i / 14; cv.getPointAt(i / 14, q); for(let j = 0; j <= 7; j++){ const n = i * 8 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * r, q.y + (p.getY(n) - q.y) * r, q.z + (p.getZ(n) - q.z) * r); } } g.computeVertexNormals();
+      k.paintL(g, (lx, ly, lz) => c.copy(RD).lerp(C('#E8DCC8'), hs(Math.round(lx * 60), Math.round(ly * 60), Math.round(lz * 60)) > 0.8 ? 0.8 : 0), k.U); }
+    k.ell((lx, ly, lz) => c.copy(RD).lerp(C('#E8DCC8'), hs(Math.round(lx * 9), Math.round(ly * 9), Math.round(lz * 9)) > 0.75 ? 0.7 : 0), [0, 0.41, 0.675], [0.04, 0.042, 0.04]);   /* snout tip */
+    k.ell('#7A4A30', [0, 0.19, 0.19], [0.07, 0.06, 0.06]); for(const sd of [-1, 1]) k.ell('#3A2A22', [sd * 0.068, 0.205, 0.2], [0.03, 0.035, 0.035], 0, 'lo');
+    k.ell((lx, ly) => c.copy(GR).lerp(C('#8A9A58'), ly > 0.4 ? 0.3 : 0), [0, 0.22, 0.11], [0.1, 0.07, 0.08]);   /* pronotum */
+    k.ell((lx, ly, lz) => c.copy(C('#D89A3A')).lerp(C('#2A2420'), fr((lz + 1) * 4) < 0.15 ? 0.6 : 0), [0, 0.17, -0.12], [0.07, 0.06, 0.2]);   /* abdomen */
+    const FWc = (lx, ly, lz) => { const u = lx / 0.62, w = (lz + 0.07) / 0.15; c.copy(GR); if(fr(u * 5) < 0.06 || fr(w * 3) < 0.06) return c.lerp(C('#A8B880'), 0.5);   /* pale lattice veins */
+      const cx = Math.round(u * 5 - 0.5) + 0.5, cz = Math.round(w * 3 - 0.5) + 0.5; return Math.hypot(u * 5 - cx, (w * 3 - cz) * 1.3) < 0.28 && hs(cx, cz, 3) > 0.25 ? c.copy(CRM) : c; };   /* cream spots */
+    const fw = strip(0.62, u => 0.07 + 0.01 * Math.sin(PI * u) - 0.04 * u * u * u, u => -0.08 + 0.02 * u * u, 10, 4);
+    for(const sd of [-1, 1]){
+      if(open){ const hw = fan(lerpR([[0, 0.2], [0.5, 0.33], [1, 0.26]]), -1.9, -0.2, 10, 5, 0);
+        k.paintL(hw, (lx, ly, lz) => { const u = Math.hypot(lx, lz) / 0.33; return c.copy(C('#D89A3A')).lerp(C('#2A2420'), u > 0.72 ? 1 : 0); }, k.um(sd * 0.05, 0.25, 0.04, 0, 0, sd * 0.1, sd, 1, 1));   /* orange hind wing, black tip */
+        k.paintL(fw, FWc, k.um(sd * 0.05, 0.26, 0.12, 0, -sd * 0.25, sd * 0.1, sd, 1, 1)); }
+      else k.paintL(fw, FWc, x.mm(k.U, side(sd, x.mm(M(0.035, 0.28, 0.13), x.mm(M(0, 0, 0, 0, 0, -0.42), M(0, 0, 0, 0, PI / 2 - 0.06, 0))))));   /* folded roof */
+      for(const [z, fz] of [[0.16, 0.26], [0.08, 0.07], [0.0, -0.14]]) { const q = k.leg([[0.05, 0.14, z], [0.13, 0.13, (z + fz) / 2], [0.17, 0, fz]], 0.016, 0.012, '#6A3A28', sd); k.knob(q[1], 0.026, '#2A2420'); } }
+    return info(s, 1, 0.16, [0, 0.22, 0.24], 'close', {open}); });
+
+  /* 🦋 ผีเสื้อหนอนใบกระท้อน ATLAS MOTH (Attacus atlas): huge rust wings resting flat, a see-through triangle window in each wing, white wavy line, ochre edge, forewing tips hooked like
+     a snake's head (with an eye) · feathery feelers, fuzzy body with white bands · 25 cm span (one of the biggest moths in the world) */
+  const AT = {fw: lerpR([[0, 0.31], [0.45, 0.4], [0.78, 0.49], [0.9, 0.47], [1, 0.12]]), hw: lerpR([[0, 0.24], [0.4, 0.36], [0.8, 0.38], [1, 0.29]])};
+  P.add('cr-atlasmoth1', META('atlas moth 25 cm, snake-head tips {lod far}', 'moth atlas giant night rare', [0.2512, 0.2122, 0.0195], 'one of the biggest moths in the world'), x => {
+    const s = 0.29, k = kit(x, s), RU = C('#8A3A22'), DKR = C('#6A2A18'), LR = C('#A84E2C'), WH = C('#E6D2C2'), OC = C('#C8A050'), BK = C('#3A2418'), c = new T.Color();
+    const PAT = (t, u, hind) => { c.copy(u < 0.45 + 0.035 * Math.sin(t * 22) ? DKR : LR);
+      if(Math.abs(u - 0.45 - 0.035 * Math.sin(t * 22)) < 0.025) return c.copy(WH);   /* the white wavy line */
+      const dw = Math.abs(t - 0.5) / (hind ? 0.11 : 0.13) + Math.abs(u - 0.36) / (hind ? 0.08 : 0.1); if(dw < 1) return c.copy(C('#E8DCB4')); if(dw < 1.3) return c.copy(BK);   /* the window */
+      if(u > 0.86) return c.copy(OC).lerp(BK, hind && fr(t * 12) > 0.45 && fr(t * 12) < 0.6 && u < 0.93 ? 0.85 : 0);   /* ochre edge (hind: black dots) */
+      if(!hind && t > 0.72 && t < 0.97 && u > 0.62){ c.copy(C('#B88A86')); const e = Math.hypot((t - 0.87) * 1.5, u - 0.76); if(e < 0.035) return c.copy(BK); if(e < 0.05) return c.copy(C('#D8B850')); }   /* snake head tip + its eye */
+      return c; };
+    if(far(x)){ for(const sd of [-1, 1]){ k.addM(fan(AT.fw, -0.35, 0.96, 5, 1), '#8A3A22', k.um(sd * 0.03, 0.04, 0.04, 0, 0, 0, sd, 1, 1)); k.addM(fan(AT.hw, -1.75, -0.26, 4, 1), '#8A3A22', k.um(sd * 0.025, 0.038, -0.02, 0, 0, 0, sd, 1, 1)); }
+      k.ell('#9A4A2A', [0, 0.03, -0.02], [0.03, 0.03, 0.1], 0, 'lo'); return info(s, 0.25, 0.6, [0, 0.04, 0.09], 'far'); }
+    for(const sd of [-1, 1]){
+      k.paintF(fan(AT.fw, -0.35, 0.96, 24, 11, 0), (lx, ly, lz) => { const t = (Math.atan2(lz, lx) + 0.35) / 1.31; return PAT(cl(t, 0, 1), Math.hypot(lx, lz) / Math.max(0.05, AT.fw(cl(t, 0, 1))), false); }, k.um(sd * 0.03, 0.042, 0.04, 0, 0, 0, sd, 1, 1));
+      k.paintF(fan(AT.hw, -1.75, -0.26, 20, 9, 0), (lx, ly, lz) => { const t = (Math.atan2(lz, lx) + 1.75) / 1.49; return PAT(cl(t, 0, 1), Math.hypot(lx, lz) / Math.max(0.05, AT.hw(cl(t, 0, 1))), true); }, k.um(sd * 0.025, 0.038, -0.02, 0, 0, 0, sd, 1, 1));
+      k.b.add(SPH.lo, '#A86A3A', k.um(sd * 0.03, 0.05, 0.115, 0, sd * 0.45, 0, 0.018, 0.003, 0.045));   /* feathery feeler (flat comb) */
+      for(const [z, fz] of [[0.05, 0.08], [0.03, 0.03], [0.0, -0.03]]) k.leg([[0.012, 0.025, z], [0.035, 0.03, (z + fz) / 2], [0.05, 0, fz]], 0.005, 0.004, '#6A3A22', sd); }
+    k.ell((lx, ly) => c.copy(C('#9A4A2A')).lerp(C('#C87A4A'), ly > 0.4 ? 0.35 : 0), [0, 0.035, 0.03], [0.035, 0.03, 0.045]);   /* fuzzy thorax */
+    k.ell((lx, ly, lz) => c.copy(C('#A85A32')).lerp(WH, fr((lz + 1) * 2.5) < 0.18 ? 0.8 : 0), [0, 0.032, -0.07], [0.03, 0.026, 0.085]);   /* banded abdomen */
+    k.ell((lx, ly, lz) => c.copy(C('#9A4A2A')).lerp(WH, lz < -0.4 ? 0.8 : 0), [0, 0.036, 0.08], [0.02, 0.02, 0.02]);   /* head + white collar */
+    return info(s, 0.25, 0.45, [0, 0.04, 0.09]); });
+
+  /* ✨ หิ่งห้อย FIREFLY (Pteroptyx, the Amphawa river fireflies): orange-tan shield hiding the head, tan wing cases with dark tips, a pale lantern under the tail that GLOWS
+     {lit, default true} (info.glow = its material: pulse .opacity together — they flash in sync) · {lod: 'swarm', n, r, h} = n glowing dots for a riverside tree · 7 mm */
+  P.add('cr-firefly1', META('firefly หิ่งห้อย 7 mm {lit, lod far|swarm}', 'firefly glow night river mangrove sync', [0.0047, 0.0107, 0.0028], 'Thai fireflies flash together in riverside trees (Amphawa)'), x => {
+    const s = 0.007, k = kit(x, s), lit = x.o.lit !== false, c = new T.Color(), gm = glowMat(0.9);
+    if(x.o.lod === 'swarm'){ const n = Math.max(1, Math.min(300, Math.round(+x.o.n || 40))), R = +x.o.r || 1.5, H = +x.o.h || 2.4, rr = x.V.r, gs = [], pts = [];
+      for(let i = 0; i < n; i++){ const a = rr() * TAU, d = Math.sqrt(rr()) * R, y = 0.3 + rr() * (H - 0.3), g = new T.IcosahedronGeometry(0.012 + rr() * 0.008, 0); g.translate(Math.cos(a) * d, y, Math.sin(a) * d); gs.push(g); pts.push([+(Math.cos(a) * d).toFixed(2), +y.toFixed(2), +(Math.sin(a) * d).toFixed(2)]); }
+      const m = new T.Mesh(P.merge(gs), gm); m.userData.ink = false; m.userData.noFoot = true; x.extra(m, x.M());
+      x.b.add(G.ico0, '#3A3028', x.M(0, 0.005, 0, 0, 0, 0, 0.01));   /* the tree it lives in carries it: a speck at the origin keeps the set on the ground */
+      return {lod: 'swarm', n, pts, glow: gm}; }
+    if(far(x)){ k.ell('#4E3A28', [0, 0.18, 0], [0.24, 0.12, 0.45], 0, 'lo'); k.seg([0, 0.15, 0], [0, 0, 0], 0.05, 0.05, '#2A2018');
+      if(lit){ const g = new T.Mesh(SPH.lo, gm); g.userData.ink = false; x.extra(g, k.um(0, 0.12, -0.42, 0, 0, 0, 0.24, 0.12, 0.18)); } return info(s, 1, 0.04, [0, 0.2, 0.45], 'far', {lit, glow: gm}); }
+    k.ell((lx, ly, lz) => c.copy(C('#C8843E')).lerp(C('#7A4A28'), Math.abs(lx) < 0.25 && ly > 0.3 ? 0.4 : 0), [0, 0.21, 0.3], [0.2, 0.07, 0.16]);   /* the shield over the head */
+    k.ell('#1E1A16', [0, 0.17, 0.42], [0.12, 0.1, 0.08]); for(const sd of [-1, 1]){ k.ell('#3A3430', [sd * 0.09, 0.18, 0.44], [0.05, 0.065, 0.06], 0, 'lo'); k.tube([[sd * 0.05, 0.2, 0.48], [sd * 0.14, 0.24, 0.62], [sd * 0.2, 0.22, 0.78]], 0.014, '#2A2018', 8, 3); }
+    k.paintL(DOME, (lx, ly, lz) => { c.copy(C('#B8925A')); if(lz < -0.7) c.copy(C('#2E241C')); if(Math.abs(lx) < 0.035) c.lerp(C('#5A4630'), 0.6); if(Math.abs(lx) > 0.9) c.lerp(C('#E0C890'), 0.4); return c; }, k.um(0, 0.12, -0.12, 0, 0, 0, 0.21, 0.1, 0.46));   /* wing cases */
+    k.ell('#E4D888', [0, 0.11, -0.46], [0.15, 0.06, 0.12]);   /* the lantern segments */
+    for(const sd of [-1, 1]) for(const z of [0.22, 0.06, -0.1]) k.leg([[0.08, 0.12, z], [0.25, 0.14, z + 0.03], [0.32, 0, z - 0.02]], 0.022, 0.014, '#2A2018', sd);
+    if(lit){ const g1 = new T.Mesh(SPH.md, gm); g1.userData.ink = false; x.extra(g1, k.um(0, 0.105, -0.47, 0, 0, 0, 0.16, 0.065, 0.13)); const halo = new T.Mesh(SPH.md, glowMat(0.12)); halo.userData.ink = false; halo.userData.noFoot = true; x.extra(halo, k.um(0, 0.12, -0.47, 0, 0, 0, 0.3, 0.2, 0.28)); }
+    return info(s, 1, 0.035, [0, 0.2, 0.45], 'close', {lit, glow: gm}); });
+
+
+  /* ---------- 🐦 3d-bug2 (🧳 av-farm5d "the garden wakes"): birds & friends to SPOT (look only) · true size, front +z, feet on y 0 · {lod: 'far'} speck ---------- */
+  const META2 = (name, tags, size, story) => ({solid: false, kind: 'hero', name, tags: tags + ' animal spot island1', size, story, by: '🧳 av-farm5p → 3dkit 3d-bug2'});
+  const eyeB = (k, p, r, sd, ring) => { if(ring) k.ell(ring, [p[0] * sd, p[1], p[2]], [r * 1.35, r * 1.35, r * 1.35], 0, 'lo'); k.ell('#1A1614', [p[0] * sd + sd * r * 0.25, p[1], p[2]], [r, r, r]); k.knob([p[0] * sd + sd * r * 0.9, p[1] + r * 0.45, p[2] + r * 0.4], r * 0.28, '#E8E4DA'); };
+  const foot = (k, p, sd, L, r, col) => { const q = [p[0] * sd, p[1], p[2]]; for(const a of [-0.45, 0, 0.45]) k.seg(q, [q[0] + Math.sin(a) * L * sd, 0.004, q[2] + Math.cos(a) * L], r, r * 0.7, col); k.seg(q, [q[0], 0.004, q[2] - L * 0.6], r, r * 0.7, col); };
+
+  /* 🐦 นกกระเต็นอกขาว WHITE-THROATED KINGFISHER (Halcyon smyrnensis) at the ditch: chocolate head + belly, white bib, electric-turquoise back, wings + tail, black + chocolate shoulder, huge red bill, red feet ·
+     sits upright · {perch h} puts it on a bamboo stake h m tall (info.perch) · 28 cm */
+  P.add('cr-kingfisher1', META2('white-throated kingfisher นกกระเต็นอกขาว 28 cm {perch, lod}', 'kingfisher bird ditch fish blue red bill', [0.07,  0.17,  0.21], 'dives for little fish in the ditch'), x => {
+    const s = 0.28, ph = x.o.perch ? +x.o.perch : 0, k = kit(x, s), BR = C('#6A3A26'), WH = C('#E6E0D4'), BL = C('#2A86B2'), BD = C('#1E5E86'), c = new T.Color();
+    if(ph){ x.b.paintV(P.bamboo(ph, 0.018, {gap: 0.3}), (px, py) => c.set('#A8965E').lerp(C('#6E6040'), py < 0.15 ? 0.4 : 0), x.M()); }
+    const U0 = k.U; if(ph){ k.U.premultiply(new T.Matrix4().makeTranslation(0, ph, 0)); }
+    if(far(x)){ k.ell('#2A86B2', [0, 0.32, -0.02], [0.11, 0.2, 0.12], [-0.35, 0, 0], 'lo'); k.ell('#6A3A26', [0, 0.55, 0.05], [0.1, 0.1, 0.1], 0, 'lo'); k.seg([0, 0.54, 0.12], [0, 0.52, 0.33], 0.04, 0.01, '#C2382E'); for(const sd of [-1, 1]) k.seg([sd * 0.04, 0.16, 0.02], [sd * 0.04, 0, 0.04], 0.02, 0.02, '#C04A38');
+      return info(s, 1, 1.2, [0, 0.58, 0.12], 'far', ph ? {perch: [0, ph, 0]} : {}); }
+    k.ell((lx, ly, lz) => { c.copy(BR); if(lz > 0.2 && ly > 0.05) c.copy(WH); if(lz < -0.25 && ly > -0.35) c.copy(BL); return c; }, [0, 0.31, 0.0], [0.125, 0.2, 0.13], [-0.32, 0, 0], 'hi');   /* body: white bib in front, blue back */
+    k.ell((lx, ly, lz) => c.copy(lz > 0.55 && ly < -0.25 ? WH : BR), [0, 0.53, 0.05], [0.115, 0.115, 0.125], 0, 'hi');   /* head + the top of the bib */
+    k.seg([0, 0.525, 0.15], [0, 0.49, 0.4], 0.045, 0.006, '#C2382E', 8); k.seg([0, 0.505, 0.15], [0, 0.49, 0.36], 0.03, 0.004, '#A82E28', 6);   /* the big red bill */
+    for(const sd of [-1, 1]){ eyeB(k, [0.085, 0.55, 0.1], 0.022, sd);
+      k.ell((lx, ly, lz) => { c.copy(BL); if(ly > 0.35 && lz > 0.1) c.copy(C('#5A2A1E')); if(ly > 0.5 && lz > 0.4) c.copy(C('#1E1A18')); if(ly < -0.6) c.copy(BD); return c; }, [sd * 0.085, 0.31, -0.03], [0.03, 0.17, 0.1], [-0.32, 0, sd * 0.05]);   /* folded wing: chocolate + black shoulder, blue, dark tips */
+      k.seg([sd * 0.035, 0.14, 0.02], [sd * 0.04, 0.02, 0.04], 0.018, 0.014, '#C04A38'); foot(k, [0.04, 0.02, 0.04], sd, 0.07, 0.01, '#C04A38'); }
+    k.ell((lx, ly) => c.copy(ly < -0.75 ? BD : BL), [0, 0.06, -0.15], [0.05, 0.17, 0.018], [-0.3, 0, 0], 'md');   /* tail hangs down behind the perch */
+    return info(s, 1, 1.0, [0, 0.58, 0.12], 'close', ph ? {perch: [0, ph, 0]} : {}); });
+
+  /* 🐦 นกเอี้ยง COMMON MYNA (Acridotheres tristis): brown body, glossy black head, the bare YELLOW skin behind the eye, yellow bill + legs, white wing flash + white tail tip · walks the lawn · 24 cm */
+  P.add('cr-myna1', META2('common myna นกเอี้ยง 24 cm {lod}', 'myna bird yellow eye lawn walk', [0.07,  0.23,  0.13], 'walks, never hops'), x => {
+    const s = 0.24, k = kit(x, s), BR = C('#6E4A34'), BK = C('#2A2420'), WH = C('#E4DED0'), YE = '#D8B43A', c = new T.Color();
+    if(far(x)){ k.ell('#6E4A34', [0, 0.3, 0], [0.13, 0.13, 0.25], [0.15, 0, 0], 'lo'); k.ell('#2A2420', [0, 0.42, 0.22], [0.1, 0.1, 0.1], 0, 'lo'); k.seg([0, 0.42, 0.3], [0, 0.4, 0.4], 0.025, 0.008, YE); for(const sd of [-1, 1]) k.seg([sd * 0.05, 0.2, 0], [sd * 0.05, 0, 0.02], 0.015, 0.015, YE); return info(s, 1, 0.9, [0, 0.45, 0.25], 'far'); }
+    k.ell((lx, ly, lz) => { c.copy(BR); if(lz > 0.6) c.lerp(BK, 0.6); if(ly < -0.5 && lz < -0.3) c.copy(WH); return c; }, [0, 0.31, 0], [0.13, 0.135, 0.26], [0.18, 0, 0], 'hi');   /* body, black breast top, white vent */
+    k.ell('#2A2420', [0, 0.45, 0.22], [0.1, 0.1, 0.11], 0, 'md'); k.ell('#2A2420', [0, 0.51, 0.18], [0.06, 0.04, 0.08], 0, 'lo');   /* head + the little crest tuft */
+    k.seg([0, 0.44, 0.31], [0, 0.415, 0.42], 0.03, 0.006, YE, 6);
+    for(const sd of [-1, 1]){ k.ell(YE, [sd * 0.075, 0.455, 0.255], [0.02, 0.035, 0.045]); eyeB(k, [0.082, 0.46, 0.27], 0.016, sd);   /* the yellow eye-patch */
+      k.ell((lx, ly, lz) => { c.copy(C('#5A3A28')); if(lz < -0.35) c.copy(BK); if(lz < -0.25 && lz > -0.5 && ly < 0.1) c.copy(WH); return c; }, [sd * 0.11, 0.33, -0.06], [0.035, 0.1, 0.22], [0.15, 0, 0]);   /* folded wing: brown, black primaries, white flash */
+      const hip = [0.05, 0.2, -0.01]; k.seg([hip[0] * sd, hip[1], hip[2]], [sd * 0.055, 0.1, 0.02], 0.022, 0.015, '#5A3A28'); k.seg([sd * 0.055, 0.1, 0.02], [sd * 0.05, 0.02, 0.02], 0.013, 0.011, YE); foot(k, [0.05, 0.02, 0.02], sd, 0.07, 0.009, YE); }
+    const tl = k.um(0, 0.28, -0.24, 0, PI / 2, -0.2); k.paintF(strip(0.32, u => 0.075 + u * 0.01, u => -0.075 - u * 0.01, 5, 2), (lx) => c.copy(lx > 0.27 ? WH : BK), tl);   /* tail: black, white tip */
+    return info(s, 1, 0.8, [0, 0.47, 0.27]); });
+
+  /* 🐓 ไก่ป่า RED JUNGLEFOWL (Gallus gallus — every chicken comes from this bird, from these forests): {sex 'male' (default) | 'female'} · rooster = red comb + wattles, WHITE ear patch,
+     golden-orange hackles, maroon saddle, chestnut wing with a green-black panel, black breast, tall arched green-black sickle tail, grey legs + spur · hen = small, brown, streaked neck · rooster 70 cm */
+  P.add('cr-junglefowl1', META2('red junglefowl ไก่ป่า {sex male|female, lod}', 'junglefowl chicken rooster hen wild bird forest comb', [0.2,  0.76,  0.61], 'every chicken comes from this bird'), x => {
+    const hen = x.o.sex === 'female', s = hen ? 0.42 : 0.7, k = kit(x, s), c = new T.Color(), RED = '#B8382E', BK = C('#22261E');
+    const BODY = hen ? C('#8A6A48') : BK, GOLD = C(hen ? '#A8845A' : '#C8762E'), DARK = C(hen ? '#5E4630' : '#8A3A26');
+    const sc = hen ? 1.35 : 1;   /* the hen's parts are drawn bigger in body units (she is shorter but not thinner) */
+    if(far(x)){ k.ell(hen ? '#8A6A48' : '#8A3A26', [0, 0.36, 0], [0.13 * sc, 0.14 * sc, 0.22 * sc], 0, 'lo'); k.ell(hen ? '#A8845A' : '#C8762E', [0, 0.55, 0.18], [0.07, 0.09, 0.07], 0, 'lo'); k.ell(RED, [0, 0.66, 0.21], [0.02, 0.04, 0.05], 0, 'lo');
+      if(!hen) k.tube([[0, 0.42, -0.18], [0, 0.68, -0.32], [0, 0.4, -0.55]], 0.03, '#1E2E28', 5, 3); k.seg([0.05, 0.25, 0], [0.05, 0, 0.02], 0.015, 0.012, '#6A6E70'); k.seg([-0.05, 0.25, 0], [-0.05, 0, 0.02], 0.015, 0.012, '#6A6E70'); return info(s, 1, 2.2, [0, 0.62, 0.25], 'far', {sex: hen ? 'female' : 'male'}); }
+    const HL = hen ? 0.26 : 0.3;
+    k.ell((lx, ly, lz) => { c.copy(BODY); if(!hen && ly > 0.3 && lz < 0.2) c.copy(DARK); if(!hen && ly > 0.45 && lz < -0.3) c.copy(GOLD); if(hen && fr(lz * 6) < 0.2) c.lerp(C('#5E4630'), 0.5); return c; }, [0, 0.36, 0], [0.12 * sc, 0.135 * sc, 0.22 * sc], [-0.12, 0, 0], 'hi');   /* body: black breast, maroon back, golden saddle */
+    k.ell((lx, ly, lz) => { c.copy(GOLD); if(fr(Math.atan2(lx, lz) * 2.2 + ly * 3) < 0.25) c.lerp(DARK, 0.45); return c; }, [0, 0.5, 0.13], [0.085 * sc, 0.13, 0.095 * sc], [0.45, 0, 0], 'md');   /* hackle cape round the neck */
+    k.ell(hen ? '#8A6A48' : '#A8502A', [0, 0.6, 0.2], [0.05 * sc, 0.055 * sc, 0.065 * sc], 0, 'md');   /* head */
+    k.ell(RED, [0, 0.6, 0.235], [0.045 * sc, 0.035 * sc, 0.04 * sc], 0, 'lo');   /* bare red face */
+    k.b.add(new T.ConeGeometry(0.018 * sc, 0.05 * sc, 6), '#9A8A6A', k.um(0, 0.6, 0.27 + 0.02 * sc, PI / 2, 0, 0));   /* bill */
+    const cn = hen ? 3 : 6; for(let i = 0; i < cn; i++){ const t = i / (cn - 1), r = (hen ? 0.012 : 0.022) * (1 - Math.abs(t - 0.4) * 0.9); k.ell(RED, [0, 0.645 * (1 + (hen ? 0.03 : 0)) + r * 1.4, 0.26 - t * 0.09], [0.008, r * 1.6, r], 0, 'lo'); }   /* comb lobes */
+    for(const sd of [-1, 1]){ if(!hen){ k.ell(RED, [sd * 0.012, 0.55, 0.255], [0.01, 0.03, 0.02], 0, 'lo'); k.ell('#E2DCCE', [sd * 0.045, 0.59, 0.2], [0.01, 0.018, 0.016], 0, 'lo'); }   /* wattles + white ear patch */
+      eyeB(k, [0.042 * sc, 0.61, 0.23], 0.011 * sc, sd, '#C8A040');
+      k.ell((lx, ly, lz) => { c.copy(hen ? C('#7A5A3C') : C('#8E3E24')); if(ly < -0.1) c.copy(hen ? C('#5E4630') : C('#1E3A30')); if(lz < -0.6) c.lerp(BK, 0.6); return c; }, [sd * 0.115 * sc, 0.38, -0.02], [0.03, 0.1 * sc, 0.17 * sc], [-0.1, 0, 0]);   /* wing */
+      k.ell(hen ? '#6A5038' : '#22261E', [sd * 0.05, 0.25, 0.0], [0.045, 0.06, 0.055], 0, 'lo');   /* thigh feathers */
+      k.seg([sd * 0.05, 0.22, 0.01], [sd * 0.05, 0.025, 0.03], 0.016, 0.012, '#6A6E70', 6); foot(k, [0.05, 0.025, 0.03], sd, 0.07, 0.009, '#6A6E70');
+      if(!hen) k.seg([sd * 0.05, 0.08, 0.02], [sd * 0.05, 0.07, -0.02], 0.006, 0.001, '#4A4E50'); }   /* spur */
+    if(hen) k.addM(strip(0.18, u => 0.05 - u * 0.02, u => -0.05 + u * 0.02, 3, 2), '#5E4630', k.um(0, 0.42, -0.2, 0, PI / 2, 0.85));   /* hen's short upright tail */
+    else { for(let i = 0; i < 5; i++){ const xo = (i - 2) * 0.018, h = 0.3 + (i % 3) * 0.06, bk = 0.36 + i * 0.03;   /* sickles: tall green-black arcs */
+        const g = P.tube([[xo, 0.44, -0.17], [xo * 1.5, 0.44 + h * 0.8, -0.3], [xo * 2, 0.44 + h, -0.46 - bk * 0.15], [xo * 2.2, 0.44 + h * 0.55, -0.62 - bk * 0.2], [xo * 2.4, 0.3, -0.66 - bk * 0.2]], 0.016, 16, 4); g.scale(0.45, 1, 1);
+        k.b.add(g, i % 2 ? '#1E2E28' : '#24382E', k.U); }
+      k.ell((lx, ly, lz) => c.copy(GOLD).lerp(DARK, fr(lx * 3 + lz * 4) < 0.3 ? 0.4 : 0), [0, 0.47, -0.17], [0.08, 0.06, 0.1], [0.6, 0, 0], 'md'); }   /* golden saddle hackles over the tail root */
+    return info(s, 1, hen ? 1.2 : 1.8, [0, 0.62, 0.25], 'close', {sex: hen ? 'female' : 'male'}); });
+
+  /* 🐸 กบนา RICE-FIELD FROG (Fejervarya limnocharis — the one that calls after rain once the ditches flow): olive-brown, dark blotches, a pale stripe down the back,
+     banded legs, bulging golden eyes · sits · {call} = the male's grey throat sac puffed out · 5 cm */
+  P.add('cr-ricefrog1', META2('rice-field frog กบนา 5 cm {call, lod}', 'frog rice field ditch call rain amphibian', [0.04,  0.04,  0.02], 'calls come back when the ditch flows'), x => {
+    const s = 0.05, k = kit(x, s), OL = C('#7A6E4A'), DK = C('#4A3E2A'), ST = C('#C8B880'), BE = C('#D8D2BC'), c = new T.Color(), mot = (lx, ly, lz) => hs(Math.round(lx * 7), Math.round(ly * 7), Math.round(lz * 7)) > 0.62;
+    if(far(x)){ k.ell('#7A6E4A', [0, 0.18, 0.05], [0.22, 0.16, 0.38], [-0.3, 0, 0], 'lo'); k.ell('#7A6E4A', [0.2, 0.1, -0.15], [0.1, 0.08, 0.2], 0, 'lo'); k.ell('#7A6E4A', [-0.2, 0.1, -0.15], [0.1, 0.08, 0.2], 0, 'lo'); return info(s, 1, 0.25, [0, 0.33, 0.3], 'far'); }
+    const skin = (lx, ly, lz) => { c.copy(OL); if(Math.abs(lx) < 0.09 && ly > 0.4) return c.copy(ST); if(mot(lx, ly, lz)) c.lerp(DK, 0.65); if(ly < -0.35) c.copy(BE); return c; };
+    k.ell(skin, [0, 0.19, -0.02], [0.22, 0.17, 0.36], [-0.38, 0, 0], 'hi');   /* body, sitting up */
+    k.ell(skin, [0, 0.31, 0.26], [0.19, 0.12, 0.18], [-0.15, 0, 0], 'hi');   /* head, wide flat snout */
+    if(x.o.call) k.ell('#BEB6A2', [0, 0.2, 0.33], [0.14, 0.11, 0.12], 0, 'md');   /* throat sac */
+    for(const sd of [-1, 1]){ k.ell('#A88A44', [sd * 0.12, 0.39, 0.28], [0.05, 0.048, 0.05]); k.ell('#1A1614', [sd * 0.145, 0.4, 0.305], [0.025, 0.026, 0.028], 0, 'lo'); k.knob([sd * 0.155, 0.42, 0.315], 0.01, '#E8E4DA');   /* bulging golden eyes */
+      const band = (lx, ly, lz) => c.copy(fr(lz * 3 + lx * 2) < 0.3 ? DK : OL);
+      k.ell(band, [sd * 0.22, 0.12, -0.1], [0.1, 0.085, 0.22], [0, sd * 0.4, 0]);   /* thigh, folded forward */
+      k.seg([sd * 0.3, 0.07, 0.04], [sd * 0.27, 0.05, -0.24], 0.06, 0.045, '#6E6244'); k.seg([sd * 0.27, 0.035, -0.24], [sd * 0.36, 0.02, 0.06], 0.04, 0.03, '#6E6244');   /* shin + foot */
+      for(const a of [-0.3, 0, 0.3]) k.seg([sd * 0.36, 0.015, 0.06], [sd * (0.36 + Math.sin(a) * 0.12), 0.01, 0.06 + Math.cos(a) * 0.12], 0.01, 0.006, '#6E6244');
+      k.seg([sd * 0.15, 0.18, 0.15], [sd * 0.19, 0.02, 0.27], 0.045, 0.032, '#6E6244'); for(const a of [-0.4, 0.1, 0.5]) k.seg([sd * 0.19, 0.02, 0.27], [sd * (0.19 + Math.sin(a) * 0.07), 0.01, 0.27 + Math.cos(a) * 0.07], 0.008, 0.005, '#6E6244'); }
+    return info(s, 1, 0.22, [0, 0.42, 0.32], 'close', {call: !!x.o.call}); });
+
+  /* 🐿️ กระรอกปลายหางดำ PLANTAIN SQUIRREL (Callosciurus notatus) in the mango trees: grizzled olive-brown back, rusty-orange belly, the black + buff stripe along each side, big bushy tail curled up ·
+     on all fours (on a branch) · 20 cm + 20 cm tail */
+  P.add('cr-squirrel1', META2('plantain squirrel กระรอก 40 cm with tail {lod}', 'squirrel mango tree climb tail rodent', [0.1,  0.35,  0.23], 'lives in the mango trees'), x => {
+    const s = 0.2, k = kit(x, s), AG = C('#6E5A40'), AGL = C('#8A7454'), OR = C('#A8563A'), BF = C('#D2C29A'), BK = C('#2A2420'), c = new T.Color();
+    if(far(x)){ k.ell('#6E5A40', [0, 0.35, 0], [0.18, 0.18, 0.42], 0, 'lo'); k.ell('#6E5A40', [0, 0.45, 0.45], [0.15, 0.14, 0.17], 0, 'lo'); k.ell('#6E5A40', [0, 0.62, -0.5], [0.15, 0.36, 0.15], [0.3, 0, 0], 'lo'); for(const sd of [-1, 1]) for(const z of [0.3, -0.25]) k.seg([sd * 0.1, 0.25, z], [sd * 0.11, 0, z + 0.05], 0.04, 0.035, '#5E4A34'); return info(s, 1.3, 1.0, [0, 0.5, 0.55], 'far'); }
+    const fur = (lx, ly, lz) => { c.copy(AG).lerp(AGL, hs(Math.round(lx * 9), Math.round(ly * 9), Math.round(lz * 9)) * 0.5);
+      const side = Math.abs(lx); if(ly < -0.3) return c.copy(OR); if(ly > -0.32 && ly < -0.12 && side > 0.6 && Math.abs(lz) < 0.75) return c.copy(ly > -0.22 ? BF : BK); return c; };
+    k.ell(fur, [0, 0.27, -0.02], [0.17, 0.17, 0.42], [-0.08, 0, 0], 'hi');   /* body with the side stripes */
+    k.ell((lx, ly, lz) => { fur(lx, ly, lz); if(ly < -0.2 && lz > 0.2) c.copy(OR).lerp(BF, 0.4); return c; }, [0, 0.36, 0.42], [0.12, 0.12, 0.15], [0.1, 0, 0], 'hi');   /* head */
+    k.ell(fur, [0, 0.33, 0.58], [0.055, 0.05, 0.13], [0.15, 0, 0], 'md'); k.ell('#3A2A22', [0, 0.32, 0.705], [0.02, 0.016, 0.012], 0, 'lo');   /* snout + nose */
+    for(const sd of [-1, 1]){ eyeB(k, [0.085, 0.4, 0.5], 0.026, sd, '#D2C29A'); k.ell(AG, [sd * 0.065, 0.49, 0.37], [0.024, 0.045, 0.018], [0, 0, sd * 0.25], 'lo');   /* eyes with pale rings · small round ears */
+      k.ell(fur, [sd * 0.12, 0.2, -0.25], [0.08, 0.13, 0.17], 0, 'md'); k.seg([sd * 0.14, 0.1, -0.2], [sd * 0.15, 0.02, -0.12], 0.04, 0.03, '#5E4A34'); k.ell('#3A2E24', [sd * 0.16, 0.015, -0.06], [0.04, 0.02, 0.08], 0, 'lo');   /* hind leg + foot */
+      k.seg([sd * 0.09, 0.2, 0.26], [sd * 0.11, 0.02, 0.33], 0.035, 0.026, '#7A6448'); k.ell('#3A2E24', [sd * 0.12, 0.015, 0.37], [0.03, 0.015, 0.05], 0, 'lo'); }   /* front leg + paw */
+    const tp = [[0, 0.28, -0.36], [0, 0.4, -0.6], [0, 0.68, -0.78], [0, 0.95, -0.74], [0, 1.08, -0.56]];
+    const tg = P.tube(tp, 1, 16, 9), tq = tg.attributes.position, tc = new T.CatmullRomCurve3(tp.map(p => V(...p)));   /* bushy: thin at the root, fat in the middle */
+    for(let i = 0; i < tq.count; i++){ const t = Math.floor(i / 10) / 16, q = tc.getPointAt(t), v = V(tq.getX(i), tq.getY(i), tq.getZ(i)), r = 0.07 + 0.2 * Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 0.6; v.sub(q).multiplyScalar(r).add(q); tq.setXYZ(i, v.x, v.y, v.z); } tg.computeVertexNormals();
+    k.ell(AG, [0, 0.28, -0.36], [0.07, 0.07, 0.07], 0, 'lo'); k.ell(BK, tp[tp.length - 1], [0.07, 0.07, 0.07], 0, 'lo');   /* close the tube ends */
+    k.b.paintV(tg, (px, py, pz) => c.copy(AG).lerp(AGL, hs(Math.round(px * 40 / s), Math.round(py * 40 / s), 1) * 0.6).lerp(BK, py > 1.05 * s && pz > -0.62 * s ? 0.6 : 0), k.U);   /* the bushy tail, dark tip */
+    return info(s, 1.3, 0.9, [0, 0.5, 0.55]); });
+
+  /* ---------- 🦜🐒 3d-bug3 (🧳 av-farm5e "finish Island 1"): the hornbill drawn HERE (no kit link) · Monkeynip the long-tailed macaque ---------- */
+  const META3 = (name, tags, size, story) => ({solid: false, kind: 'hero', name, tags: tags + ' animal spot island1', size, story, by: '🧳 av-farm5e → 3dkit 3d-bug3'});
+  const chain = (k, pts, r0, r1, col, rad) => { for(let i = 0; i < pts.length - 1; i++){ const ra = r0 + (r1 - r0) * i / (pts.length - 1), rb = r0 + (r1 - r0) * (i + 1) / (pts.length - 1); k.seg(pts[i], pts[i + 1], ra, rb, col, rad || 6); if(i) k.knob(pts[i], ra * 1.02, col); } };
+  const spline = (pts, n) => { const cv = new T.CatmullRomCurve3(pts.map(p => V(...p))); return cv.getPoints(n).map(v => [v.x, v.y, v.z]); };
+
+  /* 🧵 loft (port of the 🔭 Creatursue kit's, same rules): rings [x, y, z, a (half width across), b (half height)] along a path · caps · o.up first normal · o.shape(th, u) ring multiplier */
+  function lof(R, n, o){ o = o || {}; const N = R.length, pos = [], idx = []; let nrm = V(...(o.up || [0, 1, 0]));
+    const tan = i => V(R[Math.min(i + 1, N - 1)][0] - R[Math.max(i - 1, 0)][0], R[Math.min(i + 1, N - 1)][1] - R[Math.max(i - 1, 0)][1], R[Math.min(i + 1, N - 1)][2] - R[Math.max(i - 1, 0)][2]).normalize();
+    for(let i = 0; i < N; i++){ const t = tan(i); nrm.addScaledVector(t, -nrm.dot(t)); if(nrm.lengthSq() < 1e-8){ nrm = Math.abs(t.y) < 0.9 ? V(0, 1, 0) : V(0, 0, 1); nrm.addScaledVector(t, -nrm.dot(t)); } nrm.normalize();
+      const bin = new T.Vector3().crossVectors(t, nrm).normalize(), r = R[i];
+      for(let k = 0; k < n; k++){ const th = TAU * k / n, m = o.shape ? o.shape(th, i / (N - 1)) : 1, ca = Math.cos(th) * r[3] * m, sb = Math.sin(th) * r[4] * m; pos.push(r[0] + bin.x * ca + nrm.x * sb, r[1] + bin.y * ca + nrm.y * sb, r[2] + bin.z * ca + nrm.z * sb); } }
+    for(let i = 0; i < N - 1; i++) for(let k = 0; k < n; k++){ const a = i * n + k, b = i * n + (k + 1) % n; idx.push(a, a + n, b, b, a + n, b + n); }
+    const cap = (i, e) => { const r = R[i], ci = pos.length / 3; pos.push(r[0], r[1], r[2]); for(let k = 0; k < n; k++){ const a = i * n + k, b = i * n + (k + 1) % n; if(e) idx.push(ci, b, a); else idx.push(ci, a, b); } };
+    if(R[0][3] > 1e-4) cap(0, 0); if(R[N - 1][3] > 1e-4) cap(N - 1, 1);
+    const P3 = j => V(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]), A0 = P3(idx[0]), nn = new T.Vector3().crossVectors(P3(idx[1]).sub(A0), P3(idx[2]).sub(A0));
+    if(nn.dot(A0.clone().sub(V(R[0][0], R[0][1], R[0][2]))) < 0) for(let j = 0; j < idx.length; j += 3){ const s = idx[j + 1]; idx[j + 1] = idx[j + 2]; idx[j + 2] = s; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+  const smR = (R, k) => { const out = [], N = R.length, Q = i => R[Math.max(0, Math.min(N - 1, i))];
+    for(let i = 0; i < N - 1; i++) for(let j = 0; j < k; j++){ const t = j / k, t2 = t * t, t3 = t2 * t, a = Q(i - 1), b = Q(i), c = Q(i + 1), d = Q(i + 2);
+      out.push(b.map((_, n) => 0.5 * (2 * b[n] + (-a[n] + c[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t2 + (-a[n] + 3 * b[n] - 3 * c[n] + d[n]) * t3))); }
+    out.push(R[N - 1]); return out; };
+
+  /* 🦜 นกกก GREAT HORNBILL (Buceros bicornis) — the SAME bird as 🔭 Creatursue's (3d-cs1, Aowu OK 12-18): its proportions, rings + colours ported here so any game gets it without that kit ·
+     plump black body leaning ~55° on the perch, white belly + thighs, thick cream-yellow neck, black face mask, red eye, a deep yellow down-curved bill (red-orange tip),
+     the broad U-dished casque with TWO front points, wings folded along the body (broad white bar + thin bar + white tips), long white tail with ONE black band ·
+     origin = the perch grip (tail hangs below y 0), front +z · {fly: true} = level, wings spread with a gull bend + fingered tips, legs tucked · info {perch, head, wingspan, fly} · {lod: 'far'} speck */
+  P.add('cr-hornbill1', META3('great hornbill นกกก ~1 m {fly, lod} (info.perch, head, wingspan)', 'hornbill bird casque fly perch forest mango island1', [0.26,  0.59,  0.88], 'flies over when the garden wakes'), x => {
+    const fly = !!x.o.fly, b = x.b, c = new T.Color(), mix = (p, q, k) => c.set(p).lerp(C(q), cl(k, 0, 1));
+    const BK = '#1F1E24', BK2 = '#34333C', WH = '#E8E4D6', CR = '#E8D07A', CR2 = '#EEE4C4', BI = '#E2AE36', BI2 = '#E8DAB0', TIP = '#D8683A', LEG = '#8C8F6C', CLAW = '#D0AE4C';
+    const HIP = V(0, 0.13, -0.015), PITCH = fly ? -0.05 : -0.95;
+    const BF = new T.Matrix4().makeTranslation(HIP.x, HIP.y, HIP.z).multiply(new T.Matrix4().makeRotationX(PITCH)), IB = BF.clone().invert(), W = x.M(), WB = x.mm(W, BF);
+    const bf = (px, py, pz) => V(px, py, pz).applyMatrix4(BF), lo = (px, py, pz) => V(px, py, pz).applyMatrix4(IB);
+    const nb = bf(0, 0.05, 0.15), hc = fly ? nb.clone().add(V(0, 0.045, 0.12)) : nb.clone().add(V(0, 0.135, 0.05)), tb = bf(0, 0, -0.17);
+    const info3 = lod => ({len: 0.95, look: 2.4, eye: [0, +(hc.y + 0.012).toFixed(3), +(hc.z + 0.03).toFixed(3)], lod, perch: [0, 0, 0], head: hc.toArray().map(v => +v.toFixed(3)), wingspan: 1.4, fly});
+    const pv = (g, fn, m) => b.paintV(g, fn, m || W);
+    if(far(x)){ const k = kit(x, 1); k.ell(BK, HIP.toArray(), [0.11, 0.105, 0.19], [PITCH, 0, 0], 'lo'); k.ell(CR, hc.clone().lerp(nb, 0.5).toArray(), [0.06, 0.07, 0.06], 0, 'lo'); k.ell(BK, hc.toArray(), [0.055, 0.058, 0.066], 0, 'lo');
+      k.seg([0, hc.y, hc.z + 0.04], [0, hc.y - 0.11, hc.z + 0.27], 0.04, 0.01, BI, 5); k.ell(BI, [0, hc.y + 0.055, hc.z + 0.12], [0.034, 0.03, 0.1], 0, 'lo');
+      k.ell(WH, fly ? [0, tb.y, tb.z - 0.18] : [0, tb.y - 0.18, tb.z - 0.05], [0.06, fly ? 0.015 : 0.18, fly ? 0.18 : 0.015], 0, 'lo');
+      if(fly) for(const sd of [-1, 1]) k.addM(strip(0.62, u => 0.1 - u * 0.03, u => -0.16 + u * 0.05, 3, 1), BK, side(sd, k.um(0.06, 0.15, 0.02, 0, 0, 0.1)));
+      else for(const sd of [-1, 1]) k.seg([sd * 0.035, 0.09, 0], [sd * 0.035, 0, 0.01], 0.014, 0.012, LEG);
+      return info3('far'); }
+    /* body: a plump egg (built level, then leaned) · black, white belly low + white rear */
+    pv(lof(smR([[0, 0.015, -0.2, 0.04, 0.035], [0, 0.025, -0.13, 0.09, 0.085], [0, 0.035, -0.03, 0.115, 0.108], [0, 0.04, 0.07, 0.108, 0.1], [0, 0.048, 0.14, 0.075, 0.074], [0, 0.052, 0.17, 0.04, 0.04]], 2), 12),
+      (px, py, pz, nx, ny) => { const l = lo(px, py, pz); return l.z < -0.06 && l.y < -0.02 ? mix(WH, '#DCD6C6', -ny) : mix(BK, BK2, 0.25 + 0.35 * Math.max(0, ny)); }, WB);
+    /* neck: thick, cream-yellow, paler at the throat */
+    pv(lof(smR([[nb.x, nb.y - 0.035, nb.z - 0.03, 0.07, 0.065], [nb.x, nb.y + 0.02, nb.z + 0.005, 0.06, 0.056], [nb.x, (nb.y * 2 + hc.y) / 3 + 0.02, (nb.z + hc.z) / 2, 0.05, 0.048], [hc.x, hc.y - 0.03, hc.z - 0.008, 0.046, 0.046]], 2), 12, {up: [0, 0, 1]}),
+      (px, py, pz, nx, ny, nz) => mix(CR, CR2, Math.max(0, nz) * 0.7));
+    /* head: cream crown, BLACK face mask round the eye + chin · red eye */
+    pv(new T.SphereGeometry(1, 14, 10), (px, py, pz) => { const lx = px - hc.x, ly = py - hc.y, lz = pz - hc.z, m = Math.max(lz + 0.005 - Math.max(0, ly - 0.02) * 2.2, -0.03 - ly); return m > 0.004 ? c.set(BK) : m > -0.004 ? mix(CR, BK, (m + 0.004) / 0.008) : c.set(CR); }, x.mm(W, M(hc.x, hc.y, hc.z + 0.005, 0, 0, 0, 0.054, 0.058, 0.066)));
+    for(const sd of [-1, 1]){ b.add(SPH.lo, '#B8382C', x.mm(W, M(hc.x + sd * 0.049, hc.y + 0.012, hc.z + 0.025, 0, 0, 0, 0.0115))); b.add(G.ico0, BK, x.mm(W, M(hc.x + sd * 0.057, hc.y + 0.013, hc.z + 0.028, 0, 0, 0, 0.0055, 0.0055, 0.004))); }
+    /* bill: deep at the base, down-curved, yellow · cream lower half · red-orange tip · black base */
+    const BB = []; for(let i = 0; i <= 9; i++){ const k = i / 9; BB.push([0, hc.y - 0.012 - 0.125 * k * k, hc.z + 0.05 + 0.25 * k - 0.035 * k * k, 0.027 * (1 - k * 0.85), 0.042 * (1 - k * 0.88) + 0.001]); }
+    pv(lof(BB, 10), (px, py, pz, nx, ny) => { const k = (pz - BB[0][2]) / (BB[9][2] - BB[0][2]); return k < 0.05 ? c.set(BK) : k > 0.78 ? mix(BI, TIP, (k - 0.78) * 6) : mix(BI, BI2, ny < -0.1 ? -ny * 2 : 0); });
+    /* casque: the broad helmet on the upper bill, top dished (U) with the front corners raised · black rim at the back · TWO short front points */
+    const CQ = []; for(let i = 0; i <= 5; i++){ const k = i / 5, by = BB[Math.round(k * 6)]; CQ.push([0, by[1] + by[4] + 0.03 - 0.004 * k + (i === 5 ? 0.012 : 0), by[2] - 0.008 + (i === 5 ? 0.012 : 0), 0.036 - 0.004 * k, 0.034 - 0.004 * k]); }
+    const dish = (th, u) => { const sn = Math.sin(th); if(sn < 0.3) return 1; const d = Math.abs(Math.cos(th)); return 1 + (d < 0.35 ? -0.18 * (1 - d / 0.35) : 0.08 * Math.min(1, (d - 0.35) * 5)) * (0.6 + 0.6 * u) * sn; };
+    pv(lof(smR(CQ, 2), 12, {shape: dish}), (px, py, pz) => { const k = (pz - CQ[0][2]) / (CQ[5][2] - CQ[0][2]); return k < 0.08 ? c.set(BK) : mix(BI, '#DCA02C', 0.5 - k); });
+    { const f = CQ[5]; for(const sd of [-1, 1]) b.add(new T.ConeGeometry(0.011, 0.034, 6), BI, x.mm(W, M(sd * f[3] * 0.62, f[1] + f[4] * 0.55, f[2] + 0.008, PI / 2 - 0.35, 0, -sd * 0.18))); }
+    /* wings */
+    const wingC = u => u > 0.4 && u < 0.53 ? mix(WH, '#E2D8B8', 0.3) : u > 0.58 && u < 0.63 ? c.set(WH) : u > 0.9 ? c.set(WH) : u < 0.3 ? mix(BK, '#3A372E', 0.45) : mix(BK, BK2, 0.3);
+    if(!fly) for(const sd of [-1, 1]){   /* folded along the body's side */
+      const wr = smR([[sd * 0.09, 0.07, 0.11, 0.035, 0.016], [sd * 0.107, 0.05, 0.04, 0.075, 0.022], [sd * 0.11, 0.035, -0.05, 0.08, 0.02], [sd * 0.1, 0.018, -0.15, 0.065, 0.014], [sd * 0.085, 0.004, -0.25, 0.042, 0.009], [sd * 0.07, -0.006, -0.33, 0.012, 0.005]], 4);
+      pv(lof(wr, 8, {up: [sd, 0, 0]}), (px, py, pz) => wingC((0.11 - lo(px, py, pz).z) / 0.44), WB); }
+    else for(const sd of [-1, 1]){   /* spread: out along x, a little gull bend, chord narrows, 5 fingered primaries at the tip */
+      const wr = smR([[sd * 0.07, 0.05, 0.02, 0.11, 0.02], [sd * 0.25, 0.09, 0.0, 0.13, 0.016], [sd * 0.42, 0.08, -0.04, 0.12, 0.012], [sd * 0.56, 0.05, -0.07, 0.09, 0.008]], 3), zc = px => { const t = cl((Math.abs(px) - 0.07) / 0.49, 0, 1); return 0.02 - t * 0.09; }, ac = px => { const t = cl((Math.abs(px) - 0.07) / 0.49, 0, 1); return 0.11 + Math.sin(t * PI) * 0.03 - t * 0.02; };
+      pv(lof(wr, 8, {up: [0, 1, 0]}), (px, py, pz) => { const r = (pz - zc(px)) / ac(px), sp = Math.abs(px); c.set(BK); if(r < -0.55 && sp < 0.5) c.set(WH); else if(r > -0.1 && r < 0.25 && sp < 0.45) mix(WH, '#E2D8B8', 0.3); else if(sp > 0.48) mix(BK, '#3A372E', 0.3); return c; });
+      for(let f = 0; f < 5; f++){ const a = -0.5 + f * 0.25, r0 = [sd * 0.55, 0.05, -0.07 + (f - 2) * 0.03], L = 0.16 - Math.abs(f - 2) * 0.02;
+        pv(lof([[r0[0], r0[1], r0[2], 0.022, 0.006], [r0[0] + sd * Math.cos(a) * L * 0.6, r0[1] - 0.01, r0[2] + Math.sin(a) * L * 0.6, 0.018, 0.005], [r0[0] + sd * Math.cos(a) * L, r0[1] - 0.025, r0[2] + Math.sin(a) * L, 0.006, 0.003]], 5, {up: [0, 1, 0]}), () => c.set(f % 2 ? BK2 : BK)); } }
+    /* tail: long, WHITE with ONE broad black band · flat, a little fanned */
+    const tl = []; for(let i = 0; i <= 5; i++){ const k = i / 5; tl.push(fly ? [tb.x, tb.y - 0.03 * k, tb.z - 0.36 * k, 0.045 + 0.03 * k - (i === 5 ? 0.02 : 0), 0.013] : [tb.x, tb.y - 0.36 * k, tb.z - 0.09 * k - 0.02 * k * k, 0.045 + 0.03 * k - (i === 5 ? 0.02 : 0), 0.013]); }
+    const tA = V(tl[0][0], tl[0][1], tl[0][2]), tD = V(tl[5][0], tl[5][1], tl[5][2]).sub(tA), tL2 = tD.lengthSq();
+    pv(lof(smR(tl, 3), 8, {up: fly ? [0, 1, 0] : [0, 0, -1]}), (px, py, pz) => { const k = V(px, py, pz).sub(tA).dot(tD) / tL2; return k > 0.4 && k < 0.66 ? c.set(BK) : k > 0.34 && k < 0.72 ? mix(WH, BK, 0.5) : c.set(WH); });
+    /* legs: white thighs, short olive legs, 3 toes forward + 1 back round the perch (y 0) · fly: tucked back under the tail */
+    for(const sd of [-1, 1]){ const lx = sd * 0.035;
+      if(fly){ pv(lof([[lx, 0.1, -0.08, 0.012, 0.012], [lx, 0.095, -0.17, 0.009, 0.009]], 6), () => c.set(LEG)); continue; }
+      b.add(SPH.lo, WH, x.mm(W, M(lx * 1.2, 0.1, 0, 0, 0, 0, 0.035, 0.04, 0.045)));
+      pv(lof([[lx, 0.085, 0, 0.011, 0.011], [lx, 0.02, 0.008, 0.01, 0.01]], 6), () => c.set(LEG));
+      for(const [a, L] of [[-0.35, 0.04], [0, 0.045], [0.35, 0.04], [PI, 0.032]]){ const dx = Math.sin(a), dz = Math.cos(a);
+        pv(lof([[lx, 0.02, 0.008, 0.007, 0.007], [lx + dx * L * 0.6, 0.012, 0.008 + dz * L * 0.6, 0.006, 0.006], [lx + dx * L * 0.92, -0.004, 0.008 + dz * L * 0.9, 0.004, 0.004]], 5), () => c.set(LEG));
+        b.add(G.ico0, CLAW, x.mm(W, M(lx + dx * L, -0.009, 0.008 + dz * L * 0.97, 0, 0, 0, 0.0035, 0.006, 0.0035))); } }
+    return info3('close'); });
+
+  /* 🐒 ลิงแสม MONKEYNIP — a LONG-TAILED MACAQUE (Macaca fascicularis), the garden visitor that "borrows" fruit (never a fight): grey-brown fur, pale belly, pinkish-grey bare face with
+     pale eyelids, the grey cheek whiskers that frame the face, a little crest on the crown, tail longer than the body curling on the ground · sits on its rump, origin between the feet, front +z ·
+     {pose: 'sit' | 'reach' | 'hold' | 'eat'} · {fruit: 'mango' | 'banana' | null} in the right hand (+x) · info {hand, head, len (head + body), tail} */
+  P.add('cr-monkey1', META3('Monkeynip ลิงแสม macaque {pose sit|reach|hold|eat, fruit mango|banana, lod}', 'monkey macaque monkeynip fruit visitor garden tail', [0.48,  0.58,  0.47], 'borrows a mango, never a fight'), x => {
+    const pose = ['sit', 'reach', 'hold', 'eat'].includes(x.o.pose) ? x.o.pose : 'sit', FR = x.o.fruit === 'mango' || x.o.fruit === 'banana' ? x.o.fruit : null;
+    const k = kit(x, 1), c = new T.Color(), FUR = C('#8A7856'), DK = C('#6A5A40'), BE = C('#BCAE8C'), SK = '#B8907E', HN = '#4E4236';
+    const HD = [0, 0.385, 0.035], ARM = {sit: [[0.115, 0.19, 0.08], [0.085, 0.115, 0.165]], reach: [[0.13, 0.33, 0.15], [0.1, 0.44, 0.3]], hold: [[0.125, 0.2, 0.08], [0.05, 0.25, 0.135]], eat: [[0.125, 0.23, 0.09], [0.028, 0.335, 0.115]]}[pose];
+    const hand = ARM[1].slice(), tp = spline([[0, 0.05, -0.12], [0.03, 0.012, -0.24], [0.14, 0.012, -0.34], [0.27, 0.014, -0.3], [0.33, 0.03, -0.18]], 8);
+    const I = (lod) => ({len: 0.45, look: 1.2, eye: [0, HD[1] + 0.01, HD[2] + 0.06], lod, pose, fruit: FR, hand, head: HD.slice(), tail: 0.5});
+    const fruit = () => { if(!FR) return; if(FR === 'mango'){ k.ell((lx, ly, lz) => c.set('#E2B23A').lerp(C('#CC6A3A'), lz > 0.3 ? 0.4 : 0), [hand[0] - 0.01, hand[1] + 0.035, hand[2] + 0.01], [0.04, 0.055, 0.034], [0.3, 0, 0.4], 'md'); }
+      else { const bp = spline([[hand[0] - 0.005, hand[1] - 0.03, hand[2]], [hand[0] - 0.01, hand[1] + 0.04, hand[2] + 0.025], [hand[0] - 0.02, hand[1] + 0.1, hand[2] + 0.01]], 5); chain(k, bp, 0.017, 0.012, '#E2C04A'); k.knob(bp[bp.length - 1], 0.008, '#4A3E2A'); } };
+    if(far(x)){ k.ell('#8A7856', [0, 0.18, -0.01], [0.11, 0.17, 0.1], [0.15, 0, 0], 'lo'); k.ell('#8A7856', HD, [0.07, 0.07, 0.07], 0, 'lo'); k.ell(SK, [0, HD[1] - 0.01, HD[2] + 0.055], [0.04, 0.04, 0.03], 0, 'lo');
+      for(const sd of [-1, 1]) k.seg([sd * 0.08, 0.06, 0.04], [sd * 0.07, 0.01, 0.17], 0.03, 0.025, '#8A7856', 4); chain(k, [tp[0], tp[3], tp[6], tp[8]], 0.016, 0.01, '#6A5A40', 4); return I('far'); }
+    /* rump on the ground + body, leaning a little forward; pale belly + inner limbs */
+    const fur = (lx, ly, lz) => { c.copy(FUR); if(lz > 0.45 && Math.abs(lx) < 0.6) c.lerp(BE, 0.75); if(ly > 0.4 && lz < 0) c.lerp(DK, 0.35); return c; };
+    k.ell(fur, [0, 0.085, -0.035], [0.105, 0.085, 0.1], 0, 'md');
+    k.ell(fur, [0, 0.22, -0.005], [0.1, 0.14, 0.088], [0.14, 0, 0], 'hi');
+    /* head: round, crest on the crown, bare face, muzzle, whisker frame, little ears */
+    k.ell((lx, ly, lz) => c.copy(FUR).lerp(DK, ly > 0.5 ? 0.3 : 0), HD, [0.068, 0.066, 0.066], 0, 'hi');
+    k.ell(DK, [0, HD[1] + 0.055, HD[2] - 0.025], [0.022, 0.02, 0.04], [-0.5, 0, 0], 'lo');   /* the crest */
+    k.ell((lx, ly, lz) => c.set(SK).lerp(C('#D2B4A2'), ly > 0.35 ? 0.7 : 0), [0, HD[1] + 0.005, HD[2] + 0.045], [0.047, 0.05, 0.03], 0, 'md');   /* bare face, pale eyelids on top */
+    k.ell(SK, [0, HD[1] - 0.028, HD[2] + 0.068], [0.03, 0.024, 0.024], 0, 'md');   /* muzzle */
+    k.knob([0, HD[1] - 0.018, HD[2] + 0.09], 0.005, '#6A4A40');   /* nostrils */
+    k.seg([-0.015, HD[1] - 0.042, HD[2] + 0.084], [0.015, HD[1] - 0.042, HD[2] + 0.084], 0.003, 0.003, '#6A4A40', 4);   /* mouth line */
+    for(const sd of [-1, 1]){ k.ell('#1A1614', [sd * 0.019, HD[1] + 0.014, HD[2] + 0.067], [0.0095, 0.0095, 0.006], 0, 'lo'); k.knob([sd * 0.017, HD[1] + 0.018, HD[2] + 0.073], 0.0025, '#E8E4DA');
+      k.ell('#B0A486', [sd * 0.05, HD[1] - 0.016, HD[2] + 0.032], [0.017, 0.034, 0.022], [0, sd * 0.4, sd * 0.35], 'md');   /* grey cheek whiskers */
+      k.ell(SK, [sd * 0.066, HD[1] + 0.012, HD[2] - 0.005], [0.01, 0.018, 0.014], 0, 'lo'); }   /* ears */
+    /* legs: knees up, feet flat in front of the rump */
+    const limb = (pts, rr, col) => x.b.paintV(lof(smR(pts.map((q, i) => [...q, rr[i], rr[i]]), 4), 9), (px, py, pz, nx, ny) => c.set(col).lerp(BE, ny < -0.4 ? 0.35 : 0), x.M());   /* smooth tapered round limb through its joints */
+    for(const sd of [-1, 1]){ limb([[sd * 0.065, 0.08, -0.01], [sd * 0.095, 0.17, 0.11], [sd * 0.072, 0.035, 0.135]], [0.045, 0.032, 0.022], '#8A7856');
+      k.ell(HN, [sd * 0.068, 0.014, 0.175], [0.022, 0.014, 0.05], 0, 'md'); }
+    /* arms: left rests on its knee, right does the pose */
+    const sh = [0.1, 0.3, 0.0];
+    for(const sd of [-1, 1]){ const ar = sd > 0 ? ARM : [[0.115, 0.19, 0.08], [0.085, 0.115, 0.165]], P0 = [sd * sh[0], sh[1], sh[2]], P1 = [sd * ar[0][0], ar[0][1], ar[0][2]], P2 = [sd * ar[1][0], ar[1][1], ar[1][2]];
+      limb([P0, P1, P2], [0.032, 0.023, 0.017], '#8A7856'); k.ell(HN, P2, [0.019, 0.022, 0.026], 0, 'md'); }
+    fruit();
+    /* tail: thick at the root, thin at the tip, lying in a loose curl */
+    x.b.paintV(lof(smR(tp.map((q, i) => [...q, 0.02 - 0.013 * i / (tp.length - 1), 0.02 - 0.013 * i / (tp.length - 1)]), 3), 7), () => c.set('#7A6A4C'), x.M());
+    return I('close'); });
+
+});
+// 🗂️ FAMILY cr END
