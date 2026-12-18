@@ -1,0 +1,95 @@
+
+/* 🎬 Cover_double_up — 📏 b6a: the "double-up" cover block, moved word for word out of GameCovers.html (🧱 Baseline chat, 2026-11-20).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, hx, mix, shade, poly, sparkle, cloud, persp, pick3, root} = K;
+  let Z = null;
+  const away = (x, y, w, h, W, H, opt) => K.awayIn(Z, x, y, w, h, W, H, opt);
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER double-up START — ⬆️ Double Up (bc-st3 story cover): the little number bakery at dawn — a tiled wall, the brick oven glowing, the chalk menu board; on the flour-dusted table a steel tray of dough tiles; two 8s slide together, squish and rise into 16 (puff of flour)
+  (function(){
+    const TC = {2: '#E9C894', 4: '#F2B35E', 8: '#E8893A', 16: '#D9573B', 32: '#C0396B', 64: '#8E4FB8', 128: '#3F6FC8'};
+    const BOARD = [[2, 0, 4, 64], [8, 0, 0, 8], [4, 32, 2, 0], [128, 2, 0, 0]];   // swipe ← : the 8 at (3, 1) slides into the 8 at (0, 1) → 16
+    const WOOD = '#C98E57', WOOD2 = '#A8703C', STEEL = '#B9C2CC', CHALK = '#2F3A33';
+    const geo = (W, H) => { const wide = W > H; let bw = Math.min(W * (wide ? 0.42 : 0.62), H * (wide ? 0.6 : 0.42)), bx = W / 2 - bw / 2 + (wide ? W * 0.06 : 0), by = H * (wide ? 0.22 : 0.3);
+      { const F = away(bx - bw * 0.06, by - bw * 0.06, bw * 1.12, bw * 1.15, W, H); bw *= F.s; bx = F.x + bw * 0.06; by = F.y + bw * 0.06; }   /* 🏷️ 24j-e */
+      const cell = bw / 4, gy = by + bw + cell * 0.3, ty = by + bw * 0.3, m = Math.min(W, H);
+      const ov = wide ? {x: bx + bw + cell * 0.45, w: Math.min(m * 0.3, W - (bx + bw + cell * 0.45) - m * 0.03)} : {x: W * 0.02, w: m * 0.34};   // wide: the oven stands right of the tray (left = the logo)
+      ov.h = Math.min(ov.w * 0.9, ty - (by - cell * 0.2)); ov.y = ty - ov.h;
+      return {wide, bw, cell, bx, by, gy, ty, m, ov, at: (c, r) => ({x: bx + (c + 0.5) * cell, y: by + (r + 0.5) * cell})}; };
+    function tile(g, x, y, s, n, sc){   // a dough bun with its number pressed in
+      g.save(); g.translate(x, y); g.scale(sc || 1, sc || 1);
+      const c = TC[n] || '#6B3B12'; g.fillStyle = 'rgba(60,40,20,.28)'; g.beginPath(); g.roundRect(-s * 0.42, -s * 0.36, s * 0.86, s * 0.84, s * 0.3); g.fill();
+      g.fillStyle = shade(c, -0.18); g.beginPath(); g.roundRect(-s * 0.44, -s * 0.42, s * 0.88, s * 0.84, s * 0.3); g.fill();
+      const gr = g.createRadialGradient(-s * 0.12, -s * 0.2, s * 0.05, 0, -s * 0.04, s * 0.5); gr.addColorStop(0, mix(c, '#FFFFFF', 0.35)); gr.addColorStop(1, c);
+      g.fillStyle = gr; g.beginPath(); g.roundRect(-s * 0.44, -s * 0.44, s * 0.88, s * 0.8, s * 0.3); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.55)'; [[-0.26, -0.3], [0.22, -0.26], [-0.1, 0.24], [0.28, 0.16]].forEach(([a, b]) => { g.beginPath(); g.arc(a * s, b * s, s * 0.025, 0, 7); g.fill(); });
+      g.font = '900 ' + Math.round(s * (String(n).length > 2 ? 0.34 : 0.44)) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(90,50,16,.45)'; g.fillText(String(n), 0, s * 0.02); g.fillStyle = '#FFFFFF'; g.fillText(String(n), 0, -s * 0.01);
+      g.restore();
+    }
+    add('double-up', {
+      still(g, W, H){
+        const {bw, cell, bx, by, ty, m, ov, wide} = geo(W, H);
+        // the tiled bakery wall (warm dawn light)
+        let gr = g.createLinearGradient(0, 0, 0, ty); gr.addColorStop(0, '#F6E3C4'); gr.addColorStop(1, '#EBCFA2'); g.fillStyle = gr; g.fillRect(0, 0, W, ty);
+        const tw = Math.max(18, m * 0.06), th = tw * 0.5; g.strokeStyle = 'rgba(160,110,60,.22)'; g.lineWidth = 1;
+        for(let r = 0; r < 7; r++){ const y = ty - th * (r + 1); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for(let x = (r % 2) * tw / 2; x < W; x += tw){ g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + th); g.stroke(); } }
+        g.fillStyle = 'rgba(255,240,200,.5)'; g.beginPath(); g.ellipse(W * 0.5, 0, W * 0.5, ty * 0.6, 0, 0, 7); g.fill();
+        // a shelf with flour jars + a hanging whisk
+        const sx = wide ? W * 0.47 : W * 0.06, sw = m * 0.3, sy = ty - m * (wide ? 0.33 : 0.4);
+        if(!wide && sy > m * 0.08){ g.fillStyle = WOOD2; g.fillRect(sx, sy, sw, m * 0.018); [['#F7F2E8', 0.06, 0.1], ['#FFF8EC', 0.36, 0.13], ['#E9D3A8', 0.68, 0.09]].forEach(([c, f, h]) => { const jw = m * 0.06, jh = m * h, jx = sx + sw * f;
+          g.fillStyle = 'rgba(255,255,255,.6)'; g.strokeStyle = 'rgba(120,90,60,.5)'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(jx, sy - jh, jw, jh, jw * 0.2); g.fill(); g.stroke(); g.fillStyle = c; g.fillRect(jx + 2, sy - jh * 0.6, jw - 4, jh * 0.6 - 2); g.fillStyle = '#C0392B'; g.fillRect(jx - 1, sy - jh - m * 0.012, jw + 2, m * 0.014); }); }
+        // 🧱 the brick oven (fire drawn in live)
+        g.fillStyle = '#B5562F'; g.beginPath(); g.moveTo(ov.x, ty); g.lineTo(ov.x, ov.y + ov.h * 0.4); g.quadraticCurveTo(ov.x, ov.y, ov.x + ov.w / 2, ov.y); g.quadraticCurveTo(ov.x + ov.w, ov.y, ov.x + ov.w, ov.y + ov.h * 0.4); g.lineTo(ov.x + ov.w, ty); g.closePath(); g.fill();
+        g.save(); g.clip(); g.strokeStyle = 'rgba(80,30,10,.35)'; g.lineWidth = 1.2; const bh = ov.h / 9; for(let r = 0; r < 10; r++){ const y = ty - r * bh; g.beginPath(); g.moveTo(ov.x, y); g.lineTo(ov.x + ov.w, y); g.stroke(); for(let x = ov.x + (r % 2) * bh; x < ov.x + ov.w; x += bh * 2){ g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - bh); g.stroke(); } } g.restore();
+        g.fillStyle = '#2A140A'; const mx = ov.x + ov.w * 0.22, mw = ov.w * 0.56, my = ov.y + ov.h * 0.42; g.beginPath(); g.moveTo(mx, ty - ov.h * 0.06); g.lineTo(mx, my + mw * 0.3); g.quadraticCurveTo(mx + mw / 2, my - mw * 0.2, mx + mw, my + mw * 0.3); g.lineTo(mx + mw, ty - ov.h * 0.06); g.closePath(); g.fill();
+        g.fillStyle = '#8A3A1E'; g.fillRect(ov.x + ov.w * 0.42, ov.y - ov.h * 0.32, ov.w * 0.16, ov.h * 0.34);
+        // 📝 the chalk menu board (right)
+        const cw = m * (wide ? 0.26 : 0.3), cb = by - cell * 0.35, chh = Math.min(cw * 0.68, cb - m * 0.05), cx = W - cw - m * 0.04, cy = cb - chh;   // hangs above the tray's right corner
+        if(chh > m * 0.08){ g.fillStyle = WOOD2; g.beginPath(); g.roundRect(cx - 5, cy - 5, cw + 10, chh + 10, 6); g.fill(); g.fillStyle = CHALK; g.fillRect(cx, cy, cw, chh);
+          g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 ' + Math.round(chh * 0.17) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('MENU', cx + cw / 2, cy + chh * 0.18); g.font = '600 ' + Math.round(chh * 0.15) + 'px SPThai,Fredoka, sans-serif'; g.fillStyle = '#FFE9A8'; g.fillText('2 + 2 = 4', cx + cw / 2, cy + chh * 0.46); g.fillStyle = '#FFC9B8'; g.fillText('8 + 8 = 16', cx + cw / 2, cy + chh * 0.72);
+          g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + cw * 0.2, cy + chh * 0.3); g.lineTo(cx + cw * 0.8, cy + chh * 0.3); g.stroke(); }
+        // 🪵 the flour-dusted table
+        gr = g.createLinearGradient(0, ty, 0, H); gr.addColorStop(0, '#D9A26B'); gr.addColorStop(1, WOOD); g.fillStyle = gr; g.fillRect(0, ty, W, H - ty);
+        g.fillStyle = WOOD2; g.fillRect(0, ty, W, Math.max(3, m * 0.012));
+        g.strokeStyle = 'rgba(110,60,20,.3)'; g.lineWidth = 1.5; for(let i = 1; i < 6; i++){ const y = ty + (H - ty) * i / 6; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+        const R = rng(7); g.fillStyle = 'rgba(255,255,255,.5)'; for(let i = 0; i < 160; i++){ const x = R() * W, y = ty + R() * (H - ty); g.beginPath(); g.arc(x, y, 0.6 + R() * 1.6, 0, 7); g.fill(); }
+        g.fillStyle = 'rgba(255,255,255,.35)'; [[0.12, 0.55, 0.12], [0.85, 0.7, 0.1], [0.3, 0.9, 0.08]].forEach(([fx, fy, r]) => { g.beginPath(); g.ellipse(W * fx, ty + (H - ty) * fy, m * r, m * r * 0.35, 0.2, 0, 7); g.fill(); });
+        // 🥖 rolling pin + eggs (near the tray)
+        const rx = bx - cell * 1.2, ry = by + bw * 0.82; if(rx > -cell * 0.5){ g.save(); g.translate(rx, ry); g.rotate(-0.5); g.fillStyle = '#8C5A2B'; g.beginPath(); g.roundRect(-cell * 0.75, -cell * 0.05, cell * 1.5, cell * 0.1, cell * 0.05); g.fill(); g.fillStyle = '#E8C08A'; g.beginPath(); g.roundRect(-cell * 0.5, -cell * 0.14, cell, cell * 0.28, cell * 0.1); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-cell * 0.45, -cell * 0.1, cell * 0.9, cell * 0.05); g.restore(); }
+        const ex = bx + bw + cell * 0.55, ey = by + bw * 0.88; if(ex < W - cell * 0.3){ g.fillStyle = '#E6EEF2'; g.beginPath(); g.ellipse(ex, ey, cell * 0.42, cell * 0.2, 0, 0, Math.PI); g.fill(); [[-0.18, '#FFF8EA'], [0.08, '#F3D9B5'], [0.24, '#FFF8EA']].forEach(([d, c]) => { g.fillStyle = c; g.beginPath(); g.ellipse(ex + d * cell, ey - cell * 0.04, cell * 0.11, cell * 0.14, 0, 0, 7); g.fill(); }); g.strokeStyle = '#9FB1BC'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(ex, ey, cell * 0.42, cell * 0.08, 0, 0, 7); g.stroke(); }
+        // 🍳 the steel baking tray
+        g.fillStyle = 'rgba(80,50,20,.3)'; g.beginPath(); g.roundRect(bx - cell * 0.16 + 5, by - cell * 0.16 + 8, bw + cell * 0.32, bw + cell * 0.32, cell * 0.16); g.fill();
+        gr = g.createLinearGradient(bx, by, bx + bw, by + bw); gr.addColorStop(0, '#DCE3EA'); gr.addColorStop(0.5, STEEL); gr.addColorStop(1, '#8F9AA6'); g.fillStyle = gr; g.beginPath(); g.roundRect(bx - cell * 0.16, by - cell * 0.16, bw + cell * 0.32, bw + cell * 0.32, cell * 0.16); g.fill();
+        g.fillStyle = '#F4ECDD'; g.beginPath(); g.roundRect(bx - cell * 0.04, by - cell * 0.04, bw + cell * 0.08, bw + cell * 0.08, cell * 0.08); g.fill();   // baking paper
+        for(let r = 0; r < 4; r++) for(let c = 0; c < 4; c++){ g.fillStyle = 'rgba(200,170,120,.28)'; g.beginPath(); g.roundRect(bx + c * cell + cell * 0.06, by + r * cell + cell * 0.06, cell * 0.88, cell * 0.88, cell * 0.26); g.fill(); }
+      },
+      live(g, W, H, t){
+        const {cell, at, ov, ty} = geo(W, H);
+        // 🔥 oven fire flicker + warm glow
+        const mx = ov.x + ov.w * 0.22, mw = ov.w * 0.56, fy = ty - ov.h * 0.08;
+        g.save(); g.globalAlpha = 0.25 + 0.08 * Math.sin(t * 7); const gl = g.createRadialGradient(mx + mw / 2, fy, 2, mx + mw / 2, fy, ov.w); gl.addColorStop(0, '#FFB347'); gl.addColorStop(1, 'rgba(255,179,71,0)'); g.fillStyle = gl; g.fillRect(mx - ov.w * 0.6, fy - ov.w, ov.w * 1.8, ov.w * 1.2); g.restore();
+        for(let i = 0; i < 5; i++){ const x = mx + mw * (0.18 + i * 0.16), h = ov.h * (0.12 + 0.06 * Math.sin(t * 9 + i * 1.7)); g.fillStyle = i % 2 ? '#FFD166' : '#FF7B39'; g.beginPath(); g.moveTo(x - mw * 0.08, fy); g.quadraticCurveTo(x - mw * 0.02, fy - h * 0.6, x, fy - h); g.quadraticCurveTo(x + mw * 0.02, fy - h * 0.6, x + mw * 0.08, fy); g.fill(); }
+        for(let i = 0; i < 3; i++){ const k = ((t * 0.35 + i / 3) % 1), x = ov.x + ov.w * 0.5 + Math.sin(t * 2 + i) * ov.w * 0.06, y = ov.y - ov.h * 0.32 - k * ov.h * 0.8; g.fillStyle = 'rgba(255,255,255,' + (0.45 * (1 - k)).toFixed(3) + ')'; g.beginPath(); g.arc(x, y, ov.w * (0.05 + k * 0.08), 0, 7); g.fill(); }
+        // 5 s loop: the right 8 slides left into the other 8 → squish → 16 rises (bounce) + puff of flour + "+16" → a new 2 drops on the tray → rest
+        const cyc = 5, ph = (t % cyc) / cyc, mQ = ph < 0.2 ? 0 : Math.min(1, (ph - 0.2) / 0.16), e = mQ * mQ * (3 - 2 * mQ), merged = ph >= 0.36;
+        BOARD.forEach((row, r) => row.forEach((n, c) => { if(!n) return; if(r === 1) return; const p = at(c, r); tile(g, p.x, p.y, cell, n); }));
+        if(!merged){ const a = at(0, 1), b = at(3, 1), sq = mQ > 0.85 ? 1 - (mQ - 0.85) * 1.5 : 1; tile(g, a.x, a.y, cell, 8); tile(g, lerp(b.x, a.x, e), b.y, cell, 8, sq); }
+        else { const q = Math.min(1, (ph - 0.36) / 0.12), sc = 1 + 0.22 * Math.sin(q * Math.PI), p = at(0, 1); tile(g, p.x, p.y, cell, 16, sc);
+          if(ph < 0.6){ const k = (ph - 0.36) / 0.24; for(let i = 0; i < 10; i++){ const a = i / 10 * 6.28; g.fillStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)).toFixed(3) + ')'; g.beginPath(); g.arc(p.x + Math.cos(a) * cell * (0.45 + k * 0.45), p.y + Math.sin(a) * cell * (0.45 + k * 0.45) - k * cell * 0.2, cell * (0.07 + k * 0.08), 0, 7); g.fill(); } }
+          if(ph < 0.7){ const k = (ph - 0.36) / 0.34; g.save(); g.globalAlpha = 1 - k; g.font = '900 ' + Math.round(cell * 0.34) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#FFFFFF'; g.fillStyle = '#B23A1E'; g.strokeText('+16', p.x + cell * 0.95, p.y - cell * k * 0.5); g.fillText('+16', p.x + cell * 0.95, p.y - cell * k * 0.5); g.restore(); }
+          if(ph > 0.5){ const q2 = Math.min(1, (ph - 0.5) / 0.08), p2 = at(3, 2); tile(g, p2.x, p2.y - (1 - q2) * cell * 0.4, cell, 2, 0.5 + 0.5 * q2); } }
+      },
+      spots(W, H){ const {gy} = geo(W, H), k = clamp(Math.min(H, W * 1.15) / 560, 0.4, 0.95), y = Math.min(H - 36 * k, gy + (H - gy) * 0.86);
+        const W3 = W > H ? [0.5, 0.2, 0.8] : [0.5, 0.17, 0.83], X = f => clamp(W * f, 64 * k, W - 64 * k);
+        return [{x: X(W3[0]), y, k}, {x: X(W3[1]), y: y - 4 * k, k: k * 0.95, from: -1}, {x: X(W3[2]), y: y - 4 * k, k: k * 0.95, from: 1, dir: -1}]; }
+    });
+  })();
+  // 🎬 COVER double-up END
+  K.loaded('double-up', 'bc-st3');
+})(window.GameCovers && window.GameCovers._K);

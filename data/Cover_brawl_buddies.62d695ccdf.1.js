@@ -1,0 +1,103 @@
+
+/* 🎬 Cover_brawl_buddies — 📏 b6a: the "brawl-buddies" cover block, moved word for word out of GameCovers.html (🧱 Baseline chat, 2026-11-20).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, hx, mix, shade, poly, sparkle, cloud, persp, pick3, root} = K;
+  let Z = null;
+  const away = (x, y, w, h, W, H, opt) => K.awayIn(Z, x, y, w, h, W, H, opt);
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER brawl-buddies START — 🥊 Brawl Buddies (bc-st3 story cover): the pillow-fight gym on Saturday fun day — a school gym with high windows + wall bars,
+  //    kids on the bleachers, a ring of soft blue mats with red ropes; two big puffy pillows bonk it out — the pink one swings, the yellow one ducks, then a big BONK
+  //    lands and feathers fly; the round bell goes "ding ding!" (nobody gets hurt, only feathers fly). 🏆 champions stand on the mat edge in front.
+  (function(){
+    const geo = (W, H) => { const wide = W > H; let rw = wide ? Math.min(W * 0.62, H * 1.05) : W * 0.96, cx = W / 2, fy = H * (wide ? 0.7 : 0.64), dep = rw * 0.24;
+      /* 🏷️ 24j-e + b3w5b: the ring keeps clear of the logo — it stays centred on the same floor line and shrinks under the logo (the champions in front keep their spots);
+         only when there is too little room under it, it steps aside (away) */
+      if(Z){ const m = Math.max(8, Math.min(W, H) * 0.025), over = !(Z.x + Z.w + m <= cx - rw / 2 || Z.x - m >= cx + rw / 2), bot = fy + rw * 0.108, room = bot - (Z.y + Z.h + m), need = rw * 0.668;
+        const bot2 = H - Math.max(6, H * 0.02), room2 = bot2 - (Z.y + Z.h + m);   /* short art (phone held sideways): the ring may step down to the bottom edge, the champions stand in front of it */
+        if(over && room < need){ if(room / need >= 0.3){ rw *= room / need; fy = bot - rw * 0.108; } else if(room2 / need >= 0.3){ rw *= Math.min(1, room2 / need); fy = bot2 - rw * 0.108; }
+          else { const F = away(cx - rw / 2, fy - dep - rw * 0.32, rw, dep + rw * 0.32 + rw * 0.09, W, H, {only: 'x', min: 0.5}); rw *= F.s; cx = F.x + rw / 2; } }
+        dep = rw * 0.24; }
+      // floor corners: far edge narrower + higher (a little perspective)
+      const near = {l: cx - rw / 2, r: cx + rw / 2, y: fy}, far = {l: cx - rw * 0.36, r: cx + rw * 0.36, y: fy - dep}, post = rw * 0.3, apron = rw * 0.08;
+      return {wide, rw, cx, fy, dep, near, far, post, apron}; };
+    const MAT = '#4C8FE8', MAT2 = '#2F64C2', ROPE = '#E23B3B';
+    function ropes(g, G, t, shake){ const {near, post} = G, cols = [ROPE, '#FFFFFF', ROPE];
+      for(let r = 0; r < 3; r++){ const h = post * (0.35 + r * 0.25), wob = (k) => Math.sin(k * Math.PI) * (2 + shake * 9) * Math.sin(t * 14 + r);
+        g.strokeStyle = cols[r]; g.lineWidth = Math.max(2.5, post * 0.045); g.beginPath();
+        for(let i = 0; i <= 16; i++){ const k = i / 16; g.lineTo(lerp(near.l, near.r, k), near.y - h + wob(k)); } g.stroke(); } }
+    function pillow(g, x, y, s, col, ang, sq){ g.save(); g.translate(x, y); g.rotate(ang); g.scale(1 + sq, 1 - sq * 0.6);   // a big puffy pillow with stitched seams + corner tufts
+      const w = 46 * s, h = 30 * s, pf = (dx, dy) => { g.beginPath(); g.moveTo(-w, -h); g.quadraticCurveTo(0, -h - dy, w, -h); g.quadraticCurveTo(w + dx, 0, w, h); g.quadraticCurveTo(0, h + dy, -w, h); g.quadraticCurveTo(-w - dx, 0, -w, -h); g.closePath(); };
+      g.fillStyle = shade(col, -0.22); g.save(); g.translate(0, 4 * s); pf(10 * s, 10 * s); g.fill(); g.restore();
+      g.fillStyle = col; pf(10 * s, 10 * s); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(-12 * s, -14 * s, 20 * s, 7 * s, -0.15, 0, 7); g.fill();
+      g.strokeStyle = shade(col, -0.35); g.lineWidth = 1.6 * s; g.setLineDash([4 * s, 3 * s]); g.save(); g.scale(0.84, 0.78); pf(8 * s, 8 * s); g.stroke(); g.restore(); g.setLineDash([]);
+      g.fillStyle = shade(col, -0.2); [[-w, -h], [w, -h], [w, h], [-w, h]].forEach(([cx, cy]) => { g.beginPath(); g.ellipse(cx, cy, 5 * s, 4 * s, Math.atan2(cy, cx), 0, 7); g.fill(); });
+      g.restore(); }
+    function feather(g, x, y, s, a, al){ g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = al; g.fillStyle = '#FFFFFF'; g.strokeStyle = 'rgba(120,140,180,.6)'; g.lineWidth = 1;
+      g.beginPath(); g.ellipse(0, 0, 9 * s, 3.4 * s, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-10 * s, 0); g.lineTo(9 * s, 0); g.stroke(); g.restore(); }
+    add('brawl-buddies', {
+      still(g, W, H){
+        const G = geo(W, H), {cx, fy, near, far, post, apron, wide} = G;
+        // the school gym wall: pale upper wall with high windows, a wood lower wall with wall bars
+        let gr = g.createLinearGradient(0, 0, 0, far.y); gr.addColorStop(0, '#EAF2FB'); gr.addColorStop(1, '#CFE0F2'); g.fillStyle = gr; g.fillRect(0, 0, W, far.y);
+        const ww = Math.max(40, W * 0.11), wh = ww * 0.55, wy = Math.max(8, far.y - post * 2.4); for(let x = W * 0.04; x < W; x += ww * 1.5){ g.fillStyle = '#9FD3FF'; g.fillRect(x, wy, ww, wh); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + ww * 0.1, wy + wh * 0.1, ww * 0.25, wh * 0.8); g.strokeStyle = '#7A8BA6'; g.lineWidth = 3; g.strokeRect(x, wy, ww, wh); g.beginPath(); g.moveTo(x + ww / 2, wy); g.lineTo(x + ww / 2, wy + wh); g.stroke(); }
+        // a FUN DAY bunting line
+        g.strokeStyle = '#7A8BA6'; g.lineWidth = 1.2; const by = wy + wh + post * 0.18; g.beginPath(); g.moveTo(0, by); g.lineTo(W, by); g.stroke(); const fc = ['#FF5A5F', '#FFD23F', '#4D8CFF', '#5CC46B'];
+        for(let x = 6, i = 0; x < W; x += 22, i++){ g.fillStyle = fc[i % 4]; g.beginPath(); g.moveTo(x, by); g.lineTo(x + 14, by); g.lineTo(x + 7, by + 14); g.closePath(); g.fill(); }
+        const lw = far.y - post * 1.05; gr = g.createLinearGradient(0, lw, 0, far.y); gr.addColorStop(0, '#E0B07A'); gr.addColorStop(1, '#C68E55'); g.fillStyle = gr; g.fillRect(0, lw, W, far.y - lw);
+        g.strokeStyle = 'rgba(120,70,30,.35)'; g.lineWidth = 1; for(let x = 0; x < W; x += 14){ g.beginPath(); g.moveTo(x, lw); g.lineTo(x, far.y); g.stroke(); }
+        // the bleachers with kids cheering (friendly round heads, bright shirts)
+        const R = rng(9); for(let row = 0; row < 3; row++){ const y = far.y - post * (0.9 - row * 0.26); g.fillStyle = ['#8E5A2E', '#9B663A', '#A87246'][row]; g.fillRect(0, y + post * 0.14, W, post * 0.06);
+          const n = Math.ceil(W / (26 + row * 4)); for(let i = 0; i < n; i++){ if(R() < 0.25) continue; const x = (i + R() * 0.6) * W / n, r = 5.5 + row * 1.6;
+            g.fillStyle = fc[(i + row) % 4]; g.beginPath(); g.roundRect(x - r, y + r * 0.5, r * 2, r * 1.8, r * 0.6); g.fill(); g.fillStyle = ['#F2C9A0', '#C68E62', '#8D5A3B', '#F7D8B5'][(i * 3 + row) % 4]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
+        // the shiny gym floor (court lines) + the mat ring (apron = the padded side)
+        gr = g.createLinearGradient(0, far.y, 0, H); gr.addColorStop(0, '#E6B47A'); gr.addColorStop(1, '#C98C4F'); g.fillStyle = gr; g.fillRect(0, far.y, W, H - far.y);
+        g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, near.y + apron * 2.2); g.lineTo(W, near.y + apron * 2.2); g.stroke();
+        poly(g, [[far.l, far.y], [far.r, far.y], [near.r, near.y], [near.l, near.y]], MAT);
+        g.strokeStyle = 'rgba(20,50,120,.35)'; g.lineWidth = 1.5; for(let i = 1; i < 4; i++){ const k = i / 4; g.beginPath(); g.moveTo(lerp(far.l, far.r, k), far.y); g.lineTo(lerp(near.l, near.r, k), near.y); g.stroke(); } for(let i = 1; i < 3; i++){ const k = i / 3; g.beginPath(); g.moveTo(lerp(far.l, near.l, k), lerp(far.y, near.y, k)); g.lineTo(lerp(far.r, near.r, k), lerp(far.y, near.y, k)); g.stroke(); }
+        gr = g.createLinearGradient(0, far.y, 0, near.y); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.08)'); g.fillStyle = gr; poly(g, [[far.l, far.y], [far.r, far.y], [near.r, near.y], [near.l, near.y]], null); g.fill();
+        g.fillStyle = MAT2; g.beginPath(); g.roundRect(near.l, near.y, near.r - near.l, apron, apron * 0.3); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(near.l + 4, near.y + apron * 0.25); g.lineTo(near.r - 4, near.y + apron * 0.25); g.moveTo(near.l + 4, near.y + apron * 0.75); g.lineTo(near.r - 4, near.y + apron * 0.75); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(80,40,10,.25)'; g.fillRect(near.l, near.y + apron, near.r - near.l, apron * 0.25);
+        // back ropes + far posts
+        const cols = [ROPE, '#FFFFFF', ROPE]; for(let r = 0; r < 3; r++){ g.strokeStyle = cols[r]; g.globalAlpha = 0.85; g.lineWidth = Math.max(1.5, post * 0.03); const h = post * 0.75 * (0.35 + r * 0.25);
+          g.beginPath(); g.moveTo(far.l, far.y - h); g.lineTo(far.r, far.y - h); g.moveTo(far.l, far.y - h); g.lineTo(near.l, near.y - post * (0.35 + r * 0.25)); g.moveTo(far.r, far.y - h); g.lineTo(near.r, near.y - post * (0.35 + r * 0.25)); g.stroke(); } g.globalAlpha = 1;
+        [far.l, far.r].forEach(x => { g.fillStyle = '#F4F7FB'; g.beginPath(); g.roundRect(x - post * 0.05, far.y - post * 0.75, post * 0.1, post * 0.75, post * 0.04); g.fill(); g.fillStyle = ROPE; g.fillRect(x - post * 0.05, far.y - post * 0.62, post * 0.1, post * 0.08); });
+      },
+      live(g, W, H, t){
+        const G = geo(W, H), {cx, fy, near, far, post, rw} = G, s = rw / 620;
+        // soft sun beams from the high windows
+        [0.25, 0.62].forEach((f, i) => { const x = W * f; g.save(); g.globalAlpha = 0.1 + 0.03 * Math.sin(t * 0.8 + i); g.fillStyle = '#FFF8D8'; g.beginPath(); g.moveTo(x, far.y - post * 2.2); g.lineTo(x + W * 0.08, far.y - post * 2.2); g.lineTo(cx + rw * (i ? 0.2 : -0.05), fy); g.lineTo(cx + rw * (i ? 0.02 : -0.25), fy); g.closePath(); g.fill(); g.restore(); });
+        // the bout (3 s loop): 0..1.4 bounce, 1.4..1.7 pink swing (yellow ducks), 1.7..2.2 wind-up, 2.2..2.5 BIG bonk + feathers, 2.5..3 yellow wobbles back
+        const ph = t % 3, mid = (far.y + near.y) / 2 - post * 0.55, bob = Math.sin(t * 6) * 6 * s;
+        let rx = cx - rw * 0.17, bx = cx + rw * 0.17, ra = 0.15, ba = -0.15, rq = 0, bq = 0, by = mid + bob, ryy = mid - bob, hit = 0;
+        if(ph >= 1.4 && ph < 1.7){ const k = Math.sin((ph - 1.4) / 0.3 * Math.PI); rx += rw * 0.12 * k; ra += 0.5 * k; by += 26 * s * k; }
+        else if(ph >= 1.7 && ph < 2.2){ const k = (ph - 1.7) / 0.5; rx -= rw * 0.06 * k; ra = 0.15 - 0.7 * k; rq = 0.06 * k; }               // anticipation: swing back
+        else if(ph >= 2.2 && ph < 2.5){ const k = Math.min(1, (ph - 2.2) / 0.08); rx += rw * (0.16 * k - 0.06); ra = -0.55 + 1.1 * k; rq = -0.1 * k; hit = 1 - (ph - 2.2) / 0.3; bx += rw * 0.05 * k; ba = -0.15 - 0.35 * k; bq = 0.14 * hit; }   // contact (held)
+        else if(ph >= 2.5){ const k = (ph - 2.5) / 0.5; bx += rw * 0.05 * (1 - k) + Math.sin(k * 12) * 6 * s * (1 - k); ba = -0.15 - 0.35 * (1 - k); }   // follow-through + settle
+        pillow(g, bx, by, s * 1.25, '#FFD23F', ba, bq); pillow(g, rx, ryy, s * 1.25, '#FF7BAC', ra, rq);
+        // 🪶 feathers: a burst on the bonk, then they drift down the whole loop
+        const hx0 = cx + rw * 0.06, hy0 = mid; if(ph >= 2.2){ const k = (ph - 2.2) / 0.8; for(let i = 0; i < 10; i++){ const a = i * 0.63 + 0.2, d = rw * (0.05 + k * 0.16) * (0.6 + (i % 3) * 0.2);
+          feather(g, hx0 + Math.cos(a) * d, hy0 + Math.sin(a) * d * 0.6 + k * k * post * 0.6, s * 1.3, a + t * 3, 1 - k * 0.6); } }
+        for(let i = 0; i < 4; i++){ const k = (t * 0.12 + i / 4) % 1; feather(g, cx + rw * (-0.3 + i * 0.2) + Math.sin(t * 1.5 + i) * rw * 0.04, far.y - post * 1.2 + k * post * 1.6, s * 1.1, Math.sin(t * 2 + i) * 0.8, 0.8 * Math.sin(k * Math.PI)); }
+        if(hit > 0){ const x = hx0, y = hy0; g.save(); g.globalAlpha = Math.min(1, hit * 1.6); g.fillStyle = 'rgba(255,255,255,.85)'; for(let i = 0; i < 7; i++){ const a = i / 7 * 6.28; g.beginPath(); g.arc(x + Math.cos(a) * 26 * s, y + Math.sin(a) * 18 * s, (12 + 8 * (1 - hit)) * s, 0, 7); g.fill(); }
+          g.font = '900 ' + Math.round(30 * s) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5 * s; g.strokeStyle = MAT2; g.fillStyle = '#FFFFFF'; g.strokeText('BONK!', x, y - 40 * s); g.fillText('BONK!', x, y - 40 * s); g.restore(); }
+        // near posts + front ropes (in front of the pillows), they shake on the big bonk
+        ropes(g, G, t, hit);
+        [near.l, near.r].forEach(x => { g.fillStyle = '#F4F7FB'; g.beginPath(); g.roundRect(x - post * 0.06, near.y - post, post * 0.12, post, post * 0.05); g.fill(); g.fillStyle = ROPE; g.fillRect(x - post * 0.06, near.y - post * 0.86, post * 0.12, post * 0.1); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x, near.y - post, post * 0.08, 0, 7); g.fill(); });
+        // 🔔 the round bell on the right post: "ding ding!" at the start of every round
+        const bx2 = near.r + post * 0.16, by2 = near.y - post * 0.7, ring = ph < 0.5 ? Math.sin(ph * 40) * (1 - ph * 2) : 0; g.save(); g.translate(bx2, by2); g.rotate(ring * 0.4);
+        g.fillStyle = '#F2B632'; g.beginPath(); g.arc(0, 0, post * 0.12, Math.PI, 0); g.lineTo(post * 0.12, post * 0.03); g.lineTo(-post * 0.12, post * 0.03); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-post * 0.04, -post * 0.05, post * 0.03, 0, 7); g.fill(); g.restore();
+        if(ph < 0.6){ g.save(); g.globalAlpha = 1 - ph / 0.6; g.font = '800 ' + Math.round(post * 0.13) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = MAT2; g.fillText('ding ding!', bx2 - post * 0.1, by2 - post * 0.2 - ph * post * 0.2); g.restore(); }
+      },
+      spots(W, H){ const z0 = Z; Z = null; try { return this._s(W, H); } finally { Z = z0; } },   /* champions stand where the plain art puts them (the logo zone is built from them) */
+      _s(W, H){ const G = geo(W, H), k = clamp(Math.min(H, W * 1.15) / 560, 0.4, 0.95), base = G.near.y + G.apron * 1.35, fy = Math.min(H - 34 * k, base + Math.max(14 * k, (H - base) * 0.6)), X = f => clamp(W * f, 64 * k, W - 64 * k), W3 = W > H ? [0.5, 0.3, 0.7] : [0.5, 0.18, 0.82];
+        return [{x: X(W3[0]), y: fy, k}, {x: X(W3[1]), y: fy - 3 * k, k: k * 0.95, from: -1}, {x: X(W3[2]), y: fy - 3 * k, k: k * 0.95, from: 1, dir: -1}]; }
+    });
+  })();
+  // 🎬 COVER brawl-buddies END
+  K.loaded('brawl-buddies', 'bc-st3');
+})(window.GameCovers && window.GameCovers._K);

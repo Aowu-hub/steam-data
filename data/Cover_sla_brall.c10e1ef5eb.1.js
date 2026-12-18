@@ -1,0 +1,95 @@
+
+/* 🎬 Cover_sla_brall — 📏 b6a: the "sla-brall" cover block, moved word for word out of GameCovers.html (🧱 Baseline chat, 2026-11-20).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, hx, mix, shade, poly, sparkle, cloud, persp, pick3, root} = K;
+  let Z = null;
+  const away = (x, y, w, h, W, H, opt) => K.awayIn(Z, x, y, w, h, W, H, opt);
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER sla-brall START — 🏓 SlaBrall (bc-st4 story cover): the seaside beach club on a sunny afternoon — turquoise sea line, palms, striped umbrellas + beach towels,
+  //    the coral surfboard club sign; a sand court with blue rope lines seen from behind the near baseline, the net on wooden posts; the ball flies back and forth with
+  //    a trail while its shadow runs on the sand (the game's "watch the shadow"), a sand puff where it lands, gulls glide by. 🏆 champions stand on the near baseline.
+  (function(){
+    const geo = (W, H) => { const wide = W > H, hy = H * (wide ? 0.4 : 0.38);
+      // court box (before away): far baseline at the horizon band, near baseline low on the screen
+      let cw = wide ? Math.min(W * 0.62, H * 1.25) : W * 0.94, cx = W / 2, top = hy + (H - hy) * 0.06, bot = H * (wide ? 0.9 : 0.86);
+      const F = away(cx - cw / 2, top, cw, bot - top, W, H, {only: 'x', min: 0.6}); cw *= F.s; cx = F.x + cw / 2;   /* 🏷️ 24j-e: the court keeps clear of the logo */
+      const P = (u, v) => { const s = lerp(0.46, 1, v); return {x: cx + (u - 0.5) * cw * s, y: lerp(top, bot, Math.pow(v, 1.12)), s}; };   // u 0..1 across, v 0 far .. 1 near
+      return {wide, hy, cx, cw, top, bot, P, netV: 0.44}; };
+    function quad(g, P, u0, v0, u1, v1, fill){ const a = P(u0, v0), b = P(u1, v0), c = P(u1, v1), d = P(u0, v1); poly(g, [[a.x, a.y], [b.x, b.y], [c.x, c.y], [d.x, d.y]], fill); }
+    function line(g, P, u0, v0, u1, v1, w){ const a = P(u0, v0), b = P(u1, v1); g.lineWidth = w * a.s; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    // the rally: ball from the near side (u .3) over the net to the far side (u .72) and back, height h above the court (court units)
+    function ballAt(t){ const per = 2.6, k = (t % per) / per, back = k >= 0.5, q = back ? (k - 0.5) * 2 : k * 2, ease = q * q * (3 - 2 * q);
+      const u = back ? lerp(0.74, 0.28, ease) : lerp(0.28, 0.74, ease), v = back ? lerp(0.12, 0.86, q) : lerp(0.86, 0.12, q);
+      const h = Math.sin(q * Math.PI) * 0.34 + 0.05; return {u, v, h, q, back}; }
+    add('sla-brall', {
+      still(g, W, H){
+        const {wide, hy, P, netV} = geo(W, H);
+        const m = Math.min(W, H);
+        // sky + sun + the turquoise sea line
+        let gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, '#5EC2F2'); gr.addColorStop(1, '#CFF0FF'); g.fillStyle = gr; g.fillRect(0, 0, W, hy);
+        g.fillStyle = 'rgba(255,240,170,.5)'; g.beginPath(); g.arc(W * 0.78, hy * 0.28, m * 0.09, 0, 7); g.fill(); g.fillStyle = '#FFE36B'; g.beginPath(); g.arc(W * 0.78, hy * 0.28, m * 0.055, 0, 7); g.fill();
+        cloud(g, W * 0.12, hy * 0.25, m / 560, 0.9);
+        const sea = hy * 0.72; gr = g.createLinearGradient(0, sea, 0, hy); gr.addColorStop(0, '#1FB5C9'); gr.addColorStop(1, '#5FD9DF'); g.fillStyle = gr; g.fillRect(0, sea, W, hy - sea + 2);
+        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; for(let i = 0; i < 9; i++){ const x = (i * 0.13 % 1) * W, y = sea + (hy - sea) * (0.3 + (i % 3) * 0.2); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 3, x + 16, y); g.stroke(); }
+        // the beach
+        gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, '#F3DDA6'); gr.addColorStop(1, '#E7C887'); g.fillStyle = gr; g.fillRect(0, hy, W, H - hy);
+        g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(0, hy + 2); for(let x = 0; x <= W; x += 12) g.lineTo(x, hy + 2 + Math.sin(x / 30) * 2.5); g.lineTo(W, hy - 2); g.lineTo(0, hy - 2); g.fill();
+        const R = rng(7); for(let i = 0; i < 60; i++){ g.fillStyle = 'rgba(160,120,60,.25)'; g.beginPath(); g.arc(R() * W, hy + R() * (H - hy), 1 + R() * 1.4, 0, 7); g.fill(); }
+        // 🌴 palms + ⛱️ umbrellas + towels along the back
+        const palm = (x, y, h) => { g.strokeStyle = '#8A5A30'; g.lineWidth = Math.max(3, h * 0.06); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + h * 0.15, y - h * 0.5, x + h * 0.05, y - h); g.stroke(); g.fillStyle = '#2E9B4E';
+          for(let i = 0; i < 6; i++){ const a = -Math.PI / 2 + (i - 2.5) * 0.55; g.beginPath(); g.ellipse(x + h * 0.05 + Math.cos(a) * h * 0.25, y - h + Math.sin(a) * h * 0.12 + h * 0.08, h * 0.28, h * 0.07, a, 0, 7); g.fill(); } };
+        palm(W * 0.04, hy + m * 0.04, m * 0.3); palm(W * 0.96, hy + m * 0.05, m * 0.34);
+        const umb = (x, y, r, c) => { g.strokeStyle = '#7A5A3A'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - r * 1.4); g.stroke(); g.save(); g.beginPath(); g.arc(x, y - r * 1.4, r, Math.PI, 0); g.closePath(); g.clip();
+          for(let k = 0; k < 6; k++){ g.fillStyle = k % 2 ? '#FFFFFF' : c; g.beginPath(); g.moveTo(x, y - r * 1.4); g.arc(x, y - r * 1.4, r, Math.PI + k * Math.PI / 6, Math.PI + (k + 1) * Math.PI / 6); g.fill(); } g.restore(); };
+        [[0.16, '#FF6B6B'], [0.3, '#3FA7FF'], [0.7, '#FFB23A'], [0.84, '#FF6FA8']].forEach(([f, c], i) => { const x = W * f, y = hy + (H - hy) * 0.08; umb(x, y, m * 0.05, c);
+          g.save(); g.translate(x + m * 0.05 * (i % 2 ? -1 : 1), y + 2); g.scale(1, 0.4); g.fillStyle = c; g.fillRect(-m * 0.04, -m * 0.06, m * 0.08, m * 0.12); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(-m * 0.04, -m * 0.02, m * 0.08, m * 0.025); g.restore(); });
+        // 🏄 the coral surfboard club sign
+        { const sx = wide ? W * 0.9 : W * 0.88, sy = hy - m * 0.02, sh = m * 0.2; g.save(); g.translate(sx, sy); g.rotate(0.08); g.fillStyle = '#FF7F6B'; g.beginPath(); g.ellipse(0, -sh / 2, sh * 0.15, sh / 2, 0, 0, 7); g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -sh * 0.95); g.lineTo(0, -sh * 0.05); g.stroke();
+          g.fillStyle = '#FFFFFF'; g.font = '900 ' + Math.round(sh * 0.11) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(0, -sh / 2); g.rotate(-Math.PI / 2); g.fillText('BEACH CLUB', 0, 0); g.restore(); g.restore(); }
+        // the sand court (darker raked sand) with blue rope lines
+        quad(g, P, -0.06, -0.03, 1.06, 1.04, 'rgba(200,160,90,.25)'); quad(g, P, 0, 0, 1, 1, '#EFD08F');
+        for(let i = 0; i < 8; i++) quad(g, P, 0, i / 8, 1, (i + 1) / 8, i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(150,100,40,.05)');
+        g.strokeStyle = '#2E7DD1';
+        line(g, P, 0, 0, 1, 0, 3); line(g, P, 0, 1, 1, 1, 4); line(g, P, 0, 0, 0, 1, 3); line(g, P, 1, 0, 1, 1, 3);
+        line(g, P, 0.12, 0, 0.12, 1, 2); line(g, P, 0.88, 0, 0.88, 1, 2); line(g, P, 0.12, 0.2, 0.88, 0.2, 2); line(g, P, 0.12, 0.72, 0.88, 0.72, 2); line(g, P, 0.5, 0.2, 0.5, 0.72, 2);
+        // the net: posts + a dark mesh band with a white top tape
+        const a = P(-0.05, netV), b = P(1.05, netV), nh = 46 * a.s * (wide ? H / 600 : W / 420);
+        g.fillStyle = '#9A6A3A'; [a, b].forEach(p => g.fillRect(p.x - 4 * p.s, p.y - nh * 1.1, 8 * p.s, nh * 1.1));
+        g.fillStyle = 'rgba(20,40,60,.3)'; g.fillRect(a.x, a.y - nh, b.x - a.x, nh * 0.92);
+        g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; for(let x = a.x; x < b.x; x += 7){ g.beginPath(); g.moveTo(x, a.y - nh); g.lineTo(x, a.y - nh * 0.08); g.stroke(); }
+        for(let y = a.y - nh; y < a.y - nh * 0.1; y += 7){ g.beginPath(); g.moveTo(a.x, y); g.lineTo(b.x, y); g.stroke(); }
+        g.fillStyle = '#2E7DD1'; g.fillRect(a.x, a.y - nh - 3, b.x - a.x, 5);
+      },
+      live(g, W, H, t){
+        const {hy, P, netV, wide} = geo(W, H), U = wide ? H / 600 : W / 420;
+        // 🐦 gulls glide over the sea
+        for(let i = 0; i < 3; i++){ const x = ((t * (18 + i * 6) + i * W * 0.37) % (W + 80)) - 40, y = hy * (0.3 + i * 0.12) + Math.sin(t * 1.5 + i) * 6, w = 8 + i * 2, f = Math.sin(t * 6 + i) * 3;
+          g.strokeStyle = '#3A4A5E'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w, y - f); g.quadraticCurveTo(x - w / 2, y - 4 - f, x, y); g.quadraticCurveTo(x + w / 2, y - 4 - f, x + w, y - f); g.stroke(); }
+        // the ball: trail of past positions (☄️), its shadow on the court, a bounce ring where it lands
+        const scr = b => { const p = P(b.u, b.v); return {x: p.x, y: p.y - b.h * 190 * p.s * U, gx: p.x, gy: p.y, s: p.s}; };
+        const cur = ballAt(t), cs = scr(cur);
+        g.save(); g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(cs.gx, cs.gy, 9 * cs.s * U * (1 - cur.h), 3.5 * cs.s * U * (1 - cur.h * 0.6), 0, 0, 7); g.fill(); g.restore();
+        for(let i = 14; i >= 1; i--){ const b = ballAt(t - i * 0.022); if(Math.abs(b.q - cur.q) > 0.5 && b.back !== cur.back) continue; const p = scr(b), a = 1 - i / 15;
+          g.globalAlpha = a * 0.5; g.fillStyle = i < 5 ? '#FFFFFF' : '#FFB23A'; g.beginPath(); g.arc(p.x, p.y, (8 * a + 2) * p.s * U, 0, 7); g.fill(); } g.globalAlpha = 1;
+        g.save(); g.shadowColor = 'rgba(80,50,10,.35)'; g.shadowBlur = 6; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cs.x, cs.y, 9 * cs.s * U, 0, 7); g.fill(); g.restore();
+        g.strokeStyle = '#2E7DD1'; g.lineWidth = 2.5 * cs.s * U; g.beginPath(); g.arc(cs.x, cs.y, 9 * cs.s * U, -0.6, 1.2); g.stroke();
+        if(cur.q > 0.9 || cur.q < 0.06){ const k = cur.q > 0.9 ? (cur.q - 0.9) / 0.16 : 0.62 + cur.q / 0.16; const p = P(cur.u, cur.v);
+          g.save(); g.globalAlpha = Math.max(0, 1 - k); g.strokeStyle = '#C9A15A'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y, 30 * k * p.s * U + 4, 11 * k * p.s * U + 2, 0, 0, 7); g.stroke(); g.restore(); }
+        // a racket swings up from each baseline as the ball reaches it (no people: the 🏆 champions are the players)
+        [[0.28, 0.9, cur.back ? cur.q : 0], [0.74, 0.1, cur.back ? 0 : cur.q]].forEach(([u, v, q], i) => { const p = P(u + (i ? 0.08 : -0.08), v), sw = q > 0.75 ? (q - 0.75) * 4 : 0;
+          g.save(); g.translate(p.x, p.y - 40 * p.s * U); g.rotate((i ? 0.5 : -0.5) - sw * (i ? -1.6 : 1.6) * 0.6); const r = 18 * p.s * U;
+          g.fillStyle = '#5B3A1E'; g.fillRect(-2 * p.s * U, 0, 4 * p.s * U, r * 1.3); g.fillStyle = i ? '#3EC1FF' : '#FF4F6D'; g.beginPath(); g.ellipse(0, -r * 0.4, r * 0.8, r, 0, 0, 7); g.fill();
+          g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; g.stroke(); g.restore(); });
+      },
+      spots(W, H){ const z0 = Z; Z = null; try { return this._s(W, H); } finally { Z = z0; } },   /* champions stand where the plain art puts them (the logo zone is built from them) */
+      _s(W, H){ const {P} = geo(W, H), k = clamp(Math.min(H, W * 1.15) / 560, 0.4, 0.95), fy = Math.min(H - 34 * k, P(0.5, 1).y + 26 * k), X = u => clamp(P(u, 1).x, 64 * k, W - 64 * k), sp = W > H ? 0.36 : 0.4;
+        return [{x: X(0.5), y: fy, k}, {x: X(0.5 - sp), y: fy - 3 * k, k: k * 0.95, from: -1}, {x: X(0.5 + sp), y: fy - 3 * k, k: k * 0.95, from: 1, dir: -1}]; }
+    });
+  })();
+  // 🎬 COVER sla-brall END
+  K.loaded('sla-brall', 'bc-st4');
+})(window.GameCovers && window.GameCovers._K);

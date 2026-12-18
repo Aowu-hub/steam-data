@@ -1,0 +1,80 @@
+
+/* 🎬 Cover_maze — 📏 b6a: the "maze" cover block, moved word for word out of GameCovers.html (🧱 Baseline chat, 2026-11-20).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, hx, mix, shade, poly, sparkle, cloud, persp, pick3, root} = K;
+  let Z = null;
+  const away = (x, y, w, h, W, H, opt) => K.awayIn(Z, x, y, w, h, W, H, opt);
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER maze START — 🧭 Maze Explorer (bc-st4 story cover): the explorer's map book open on a desk by lamp light — the parchment page has drawn itself into a maze in raised ink lines, a compass rose in the corner, ribbon bookmarks; a red dotted trail runs from the entrance to the red X, where treasure sparkles
+  (function(){
+    const N = 7, M = 5, GW = 2 * N + 1, GH = 2 * M + 1;   // cells → block grid (walls + floor)
+    let grid = null, path = null;
+    function build(){
+      if(grid) return; const R = rng(2026); grid = []; for(let y = 0; y < GH; y++){ grid.push(new Array(GW).fill(1)); }
+      const seen = new Set(), st = [[3, M - 1]]; seen.add('3,' + (M - 1)); grid[2 * (M - 1) + 1][7] = 0;
+      while(st.length){ const [cx, cy] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [cx + dx, cy + dy, dx, dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < N && y < M && !seen.has(x + ',' + y));
+        if(!nb.length){ st.pop(); continue; } const [nx, ny, dx, dy] = nb[Math.floor(R() * nb.length)]; seen.add(nx + ',' + ny);
+        grid[2 * cy + 1 + dy][2 * cx + 1 + dx] = 0; grid[2 * ny + 1][2 * nx + 1] = 0; st.push([nx, ny]); }
+      grid[GH - 1][7] = 0;   // the entrance (near, middle)
+      // solution: entrance → the far middle cell (the treasure)
+      const goal = [7, 1], key = p => p[0] + ',' + p[1], prev = {}, q = [[7, GH - 1]]; prev[key(q[0])] = null;
+      while(q.length){ const p = q.shift(); if(p[0] === goal[0] && p[1] === goal[1]) break; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const n = [p[0] + dx, p[1] + dy]; if(n[0] < 0 || n[1] < 0 || n[0] >= GW || n[1] >= GH || grid[n[1]][n[0]] || key(n) in prev) return; prev[key(n)] = p; q.push(n); }); }
+      path = []; let p = goal; while(p){ path.unshift(p); p = prev[key(p)]; }
+    }
+    const geo = (W, H) => { const hy = H * (W > H ? 0.36 : 0.4), P = persp(W, H, hy, W > H ? 1.25 : 1.9); return {hy, P, at: (bx, by, dz) => P((bx + 0.5) / GW, clamp((by + 0.5 + (dz || 0)) / GH, 0, 1))}; };
+    add('maze', {
+      still(g, W, H){
+        build(); const {hy, P} = geo(W, H), m = Math.min(W, H);
+        // the explorer's desk wall + lamp light
+        let gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, '#2A1A10'); gr.addColorStop(1, '#5A3A22'); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+        const lx = W * 0.82, ly = hy * 0.55; gr = g.createRadialGradient(lx, ly, 4, lx, ly, m * 0.5); gr.addColorStop(0, 'rgba(255,200,110,.55)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+        // a pinned old world map on the wall
+        const mw = m * 0.34, mh = mw * 0.6, mx = W * 0.5 - mw / 2 + (W > H ? W * 0.12 : W * 0.2), my = hy * 0.12; if(my + mh < hy - 6){ g.fillStyle = '#E9D3A1'; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + mw, my + 3); g.lineTo(mx + mw - 2, my + mh); g.lineTo(mx + 3, my + mh - 2); g.closePath(); g.fill();
+          g.fillStyle = 'rgba(120,80,40,.35)'; [[0.25, 0.4, 0.14], [0.62, 0.5, 0.18], [0.45, 0.75, 0.08]].forEach(([a, b2, r]) => { g.beginPath(); g.ellipse(mx + mw * a, my + mh * b2, mw * r, mh * r * 0.8, 0.4, 0, 7); g.fill(); }); g.fillStyle = '#C0392B'; [[mx + 4, my + 4], [mx + mw - 5, my + 6]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }); }
+        // the oil lamp (flame in live)
+        g.fillStyle = '#8A6A2A'; g.beginPath(); g.ellipse(lx, hy - 2, m * 0.04, m * 0.012, 0, 0, 7); g.fill(); g.fillStyle = '#C99A3A'; g.beginPath(); g.ellipse(lx, hy - m * 0.035, m * 0.03, m * 0.03, 0, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,240,200,.35)'; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(lx, hy - m * 0.1, m * 0.022, m * 0.045, 0, 0, 7); g.fill(); g.stroke();
+        // the desk top behind the book
+        g.fillStyle = '#6B4325'; g.fillRect(0, hy - 2, W, H - hy + 2);
+        // 📖 the open book: two parchment pages (the maze is drawn on them) + a soft spine shadow
+        const C = [P(-0.03, 0), P(1.03, 0), P(1.03, 1), P(-0.03, 1)]; poly(g, C.map(p => [p.x, p.y + 4]), '#3E2612');
+        gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, '#E3CC98'); gr.addColorStop(1, '#F4E4BC'); g.fillStyle = gr; poly(g, C.map(p => [p.x, p.y]), null); g.fill();
+        const s0 = P(0.5, 0), s1 = P(0.5, 1); gr = g.createLinearGradient(s1.x - W * 0.06, 0, s1.x + W * 0.06, 0); gr.addColorStop(0, 'rgba(120,80,40,0)'); gr.addColorStop(0.5, 'rgba(120,80,40,.3)'); gr.addColorStop(1, 'rgba(120,80,40,0)'); g.fillStyle = gr; poly(g, [[s0.x - W * 0.02, s0.y], [s0.x + W * 0.02, s0.y], [s1.x + W * 0.06, s1.y], [s1.x - W * 0.06, s1.y]], null); g.fill();
+        // ink walls: low raised ink lines, far → near
+        for(let by = 0; by < GH; by++) for(let bx = 0; bx < GW; bx++){
+          if(!grid[by][bx]) continue;
+          const a = P(bx / GW, by / GH), b = P((bx + 1) / GW, by / GH), c = P((bx + 1) / GW, (by + 1) / GH), d = P(bx / GW, (by + 1) / GH), hh = 9 * c.s * (H / 420);
+          const up = p => [p.x, p.y - hh * (p.s / c.s)];
+          poly(g, [up(d), up(c), [c.x, c.y], [d.x, d.y]], shade('#3B2412', -0.1 + by / GH * 0.1));
+          poly(g, [up(a), up(b), up(c), up(d)], shade('#6A4424', by / GH * 0.12), 'rgba(30,15,5,.4)', 1);
+        }
+        // compass rose in the far corner of the right page + two ribbon bookmarks
+        const cr = P(0.9, 0.12), r = 30 * cr.s * (H / 420); g.save(); g.translate(cr.x, cr.y); g.scale(1, 0.55); g.strokeStyle = '#7A4E22'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+        [[0, '#B23A2E'], [Math.PI / 2, '#3E2612'], [Math.PI, '#3E2612'], [-Math.PI / 2, '#3E2612']].forEach(([a, c]) => { g.fillStyle = c; g.beginPath(); g.moveTo(Math.cos(a - Math.PI / 2) * r * 1.2, Math.sin(a - Math.PI / 2) * r * 1.2); g.lineTo(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); g.lineTo(Math.cos(a + Math.PI) * r * 0.22, Math.sin(a + Math.PI) * r * 0.22); g.fill(); }); g.restore();
+        [[0.12, '#B23A2E'], [0.2, '#2E6B8E']].forEach(([u, c]) => { const t0 = P(u, 0), rl = (H - hy) * 0.25; g.fillStyle = c; g.beginPath(); g.moveTo(t0.x - 4, t0.y - 6); g.lineTo(t0.x + 4, t0.y - 6); g.lineTo(t0.x + 5, t0.y + rl); g.lineTo(t0.x, t0.y + rl - 6); g.lineTo(t0.x - 5, t0.y + rl); g.closePath(); g.fill(); });
+        // ✕ the red X at the treasure
+        const T = P((7 + 0.5) / GW, 1.5 / GH), s = T.s * (H / 420);
+        g.fillStyle = 'rgba(255,220,120,.45)'; g.beginPath(); g.ellipse(T.x, T.y - 4 * s, 20 * s, 12 * s, 0, 0, 7); g.fill();
+        g.strokeStyle = '#C0392B'; g.lineWidth = 4 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(T.x - 8 * s, T.y - 9 * s); g.lineTo(T.x + 8 * s, T.y + 1 * s); g.moveTo(T.x + 8 * s, T.y - 9 * s); g.lineTo(T.x - 8 * s, T.y + 1 * s); g.stroke(); g.lineCap = 'butt';
+      },
+      live(g, W, H, t){
+        build(); const {at} = geo(W, H);
+        { const {hy} = geo(W, H), m = Math.min(W, H), lx = W * 0.82, f = 1 + 0.12 * Math.sin(t * 9) + 0.06 * Math.sin(t * 21); g.fillStyle = '#FFB23A'; g.beginPath(); g.ellipse(lx, hy - m * 0.1, m * 0.009, m * 0.022 * f, 0, 0, 7); g.fill(); g.fillStyle = '#FFF1B0'; g.beginPath(); g.ellipse(lx, hy - m * 0.097, m * 0.004, m * 0.01 * f, 0, 0, 7); g.fill(); }   // 🪔 the lamp flame
+        // the dotted trail runs from the entrance to the treasure
+        const pts = path.map(p => at(p[0], p[1], 0)); g.save(); g.lineCap = 'round';
+        for(let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[i + 1], sc = (a.s + b.s) / 2 * (H / 420); g.strokeStyle = 'rgba(192,57,43,.9)'; g.lineWidth = 3.2 * sc; g.setLineDash([2 * sc, 7 * sc]); g.lineDashOffset = -t * 18 * sc; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+        g.restore();
+        const T = at(7, 1, 0), s = T.s * (H / 420); for(let i = 0; i < 4; i++){ const a = t * 1.6 + i * 1.57; sparkle(g, T.x + Math.cos(a) * 18 * s, T.y - 14 * s + Math.sin(a) * 9 * s, (3 + Math.sin(t * 4 + i) * 1.5) * s + 1, 0.85); }
+      },
+      spots(W, H){ build(); const {at} = geo(W, H), cands = [];
+        for(let by = GH - 4; by < GH; by++) for(let bx = 1; bx < GW - 1; bx++) if(!grid[by][bx]) cands.push(at(bx, by, 0));
+        return pick3(cands, W, H, s => clamp(s * Math.min(H, W * 1.15) / 520, 0.4, 1.0)); }   /* b2fix: smaller on tall phones */
+    });
+  })();
+  // 🎬 COVER maze END
+  K.loaded('maze', 'bc-st4');
+})(window.GameCovers && window.GameCovers._K);
