@@ -1,0 +1,28 @@
+
+  #bx-view{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+  #bx-view .win{position:absolute;left:50%;top:3%;width:min(46vw,27vh);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden;
+    box-shadow:0 0 0 7px #5A3520,0 0 0 10px #2B1A10,0 10px 28px rgba(0,0,0,.45),inset 0 0 22px rgba(0,0,0,.35);}
+  #bx-view .win canvas{position:absolute;inset:0;width:100%;height:100%;}
+  #bx-view .win::before,#bx-view .win::after{content:'';position:absolute;background:#5A3520;box-shadow:0 0 0 1.5px #2B1A10;z-index:2;}
+  #bx-view .win::before{left:calc(50% - 3px);top:0;bottom:0;width:6px;} #bx-view .win::after{top:calc(50% - 3px);left:0;right:0;height:6px;}
+  #bx-view .win .glass{position:absolute;inset:0;z-index:3;border-radius:50%;background:radial-gradient(ellipse 60% 40% at 30% 22%,rgba(255,255,255,.18),transparent 70%);}
+  #bx-view .gear{position:absolute;opacity:.5;animation:bx-gspin 60s linear infinite;} #bx-view .gear.r{animation-direction:reverse;animation-duration:44s;}
+  @keyframes bx-gspin{to{transform:rotate(360deg);}}
+  body.bx-low #bx-view .gear{animation:none;}
+  @media (orientation:landscape){ #bx-view .win{left:17%;top:5%;width:min(30vw,34vh);} }
+  /* ❄️ winter: iron-grey wall, the stove's warm glow low on the left, frost on the window rim */
+  #scr-play.th-brass{background:radial-gradient(ellipse 55% 40% at 14% 84%,rgba(255,150,70,.55),transparent 70%),radial-gradient(ellipse 60% 40% at 50% 14%,rgba(170,205,235,.30),transparent 70%),linear-gradient(180deg,#46505E 0%,#343B47 45%,#241F1D 100%);}
+  #scr-play.th-brass #bx-view .win{box-shadow:0 0 0 7px #4A4E58,0 0 0 10px #22252B,0 0 0 13px rgba(230,242,250,.55),0 10px 28px rgba(0,0,0,.45),inset 0 0 26px rgba(220,240,255,.55);}
+  #scr-play.th-brass #bx-view .win::before,#scr-play.th-brass #bx-view .win::after{background:#4A4E58;box-shadow:0 0 0 1.5px #22252B;}
+  /* 🌸 spring: moon-lit teal night, a moonbeam from the window · ☀️ summer: deep sea-night blue, the lantern's warm glow low on the left */
+  #scr-play.th-marble{background:radial-gradient(ellipse 50% 60% at 50% 10%,rgba(255,248,220,.22),transparent 70%),linear-gradient(180deg,#36556A 0%,#273F50 50%,#1E2A30 100%);}
+  #scr-play.th-star{background:radial-gradient(ellipse 50% 38% at 14% 82%,rgba(255,200,110,.45),transparent 70%),linear-gradient(180deg,#232B52 0%,#1A2040 50%,#141526 100%);}
+  #scr-play.th-marble #bx-view .win{box-shadow:0 0 0 7px #E8E4DA,0 0 0 10px #2F6B57,0 10px 28px rgba(0,0,0,.45),inset 0 0 22px rgba(0,0,0,.35);} #scr-play.th-marble #bx-view .win::before,#scr-play.th-marble #bx-view .win::after{background:#E8E4DA;box-shadow:0 0 0 1.5px #2F6B57;}
+  #scr-play.th-star #bx-view .win{box-shadow:0 0 0 7px #2B2942,0 0 0 10px #E3B54A,0 10px 28px rgba(0,0,0,.5),inset 0 0 22px rgba(0,0,0,.35);} #scr-play.th-star #bx-view .win::before,#scr-play.th-star #bx-view .win::after{background:#2B2942;box-shadow:0 0 0 1.5px #E3B54A;}
+  /* 🧊 the mini cube wears the season's box */
+  #scr-play.th-brass #bx-mini .fc{background:#4E525C;border-color:#C99A3E;} #scr-play.th-marble #bx-mini .fc{background:#E8E4DA;color:#2F6B57;border-color:#D9B45A;} #scr-play.th-star #bx-mini .fc{background:#2B2942;color:#3FD7C8;border-color:#E3B54A;}
+  /* 📖 seasonal diary paper */
+  .bx-diary.s-brass{border-color:#6E8CA8;background:radial-gradient(circle at 100% 0,rgba(255,255,255,.95) 0 18px,transparent 19px),linear-gradient(#F4F9FC,#DCE9F2);color:#26323E;position:relative;}
+  .bx-diary.s-brass .dh{color:#3C5E7E;}
+  .bx-diary.s-marble{border-color:#D98AA4;background:radial-gradient(circle at 100% 0,#F8C9D7 0 14px,transparent 15px),radial-gradient(circle at 0 100%,#F8C9D7 0 10px,transparent 11px),linear-gradient(#FFF8F6,#F6E6EA);color:#3E2A30;} .bx-diary.s-marble .dh{color:#9A4A66;}
+  .bx-diary.s-star{border-color:#E3B54A;background:radial-gradient(circle at 96% 8%,#FFE680 0 3px,transparent 4px),radial-gradient(circle at 88% 4%,#FFE680 0 2px,transparent 3px),linear-gradient(#FFFBEA,#F3E6C4);color:#2A2440;} .bx-diary.s-star .dh{color:#5A4A8A;}
