@@ -1,0 +1,191 @@
+
+GameParts.css('GridronePages', "/* 🗺️ gd-r9a Old World pages — the picker is Mira's torn sheet on the chart table; the relight tag + 🗼 LIT note are her paper and ink */\n#gpg-sheet{margin:8px auto 4px;width:min(680px,100%);box-sizing:border-box;background:#f3e6c4;border:2px solid #2b2116;border-radius:8px;padding:9px 10px 10px;box-shadow:0 5px 0 rgba(0,0,0,.22);color:#2b2116;position:relative;\n  clip-path:polygon(0 3%,5% 0,13% 2%,22% 0,31% 2%,40% 0,49% 2%,58% 0,67% 2%,76% 0,85% 2%,94% 0,100% 2%,100% 100%,0 100%);}\n#gpg-sheet .h{font:700 1rem Fredoka,sans-serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-top:4px;flex-wrap:wrap;} #gpg-sheet .h i{font:italic 600 .8rem Nunito,sans-serif;color:#5b3a1e;}\n#gpg-sheet canvas{width:100%;display:block;border-radius:4px;margin-top:5px;border:1.5px solid #2b2116;cursor:pointer;}\n#gpg-sheet .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}\n#gpg-sheet .tg{font:700 .78rem Fredoka,sans-serif;color:#2b2116;border:2px solid #2b2116;border-radius:999px;padding:4px 9px;background:#fff8e6;cursor:pointer;min-height:30px;}\n#gpg-sheet .tg.dark{background:#d8ccb0;color:#5d5448;border-style:dashed;} #gpg-sheet .tg.on{background:#8b5cf6;color:#fff;border-color:#4c2a9e;}\n#gpg-sheet .pg{margin-top:7px;font:600 .84rem/1.3 Nunito,sans-serif;color:#3b2a18;background:rgba(255,248,230,.7);border-left:4px solid #e8b04b;padding:5px 8px;border-radius:4px;}\n#gpg-sheet .pg .ok{color:#2f7d32;font-weight:800;} #gpg-sheet .pg .no{color:#7a5a3a;font-weight:800;}\n#gpg-tag{position:absolute;z-index:6;left:50%;top:36px;transform:translateX(-50%) rotate(-.6deg);background:#f3e6c4;color:#2b2116;border:2px solid #2b2116;border-radius:6px;padding:3px 10px;\n  font:700 .85rem Fredoka,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;}\n#gpg-tag .d{color:#c27c0e;letter-spacing:2px;margin-left:4px;}\n#gpg-lit{position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(400px,calc(100% - 24px));box-sizing:border-box;max-height:calc(100% - 20px);overflow:auto;\n  background:#f3e6c4;color:#2b2116;border:2px solid #2b2116;border-radius:6px 14px 14px 6px;padding:12px 16px 14px;box-shadow:0 7px 0 rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.35);text-align:center;\n  background-image:repeating-linear-gradient(180deg,transparent 0 23px,rgba(47,143,160,.12) 23px 24px);font:600 .9rem/1.3 Nunito,sans-serif;}\n#gpg-lit .k{font:600 .72rem Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a5a2b;}\n#gpg-lit .st{display:inline-block;margin:8px 0 4px;font:800 1.5rem Fredoka,sans-serif;color:#c27c0e;border:3px double #c27c0e;border-radius:8px;padding:2px 14px;transform:rotate(-6deg);background:rgba(255,212,71,.18);}\n#gpg-lit .n{font:700 1.2rem/1.2 Fredoka,sans-serif;margin:2px 0 4px;} #gpg-lit .f{font-size:.86rem;} #gpg-lit .m{font:italic 600 .86rem/1.3 Nunito,sans-serif;color:#5b3a1e;margin-top:6px;}\n#gpg-lit .b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;}\n.gd-planet-cap.gpg-cap{text-align:left;background:#f3e6c4;border-radius:6px 14px 14px 6px;background-image:repeating-linear-gradient(180deg,transparent 0 23px,rgba(47,143,160,.13) 23px 24px);}\n.gd-planet-cap.gpg-cap .k{font:600 .7rem Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a5a2b;} .gd-planet-cap.gpg-cap .n{font:700 1.02rem/1.15 Fredoka,sans-serif;margin:1px 0 2px;}\n.gd-planet-cap.gpg-cap .m{font:italic 600 .8rem Nunito,sans-serif;color:#5b3a1e;margin-top:2px;}\n@media (max-width:600px){#gpg-tag{left:calc(50% + 24px);max-width:150px;white-space:normal;text-align:center;font-size:.72rem;line-height:1.15;padding:3px 7px;} #gpg-tag .d{display:block;margin:0;}}   /* 📱 upright phone: between the HQ hut and the HQ count */\n");
+/* 🗺️ GridronePages — 🛸 Gridrone's 🌍 Old World chart pages (🛸 Gridrone chat, gd-r9a, 2026-12-18 · pitch Drive "Gridrone — gd-r9p Whole-globe hunts pitch.md", Aowu 09:54 "ok go" = all ⭐).
+   Story: Mira's Old World sheet is the chart of her young voyage round the world — 7 pages, one per port, and every port had a lighthouse whose keeper became her friend.
+   Pip's radio only reaches as far as a LIT lighthouse: that is why the hunts sit inside a dashed page box. Today only her own light (🏠) is on.
+   Fly to a dark page and RELIGHT it (radio 3 of its movers → the keeper's lamp comes on, 🗼 LIT stamp) and that page wakes up for every way to play.
+   All 7 pages are open from the start (⭐ pick 2): a dark page just begins with its 🔦 relight mission.
+   Lazy part, fetched beside GridroneEarth when the 🌍 card is picked. It swaps MAPS.WORLDS.real box · hq · lanes · movers for the picked page (begin), draws Mira's torn sheet
+   on the setup table (setup), marks every page + lighthouse on the planet (tex · pins · planet), counts the relight calls (start · hit), keeps 🔦 pages per player per device
+   (localStorage sp_gridrone_page:<name> · sp_gridrone_lit:<name>), and keeps the 🌍 rescue calls pinned to Home Waters places off the other pages (eventPick).
+   window.GridronePages = {PAGES, KINDS, page, pick, lit, litKeys, relight, use, begin, start, hit, relighting, dark, setup, sheet, tex, pins, planet, VERSION} */
+(function(){
+const HAVE_G = () => typeof G !== 'undefined' && G;   /* the page's own G / PICK / S are top-level let / const (not on window) */
+const MAPS = window.GridroneMaps, ENG = window.GridroneEngine, E = () => window.GridroneEarth, REAL = () => MAPS.WORLDS.real;
+/* 🐾 the movers of the far pages — true animals + boats, each on its real path (engine pathMover); short names, true thank-yous */
+const KINDS = {
+  w_stork: {icon: '🐦', name: 'white storks', sea: false, speed: 1.2, way: 'curve', who: 'The white storks', thanks: 'clatter their long beaks'},
+  w_finwhale: {icon: '🐋', name: 'fin whales', sea: true, speed: 1.1, way: 'curve', who: 'The fin whales', thanks: 'blow tall spouts'},
+  w_felucca: {icon: '⛵', name: 'Nile felucca', sea: true, speed: 0.8, way: 'line', who: 'The felucca sailor', thanks: 'dips the big white sail'},
+  w_loggerhead: {icon: '🐢', name: 'loggerhead turtles', sea: true, speed: 0.5, way: 'line', who: 'The loggerhead turtle', thanks: 'pops her head up to say hi'},
+  w_camel: {icon: '🐪', name: 'camel caravan', sea: false, speed: 0.5, way: 'walk', who: 'The camel drivers', thanks: 'ring the camel bells'},
+  w_wildebeest: {icon: '🐃', name: 'wildebeest herd', sea: false, speed: 0.6, way: 'walk', who: 'The wildebeest', thanks: 'grunt "gnu, gnu!"'},
+  w_humpback: {icon: '🐋', name: 'humpback whales', sea: true, speed: 1, way: 'curve', who: 'The humpback whales', thanks: 'sing a long whale song'},
+  w_dhow: {icon: '⛵', name: 'dhow', sea: true, speed: 1.1, way: 'curve', who: 'The dhow sailors', thanks: 'wave from the big triangle sail'},
+  w_penguin: {icon: '🐧', name: 'African penguins', sea: true, speed: 0.7, way: 'curve', who: 'The penguins', thanks: 'bray like little donkeys'},
+  w_monarch: {icon: '🦋', name: 'monarch butterflies', sea: false, speed: 1.2, way: 'curve', who: 'The monarchs', thanks: 'flutter their orange wings'},
+  w_greywhale: {icon: '🐋', name: 'grey whales', sea: true, speed: 0.9, way: 'line', who: 'The grey whales', thanks: 'roll and wave a flipper'},
+  w_bison: {icon: '🦬', name: 'bison herd', sea: false, speed: 0.5, way: 'walk', who: 'The bison', thanks: 'roll in the dust'},
+  w_pinkdolphin: {icon: '🐬', name: 'pink river dolphins', sea: true, speed: 0.8, way: 'curve', who: 'The pink dolphins', thanks: 'blow a bubbly hello'},
+  w_condor: {icon: '🦅', name: 'Andean condors', sea: false, speed: 1.1, way: 'curve', who: 'The condors', thanks: 'glide past on huge wings'},
+  w_magellanic: {icon: '🐧', name: 'Magellanic penguins', sea: true, speed: 0.7, way: 'curve', who: 'The penguins', thanks: 'honk all together'},
+  w_llama: {icon: '🦙', name: 'llama herd', sea: false, speed: 0.5, way: 'walk', who: 'The llamas', thanks: 'hum softly'},
+  w_kangaroo: {icon: '🦘', name: 'kangaroo mob', sea: false, speed: 1, way: 'walk', who: 'The kangaroos', thanks: 'thump their big feet'},
+  w_croc: {icon: '🐊', name: 'saltwater crocodile', sea: false, speed: 0.4, way: 'walk', who: 'The big croc', thanks: 'grins a toothy grin'},
+  w_monkseal: {icon: '🦭', name: 'Hawaiian monk seals', sea: true, speed: 0.6, way: 'curve', who: 'The monk seal', thanks: 'flips sand onto her back'},
+  w_canoe: {icon: '🛶', name: 'voyaging canoe', sea: true, speed: 1, way: 'line', who: 'The canoe crew', thanks: 'blow a conch shell'},
+  w_albatross: {icon: '🕊️', name: 'Laysan albatrosses', sea: true, speed: 1.2, way: 'curve', who: 'The albatrosses', thanks: 'dance and clack their bills'}};
+Object.keys(KINDS).forEach(k => { if(!ENG.MOVERS[k]) ENG.MOVERS[k] = KINDS[k]; });
+/* 🗺️ the 7 pages (60° × 60° each, real sister lighthouses, true facts) — lanes = real paths inside the page */
+const PAGES = [
+  {k: 'home', ic: '🏠', n: 'Home Waters', box: {lat0: -16, lat1: 44, lon0: 75, lon1: 135}, lh: {n: "Mira's Map Lighthouse", at: 'Gulf of Thailand', lat: 12.2, lon: 100.85},
+    fact: 'Home. Mira kept this light for forty years.', mira: 'My own lamp. It never went out.'},
+  {k: 'road', ic: '🏛️', n: 'Old Lighthouse Road', box: {lat0: 0, lat1: 60, lon0: -20, lon1: 40}, lh: {n: 'Tower of Hercules', at: 'Spain', lat: 43.386, lon: -8.406},
+    fact: 'Romans built it about 1 900 years ago — the oldest lighthouse still shining.', mira: 'Old Pablo let me climb all 234 steps.',
+    lanes: {w_stork: {path: [[52.5, 13], [46, 6], [36.1, -5.6], [31, -7.5]]}, w_finwhale: {path: [[44.6, -5.2], [45.4, -3.8], [44.9, -2.8]], sway: 0.3}, ship: {path: [[31.6, 32.3], [33.2, 27.5], [35.9, 14.5]]},
+      w_felucca: {path: [[24.1, 32.9], [25.7, 32.65], [26.6, 31.7]], sway: 0.1}, w_loggerhead: {path: [[37.3, 20.2], [35.9, 19.6], [34.2, 21.6], [34.0, 24.0]]}, w_camel: {path: [[27, 4], [25, 9], [22.5, 13]]}},
+    movers: ['w_stork', 'w_finwhale', 'ship', 'w_felucca', 'w_loggerhead', 'w_camel']},
+  {k: 'storms', ic: '🦁', n: 'Cape of Storms', box: {lat0: -40, lat1: 20, lon0: 10, lon1: 70}, lh: {n: 'Cape Point', at: 'South Africa', lat: -34.357, lon: 18.497},
+    fact: 'The first sailors here called it the Cape of Storms.', mira: 'Auntie Thandi waved her lantern at every passing ship.',
+    lanes: {w_wildebeest: {path: [[-2.9, 34.8], [-2.2, 35.0], [-1.5, 35.1]], sway: 0.3}, w_humpback: {path: [[-34.6, 26], [-31.4, 31], [-27.5, 33.6]]}, w_dhow: {path: [[-5.4, 40.1], [-6.3, 40.2], [-7.2, 40.0]], sway: 0.3},
+      flamingo: {path: [[-2.25, 35.95], [-2.5, 35.9], [-2.4, 36.1]], sway: 0.15}, w_penguin: {path: [[-34.25, 18.6], [-34.45, 18.75], [-34.3, 18.85]], sway: 0.1}, elephant: {path: [[-18.0, 24.5], [-18.4, 25.0], [-18.8, 24.3]], sway: 0.3}},
+    movers: ['w_wildebeest', 'w_humpback', 'w_dhow', 'flamingo', 'w_penguin', 'elephant']},
+  {k: 'north', ic: '🦅', n: 'New World North', box: {lat0: 10, lat1: 70, lon0: -120, lon1: -60}, lh: {n: "Peggy's Point", at: 'Canada', lat: 44.49, lon: -63.92},
+    fact: 'A red-and-white light on smooth granite rocks.', mira: 'Mr. Angus played the fiddle when the fog rolled in.',
+    lanes: {w_monarch: {path: [[45, -80], [38, -90], [28, -98], [19.6, -100.3]]}, w_greywhale: {path: [[33.4, -118.9], [30.6, -116.9], [27.8, -115.6]], sway: 0.25}, w_bison: {path: [[44.6, -110.7], [44.9, -110.3], [44.5, -110.0]], sway: 0.25},
+      ship: {path: [[40.2, -73.4], [39, -70], [37, -65.5]]}, w_humpback: {path: [[42.3, -69.4], [42.8, -68.6], [43.3, -67.4]], sway: 0.3}},
+    movers: ['w_monarch', 'w_greywhale', 'w_bison', 'ship', 'w_humpback']},
+  {k: 'south', ic: '🦙', n: 'New World South', box: {lat0: -58, lat1: 2, lon0: -95, lon1: -35}, lh: {n: 'Cape Horn', at: 'Chile', lat: -55.97, lon: -67.27},
+    fact: 'The stormy tip of South America, where two oceans meet.', mira: 'Señora Rosa kept hot cocoa ready for wet sailors.',
+    lanes: {w_pinkdolphin: {path: [[-3.15, -60.0], [-3.35, -62.5], [-3.75, -64.8]], sway: 0.1}, w_condor: {path: [[-33, -70.1], [-36.5, -70.9], [-40, -71.4]]}, w_magellanic: {path: [[-44.2, -64.8], [-43.0, -63.6], [-45.4, -65.4]], sway: 0.3},
+      w_llama: {path: [[-16.5, -68.8], [-18, -68.2], [-19.5, -67.6]], sway: 0.3}, turtle: {path: [[-1.2, -89.8], [-0.2, -91.8], [-1.6, -92.4]]}},
+    movers: ['w_pinkdolphin', 'w_condor', 'w_magellanic', 'w_llama', 'turtle']},
+  {k: 'seas', ic: '🦘', n: 'South Seas', box: {lat0: -50, lat1: 10, lon0: 115, lon1: 175}, lh: {n: 'Cape Byron', at: 'Australia', lat: -28.64, lon: 153.64},
+    fact: 'The most easterly point of Australia — whales pass every winter.', mira: 'Young Jack counted 40 whales from the balcony in one morning.',
+    lanes: {w_humpback: {path: [[-36.5, 150.6], [-31, 153.6], [-26, 154.0]]}, turtle: {path: [[-23.3, 152.4], [-20.2, 150.4], [-17.0, 147.2]]}, w_kangaroo: {path: [[-30.5, 145.5], [-28.5, 142], [-31.5, 139.5]]},
+      w_croc: {path: [[-12.7, 132.4], [-13.2, 132.9], [-12.9, 133.4]], sway: 0.2}, boat: {path: [[-13, 140.3], [-15, 139.7], [-12, 138.6]]}},
+    movers: ['w_humpback', 'turtle', 'w_kangaroo', 'w_croc', 'boat']},
+  {k: 'blue', ic: '🌺', n: 'Big Blue', box: {lat0: -30, lat1: 30, lon0: 150, lon1: 210}, lh: {n: 'Makapuʻu Point', at: 'Hawaiʻi', lat: 21.31, lon: -157.65},
+    fact: 'It has the biggest lighthouse lens in the USA. This page crosses the Date Line!', mira: 'Auntie Lani taught me: west of the Date Line it is already tomorrow.',
+    lanes: {w_humpback: {path: [[20.6, -156.85], [20.95, -157.2], [21.4, -157.45]], sway: 0.2}, w_monkseal: {path: [[23.9, -166.2], [25.0, -168.0], [25.8, -171.7]]}, turtle: {path: [[19.5, -156.3], [20.2, -156.4], [19.2, -156.6]], sway: 0.2},
+      w_canoe: {path: [[19.0, -154.6], [8, -152], [-5, -150.5], [-14.5, -150.6]]}, w_albatross: {path: [[28.2, -177.4], [25, 177], [21, 171]]}},
+    movers: ['w_humpback', 'w_monkseal', 'turtle', 'w_canoe', 'w_albatross']}];
+/* 🏝️ small true islands Mira inked by hand (too small for the 50 m coast): Hawaiʻi's Kauaʻi · Oʻahu · Molokaʻi · Maui (Makapuʻu Point is on Oʻahu) + Cape Horn's own island */
+const ISLES = [[[22.23, -159.4], [22.15, -159.79], [21.95, -159.75], [21.87, -159.45], [22.02, -159.32]], [[21.71, -158.0], [21.58, -158.28], [21.29, -158.12], [21.25, -157.71], [21.31, -157.64], [21.47, -157.76], [21.61, -157.89]],
+  [[21.2, -157.3], [21.08, -157.26], [21.05, -156.9], [21.1, -156.71], [21.2, -156.9]], [[21.03, -156.6], [20.8, -156.68], [20.58, -156.4], [20.65, -156.0], [20.95, -156.05], [20.88, -156.45]],
+  [[-55.86, -67.35], [-55.95, -67.46], [-56.0, -67.25], [-55.9, -67.15]]];
+if(E() && E().RINGS && !E().RINGS.gpg){ ISLES.forEach(r => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; r.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }); r.bb = [a, b, c, d]; E().RINGS.push(r); }); E().RINGS.gpg = true; }
+const BY = k => PAGES.find(P => P.k === k) || PAGES[0];
+const ringOf = B => [[[B.lat0, B.lon0], [B.lat0, (B.lon0 + B.lon1) / 2], [B.lat0, B.lon1], [B.lat1, B.lon1], [B.lat1, (B.lon0 + B.lon1) / 2], [B.lat1, B.lon0], [B.lat0, B.lon0]]];
+/* 🗼 the sister lighthouses as Earth marks: tap one on the chart = Mira's margin note (k 'hq' = no landmark picture, the Earth draws the tower itself) */
+if(E() && E().MARKS) PAGES.forEach(P => { if(P.k !== 'home' && !E().MARKS.some(M => M.id === 'lh-' + P.k)) E().MARKS.push({k: 'hq', id: 'lh-' + P.k, n: '🗼 ' + P.lh.n + ' — ' + P.lh.at, lat: P.lh.lat, lon: P.lh.lon, fact: P.fact, mira: P.mira}); });
+/* ⛰️ a few true landmarks for the far pages (the Earth's own mark pictures) */
+if(E() && E().MARKS) [{k: 'peak', id: 'kili', n: 'Mount Kilimanjaro', lat: -3.067, lon: 37.356, fact: 'The highest mountain in Africa — 5 895 m, snow near the Equator.', mira: 'Snow on top, elephants at the bottom!'},
+  {k: 'peak', id: 'aconcagua', n: 'Aconcagua', lat: -32.653, lon: -70.011, fact: 'The highest mountain outside Asia — 6 961 m, in the Andes.', mira: 'The condors fly higher than my kite ever did.'},
+  {k: 'temple', id: 'machu', n: 'Machu Picchu', lat: -13.163, lon: -72.545, fact: 'An Inca town built about 580 years ago, high up in the Andes.', mira: 'Clouds walked right through the old stone houses.'},
+  {k: 'peak', id: 'whitney', n: 'Mount Whitney', lat: 36.578, lon: -118.292, fact: 'The highest mountain in the 48 joined-up US states — 4 421 m.', mira: 'From the top the desert looked like a sand sea.'},
+  {k: 'fuji', id: 'maunakea', n: 'Mauna Kea', lat: 19.82, lon: -155.468, fact: 'A sleeping volcano. From its foot under the sea it is taller than Everest!', mira: 'Most of it hides under the waves.'}].forEach(M => { if(!E().MARKS.some(x => x.id === M.id)) E().MARKS.push(M); });
+
+/* 💾 per player per device (like the 🛟 Rescue Log) */
+const key = k => 'sp_gridrone_' + k + ':' + ((typeof S !== 'undefined' && S && S.player) || '');
+const lsGet = k => { try{ return localStorage.getItem(key(k)); }catch(e){ return null; } }, lsSet = (k, v) => { try{ localStorage.setItem(key(k), v); }catch(e){} };
+function litKeys(){ let L = []; try{ L = JSON.parse(lsGet('lit') || '[]'); }catch(e){} return ['home'].concat((Array.isArray(L) ? L : []).filter(k => k !== 'home' && PAGES.some(P => P.k === k))); }
+const lit = k => litKeys().includes(k);
+function relight(k){ if(lit(k)) return false; lsSet('lit', JSON.stringify(litKeys().concat([k]).filter(x => x !== 'home'))); if(REAL() && REAL().repaint) REAL().repaint(); return true; }
+let PICKED = null;   /* the page picked on the setup table */
+const pick = k => { if(k == null) return BY(PICKED || lsGet('page') || 'home').k; PICKED = BY(k).k; lsSet('page', PICKED); return PICKED; };
+let ON = BY('home');   /* the page the chart uses right now */
+const page = () => ON;
+/* swap the 🌍 sheet to a page: box · hq (radio + beam) · lanes · movers · page name */
+let HOME = null;
+function use(k){ const W = REAL(); if(!W) return null; if(!HOME) HOME = {box: Object.assign({}, W.box), hq: Object.assign({}, W.hq), lanes: W.lanes, movers: W.movers.slice(), page: W.page};
+  const P = BY(k); ON = P;
+  if(P.k === 'home'){ W.box = Object.assign({}, HOME.box); W.hq = Object.assign({}, HOME.hq); W.lanes = HOME.lanes; W.movers = HOME.movers.slice(); W.page = HOME.page; }
+  else { W.box = Object.assign({}, P.box); W.hq = {lat: P.lh.lat, lon: P.lh.lon}; W.lanes = Object.assign({decoy: {}}, P.lanes); W.movers = P.movers.slice(); W.page = P.n; }
+  W.pageK = P.k; W.lights = () => PAGES.map(Q => ({k: Q.k, lat: Q.lh.lat, lon: Q.lh.lon, lit: lit(Q.k)})); if(W.repaint) W.repaint(); return P; }
+/* ▶ at Launch: which page this round plays on. 💌 bottles + 📡 Daily signals were dropped on Home Waters → always home. A ▶ Continue hunt goes back to its own page. */
+let RL = null;   /* 🔦 the round's relight mission {k, n, need} */
+function begin(world, mode){ RL = null; if(world !== 'real' || !REAL()) return null;
+  if(mode === 'post') return use('home');
+  if((mode === 'trail' || mode === 'chain') && typeof PICK !== 'undefined' && PICK.resume) return use(lsGet('hunt_' + mode) || 'home');
+  const P = use(pick()); if((mode === 'trail' || mode === 'chain') && lit(P.k)) lsSet('hunt_' + mode, P.k); return P; }
+const dark = world => world === 'real' && !!REAL() && !lit(ON.k);   /* a dark page: the round is its 🔦 relight mission (a Scout round, whatever way to play was picked) */
+const relighting = () => !!RL;
+function start(){ RL = null; if(!HAVE_G() || !G.world || G.world.id !== 'real' || lit(ON.k)) return null;
+  RL = {k: ON.k, n: 0, need: 3}; G.relight = RL; tag();
+  setTimeout(() => { if(HAVE_G() && G.relight === RL && typeof mira === 'function') mira('🔦 Mira: ' + ON.lh.n + ' is dark! Radio 3 movers on this page and my old friend\'s lamp comes on again.', 'hint'); }, 900); return RL; }
+function tag(){ const st = document.getElementById('stage'); let el = document.getElementById('gpg-tag'); if(!RL){ if(el) el.remove(); return; } if(!st) return;
+  if(!el){ el = document.createElement('div'); el.id = 'gpg-tag'; el.setAttribute('aria-live', 'polite'); st.appendChild(el); }
+  el.innerHTML = '<b>🔦 Relight</b> ' + ON.ic + ' ' + ON.lh.n + ' <span class="d">' + [0, 1, 2].map(i => i < RL.n ? '●' : '○').join('') + '</span>'; }
+/* a right radio call on a mover (Gridrone.html sendCall) */
+function hit(m){ if(!RL || !HAVE_G() || G.relight !== RL) return false; RL.n++; tag(); if(RL.n < RL.need) return false;
+  const P = ON; relight(P.k); RL = null; G.relight = null; setTimeout(() => { tag(); stamp(P); }, 1100); return true; }
+/* 🗼 LIT — Mira's paper note with the stamp; ▶ keep scouting here or 📜 back to the sheet */
+function stamp(P){ if(!HAVE_G()) return; if(typeof setPaused === 'function') setPaused(true, 'lit'); if(window.UISound) try{ UISound.play('win'); }catch(e){}
+  if(typeof act === 'function') try{ act('cheer', 0.2); }catch(e){}
+  const st = document.getElementById('stage') || document.body, el = document.createElement('div'); el.id = 'gpg-lit'; el.setAttribute('role', 'dialog');
+  el.innerHTML = '<div class="k">📜 Mira\'s Old World sheet · ' + P.ic + ' ' + P.n + '</div><div class="st">🗼 LIT</div><div class="n">' + P.lh.n + ' shines again!</div><div class="f">' + P.lh.at + '. ' + P.fact + '</div>' +
+    '<div class="m">“' + P.mira + ' Now Pip\'s radio reaches this whole page — every way to play works here.”</div><div class="b"><button class="sp-btn sp-primary" data-sound="pop" id="gpg-go">▶ Keep scouting here</button><button class="sp-btn sp-secondary" data-sound="pop" id="gpg-back">📜 Back to the sheet</button></div>';
+  st.appendChild(el);
+  const close = () => { el.remove(); if(HAVE_G() && typeof setPaused === 'function') setPaused(false, 'lit'); };
+  el.querySelector('#gpg-go').onclick = close; el.querySelector('#gpg-back').onclick = () => { close(); if(typeof finishGame === 'function' && HAVE_G() && !G.over){ finishGame(true); } if(typeof backToMenu === 'function') backToMenu(); };
+  return el; }
+
+/* 📜 the page picker on the setup table = Mira's torn 🌍 Old World sheet (real coast, dashed gold page boxes, lit / dark lighthouses, violet = picked) */
+function setup(after){ let el = document.getElementById('gpg-sheet'); if(!(typeof PICK !== 'undefined' && PICK.world === 'real' && E())){ if(el) el.remove(); return null; }
+  if(!el){ el = document.createElement('div'); el.id = 'gpg-sheet'; } if(after && after.nextSibling !== el) after.parentNode.insertBefore(el, after.nextSibling);
+  const k = pick(), P = BY(k), on = lit(k);
+  el.innerHTML = '<div class="h"><span>📜 Mira’s Old World sheet</span><i>' + litKeys().length + ' of 7 lighthouses lit</i></div><canvas></canvas>' +
+    '<div class="tags">' + PAGES.map(Q => '<button class="tg' + (Q.k === k ? ' on' : lit(Q.k) ? '' : ' dark') + '" data-k="' + Q.k + '" data-sound="pop">' + Q.ic + ' ' + Q.n + (lit(Q.k) ? '' : ' · 🔦') + '</button>').join('') + '</div>' +
+    '<div class="pg"><b>' + P.ic + ' ' + P.n + '</b> · 🗼 ' + P.lh.n + ', ' + P.lh.at + (on ? ' <span class="ok">lit ✓</span>' : ' <span class="no">dark</span>') + '<br>' +
+    (on ? '<i>' + P.fact + '</i>' : '🔦 <b>Relight mission first:</b> radio 3 movers on this page and the lamp comes on.') + '</div>';
+  el.querySelectorAll('.tg').forEach(b => b.onclick = () => { pick(b.dataset.k); setup(); if(typeof markPicks === 'function') markPicks(); });
+  const c = el.querySelector('canvas'); draw(c, k);
+  c.onclick = e => { const r = c.getBoundingClientRect(), lo = (e.clientX - r.left) / r.width * 360 - 180, la = VIEW.la1 - (e.clientY - r.top) / r.height * (VIEW.la1 - VIEW.la0);
+    let best = null, bd = 1e9; PAGES.forEach(Q => { const B = Q.box; if(!ENG.inBox(B, la, lo)) return; const d = Math.hypot((B.lat0 + B.lat1) / 2 - la, ENG.lonDiff((B.lon0 + B.lon1) / 2, lo)); if(d < bd){ bd = d; best = Q; } });
+    if(best){ if(window.UISound) try{ UISound.play('pop'); }catch(x){} pick(best.k); setup(); if(typeof markPicks === 'function') markPicks(); } };
+  return el; }
+const VIEW = {la0: -62, la1: 78};
+function draw(c, sel){ const w = Math.max(280, Math.round((c.parentNode.clientWidth || 600) - 4)), dpr = Math.min(2, window.devicePixelRatio || 1), H = Math.round(w * (VIEW.la1 - VIEW.la0) / 360);
+  c.width = w * dpr; c.height = H * dpr; c.style.height = H + 'px'; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = w / 360, sy = H / (VIEW.la1 - VIEW.la0), X = lo => (lo + 180) * s, Y = la => (VIEW.la1 - la) * sy;
+  x.fillStyle = '#2c7f97'; x.fillRect(0, 0, w, H);
+  for(let la = -60; la <= 70; la += 10){ x.strokeStyle = la === 0 ? '#e8b04b' : 'rgba(243,230,196,.16)'; x.lineWidth = la === 0 ? 2 : 1; x.beginPath(); x.moveTo(0, Y(la)); x.lineTo(w, Y(la)); x.stroke(); }
+  for(let lo = -180; lo <= 180; lo += 10){ x.strokeStyle = lo === 0 ? '#e8b04b' : lo === 180 || lo === -180 ? 'rgba(255,212,71,.7)' : 'rgba(243,230,196,.16)'; x.lineWidth = lo === 0 ? 2 : 1; x.beginPath(); x.moveTo(X(lo), 0); x.lineTo(X(lo), H); x.stroke(); }
+  x.beginPath(); E().RINGS.forEach(r => r.forEach((p, i) => { const px = X(p[1]), py = Y(p[0]); if(!i || Math.abs(p[1] - r[i - 1][1]) > 180) x.moveTo(px, py); else x.lineTo(px, py); }));
+  x.fillStyle = '#9cc27a'; x.fill('evenodd'); x.strokeStyle = '#2b2116'; x.lineWidth = 0.8; x.stroke();
+  const fs = Math.max(9, Math.min(15, w / 60)), lhS = Math.max(12, Math.min(22, w / 40));
+  PAGES.forEach(P => { const B = P.box, on = P.k === sel, L = lit(P.k); [0, -360].forEach(o => { const x0 = X(B.lon0 + o), bw = (B.lon1 - B.lon0) * s; if(x0 > w || x0 + bw < 0) return;
+      x.save(); x.fillStyle = L ? 'rgba(255,212,71,.10)' : 'rgba(20,20,30,.30)'; x.fillRect(x0, Y(B.lat1), bw, (B.lat1 - B.lat0) * sy);
+      x.setLineDash(on ? [] : [6, 5]); x.lineWidth = on ? 4 : 2; x.strokeStyle = on ? '#8b5cf6' : L ? '#ffd447' : 'rgba(243,230,196,.75)'; x.strokeRect(x0, Y(B.lat1), bw, (B.lat1 - B.lat0) * sy); x.restore(); }); });
+  PAGES.forEach(P => { const L = lit(P.k), lx = X(ENG.wrapLon(P.lh.lon)), ly = Y(P.lh.lat);
+    if(L){ const gr = x.createRadialGradient(lx, ly, 0, lx, ly, lhS * 1.5); gr.addColorStop(0, 'rgba(255,230,120,.95)'); gr.addColorStop(1, 'rgba(255,230,120,0)'); x.fillStyle = gr; x.beginPath(); x.arc(lx, ly, lhS * 1.5, 0, 7); x.fill(); }
+    x.font = lhS + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = L ? 1 : 0.6; x.fillText('🗼', lx, ly - lhS * 0.2); x.globalAlpha = 1;
+    const B = P.box, tx = X(B.lon0 > 180 ? B.lon0 - 360 : B.lon0) + 4;
+    x.font = '700 ' + fs + 'px Fredoka, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top'; x.lineWidth = 3; x.strokeStyle = 'rgba(243,230,196,.95)'; x.fillStyle = '#2b2116';
+    const lab = w < 480 ? P.ic : P.ic + ' ' + P.n, lx2 = Math.max(2, Math.min(tx, w - x.measureText(lab).width - 4)); x.strokeText(lab, lx2, Y(B.lat1) + 3); x.fillText(lab, lx2, Y(B.lat1) + 3); });   /* 🌺 Big Blue's name stays on the sheet */
+  return c; }
+
+/* 🌐 the planet: every page box + lighthouse inked on a copy of the chart texture, lighthouse pins (gold = lit), the round's page in violet */
+let TEX = null;
+function tex(base){ if(TEX && TEX.base === base && TEX.lit === litKeys().join()) return TEX.c; const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const x = c.getContext('2d'); x.drawImage(base, 0, 0);
+  const s = c.width / 360, X = lo => ((((lo + 180) % 360) + 360) % 360) * s, Y = la => (90 - la) * s;
+  PAGES.forEach(P => { const B = P.box, w = (B.lon1 - B.lon0) * s, h = (B.lat1 - B.lat0) * s, x0 = X(B.lon0), y0 = Y(B.lat1), L = lit(P.k);
+    x.save(); x.setLineDash([s * 1.2, s * 0.8]); x.lineWidth = s * 0.5; x.strokeStyle = L ? 'rgba(232,176,75,.95)' : 'rgba(43,33,22,.6)'; [0, -360 * s].forEach(o => x.strokeRect(x0 + o, y0, w, h)); x.setLineDash([]);
+    x.font = '700 ' + Math.round(s * 3.2) + 'px Fredoka, sans-serif'; x.textBaseline = 'top'; x.lineWidth = s * 0.7; x.strokeStyle = 'rgba(243,230,196,.95)'; x.fillStyle = '#2b2116';
+    const lab = P.ic + ' ' + P.n + (L ? '' : ' 🔦'); [0, -360 * s].forEach(o => { x.strokeText(lab, x0 + o + s, y0 + s); x.fillText(lab, x0 + o + s, y0 + s); }); x.restore(); });
+  TEX = {base, lit: litKeys().join(), c}; return c; }
+const pins = () => PAGES.map(P => ({lat: P.lh.lat, lon: P.lh.lon, color: lit(P.k) ? '#ffd447' : '#6b6259', size: 1.4, id: 'lh-' + P.k}));
+function planet(g){ if(!g) return; const P = ON; try{ g.select({rings: ringOf(P.box), width: 0.005}); }catch(e){}
+  g.caption('<div class="k">🌐 Mira\'s Old World sheet · ' + litKeys().length + ' of 7 lit</div><div class="n">' + P.ic + ' ' + P.n + ' — 🗼 ' + P.lh.n + '</div>🟡 lit lighthouses · ⚫ dark ones wait for a relight. Latitude lines are rings, longitude lines meet at the poles.<div class="m">Drag to spin · tap a place to fly there</div>', 'gd-planet-cap gpg-cap'); }
+
+/* 🛟 the 🌍 rescue calls that belong to Home Waters places (a fog hike near Everest, a balloon over Chiang Mai…) stay off the other pages */
+const pick0 = ENG.eventPick;
+if(pick0 && !pick0.gpg){ ENG.eventPick = function(seed, sheet, n, last){ const out = pick0.apply(this, arguments); if(sheet !== 'real' || ON.k === 'home' || !ENG.rescueList) return out;
+    const B = ON.box, bad = new Set(ENG.rescueList('real').filter(e => e.near && !ENG.inBox(B, e.near.lat, e.near.lon)).map(e => e.id)); if(!bad.size) return out;
+    const keep = pick0.call(this, seed, sheet, n * 3 + 6, last).filter(id => !bad.has(id)).filter((id, i, a) => !i || id !== a[i - 1]); return keep.slice(0, n); };
+  ENG.eventPick.gpg = true; }
+
+window.GridronePages = {PAGES, KINDS, page, pick, lit, litKeys, relight, use, begin, start, hit, relighting, dark, setup, sheet: draw, tex, pins, planet, stamp, VERSION: 'gd-r9a'};
+})();
+GameParts.loaded('GridronePages', 'gd-r9a');
