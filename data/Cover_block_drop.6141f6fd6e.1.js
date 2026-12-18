@@ -1,0 +1,84 @@
+
+/* 🎬 Cover_block_drop — 📏 b6a: the "block-drop" cover block, moved word for word out of GameCovers.html (🧱 Baseline chat, 2026-11-20).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, hx, mix, shade, poly, sparkle, cloud, persp, pick3, root} = K;
+  let Z = null;
+  const away = (x, y, w, h, W, H, opt) => K.awayIn(Z, x, y, w, h, W, H, opt);
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER block-drop START — 🧱 Block Drop (🧱 bc-st2 story cover, 2026-12-18 — was a glass well on a neon grid): 🏗️ NIGHT SHIFT AT THE BUILDING SITE.
+  // Story + origin (= the bd-story skin): the crane drops blocks into a new building's steel frame; fill a whole floor and it's done.
+  // A starry night over the city, the frame of girders with rivets, a yellow tower crane whose cable lowers the L block, floodlights,
+  // a hazard-striped fence on the dirt. The full floor flashes, clears ("FLOOR!"), the floors above drop down. Champions stand on the site.
+  (function(){
+    const COL = ['#3D8BFD', '#FFC21A', '#A855F7', '#22C55E', '#FF4D8D', '#FF8A3D'];
+    const NC = 8, NR = 10;
+    // the pile (bottom row = index 9); '.' empty, digit = colour. Row 9 has a gap at cols 5–6, row 8 at col 6 → the falling L fills both
+    const PILE = { 6: '..1.....', 7: '.21..4..', 8: '0213.4.2', 9: '13024..5' };
+    const PIECE = [[5, 9], [6, 9], [6, 8], [6, 7]];   // an L: (5,9) (6,9) (6,8) (6,7) — fills row 9
+    const geo = (W, H) => { const wide = W > H, wh = H * (wide ? 0.66 : 0.48), cell = Math.min(wh / NR, W * (wide ? 0.4 : 0.7) / NC), ww = cell * NC, wx = W / 2 - ww / 2 + (wide ? W * 0.06 : 0), wy = H * (wide ? 0.16 : 0.26), gy = wy + cell * NR + cell * 0.25;
+      return {wide, cell, ww, wx, wy, gy, at: (c, r) => ({x: wx + c * cell, y: wy + r * cell})}; };
+    function sq(g, x, y, s, col, flash){
+      g.fillStyle = flash ? '#FFFFFF' : col; g.fillRect(x + 1, y + 1, s - 2, s - 2);
+      if(flash) return;
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(x + 1, y + 1); g.lineTo(x + s - 1, y + 1); g.lineTo(x + s - s * 0.18, y + s * 0.18); g.lineTo(x + s * 0.18, y + s * 0.18); g.lineTo(x + s * 0.18, y + s - s * 0.18); g.lineTo(x + 1, y + s - 1); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.moveTo(x + s - 1, y + s - 1); g.lineTo(x + s - 1, y + 1); g.lineTo(x + s - s * 0.18, y + s * 0.18); g.lineTo(x + s - s * 0.18, y + s - s * 0.18); g.lineTo(x + s * 0.18, y + s - s * 0.18); g.lineTo(x + 1, y + s - 1); g.fill();
+    }
+    add('block-drop', {
+      still(g, W, H){
+        const {cell, ww, wx, wy, gy} = geo(W, H), m = Math.min(W, H), wb = wy + cell * NR;
+        let gr = g.createLinearGradient(0, 0, 0, gy); gr.addColorStop(0, '#0B1230'); gr.addColorStop(0.7, '#1A2A5A'); gr.addColorStop(1, '#3A3F7A'); g.fillStyle = gr; g.fillRect(0, 0, W, gy);
+        const R = rng(11); for(let i = 0; i < 70; i++){ g.fillStyle = 'rgba(255,255,255,' + (0.3 + R() * 0.6) + ')'; g.beginPath(); g.arc(R() * W, R() * gy * 0.7, R() * 1.4 + 0.4, 0, 7); g.fill(); }
+        // the city behind the site, windows lit
+        for(let x = -10; x < W; ){ const w = 18 + R() * 34, h = gy * (0.1 + R() * 0.22); g.fillStyle = 'rgba(14,20,52,.9)'; g.fillRect(x, gy - h, w, h); g.fillStyle = 'rgba(255,214,90,.55)'; for(let y = gy - h + 6; y < gy - 6; y += 9) for(let wx2 = x + 4; wx2 < x + w - 4; wx2 += 8) if(R() > 0.6) g.fillRect(wx2, y, 3, 4); x += w + 4; }
+        // the tower crane: lattice mast right of the frame, jib across the top, counterweight
+        const mx = Math.min(W - m * 0.06, wx + ww + cell * 1.6), jy = wy - cell * 1.6, mw = cell * 0.55;
+        g.strokeStyle = '#F2B705'; g.lineWidth = Math.max(1.5, cell * 0.06);
+        g.strokeRect(mx - mw / 2, jy, mw, gy - jy); for(let y = jy; y < gy; y += mw){ g.beginPath(); g.moveTo(mx - mw / 2, y); g.lineTo(mx + mw / 2, y + mw); g.moveTo(mx + mw / 2, y); g.lineTo(mx - mw / 2, y + mw); g.stroke(); }
+        const jl = Math.max(wx - cell * 0.5, m * 0.03); g.fillStyle = '#F2B705'; g.fillRect(jl, jy - cell * 0.18, mx + cell * 1.4 - jl, cell * 0.36);
+        g.strokeStyle = '#8A6A00'; g.lineWidth = 1; for(let x = jl; x < mx + cell * 1.4; x += cell * 0.36){ g.beginPath(); g.moveTo(x, jy - cell * 0.18); g.lineTo(x + cell * 0.18, jy + cell * 0.18); g.stroke(); }
+        g.fillStyle = '#555B66'; g.fillRect(mx + cell * 0.7, jy + cell * 0.18, cell * 0.7, cell * 0.6);
+        g.fillStyle = '#2E3440'; g.fillRect(mx - mw * 0.7, jy - cell * 0.75, mw * 1.4, cell * 0.6); g.fillStyle = '#FFE58A'; g.fillRect(mx - mw * 0.45, jy - cell * 0.62, mw * 0.9, cell * 0.28);   // the driver's cab (lit)
+        g.strokeStyle = '#F2B705'; g.lineWidth = Math.max(1, cell * 0.04); g.beginPath(); g.moveTo(mx, jy - cell * 0.75); g.lineTo(mx, jy - cell * 1.3); g.lineTo(jl, jy - cell * 0.18); g.moveTo(mx, jy - cell * 1.3); g.lineTo(mx + cell * 1.4, jy - cell * 0.18); g.stroke();
+        g.fillStyle = '#FF3B30'; g.beginPath(); g.arc(mx, jy - cell * 1.35, cell * 0.1, 0, 7); g.fill();
+        // the dirt site + floodlight cones
+        g.fillStyle = '#3B2E2A'; g.fillRect(0, gy, W, H - gy); g.fillStyle = 'rgba(0,0,0,.2)'; for(let i = 0; i < 40; i++){ g.beginPath(); g.ellipse(R() * W, gy + R() * (H - gy), 2 + R() * 4, 1 + R() * 2, 0, 0, 7); g.fill(); }
+        [wx - cell * 1.4, wx + ww + cell * 0.4].forEach((lx, i) => { if(lx < 4 || lx > W - 4) return; const ly = wy + cell * 2;
+          const cone = g.createLinearGradient(lx, ly, lx, gy); cone.addColorStop(0, 'rgba(255,240,180,.28)'); cone.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = cone;
+          g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + (i ? -1 : 1) * cell * 4, gy + cell); g.lineTo(lx + (i ? -1 : 1) * cell * 0.6, gy + cell); g.fill();
+          g.strokeStyle = '#6B7280'; g.lineWidth = Math.max(2, cell * 0.08); g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx, gy + cell * 0.2); g.stroke(); g.fillStyle = '#FFF4C2'; g.fillRect(lx - cell * 0.22, ly - cell * 0.15, cell * 0.44, cell * 0.25); });
+        // the building's steel frame: dark inside, a girder for every floor, I-beam columns with rivets
+        g.fillStyle = 'rgba(10,14,36,.75)'; g.fillRect(wx, wy, ww, cell * NR);
+        g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; for(let c = 1; c < NC; c++){ g.beginPath(); g.moveTo(wx + c * cell, wy); g.lineTo(wx + c * cell, wb); g.stroke(); }
+        g.fillStyle = 'rgba(193,68,40,.35)'; for(let r = 1; r < NR; r++) g.fillRect(wx, wy + r * cell - 1, ww, 2);
+        const bw = Math.max(3, cell * 0.22); g.fillStyle = '#C14428';
+        [wx - bw, wx + ww].forEach(x => { g.fillRect(x, wy - cell * 0.4, bw, cell * NR + cell * 0.4 + bw); g.fillStyle = '#FFD3A8'; for(let y = wy; y < wb; y += cell * 0.5){ g.beginPath(); g.arc(x + bw / 2, y, bw * 0.15, 0, 7); g.fill(); } g.fillStyle = '#C14428'; });
+        g.fillRect(wx - bw, wb, ww + bw * 2, bw);
+        // the hazard-striped fence in front
+        const fy = gy + (H - gy) * 0.12, fh = Math.max(6, cell * 0.28); g.save(); g.beginPath(); g.rect(0, fy, W, fh); g.clip(); g.fillStyle = '#FFC21A'; g.fillRect(0, fy, W, fh);
+        g.fillStyle = '#1A1A1A'; for(let x = -fh; x < W + fh; x += fh * 2){ g.beginPath(); g.moveTo(x, fy + fh); g.lineTo(x + fh, fy); g.lineTo(x + fh * 2, fy); g.lineTo(x + fh, fy + fh); g.fill(); } g.restore();
+        g.fillStyle = '#9CA3AF'; for(let x = W * 0.05; x < W; x += W * 0.18) g.fillRect(x, fy - fh * 0.3, Math.max(2, fh * 0.25), fh * 2.2);
+      },
+      live(g, W, H, t){
+        const {cell, ww, wx, wy, at} = geo(W, H);
+        // 6 s loop: the L falls (step by step) → lands → row 9 flashes 3× → clears → rows above drop one row → pause
+        const cyc = 6, ph = (t % cyc) / cyc, landT = 0.42, flashEnd = 0.6, dropEnd = 0.68;
+        const steps = Math.min(7, Math.floor(ph / landT * 8)), off = 7 - steps;   // falls 7 rows in steps
+        const cleared = ph >= flashEnd, dropQ = ph < flashEnd ? 0 : Math.min(1, (ph - flashEnd) / (dropEnd - flashEnd)), flash = ph >= landT && ph < flashEnd && Math.floor((ph - landT) / (flashEnd - landT) * 6) % 2 === 0;
+        Object.keys(PILE).forEach(rs => { const r = +rs; PILE[rs].split('').forEach((ch, c) => { if(ch === '.') return; if(r === 9 && cleared) return; const p = at(c, r + (cleared && r < 9 ? dropQ : 0)); sq(g, p.x, p.y, cell, COL[+ch], r === 9 && flash); }); });
+        { const top = PIECE.reduce((a, [c, r]) => Math.min(a, ph < landT ? r - off : 99), 99); if(ph < landT){ const p = at(6, top); g.strokeStyle = '#D1D5DB'; g.lineWidth = Math.max(1, cell * 0.05); g.beginPath(); g.moveTo(p.x + cell / 2, wy - cell * 1.6); g.lineTo(p.x + cell / 2, p.y - cell * 0.25); g.stroke(); g.fillStyle = '#F2B705'; g.fillRect(p.x + cell * 0.2, wy - cell * 1.5, cell * 0.6, cell * 0.2); g.strokeStyle = '#6B7280'; g.lineWidth = Math.max(1.5, cell * 0.07); g.beginPath(); g.arc(p.x + cell / 2, p.y - cell * 0.12, cell * 0.14, Math.PI * 1.1, Math.PI * 2.4); g.stroke(); } }
+        PIECE.forEach(([c, r]) => { if(r === 9 && cleared) return; const rr = ph < landT ? r - off : r + (cleared && r < 9 ? dropQ : 0); if(rr < -0.5) return; const p = at(c, rr); sq(g, p.x, p.y, cell, COL[5], r === 9 && flash); });
+        if(ph >= landT && ph < dropEnd + 0.08){ const q = (ph - landT) / (dropEnd + 0.08 - landT), y = wy + cell * 9.5; for(let i = 0; i < 10; i++) sparkle(g, wx + ww * (i + 0.5) / 10, y + Math.sin(i * 2 + t * 6) * cell * 0.5 * q, cell * 0.25 * (1 - q * 0.6), 1 - q);
+          if(cleared){ g.save(); g.globalAlpha = 1 - (ph - flashEnd) / (dropEnd + 0.08 - flashEnd); g.font = '900 ' + Math.round(cell * 0.9) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#FFE066'; g.strokeStyle = '#2A1E3A'; g.lineWidth = 4; g.strokeText('FLOOR!', wx + ww / 2, y - cell * 1.6); g.fillText('FLOOR!', wx + ww / 2, y - cell * 1.6); g.restore(); } }
+      },
+      spots(W, H){ const {gy} = geo(W, H), k = clamp(Math.min(H, W * 1.15) / 560, 0.4, 0.95), y = Math.min(H - 36 * k, gy + (H - gy) * 0.84);
+        const W3 = W > H ? [0.5, 0.2, 0.8] : [0.5, 0.17, 0.83], X = f => clamp(W * f, 64 * k, W - 64 * k);
+        return [{x: X(W3[0]), y, k}, {x: X(W3[1]), y: y - 4 * k, k: k * 0.95, from: -1}, {x: X(W3[2]), y: y - 4 * k, k: k * 0.95, from: 1, dir: -1}]; }
+    });
+  })();
+  // 🎬 COVER block-drop END
+  K.loaded('block-drop', 'bc-st2');
+})(window.GameCovers && window.GameCovers._K);
