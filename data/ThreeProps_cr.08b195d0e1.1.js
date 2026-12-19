@@ -555,5 +555,435 @@ window.ThreeProps.family('cr', P => {
     x.b.paintV(lof(smR(tp.map((q, i) => [...q, 0.02 - 0.013 * i / (tp.length - 1), 0.02 - 0.013 * i / (tp.length - 1)]), 3), 7), () => c.set('#7A6A4C'), x.M());
     return I('close'); });
 
+  /* ---------- 🌸 3d-il2c Island 2 friends (🧳 av-farm6p §9 + §10): 🦊 Petalfox · 🐰 Moon Mochi Rabbit — RIGGED = one child mesh per moving part, built around its joint ----------
+     every part = mesh named in info.parts, its origin AT its joint (neck · shoulder · hip · tail root) · info.act(g, name, t) poses the parts in place (t = seconds; the game moves the whole group)
+     act returns {beat} on the frame a hit lands (pound) · info.rest() puts every part back · front +z, standing on y 0 */
+  const I2c = {by: '🧳 av-farm6p → 3dkit 3d-il2c'};
+  const META4 = (name, tags, size, story) => Object.assign({solid: false, kind: 'hero', max: 4000, name, tags: tags + ' animal friend island2 cherry', size, story}, I2c);
+  /* a part: own Bld, drawn in the PROP's coords (O moves them so the joint sits at the mesh origin) */
+  const rigPart = (x, name, piv, fill, parent) => { const b = new P.K.Bld(), O = M(-piv[0], -piv[1], -piv[2]);
+    const bw = {add: (...a) => b.add(...a), paintV: (g, fn, m) => b.paintV(g, (px, py, pz, ...r) => fn(px + piv[0], py + piv[1], pz + piv[2], ...r), m)};   /* paint fns see PROP coords */
+    fill(bw, (...a) => O.clone().multiply(M(...a)), O); const m = b.mesh(); m.name = name;
+    if(parent){ m.position.set(piv[0] - parent.userData.piv[0], piv[1] - parent.userData.piv[1], piv[2] - parent.userData.piv[2]); parent.add(m); } else x.extra(m, x.M(piv[0], piv[1], piv[2]));
+    m.userData.piv = piv.slice(); m.userData.rest = {p: m.position.clone(), q: m.quaternion.clone()}; return m; };
+  /* pose: whole-body {y, z, pitch about c} + per-part local [rx, ry, rz] — children of a part ride along */
+  const QW = new T.Quaternion(), QL = new T.Quaternion(), EU = new T.Euler(), VW = new T.Vector3();
+  const rigPose = (g, names, whole, loc) => { whole = whole || {}; loc = loc || {}; const c = whole.c || [0, 0.3, 0]; QW.setFromEuler(EU.set(whole.pitch || 0, whole.yaw || 0, whole.roll || 0));
+    for(const n of names){ const m = g.getObjectByName(n); if(!m || !m.userData.rest) continue; const r = loc[n] || [0, 0, 0]; QL.setFromEuler(EU.set(r[0], r[1], r[2]));
+      if(m.parent === g || m.parent.type === 'Group'){ VW.copy(m.userData.rest.p).sub(V(c[0], c[1], c[2])).applyQuaternion(QW).add(V(c[0], (c[1]) + (whole.y || 0), c[2] + (whole.z || 0))); m.position.copy(VW); m.quaternion.copy(QW).multiply(QL); }
+      else { m.position.copy(m.userData.rest.p); m.quaternion.copy(QL); } } };
+  const E = (b, at, col, p, r, rot, g) => { const m = at(p[0], p[1], p[2], rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0, r[0], r[1], r[2]); if(typeof col === 'function') b.paintV(g || SPH.md, col, m); else b.add(g || SPH.md, col, m); };
+  const LO = (b, at, R, n, col, sm) => b.paintV(lof(sm ? smR(R, sm) : R, n), typeof col === 'function' ? col : () => C(col), at(0, 0, 0));
+
+  /* 🦊 PETALFOX — a Japanese red fox (キツネ, Vulpes vulpes japonica) at true size: russet coat, white chest + cheeks + lower jaw, black "stockings" + ear backs, amber eyes,
+     a narrow muzzle with a black nose, a big brush tail · its own marks (Cherry Mountain's farm friend): a 5-petal sakura blaze on the forehead + a cherry-pink tail tip (where petals stuck) ·
+     parts body · head · legFL legFR legBL legBR · tail · acts idle | follow (trot, diagonal pairs) | pounce (mousing leap: crouch → arc → nose down in the grass) | sit */
+  P.add('cr-petalfox1', META4('Petalfox 🦊 red fox friend, sakura blaze (rigged, info.act idle|follow|pounce|sit)', 'fox petalfox kitsune follow pounce rigged', [0.2, 1.13, 0.61], 'follows you round the farm, pounces in the grass'), x => {
+    const c = new T.Color(), RU = C('#C26A36'), RU2 = C('#A65628'), WH = C('#F0E8DA'), BK = C('#2C2420'), PK = C('#EDB2C2');
+    const coat = (px, py, pz, nx, ny, nz) => { c.copy(RU); if(ny > 0.5) c.lerp(RU2, 0.25 * ny); if(hs(Math.round(px * 60), Math.round(py * 60), Math.round(pz * 60)) > 0.85) c.lerp(RU2, 0.3); return c; };
+    const S = [0, 0.335, -0.21], SH = 0.36;   /* hips · shoulder height */
+    /* body: hips → ribs → deep chest → neck, white throat + chest */
+    rigPart(x, 'body', [0, 0.34, 0], (b, at) => {
+      LO(b, at, [[0, 0.335, -0.27, 0.035, 0.04], [0, 0.34, -0.23, 0.07, 0.075], [0, 0.335, -0.12, 0.072, 0.082], [0, 0.34, 0.0, 0.078, 0.095], [0, 0.35, 0.11, 0.08, 0.1], [0, 0.39, 0.19, 0.06, 0.07], [0, 0.44, 0.24, 0.045, 0.05]], 10,
+        (px, py, pz, nx, ny, nz) => { coat(px, py, pz, nx, ny, nz); if(pz > 0.06 && ny < 0.1 && (nz > 0.2 || ny < -0.3)) c.lerp(WH, 0.9); else if(ny < -0.55) c.lerp(C('#D8B89A'), 0.5); return c; }, 3); });
+    /* legs: pivot at the shoulder / hip, black stockings below the elbow / hock */
+    const leg = (name, pv, pts, rr, blk) => rigPart(x, name, pv, (b, at) => { LO(b, at, pts.map((q, i) => [...q, rr[i], rr[i] * 1.1]), 7, (px, py) => c.copy(py < blk ? BK : RU).lerp(BK, py < blk + 0.03 && py >= blk ? (blk + 0.03 - py) / 0.03 : 0), 3);
+      const f = pts[pts.length - 1]; E(b, at, '#2A2220', [f[0], 0.017, f[2] + 0.018], [0.022, 0.017, 0.032], 0, SPH.lo); });
+    for(const sd of [-1, 1]){ const n = sd > 0 ? 'R' : 'L';
+      leg('legF' + n, [sd * 0.05, SH, 0.12], [[sd * 0.05, SH, 0.12], [sd * 0.052, 0.24, 0.14], [sd * 0.048, 0.12, 0.13], [sd * 0.046, 0.04, 0.135]], [0.03, 0.022, 0.015, 0.013], 0.2);
+      leg('legB' + n, [sd * 0.055, 0.34, -0.2], [[sd * 0.055, 0.34, -0.2], [sd * 0.062, 0.23, -0.15], [sd * 0.056, 0.12, -0.23], [sd * 0.05, 0.04, -0.205]], [0.045, 0.03, 0.016, 0.013], 0.14); }
+    /* head: pivot in the neck; skull, narrow muzzle, white cheeks + jaw, black nose, amber eyes, tall black-backed ears, the sakura blaze */
+    const HD = [0, 0.5, 0.3];
+    const head = rigPart(x, 'head', [0, 0.45, 0.25], (b, at) => {
+      E(b, at, (px, py, pz, nx, ny, nz) => { coat(px, py, pz, nx, ny, nz); if(ny < -0.2 || (Math.abs(nx) > 0.6 && py < HD[1])) c.lerp(WH, 0.85); return c; }, HD, [0.068, 0.06, 0.072], 0, SPH.hi);
+      LO(b, at, [[0, 0.495, 0.31, 0.05, 0.042], [0, 0.483, 0.36, 0.033, 0.03], [0, 0.474, 0.4, 0.02, 0.019], [0, 0.468, 0.428, 0.01, 0.01]], 9, (px, py, pz, nx, ny) => c.copy(py < 0.473 || ny < -0.3 ? WH : RU).lerp(BK, pz > 0.42 ? 0.6 : 0), 2);
+      E(b, at, '#1E1A18', [0, 0.47, 0.43], [0.011, 0.009, 0.008], 0, SPH.lo);   /* nose */
+      for(const sd of [-1, 1]){ E(b, at, '#2A2018', [sd * 0.034, 0.517, 0.345], [0.013, 0.009, 0.008], [0, sd * 0.5, sd * -0.2], SPH.lo); E(b, at, '#D8A03A', [sd * 0.037, 0.518, 0.35], [0.009, 0.0065, 0.005], [0, sd * 0.5, sd * -0.2], SPH.lo);
+        E(b, at, '#140E0C', [sd * 0.039, 0.518, 0.353], [0.0035, 0.0065, 0.003], [0, sd * 0.5, 0], SPH.lo);   /* amber eye, slit pupil */
+        const eg = new T.ConeGeometry(1, 1, 5, 1); eg.translate(0, 0.5, 0);
+        b.paintV(eg, (px, py, pz, nx, ny, nz) => c.copy(nz > 0.35 ? WH : BK).lerp(RU, nz > 0.35 ? 0 : (py < 0.565 ? 0.7 : 0)), at(sd * 0.042, 0.535, 0.28, -0.12, sd * -0.25, sd * -0.32, 0.03, 0.075, 0.012)); }   /* ear: black back, white fur inside */
+      for(let i = 0; i < 5; i++){ const a = i / 5 * TAU; E(b, at, '#F2C4D0', [Math.sin(a) * 0.011, 0.546 + Math.cos(a) * 0.011, 0.345 - Math.abs(Math.cos(a)) * 0.004], [0.008, 0.009, 0.003], [-0.75, 0, -a], SPH.lo); }   /* 🌸 the sakura blaze */
+      E(b, at, '#E28AA2', [0, 0.546, 0.349], [0.004, 0.004, 0.003], 0, SPH.lo); });
+    /* tail: a full brush from the tail root, hanging low behind, white tip blushing cherry pink */
+    rigPart(x, 'tail', [0, 0.35, -0.27], (b, at) => {
+      LO(b, at, [[0, 0.35, -0.27, 0.025, 0.025], [0, 0.33, -0.34, 0.05, 0.05], [0, 0.28, -0.45, 0.065, 0.06], [0, 0.21, -0.56, 0.06, 0.055], [0, 0.16, -0.64, 0.04, 0.038], [0, 0.135, -0.69, 0.004, 0.004]], 9,
+        (px, py, pz) => { coat(px, py, pz, 0, 0.6, 0); if(pz < -0.6) c.lerp(WH, 0.95); if(pz < -0.655) c.lerp(PK, 0.75); return c; }, 3); });
+    const names = ['body', 'head', 'legFL', 'legFR', 'legBL', 'legBR', 'tail'];
+    const act = (g, name, t) => { t = t || 0; const s = Math.sin, sm1 = v => v * v * (3 - 2 * v);
+      if(name === 'follow'){ const ph = t / 0.42 * TAU, a = s(ph) * 0.5, bob = Math.abs(s(ph)) * 0.012;   /* trot: FL+BR together, FR+BL together */
+        rigPose(g, names, {y: bob, c: [0, 0.34, 0]}, {legFL: [a, 0, 0], legBR: [a * 0.85, 0, 0], legFR: [-a, 0, 0], legBL: [-a * 0.85, 0, 0], head: [0.08 + s(ph * 2) * 0.03, 0, 0], tail: [0.25 + s(ph) * 0.06, s(ph) * 0.12, 0]}); return {}; }
+      if(name === 'pounce'){ const T0 = 1.8, u = (t % T0) / T0;   /* 0–.35 crouch + look down · .35–.7 leap arc · .7–1 nose in the grass, tail up */
+        if(u < 0.35){ const k = sm1(u / 0.35); rigPose(g, names, {y: -0.05 * k, pitch: 0.1 * k, c: [0, 0.34, 0]}, {head: [0.45 * k, 0, 0], legFL: [-0.35 * k, 0, 0], legFR: [-0.35 * k, 0, 0], legBL: [0.5 * k, 0, 0], legBR: [0.5 * k, 0, 0], tail: [0.3 * k, 0, 0]}); return {}; }
+        if(u < 0.7){ const k = (u - 0.35) / 0.35, h = s(Math.PI * k) * 0.32; rigPose(g, names, {y: h - 0.05 * (1 - k), z: 0.55 * k, pitch: -0.5 + 1.4 * k, c: [0, 0.34, 0]}, {head: [0.5 + 0.3 * k, 0, 0], legFL: [0.9 - 0.6 * k, 0, 0], legFR: [0.9 - 0.6 * k, 0, 0], legBL: [-0.9, 0, 0], legBR: [-0.9, 0, 0], tail: [0.6, 0, 0]}); return {}; }
+        const k = sm1(Math.min(1, (u - 0.7) / 0.1)); rigPose(g, names, {y: -0.06, z: 0.55, pitch: 0.9 - 0.4 * k, c: [0, 0.34, 0]}, {head: [0.8, 0, 0], legFL: [-0.5, 0, 0], legFR: [-0.5, 0, 0], legBL: [-0.6, 0, 0], legBR: [-0.6, 0, 0], tail: [0.9, s(t * 14) * 0.25, 0]}); return {beat: u >= 0.7 && u < 0.74}; }
+      if(name === 'sit'){ rigPose(g, names, {pitch: -0.55, y: -0.07, c: [0, 0.34, -0.2]}, {legBL: [-1.25, 0, 0], legBR: [-1.25, 0, 0], legFL: [0.55, 0, 0], legFR: [0.55, 0, 0], head: [-0.35 + s(t * 0.7) * 0.05, s(t * 0.4) * 0.3, 0], tail: [-0.7, 0.6, 0]}); return {}; }
+      rigPose(g, names, {y: s(t * 2.2) * 0.002}, {head: [s(t * 0.6) * 0.06, s(t * 0.35) * 0.35, 0], tail: [0.05, s(t * 1.4) * 0.3, 0]}); return {}; };   /* idle: look round, tail sways */
+    return {len: 0.58, look: 1.4, eye: [0, 0.52, 0.36], head: [0, 0.45, 0.25], parts: names, acts: ['idle', 'follow', 'pounce', 'sit'], act, rest: g => rigPose(g, names)}; });
+
+  /* 🐰 MOON MOCHI RABBIT — a Japanese white rabbit (月の兎, the rabbit in the full moon who pounds mochi): pure white fur, long pink-lined ears, ruby eyes, a twitchy pink nose,
+     sits up on its big hind feet and holds a little wooden kine · its own marks: a pale gold crescent on the forehead + a tiny usu with a white mochi ball ·
+     parts body · head (ears = its children earL earR) · arms (both paws + the kine, pivot at the shoulders) · {usu: false} = no mortar (kine rests on the ground) · {kine: false} = paws down, no mallet
+     acts idle | pound (lift → strike; returns beat on the hit, 1.1 s) | hop */
+  P.add('cr-mochirabbit1', META4('Moon Mochi Rabbit 🐰 + kine + usu {usu, kine} (rigged, info.act idle|pound|hop)', 'rabbit usagi moon mochi pound kine usu rigged', [0.24, 0.49, 0.4], 'comes on the full moon to pound mochi'), x => {
+    const c = new T.Color(), WH = C('#F2EEE6'), SH = C('#D8D2CC'), PKc = C('#EDB0BC'), WOOD = '#9A6E44', WOODD = '#6E4A2C';
+    const usu = x.o.usu !== false, kine = x.o.kine !== false;
+    const fur = (px, py, pz, nx, ny) => { c.copy(WH); if(ny < -0.3) c.lerp(SH, 0.4 * -ny); if(hs(Math.round(px * 80), Math.round(py * 80), Math.round(pz * 80)) > 0.86) c.lerp(SH, 0.25); return c; };
+    const UZ = 0.27, UT = 0.13;   /* usu centre z · its top */
+    rigPart(x, 'body', [0, 0.12, 0], (b, at) => {
+      E(b, at, fur, [0, 0.15, -0.01], [0.1, 0.135, 0.095], [-0.18, 0, 0], SPH.hi);   /* pear body sitting up */
+      E(b, at, fur, [0, 0.085, -0.03], [0.115, 0.085, 0.11], 0, SPH.md);   /* round seat */
+      for(const sd of [-1, 1]){ E(b, at, fur, [sd * 0.075, 0.065, -0.03], [0.045, 0.06, 0.085], [0, 0, 0], SPH.md);   /* folded haunch */
+        E(b, at, (px, py, pz, nx, ny) => c.copy(WH).lerp(PKc, ny < -0.5 ? 0.35 : 0), [sd * 0.07, 0.016, 0.05], [0.032, 0.016, 0.075], 0, SPH.md); }   /* long hind foot */
+      E(b, at, fur, [0, 0.08, -0.115], [0.035, 0.035, 0.03], 0, SPH.lo);   /* cotton tail */
+    });
+    if(usu){ const ub = x.b, at = x.M; ub.add(new T.CylinderGeometry(0.07, 0.06, 0.11, 12, 1), WOOD, at(0, 0.055, UZ)); ub.add(new T.CylinderGeometry(0.073, 0.073, 0.012, 12), WOODD, at(0, 0.11, UZ));   /* little usu: stays put (main mesh) when the rabbit hops */
+      ub.add(new T.TorusGeometry(0.06, 0.008, 4, 12), WOODD, at(0, 0.03, UZ, Math.PI / 2, 0, 0)); E(ub, at, '#F8F4EC', [0, 0.125, UZ], [0.05, 0.028, 0.05], 0, SPH.md); }   /* the mochi */
+    const HDp = [0, 0.28, 0.01], HC = [0, 0.33, 0.04];
+    const head = rigPart(x, 'head', HDp, (b, at) => {
+      E(b, at, fur, HC, [0.072, 0.066, 0.075], 0, SPH.hi);
+      for(const sd of [-1, 1]){ E(b, at, fur, [sd * 0.022, 0.312, 0.098], [0.026, 0.022, 0.022], 0, SPH.md);   /* muzzle puffs */
+        E(b, at, '#8E2434', [sd * 0.05, 0.345, 0.082], [0.0115, 0.0125, 0.008], [0, sd * 0.55, 0], SPH.lo); E(b, at, '#F6EEE8', [sd * 0.054, 0.35, 0.087], [0.003, 0.003, 0.002], 0, SPH.lo); }   /* ruby eyes + catch-light */
+      E(b, at, '#E48A9C', [0, 0.322, 0.115], [0.009, 0.007, 0.006], 0, SPH.lo);   /* nose */
+      for(let i = 0; i < 7; i++){ const a = -0.9 + i * 0.3; E(b, at, '#F0D68A', [Math.sin(a) * 0.016, 0.376 + Math.cos(a) * 0.016 - 0.012, 0.098 - Math.abs(a) * 0.004], [0.004, 0.004, 0.0025], 0, SPH.lo); } });   /* 🌙 the crescent */
+    for(const sd of [-1, 1]) rigPart(x, sd > 0 ? 'earR' : 'earL', [sd * 0.025, 0.385, 0.02], (b, at) => {
+      b.paintV(new T.SphereGeometry(1, 10, 8), (px, py, pz, nx, ny, nz) => c.copy(WH).lerp(PKc, nz > 0.45 ? 0.75 : 0), at(sd * 0.032, 0.47, 0.0, -0.14, 0, sd * -0.18, 0.023, 0.095, 0.012)); }, head);   /* long ear, pink inside */
+    const SHp = [0, 0.235, 0.05];
+    rigPart(x, 'arms', SHp, (b, at) => {
+      const paw = kine ? [0, 0.19, 0.135] : [0, 0.11, 0.1];
+      for(const sd of [-1, 1]){ const pw = [sd * (kine ? 0.022 : 0.045), paw[1], paw[2]]; LO(b, at, [[sd * 0.06, 0.235, 0.05, 0.022, 0.022], [sd * 0.05, 0.205, 0.1, 0.018, 0.018], [pw[0], pw[1], pw[2], 0.015, 0.015]], 7, fur);
+        E(b, at, fur, pw, [0.018, 0.018, 0.02], 0, SPH.lo); }
+      if(kine){ const top = [0, 0.205, 0.11], hy = usu ? UT + 0.045 : 0.035, hd = [0, hy, UZ + 0.015];   /* handle from the paws down to the mallet head over the usu */
+        b.add(P.tube([top, [0, (top[1] + hy) / 2 + 0.01, (top[2] + hd[2]) / 2], hd], 0.008, 4, 5), WOOD, at(0, 0, 0));
+        b.add(new T.CylinderGeometry(0.03, 0.03, 0.1, 10), WOOD, at(hd[0], hd[1], hd[2], 0, 0, Math.PI / 2));
+        for(const sd of [-1, 1]) b.add(new T.CylinderGeometry(0.031, 0.031, 0.008, 10), WOODD, at(sd * 0.046, hd[1], hd[2], 0, 0, Math.PI / 2)); } });
+    const names = ['body', 'head', 'arms', 'earL', 'earR'];
+    const act = (g, name, t) => { t = t || 0; const s = Math.sin, sm1 = v => v * v * (3 - 2 * v);
+      if(name === 'pound'){ const T0 = 1.1, u = (t % T0) / T0, up = u < 0.6 ? sm1(u / 0.6) : u < 0.72 ? 1 - Math.pow((u - 0.6) / 0.12, 2) : 0, a = -1.75 * up;   /* slow lift, fast strike, rest on the mochi */
+        rigPose(g, names, {}, {arms: [a, 0, 0], body: [a * 0.06, 0, 0], head: [-0.1 * up + (u > 0.72 && u < 0.8 ? 0.08 : 0), 0, 0], earL: [0.15 * up - (u > 0.72 && u < 0.82 ? 0.25 : 0), 0, -0.1 * up], earR: [0.15 * up - (u > 0.72 && u < 0.82 ? 0.25 : 0), 0, 0.1 * up]}); return {beat: u >= 0.72 && u < 0.76}; }
+      if(name === 'hop'){ const u = (t % 0.7) / 0.7, h = u < 0.6 ? s(Math.PI * u / 0.6) * 0.1 : 0; rigPose(g, names, {y: h, pitch: u < 0.6 ? -0.2 * s(Math.PI * u / 0.6) : 0, c: [0, 0.1, 0]}, {earL: [h * 3, 0, -h], earR: [h * 3, 0, h], arms: [0.3 * h * 10, 0, 0]}); return {}; }
+      const tw = Math.max(0, s(t * 1.3) - 0.92) * 6; rigPose(g, names, {}, {head: [s(t * 0.8) * 0.04, s(t * 0.4) * 0.2, 0], earL: [0, 0, -tw * 0.3], earR: [tw * 0.15, 0, 0], body: [s(t * 2.4) * 0.01, 0, 0]}); return {}; };   /* idle: look round, ear twitch, breathe */
+    return {len: 0.3, look: 1.1, eye: [0, 0.345, 0.09], head: HDp, parts: names, acts: ['idle', 'pound', 'hop'], act, rest: g => rigPose(g, names), usu: usu ? {at: [0, 0, UZ], top: UT + 0.03} : null}; });
+
+  /* 🍁 KAEDE — the old maple's spirit (Island 2 · Maple Gorge, farm version of Aowu's Standalone design, CODE-BUILT inside the limit ≤ 6k): a tall calm figure grown from a root skirt,
+     a bark-red kimono robe with a dark obi + pale collar, slim gold sap veins, a carved wooden face with CLOSED eyes, a twig crown + twig fingers, maple leaves on the crown + shoulders ·
+     {leaf: 'bare' | 'buds' | 'green' | 'red'} (one switch = the season; default red) · rigged: main mesh = roots (never move) · 'trunk' (pivot in the robe above the roots, carries head + crown) ·
+     'armL' / 'armR' (children of trunk, pivot at the shoulder) · acts idle (slow sway) | bless (arms rise + open, a quiet ring) | bow · front +z, ~1.9 m */
+  const MAPLE = (() => { const sh = new T.Shape(), pts = [];   /* 7 broad lobes (tip + two shoulders each) round a palm, a short gap at the stem */
+    for(let L = 0; L < 7; L++){ const a0 = -PI / 2 + 0.45 + L * (TAU - 0.9) / 7, w = (TAU - 0.9) / 7, R = L === 3 ? 1 : L === 2 || L === 4 ? 0.92 : L === 0 || L === 6 ? 0.6 : 0.8;
+      pts.push([a0 + w * 0.02, 0.4], [a0 + w * 0.3, R * 0.72], [a0 + w * 0.5, R], [a0 + w * 0.7, R * 0.72]); }
+    pts.push([-PI / 2 - 0.45 + TAU, 0.4], [-PI / 2, 0.12]); pts.forEach(([a, r], i) => { const x = Math.cos(a) * r, y = Math.sin(a) * r + 0.3; if(i === 0) sh.moveTo(x, y); else sh.lineTo(x, y); });
+    const g = new T.ShapeGeometry(sh, 1); g.rotateX(-PI / 2); return g; })();   /* a 7-point maple star in the xz plane, stem at the origin, pointing +z */
+  const leaf2 = (b, col, m) => { const back = MAPLE.clone(); back.translate(0, -0.06, 0); b.add(MAPLE, col, m); b.add(flipW(back), col, m); };   /* both faces, back offset (no z-fight with the ink) */
+  P.add('cr-kaede1', Object.assign(META4('Kaede 🍁 maple spirit {leaf bare|buds|green|red} (rigged, act idle|bless|bow)', 'kaede maple spirit tree gorge bless rigged', [0.8, 0.8, 1.9], 'the old maple of the gorge'), {max: 6000, size: [1.02, 1.19, 2.32]}), x => {
+    const c = new T.Color(), leaf = ['bare', 'buds', 'green', 'red'].includes(x.o.leaf) ? x.o.leaf : 'red', LC = {green: ['#5E9A3E', '#4E8A34'], red: ['#C4301E', '#D24426', '#B02818']}[leaf];
+    const BARK = C('#6E4630'), BARK2 = C('#4E3022'), ROBE = C('#B4782E'), ROBE2 = C('#946024'), OBI = C('#5A2838'), COL = C('#EAD6AE'), SAP = C('#D8B050'), WOOD = C('#E0BC8A');   /* mc-14: ochre robe a step off the bark roots, plum obi, cream collar, pale heartwood face */
+    const SEAS = {bare: '#8A6A50', buds: '#B8503A', green: '#5E9A3E', red: '#C4301E'}[leaf];   /* the season colour (canopy + hem trim) */
+    const grain = (px, py, pz, base, dk) => { const a = Math.atan2(px, pz); c.copy(base); const s = hs(Math.round(a * 9), Math.round(py * 3), 7); if(s > 0.7) c.lerp(dk, 0.45); if(s < 0.05) c.lerp(SAP, 0.55); return c; };   /* vertical bark grain + rare gold sap */
+    const leafAt = (b, at, p, rx, ry, k) => { if(leaf === 'bare') return; if(leaf === 'buds'){ E(b, at, '#B8503A', p, [0.018 * k, 0.024 * k, 0.018 * k], 0, SPH.lo); return; } leaf2(b, LC[(Math.round(p[0] * 97 + p[1] * 31) % LC.length + LC.length) % LC.length], at(p[0], p[1], p[2], rx, ry, 0, 0.16 * k, 0.16 * k, 0.16 * k)); };
+    const QN = new T.Quaternion(), QS = new T.Quaternion(), UPV = V(0, 1, 0);
+    const leafN = (b, O, p, n, spin, k) => { if(leaf === 'bare') return; const nv = V(...n).normalize(); QN.setFromUnitVectors(UPV, nv).multiply(QS.setFromAxisAngle(UPV, spin)); const m = O.clone().multiply(new T.Matrix4().compose(V(...p), QN, V(k, k, k)));
+      if(leaf === 'buds'){ b.add(SPH.lo, '#B8503A', O.clone().multiply(M(p[0], p[1], p[2], 0, 0, 0, k * 0.16, k * 0.2, k * 0.16))); return; }
+      const col = LC[(Math.round(p[0] * 97 + p[2] * 31 + p[1] * 13) % LC.length + LC.length) % LC.length], back = MAPLE.clone(); back.translate(0, -0.05, 0); b.add(MAPLE, col, m); b.add(flipW(back), '#' + C(col).multiplyScalar(1.25).getHexString(), m); };   /* a leaf lying on the canopy surface, its back a step lighter (toon shade) */
+    /* roots: a flared skirt with root lobes + 7 roots crawling out over the ground (main mesh: they never move) */
+    x.b.paintV(lof([[0, 0, 0, 0.32, 0.29], [0, 0.07, 0, 0.26, 0.23], [0, 0.24, 0, 0.2, 0.18], [0, 0.52, 0, 0.18, 0.16]], 14, {shape: (th, u) => 1 + Math.pow(1 - u, 2) * 0.3 * Math.max(0, Math.cos(th * 7))}), (px, py, pz) => grain(px, py, pz, BARK, BARK2), x.M());
+    for(let i = 0; i < 7; i++){ const a = i / 7 * TAU + 0.2, L = 0.22 + (i % 3) * 0.05, ca = Math.cos(a), sa = Math.sin(a);
+      x.b.paintV(lof(smR([[ca * 0.24, 0.05, sa * 0.24, 0.045, 0.035], [ca * (0.3 + L * 0.5), 0.022, sa * (0.3 + L * 0.5), 0.032, 0.022], [ca * (0.3 + L), 0.008, sa * (0.3 + L), 0.006, 0.005]], 2), 6), (px, py, pz) => grain(px, py, pz, BARK, BARK2), x.M()); }
+    /* trunk = the robe body + head + crown */
+    const trunk = rigPart(x, 'trunk', [0, 0.5, 0], (b, at, O) => {
+      LO(b, at, [[0, 0.42, 0, 0.25, 0.22], [0, 0.56, 0, 0.2, 0.175], [0, 0.78, 0, 0.165, 0.145], [0, 0.99, 0, 0.148, 0.125], [0, 1.2, 0.005, 0.17, 0.13], [0, 1.32, 0, 0.205, 0.12], [0, 1.4, 0, 0.075, 0.065], [0, 1.47, 0.005, 0.05, 0.05]], 12, (px, py, pz, nx, ny, nz) => {
+        grain(px, py, pz, ROBE, ROBE2); if(py < 0.5 + 0.03 * Math.abs(Math.sin(Math.atan2(px, pz) * 7))) c.set(SEAS); else if(py > 0.92 && py < 1.05) c.copy(OBI).lerp(SAP, Math.abs(py - 0.985) < 0.008 ? 0.8 : 0); else if(pz > 0 && py > 1.02 && py < 1.4 && Math.abs(Math.abs(px) - (1.38 - py) * 0.36) < 0.03) c.copy(COL); return c; }, 2);   /* kimono: obi band · V collar */
+      E(b, at, (px, py, pz, nx, ny, nz) => { c.copy(WOOD).lerp(C('#F0D4A8'), nz > 0.5 ? 0.4 : 0).lerp(BARK, nz < -0.4 ? 0.5 : 0); return c; }, [0, 1.6, 0.01], [0.085, 0.125, 0.092], 0, SPH.hi);   /* carved wooden head: smooth pale face, darker bark behind */
+      for(const sd of [-1, 1]){ b.add(P.tube([[sd * 0.016, 1.612, 0.098], [sd * 0.034, 1.605, 0.1], [sd * 0.05, 1.611, 0.092]], 0.0032, 4, 4), '#3A2218', at(0, 0, 0));   /* closed eyes (calm lids) */
+        b.add(P.tube([[sd * 0.012, 1.638, 0.096], [sd * 0.035, 1.643, 0.094], [sd * 0.056, 1.635, 0.084]], 0.004, 4, 4), '#7A4A30', at(0, 0, 0)); }   /* brow ridge */
+      E(b, at, WOOD, [0, 1.585, 0.104], [0.012, 0.02, 0.012], 0, SPH.lo);   /* nose */
+      b.add(P.tube([[-0.018, 1.545, 0.093], [0, 1.542, 0.097], [0.018, 1.545, 0.093]], 0.0028, 4, 4), '#4A2A1C', at(0, 0, 0));   /* small calm mouth */
+      /* twig crown: 7 branches from the crown, each forking once, leaves at the tips */
+      for(let i = 0; i < 7; i++){ const a = (i / 7) * TAU + 0.3, out = 0.2 + (i % 2) * 0.08, up = 0.17 + ((i * 3) % 4) * 0.04, ca = Math.cos(a), sa = Math.sin(a);
+        const p0 = [ca * 0.04, 1.69, sa * 0.04 * 0.9], p1 = [ca * out * 0.5, 1.69 + up * 0.55, sa * out * 0.5], p2 = [ca * out, 1.69 + up, sa * out], f = [ca * out * 0.75 + sa * 0.06, 1.69 + up * 0.8, sa * out * 0.75 - ca * 0.06];
+        LO(b, at, smR([[...p0, 0.016, 0.016], [...p1, 0.011, 0.011], [...p2, 0.004, 0.004]], 2), 5, (px, py, pz) => c.copy(BARK).lerp(BARK2, py > 1.8 ? 0.3 : 0));
+        LO(b, at, [[...p1, 0.008, 0.008], [...f, 0.003, 0.003]], 4, () => c.copy(BARK2));
+        }
+      for(let i = 0; i < 26; i++){ const t = (i + 0.5) / 26, el = Math.acos(1 - t * 1.12), az = i * 2.39996, n = [Math.sin(el) * Math.cos(az), Math.cos(el), Math.sin(el) * Math.sin(az)];   /* 🍁 the canopy: a dome of big maple leaves over the twig crown (season colour ≈ a third of the silhouette) */
+        if(n[2] > 0.55 && n[1] < 0.25) continue; leafN(b, O, [n[0] * 0.31, 1.95 + n[1] * 0.18, n[2] * 0.31 - 0.02], n, az * 1.7, 0.2 + (i % 3) * 0.025); }   /* lifted clear of the face; open over the brow */
+      for(const sd of [-1, 1]) for(let k = 0; k < 2; k++) leafAt(b, at, [sd * (0.1 + k * 0.05), 1.43 - k * 0.03, -0.02 + k * 0.045], -0.35 - k * 0.15, sd * PI / 2 - sd * k * 0.5, 1.05);   /* leaves on the shoulders */ });
+    /* arms: wide bell sleeves hanging from the shoulder, twig hands */
+    for(const sd of [-1, 1]) rigPart(x, sd > 0 ? 'armR' : 'armL', [sd * 0.19, 1.31, 0], (b, at) => {
+      LO(b, at, [[sd * 0.19, 1.32, 0, 0.06, 0.055], [sd * 0.27, 1.17, 0.015, 0.08, 0.08], [sd * 0.33, 1.02, 0.03, 0.12, 0.12], [sd * 0.36, 0.92, 0.04, 0.15, 0.15]], 10, (px, py, pz) => { grain(px, py, pz, ROBE, ROBE2); if(py < 0.95) c.lerp(COL, 0.6); return c; }, 2);   /* sleeve, pale cuff */
+      const w = [sd * 0.36, 0.93, 0.05]; E(b, at, (px, py, pz) => grain(px, py, pz, WOOD, BARK), [w[0], 0.89, w[2]], [0.03, 0.04, 0.022], 0, SPH.md);   /* palm */
+      for(let k = 0; k < 4; k++){ const fx = w[0] + sd * (k - 1.5) * 0.012, fz = w[2] + 0.008; LO(b, at, smR([[fx, 0.865, fz, 0.007, 0.007], [fx + sd * (k - 1.5) * 0.006, 0.82, fz + 0.01, 0.005, 0.005], [fx + sd * (k - 1.5) * 0.01, 0.78, fz + 0.025, 0.002, 0.002]], 2), 4, () => c.copy(BARK)); }   /* twig fingers */
+      LO(b, at, [[w[0] - sd * 0.02, 0.885, w[2] + 0.015, 0.007, 0.007], [w[0] - sd * 0.035, 0.85, w[2] + 0.04, 0.0025, 0.0025]], 4, () => c.copy(BARK)); }, trunk);   /* thumb */
+    const names = ['trunk', 'armL', 'armR'];
+    const act = (g, name, t) => { t = t || 0; const s = Math.sin, sm1 = v => v * v * (3 - 2 * v);
+      if(name === 'bless'){ const u = (t % 4) / 4, k = u < 0.35 ? sm1(u / 0.35) : u < 0.75 ? 1 : 1 - sm1((u - 0.75) / 0.25);   /* rise, hold (the ring), lower */
+        rigPose(g, names, {}, {trunk: [-0.06 * k, 0, s(t * 0.6) * 0.02], armL: [-1.1 * k, 0, -0.55 * k], armR: [-1.1 * k, 0, 0.55 * k]}); return {beat: u >= 0.35 && u < 0.37}; }
+      if(name === 'bow'){ const u = (t % 3) / 3, k = u < 0.3 ? sm1(u / 0.3) : u < 0.6 ? 1 : 1 - sm1((u - 0.6) / 0.4); rigPose(g, names, {}, {trunk: [0.35 * k, 0, 0], armL: [-0.15 * k, 0, 0.1 * k], armR: [-0.15 * k, 0, -0.1 * k]}); return {}; }
+      rigPose(g, names, {}, {trunk: [s(t * 0.45) * 0.02, 0, s(t * 0.6) * 0.035], armL: [s(t * 0.7) * 0.05, 0, -0.03], armR: [s(t * 0.7 + 1) * 0.05, 0, 0.03]}); return {}; };   /* idle: the old tree sways */
+    return {len: 0.8, look: 3.2, eye: [0, 1.61, 0.1], head: [0, 1.6, 0.01], leaf, parts: names, acts: ['idle', 'bless', 'bow'], act, rest: g => rigPose(g, names)}; });
+
+  /* 🐦‍⬛ KURO — the sky friend who keeps lost shiny things and gives them back (Island 2 · Summit Drum Tower, farm version of Aowu's Standalone design, CODE-BUILT ≤ 8k, Aowu card 12-19):
+     a crow-headed karasu-tengu in an indigo haori with gold edging over pleated hakama, high geta, black feathers with a blue sheen, a thick hooked beak, gold-ringed eyes,
+     FOUR wings (big upper pair up + out, small lower pair down + out — his own mark) · NO armour, NO katana, NO orb (farm rule) · holds a little gold bell he found ({shiny: false} = empty hand) ·
+     rigged: parts body (pivot at the hips) · head · armL armR (shoulders) · wingUL wingUR wingLL wingLR (pivots on the back) · acts idle | hop (two-foot crow hop) | handover (holds the bell out, little bow; beat when it's offered) | flap · front +z, ~1.3 m */
+  P.add('cr-kuro1', Object.assign(META4('Kuro crow sky friend, 4 wings, bell {shiny} (rigged, act idle|hop|handover|flap)', 'kuro crow tengu sky friend shiny rigged', [0.68, 0.4, 1.22], 'keeps lost shiny things, gives them back'), {max: 8000}), x => {
+    const c = new T.Color(), FB = C('#1C1C26'), FB2 = C('#2E3E66'), IND = C('#4C66B4'), IND2 = C('#3E5498'), GOLD = C('#D8AE48'), HAK = C('#948AA2'), HAK2 = C('#7E738E'), BK = '#34343C';
+    const feather = (px, py, pz, nx, ny) => { c.copy(FB); if(ny > 0.3) c.lerp(FB2, 0.35 * ny); if(hs(Math.round(px * 70), Math.round(py * 70), Math.round(pz * 70)) > 0.8) c.lerp(FB2, 0.3); return c; };
+    const shiny = x.o.shiny !== false;
+    /* body: geta + crow feet, pleated hakama, haori with gold front edges over a feathered chest, dark obi */
+    rigPart(x, 'body', [0, 0.55, 0], (b, at) => {
+      for(const sd of [-1, 1]){ b.add(G.box, '#8A6A44', at(sd * 0.085, 0.07, 0.02, 0, 0, 0, 0.09, 0.022, 0.21));   /* geta board */
+        for(const z of [-0.06, 0.07]) b.add(G.box, '#6A4E30', at(sd * 0.085, 0.03, 0.02 + z, 0, 0, 0, 0.08, 0.06, 0.025));   /* the two teeth */
+        b.add(G.box, '#B0302A', at(sd * 0.085, 0.087, 0.07, 0, 0, 0, 0.012, 0.012, 0.06));   /* red thong */
+        for(let k = -1; k <= 1; k++) LO(b, at, [[sd * 0.085 + k * 0.014, 0.1, 0.05, 0.011, 0.009], [sd * 0.085 + k * 0.025, 0.088, 0.12, 0.006, 0.005], [sd * 0.085 + k * 0.03, 0.082, 0.135, 0.002, 0.002]], 5, () => c.set(BK));   /* talon toes */
+        LO(b, at, [[sd * 0.07, 0.62, 0, 0.09, 0.085], [sd * 0.085, 0.38, 0.005, 0.105, 0.095], [sd * 0.095, 0.14, 0.015, 0.115, 0.105]], 12, (px, py, pz) => { const a = Math.atan2(px - sd * 0.085, pz); c.copy(Math.sin(a * 5) > 0.6 ? HAK2 : HAK); return c; }, 2); }   /* hakama legs with pleats */
+      LO(b, at, [[0, 0.4, 0, 0.21, 0.16], [0, 0.6, 0, 0.165, 0.12], [0, 0.8, 0, 0.17, 0.12], [0, 0.93, -0.005, 0.19, 0.12], [0, 1.0, 0, 0.08, 0.075]], 14, (px, py, pz, nx, ny, nz) => {
+        c.copy(IND); if(nx * nx > 0.5) c.lerp(IND2, 0.25); if(py > 0.6 && py < 0.67) c.copy(C('#4A3A2C')); return c; }, 2);   /* haori + obi */
+      E(b, at, feather, [0, 0.83, 0.1], [0.06, 0.15, 0.035], [-0.08, 0, 0], SPH.md);   /* the black feathered chest in the open V */
+      for(const sd of [-1, 1]) b.add(P.tube([[sd * 0.03, 0.43, 0.15], [sd * 0.035, 0.6, 0.128], [sd * 0.05, 0.8, 0.125], [sd * 0.085, 0.93, 0.08], [sd * 0.06, 0.99, 0.03]], 0.008, 10, 4), GOLD, at(0, 0, 0));   /* gold lapel edging */
+      b.add(G.ico1, '#D8B24C', at(0, 0.635, 0.125, 0, 0, 0, 0.022, 0.022, 0.012)); });   /* obi knot charm */
+    /* head: round crow head, thick hooked beak, gold-ringed eyes, a little crest */
+    rigPart(x, 'head', [0, 1.0, 0.02], (b, at) => {
+      E(b, at, feather, [0, 1.11, 0.02], [0.098, 0.1, 0.108], 0, SPH.hi);
+      LO(b, at, [[0, 1.098, 0.1, 0.045, 0.036], [0, 1.09, 0.165, 0.03, 0.025], [0, 1.072, 0.22, 0.014, 0.012], [0, 1.05, 0.24, 0.003, 0.003]], 8, (px, py, pz, nx, ny) => pz > 0.2 ? c.set('#D8D2C0') : c.set(ny > 0.3 ? '#5A5A66' : '#46464F'), 3);   /* beak, tip hooks down, pale tip */
+      b.add(P.tube([[-0.035, 1.087, 0.12], [0, 1.083, 0.195], [0.035, 1.087, 0.12]], 0.0025, 5, 3), '#1A1A20', at(0, 0, 0));   /* mouth line */
+      for(const sd of [-1, 1]){ E(b, at, '#DDB444', [sd * 0.06, 1.13, 0.085], [0.028, 0.028, 0.014], [0, sd * 0.6, 0], SPH.lo); E(b, at, '#141418', [sd * 0.066, 1.13, 0.093], [0.013, 0.014, 0.008], [0, sd * 0.6, 0], SPH.lo);
+        E(b, at, '#F0ECE0', [sd * 0.07, 1.138, 0.099], [0.004, 0.004, 0.002], 0, SPH.lo);   /* gold ring · pupil · catch-light */
+        E(b, at, feather, [sd * 0.045, 1.16, 0.08], [0.04, 0.012, 0.02], [0.2, sd * 0.4, sd * -0.25], SPH.lo); }   /* brows */
+      for(let k = 0; k < 3; k++) E(b, at, feather, [0, 1.19 - k * 0.025, -0.03 - k * 0.04], [0.02, 0.012, 0.05], [0.5 + k * 0.3, 0, 0], SPH.lo); });   /* crest */
+    /* arms: haori sleeves, feathered hands with grey talons; the right hand holds the gold bell */
+    for(const sd of [-1, 1]) rigPart(x, sd > 0 ? 'armR' : 'armL', [sd * 0.17, 0.93, 0], (b, at) => {
+      LO(b, at, [[sd * 0.17, 0.94, 0, 0.055, 0.055], [sd * 0.21, 0.8, 0.015, 0.065, 0.07], [sd * 0.235, 0.68, 0.035, 0.075, 0.08]], 14, (px, py) => { c.copy(IND); if(py < 0.7) c.copy(GOLD); return c; }, 2);
+      E(b, at, '#D8AE48', [sd * 0.235, 0.675, 0.035], [0.074, 0.022, 0.079], 0, SPH.md);   /* soft round cuff */
+      E(b, at, feather, [sd * 0.235, 0.64, 0.045], [0.032, 0.04, 0.03], 0, SPH.md);
+      for(let k = 0; k < 3; k++) LO(b, at, [[sd * 0.235 + (k - 1) * 0.015, 0.615, 0.06, 0.007, 0.007], [sd * 0.24 + (k - 1) * 0.02, 0.585, 0.08, 0.004, 0.004], [sd * 0.24 + (k - 1) * 0.022, 0.585, 0.095, 0.0015, 0.0015]], 4, () => c.set('#5A5A62'));
+      if(sd > 0 && shiny){ b.add(P.tube([[0.24, 0.6, 0.09], [0.245, 0.555, 0.12]], 0.003, 2, 3), '#C8302A', at(0, 0, 0)); E(b, at, (px, py, pz, nx, ny) => c.set('#F2C230').lerp(C('#FFF2B0'), ny > 0.35 ? 0.65 : 0), [0.245, 0.51, 0.13], [0.048, 0.05, 0.048], 0, SPH.md);
+        b.add(G.box, '#8A6418', at(0.245, 0.508, 0.178, 0, 0, 0, 0.05, 0.005, 0.006)); b.add(G.ico0, '#5A4420', at(0.245, 0.49, 0.175, 0, 0, 0, 0.01));   /* slit + clapper */
+        E(b, at, '#F0ECE0', [0.228, 0.535, 0.17], [0.011, 0.014, 0.006], [0.3, -0.3, 0.4], SPH.lo); } });   /* glint — the bright gold bell on a red cord, held out front */
+    /* four wings: fans of long feathers, blue-sheened tips, a covert patch at the root */
+    const wing = (name, piv, L, a0, a1, n) => { const sd = piv[0] > 0 ? 1 : -1; rigPart(x, name, piv, (b, at) => {
+      E(b, at, feather, [piv[0] + sd * L * 0.06, piv[1] - L * 0.12, piv[2] - 0.012], [L * 0.12, L * 0.16, 0.014], [0, 0, sd * (a0 + a1) / 2], SPH.lo);
+      for(let i = 0; i < n; i++){ const a = a0 + (a1 - a0) * i / (n - 1), l = L * (0.75 + 0.25 * Math.sin(Math.PI * i / (n - 1))), dx = sd * Math.sin(a), dy = -Math.cos(a);
+        E(b, at, (px, py, pz) => { const d = Math.hypot(px - piv[0], py - piv[1]) / l; c.copy(FB).lerp(FB2, d > 0.7 ? (d - 0.7) * 2 : 0); return c; }, [piv[0] + dx * l * 0.55, piv[1] + dy * l * 0.55, piv[2] - 0.012 - i * 0.002], [0.032, l * 0.5, 0.007], [0, 0, sd * a], SPH.lo); } }); };
+    for(const sd of [-1, 1]){ wing(sd > 0 ? 'wingUR' : 'wingUL', [sd * 0.09, 0.95, -0.11], 0.55, 0.02, 0.62, 8); wing(sd > 0 ? 'wingLR' : 'wingLL', [sd * 0.08, 0.76, -0.12], 0.34, 0.02, 0.5, 6); }
+    const names = ['body', 'head', 'armL', 'armR', 'wingUL', 'wingUR', 'wingLL', 'wingLR'];
+    const W = (k, f) => ({wingUL: [0, f * 0.6, -k], wingUR: [0, -f * 0.6, k], wingLL: [0, f * 0.5, -k * 0.6], wingLR: [0, -f * 0.5, k * 0.6]});   /* k = open/close about the back axis, f = fold back */
+    const act = (g, name, t) => { t = t || 0; const s = Math.sin, sm1 = v => v * v * (3 - 2 * v);
+      if(name === 'hop'){ const u = (t % 0.8) / 0.8, h = u < 0.55 ? s(Math.PI * u / 0.55) * 0.14 : 0, sq = u >= 0.55 ? s(Math.PI * (u - 0.55) / 0.45) : 0;
+        rigPose(g, names, {y: h - sq * 0.02, c: [0, 0.55, 0]}, Object.assign(W(h * 7, 0), {armL: [0, 0, -h * 3], armR: [0, 0, h * 3], head: [-h * 1.5 + sq * 0.2, 0, 0]})); return {}; }
+      if(name === 'handover'){ const u = (t % 3) / 3, k = u < 0.3 ? sm1(u / 0.3) : u < 0.7 ? 1 : 1 - sm1((u - 0.7) / 0.3);   /* reach out, hold, take it back (game swaps the bell to the kid on beat) */
+        rigPose(g, names, {}, Object.assign(W(0.12 * k, 0), {armR: [-1.35 * k, 0, -0.1 * k], body: [0.12 * k, 0, 0], head: [0.25 * k, 0, 0]})); return {beat: u >= 0.3 && u < 0.33}; }
+      if(name === 'flap'){ const ph = s(t * 7); rigPose(g, names, {y: Math.max(0, ph) * 0.03}, Object.assign(W(1.35 + ph * 0.55, -0.25), {armL: [0, 0, -0.15], armR: [0, 0, 0.15]})); return {}; }
+      rigPose(g, names, {}, Object.assign(W(-0.06 + s(t * 1.1) * 0.03, 0), {head: [s(t * 0.9) * 0.05, s(t * 0.37) * 0.45, s(t * 0.5) * 0.08]})); return {}; };   /* idle: wings folded tight down the back like a cape, curious head turns */
+    return {len: 0.45, look: 2.6, eye: [0, 1.13, 0.1], head: [0, 1.0, 0.02], hand: [0.245, 0.51, 0.13], shiny, parts: names, acts: ['idle', 'hop', 'handover', 'flap'], act, rest: g => act(g, 'idle', 0)}; });
+
+  /* ⚡ GOROGORO — the big kind thunder drummer who drums the spring rain (Island 2 · Summit Drum Tower, farm version of Aowu's Standalone design, CODE-BUILT ≤ 8k, Aowu card 12-19):
+     cloud-white skin with gold lightning marks, a mop of storm-cloud curls + curly beard, two little gold horns, gold eyes + a big grin, a short indigo happi vest (no armour), a twisted rope sash,
+     balloon hakama with a red stripe tied at the ankles, bare feet, two drumsticks · his mark: a gold hoop of EIGHT taiko drums behind him (one rigid part, like the Standalone rig) ·
+     rigged: body (pivot at the hips) · head · armL armR (shoulders, bachi in the fists) · ring (rigid) · acts idle | drum (left, right… beat on every hit = a thunder roll) | cheer · front +z, ~1.75 m */
+  P.add('cr-gorogoro1', Object.assign(META4('Gorogoro thunder drummer, ring of 8 taiko (rigged, act idle|drum|cheer)', 'gorogoro thunder drum taiko rain sky friend rigged', [1.45, 0.68, 1.88], 'drums the spring rain'), {max: 8000}), x => {
+    const c = new T.Color(), SK = C('#C9D3E8'), SK2 = C('#A9B4CE'), GOLD = C('#D2A846'), IND = C('#34407A'), IND2 = C('#28305E'), RED = C('#B8302A');
+    const skin = (px, py, pz, nx, ny) => { c.copy(SK); if(ny < -0.3) c.lerp(SK2, 0.5); const z = Math.abs(((py * 14 + Math.abs(px) * 6) % 1) - 0.5); if(z < 0.04 && hs(Math.round(px * 9), Math.round(py * 9), 3) > 0.55) c.lerp(GOLD, 0.8); return c; };   /* gold lightning zig-zags */
+    const cloud = (px, py, pz, nx, ny) => c.set('#F2F4F8').lerp(C('#AEB8CC'), ny < 0 ? 0.45 : 0.1);
+    rigPart(x, 'body', [0, 0.72, 0], (b, at) => {
+      for(const sd of [-1, 1]){ LO(b, at, [[sd * 0.1, 0.78, 0, 0.13, 0.12], [sd * 0.14, 0.45, 0.01, 0.16, 0.15], [sd * 0.13, 0.2, 0.02, 0.13, 0.12], [sd * 0.12, 0.12, 0.02, 0.075, 0.07]], 12, (px, py, pz) => { c.copy(IND); if(Math.abs(Math.abs(px) - 0.13 - Math.abs(pz) * 0) < 0.02 && px * sd > 0.1 && Math.abs(pz) < 0.06) c.copy(RED); if(py < 0.16) c.copy(IND2); return c; }, 3);   /* balloon hakama, red side stripe, ankle tie */
+        LO(b, at, [[sd * 0.12, 0.13, 0.02, 0.05, 0.05], [sd * 0.12, 0.05, 0.04, 0.055, 0.045]], 8, skin); E(b, at, skin, [sd * 0.125, 0.035, 0.09], [0.06, 0.035, 0.1], 0, SPH.md);   /* bare feet */
+        for(let k = 0; k < 4; k++) E(b, at, SK, [sd * 0.125 + (k - 1.5) * 0.024, 0.025, 0.18], [0.013, 0.013, 0.016], 0, SPH.lo); }   /* toes */
+      LO(b, at, [[0, 0.74, 0, 0.26, 0.19], [0, 0.95, 0.01, 0.28, 0.2], [0, 1.15, 0.0, 0.3, 0.19], [0, 1.26, -0.01, 0.28, 0.16], [0, 1.35, 0, 0.1, 0.09]], 14, (px, py, pz, nx, ny, nz) => {
+        if(pz > 0.02 && Math.abs(px) < 0.07 + (py - 0.8) * 0.12) return skin(px, py, pz, nx, ny); c.copy(IND); if(Math.abs(Math.abs(px) - 0.07 - (py - 0.8) * 0.12) < 0.02 && pz > 0) c.copy(C('#E8E2D0')); return c; }, 2);   /* barrel chest in an open happi, pale collar band */
+      b.add(new T.TorusGeometry(0.26, 0.035, 6, 20), '#E2D6A8', at(0, 0.8, 0.0, PI / 2, 0, 0, 1, 0.78, 1));   /* twisted rope sash */
+      for(let k = 0; k < 6; k++){ const a = k / 6 * TAU; E(b, at, '#C8B888', [Math.sin(a) * 0.265, 0.8, Math.cos(a) * 0.21], [0.03, 0.03, 0.03], 0, SPH.lo); }
+      E(b, at, '#E2D6A8', [0.08, 0.74, 0.2], [0.03, 0.06, 0.02], [0, 0, 0.3], SPH.lo); });   /* knot tail */
+    rigPart(x, 'head', [0, 1.36, 0.02], (b, at) => {
+      E(b, at, skin, [0, 1.5, 0.04], [0.14, 0.15, 0.14], 0, SPH.hi);
+      for(let i = 0; i < 12; i++){ const a = i / 12 * TAU, r = 0.13; E(b, at, cloud, [Math.sin(a) * r, 1.6 + Math.cos(a * 2) * 0.03, -0.01 + Math.cos(a) * r * 0.85], [0.07, 0.065, 0.07], 0, SPH.lo); }   /* storm-cloud curls */
+      E(b, at, cloud, [0, 1.66, -0.02], [0.1, 0.06, 0.1], 0, SPH.lo);
+      for(let i = 0; i < 7; i++){ const a = -1.3 + i * 0.43; E(b, at, cloud, [Math.sin(a) * 0.11, 1.4 - Math.cos(a * 0.8) * 0.03, 0.1 + Math.cos(a) * 0.05], [0.045, 0.05, 0.04], 0, SPH.lo); }   /* curly beard */
+      for(const sd of [-1, 1]){ E(b, at, '#F4F0E4', [sd * 0.05, 1.53, 0.165], [0.026, 0.022, 0.012], 0, SPH.lo); E(b, at, '#C8902A', [sd * 0.05, 1.53, 0.173], [0.015, 0.015, 0.008], 0, SPH.lo); E(b, at, '#1A1410', [sd * 0.05, 1.53, 0.178], [0.008, 0.009, 0.005], 0, SPH.lo);   /* gold eyes */
+        E(b, at, cloud, [sd * 0.055, 1.575, 0.15], [0.04, 0.018, 0.022], [0, 0, sd * -0.25], SPH.lo);   /* bushy brows */
+        LO(b, at, smR([[sd * 0.05, 1.64, 0.07, 0.018, 0.018], [sd * 0.075, 1.7, 0.06, 0.01, 0.01], [sd * 0.07, 1.735, 0.05, 0.002, 0.002]], 2), 5, () => c.copy(GOLD)); }   /* little gold horns */
+      E(b, at, '#D8DCE6', [0, 1.495, 0.18], [0.03, 0.026, 0.026], 0, SPH.lo);   /* nose */
+      b.add(P.tube([[-0.06, 1.455, 0.155], [-0.03, 1.44, 0.172], [0, 1.436, 0.176], [0.03, 1.44, 0.172], [0.06, 1.455, 0.155]], 0.009, 8, 4), '#7A2A2A', at(0, 0, 0)); });   /* big grin */
+    for(const sd of [-1, 1]) rigPart(x, sd > 0 ? 'armR' : 'armL', [sd * 0.27, 1.24, 0], (b, at) => {
+      LO(b, at, smR([[sd * 0.27, 1.24, 0, 0.085, 0.085], [sd * 0.34, 1.02, 0.02, 0.075, 0.075], [sd * 0.37, 0.85, 0.07, 0.06, 0.06]], 2), 10, (px, py, pz, nx, ny, nz) => py > 1.08 ? c.copy(IND) : skin(px, py, pz, nx, ny));   /* short happi sleeve */
+      E(b, at, skin, [sd * 0.375, 0.8, 0.09], [0.06, 0.06, 0.065], 0, SPH.md);   /* fist */
+      b.add(P.tube([[sd * 0.375, 0.79, 0.07], [sd * 0.38, 0.86, 0.22], [sd * 0.385, 0.92, 0.34]], 0.014, 4, 5), '#C49A62', at(0, 0, 0)); E(b, at, '#B8302A', [sd * 0.385, 0.925, 0.345], [0.02, 0.02, 0.02], 0, SPH.lo); });   /* bachi */
+    rigPart(x, 'ring', [0, 1.15, -0.2], (b, at) => {
+      b.add(new T.TorusGeometry(0.66, 0.022, 5, 40), GOLD, at(0, 1.15, -0.26));
+      b.add(P.tube([[0, 1.15, -0.2], [0, 1.15, -0.26]], 0.03, 2, 5), GOLD, at(0, 0, 0));   /* mount on his back */
+      for(let i = 0; i < 8; i++){ const a = (i + 0.5) / 8 * TAU, px = Math.sin(a) * 0.66, py = 1.15 + Math.cos(a) * 0.66;
+        b.add(new T.CylinderGeometry(0.115, 0.108, 0.09, 12, 1), '#9A3A2A', at(px, py, -0.26, PI / 2, 0, 0));   /* taiko barrel */
+        for(const sz of [-1, 1]){ const z = -0.26 + sz * 0.046; E(b, at, '#EEE2C4', [px, py, z], [0.1, 0.1, 0.008], 0, SPH.lo); if(sz > 0){ b.add(new T.TorusGeometry(0.104, 0.012, 3, 12), '#3A2A24', at(px, py, z));   /* black rim */
+            b.add(new T.TorusGeometry(0.045, 0.01, 3, 8), RED, at(px, py, z + 0.006)); } } } });   /* cream head + red tomoe ring */
+    const names = ['body', 'head', 'armL', 'armR', 'ring'];
+    const act = (g, name, t) => { t = t || 0; const s = Math.sin;
+      if(name === 'drum'){ const T0 = 0.5, u = (t % T0) / T0, L = Math.floor(t / T0) % 2 === 0, k = u < 0.6 ? s(Math.PI * u / 0.6 * 0.5) : 1 - (u - 0.6) / 0.4 * 0.3, hit = u < 0.08;   /* wind up, swing out to the side drum */
+        const up = 1 - k, sw = (a) => [-0.4 - 1.6 * a, 0, 0];
+        rigPose(g, names, {}, {armL: L ? [-0.6 - 1.4 * up, 0.2, -0.9 - 0.6 * up] : [-0.2, 0, -0.2], armR: !L ? [-0.6 - 1.4 * up, -0.2, 0.9 + 0.6 * up] : [-0.2, 0, 0.2], head: [0.1, L ? -0.2 : 0.2, 0], body: [0, L ? 0.08 : -0.08, 0], ring: [0, 0, s(t * 12) * 0.01]}); return {beat: hit}; }
+      if(name === 'cheer'){ const k = 0.5 + 0.5 * s(t * 4); rigPose(g, names, {y: Math.max(0, s(t * 4)) * 0.03}, {armL: [-2.4 - 0.3 * k, 0, -0.35], armR: [-2.4 - 0.3 * k, 0, 0.35], head: [-0.2, 0, 0]}); return {}; }
+      rigPose(g, names, {y: s(t * 1.6) * 0.004}, {head: [s(t * 0.5) * 0.04, s(t * 0.3) * 0.3, 0], armL: [-0.15, 0, -0.1 + s(t * 1.6) * 0.02], armR: [-0.15, 0, 0.1 - s(t * 1.6) * 0.02], ring: [0, 0, s(t * 0.4) * 0.05]}); return {}; };   /* idle: breathing, the ring turns a little */
+    return {len: 0.6, look: 3.4, eye: [0, 1.53, 0.17], head: [0, 1.36, 0.02], ring: {at: [0, 1.15, -0.26], r: 0.66, drums: 8}, parts: names, acts: ['idle', 'drum', 'cheer'], act, rest: g => act(g, 'idle', 0)}; });
+
+  /* ---------- 🐒🐦🦅 3d-il2d Island 2 wild visitors (🧳 av-farm6p §5 + §9 + §10 · concepts = 🌿 Avateer Farm Lore Island 2: the gardens wake, so the wildlife comes back) ----------
+     NOT friends, wild neighbours: the snow monkeys soak in the Snow Onsen (look only, the calm page) · the bush warbler sings in the cherries at dawn (the spring bird) ·
+     the black kite circles the harbour and snatches an onigiri left out (the mottainai lesson, Mame gets a fright) · same rig pattern as Petalfox (rigPart / rigPose, info.act / rest) */
+  const META5 = (name, tags, size, story, max) => ({solid: false, kind: 'hero', max, name, tags: tags + ' wild animal island2 cherry', size, story, by: '🧳 av-farm6p → 3dkit 3d-il2d'});
+
+  /* 🐒 SNOW MONKEY — a Japanese macaque (ニホンザル, Macaca fuscata) at true size, sitting: thick shaggy winter coat, a fluffy hood round a bare RED face (pale-pink eyelid band),
+     brown eyes, cheek ruffs, small red ears half in the fur, a short stubby tail, dark grey-pink hands + feet · {who: 'old' | 'mama' | 'young' | 'baby'} = the onsen family
+     (old = big silver-grey · mama = warm grey-brown · young = tan · baby = small, dark brown, big head, pink face) · {snow: true} = snow caps on head + shoulders ·
+     rigged: body (pivot in the hips) · head (lids = child, shown for closed eyes) · armL armR (shoulders) · acts idle (look round, blink, scratch) | soak (eyes shut, head back, slow breaths;
+     info.soak = the water line on the body: put the monkey at y = water − soak) | groom (both hands pick through a friend's fur in front, beat on each pick; info.groom = where the friend's back goes) */
+  P.add('cr-snowmonkey1', META5('snow monkey ニホンザル {who old|mama|young|baby, snow} (rigged, act idle|soak|groom)', 'monkey macaque snow onsen soak groom rigged', [0.31, 0.43, 0.53], 'soaks in the Snow Onsen, look only', 4000), x => {
+    const who = ['old', 'mama', 'young', 'baby'].includes(x.o.who) ? x.o.who : 'mama', s = {old: 1.1, mama: 1, young: 0.84, baby: 0.5}[who], hk = who === 'baby' ? 1.34 : 1, snow = !!x.o.snow;
+    const F = {old: ['#A6A296', '#8A857A', '#C8C4B8'], mama: ['#A08C74', '#83705C', '#C4B49C'], young: ['#A8885E', '#8A6E4C', '#CAB088'], baby: ['#7C644E', '#62503E', '#A2896E']}[who];
+    const FUR = C(F[0]), DK = C(F[1]), LT = C(F[2]), RED = C(who === 'baby' ? '#D6948A' : '#C45C54'), RED2 = C(who === 'baby' ? '#E2AEA4' : '#D88A80'), HN = '#6A5650', SNOW = '#E2E6EA', c = new T.Color();
+    const A = v => [v[0] * s, v[1] * s, v[2] * s], R = r => r.map(n => n * s), NK = A([0, 0.37, 0]);
+    const Hh = v => [v[0] * s * hk, NK[1] + (v[1] - 0.37) * s * hk, v[2] * s * hk], RH = r => r.map(n => n * s * hk);   /* head pieces grow round the neck (baby = big head) */
+    const fur = (px, py, pz, nx, ny, nz) => { c.copy(FUR); if(ny > 0.55) c.lerp(DK, 0.3); if(nz > 0.45 && Math.abs(nx) < 0.55 && py < 0.33 * s) c.lerp(LT, 0.55);
+      const h = hs(Math.round(px / s * 90), Math.round(py / s * 90), Math.round(pz / s * 90)); if(h > 0.82) c.lerp(LT, 0.35); else if(h < 0.12) c.lerp(DK, 0.4); return c; };   /* shaggy: light + dark tufts */
+    /* body: round rump on the ground, a thick coat, a shoulder ruff, shaggy tufts down the back, knees up, feet flat in front, a stub tail */
+    rigPart(x, 'body', A([0, 0.12, -0.02]), (b, at) => {
+      E(b, at, fur, A([0, 0.09, -0.04]), R([0.12, 0.09, 0.11]), 0, SPH.md);
+      E(b, at, fur, A([0, 0.24, -0.015]), R([0.112, 0.15, 0.098]), [0.12, 0, 0], SPH.md);
+      E(b, at, fur, A([0, 0.335, -0.012]), R([0.126, 0.066, 0.1]), 0, SPH.md);
+      for(let i = 0; i < 10; i++){ const a = PI * (0.62 + 0.76 * i / 9), y = 0.16 + (i % 3) * 0.065; E(b, at, fur, A([Math.sin(a) * 0.1, y, Math.cos(a) * 0.085 - 0.02]), R([0.032, 0.05, 0.026]), [0.35, a, 0], SPH.lo); }
+      E(b, at, RED.getStyle(), A([0, 0.05, -0.138]), R([0.045, 0.03, 0.016]), 0, SPH.lo);   /* the red sit-pad */
+      E(b, at, fur, A([0, 0.055, -0.17]), R([0.022, 0.02, 0.045]), [0.6, 0, 0], SPH.lo);   /* short stub tail */
+      for(const sd of [-1, 1]){ LO(b, at, [[...A([sd * 0.07, 0.08, -0.01]), 0.048 * s, 0.048 * s], [...A([sd * 0.1, 0.175, 0.11]), 0.034 * s, 0.034 * s], [...A([sd * 0.075, 0.035, 0.135]), 0.024 * s, 0.024 * s]], 9, fur, 4);
+        E(b, at, HN, A([sd * 0.072, 0.016, 0.18]), R([0.024, 0.016, 0.055]), 0, SPH.lo);
+        if(snow) E(b, at, SNOW, A([sd * 0.07, 0.385, -0.03]), R([0.05, 0.016, 0.05]), [0, 0, sd * -0.3], SPH.lo); } });
+    /* head: fur hood + crown cap, cheek + chin ruffs, the bare red face, brow, muzzle, brown eyes, small ears */
+    const head = rigPart(x, 'head', NK, (b, at) => {
+      E(b, at, (px, py, pz, nx, ny, nz) => { fur(px, py, pz, nx, ny, nz); if(ny > 0.3) c.lerp(DK, 0.25); return c; }, Hh([0, 0.44, 0.025]), RH([0.074, 0.072, 0.07]), 0, SPH.hi);
+      E(b, at, fur, Hh([0, 0.494, 0.004]), RH([0.058, 0.03, 0.058]), 0, SPH.md);
+      for(const sd of [-1, 1]) E(b, at, (px, py, pz, nx, ny, nz) => c.copy(LT).lerp(FUR, hs(Math.round(px * 200), Math.round(py * 200), 1) > 0.7 ? 0.4 : 0), Hh([sd * 0.052, 0.418, 0.045]), RH([0.034, 0.05, 0.036]), [0, sd * 0.4, sd * 0.3], SPH.lo);
+      E(b, at, LT.getStyle(), Hh([0, 0.39, 0.058]), RH([0.045, 0.024, 0.03]), 0, SPH.lo);
+      const eyeY = Hh([0, 0.447, 0])[1];
+      E(b, at, (px, py) => c.copy(RED).lerp(RED2, py > eyeY - 0.004 * s && py < eyeY + 0.012 * s ? 0.55 : 0), Hh([0, 0.437, 0.082]), RH([0.05, 0.055, 0.03]), 0, SPH.md);   /* red face, pale-pink eyelid band */
+      E(b, at, RED.getStyle(), Hh([0, 0.462, 0.1]), RH([0.042, 0.012, 0.016]), 0, SPH.lo);
+      E(b, at, RED.getStyle(), Hh([0, 0.41, 0.104]), RH([0.03, 0.022, 0.022]), 0, SPH.md);
+      E(b, at, '#7A3A34', Hh([0, 0.418, 0.125]), RH([0.009, 0.004, 0.003]), 0, SPH.lo); E(b, at, '#7A3A34', Hh([0, 0.398, 0.123]), RH([0.016, 0.0025, 0.003]), 0, SPH.lo);   /* nostrils · mouth */
+      for(const sd of [-1, 1]){ E(b, at, '#3A2418', Hh([sd * 0.019, 0.446, 0.104]), RH([0.0095, 0.009, 0.005]), 0, SPH.lo); E(b, at, '#ECE4D8', Hh([sd * 0.016, 0.45, 0.108]), RH([0.0026, 0.0026, 0.0015]), 0, SPH.lo);
+        E(b, at, '#B87A6E', Hh([sd * 0.071, 0.45, 0.03]), RH([0.011, 0.018, 0.012]), 0, SPH.lo); }
+      if(snow) E(b, at, SNOW, Hh([0, 0.51, 0.0]), RH([0.05, 0.02, 0.048]), 0, SPH.lo); });
+    const lids = rigPart(x, 'lids', NK, (b, at) => { for(const sd of [-1, 1]) E(b, at, RED2.getStyle(), Hh([sd * 0.019, 0.447, 0.106]), RH([0.0112, 0.0102, 0.0062]), 0, SPH.lo); }, head);
+    lids.visible = false; lids.userData.noFoot = true;
+    /* arms: long coat sleeves of fur, hands resting on the knees */
+    for(const sd of [-1, 1]) rigPart(x, sd > 0 ? 'armR' : 'armL', A([sd * 0.1, 0.33, 0]), (b, at) => {
+      LO(b, at, [[...A([sd * 0.1, 0.33, 0]), 0.036 * s, 0.036 * s], [...A([sd * 0.132, 0.22, 0.06]), 0.027 * s, 0.027 * s], [...A([sd * 0.1, 0.205, 0.15]), 0.019 * s, 0.019 * s]], 9, fur, 4);
+      E(b, at, HN, A([sd * 0.1, 0.2, 0.158]), R([0.02, 0.02, 0.028]), 0, SPH.lo); });
+    const names = ['body', 'head', 'armL', 'armR'], CC = A([0, 0.15, 0]);
+    const act = (g, name, t) => { t = t || 0; const sn = Math.sin, sm1 = v => v * v * (3 - 2 * v), L = g.getObjectByName('lids');
+      if(name === 'soak'){ if(L) L.visible = true; const br = sn(t * 0.9) * 0.015;   /* eyes shut, head tipped back, slow breaths, arms float loose */
+        rigPose(g, names, {c: CC}, {head: [-0.24 + sn(t * 0.5) * 0.03, sn(t * 0.17) * 0.12, sn(t * 0.23) * 0.1], body: [-0.06 + br, 0, 0], armL: [0.18 + br, 0, 0.1], armR: [0.18 + br, 0, -0.1]}); return {}; }
+      if(L) L.visible = name === 'idle' && fr(t / 3.7) > 0.5 && fr(t / 3.7) < 0.535;   /* idle blink */
+      if(name === 'groom'){ const u = (t % 0.9) / 0.9, pk = Math.sin(u * TAU) * 0.13;   /* both hands part the friend's fur, the right one picks */
+        rigPose(g, names, {c: CC}, {body: [0.16, 0, 0], head: [0.3, sn(t * 0.4) * 0.12, 0], armR: [-0.72 - pk, 0, -0.12], armL: [-0.6 + pk * 0.3, 0, 0.1]}); return {beat: u >= 0.5 && u < 0.54}; }
+      const sc = Math.max(0, sn(t * 0.45) - 0.82) * 5.5, k = sm1(Math.min(1, sc));   /* idle: look round, breathe, now and then a scratch of the shoulder */
+      rigPose(g, names, {c: CC}, {head: [sn(t * 0.7) * 0.06, sn(t * 0.31) * 0.5, sn(t * 0.5) * 0.05], body: [sn(t * 2) * 0.012, 0, 0], armL: [-1.4 * k, 0, 0.5 * k + sn(t * 18) * 0.06 * k]}); return {}; };
+    return {len: +(0.5 * s).toFixed(3), look: +(1.1 * s + 0.4).toFixed(2), eye: Hh([0, 0.446, 0.104]), head: NK, who, snow, soak: +(0.24 * s).toFixed(3), groom: A([0, 0.28, 0.27]), parts: names, acts: ['idle', 'soak', 'groom'], act, rest: g => act(g, 'idle', 0)}; });
+
+  /* 🐦 UGUISU — the Japanese bush warbler (ウグイス, Horornis diphone), the spring bird that is heard before it is seen: small (15 cm), plain olive-brown above (uguisu-iro),
+     warmer rufous-brown wings + a long rounded tail, pale grey-buff below with buff flanks, a pale buff eyebrow over a dark eye-line, a thin dark bill (pale below), pink legs ·
+     origin = the perch grip, front +z · {lod: 'far'} = a tiny speck · rigged: body · head (jaw = child, opens to sing) · tail · acts idle (quick head turns, tail flicks) |
+     sing (head up, bill open: hoo — ho · ke · kyo; returns {beat, note} on each note, info.song = the note times) | hop */
+  const SONG = [['hoo', 0.3, 1.3, 0.5], ['ho', 1.55, 1.68, 0.6], ['ke', 1.78, 1.9, 0.6], ['kyo', 2.0, 2.35, 0.9]], SONGT = 3.4;
+  P.add('cr-warbler1', META5('bush warbler ウグイス {lod far} (rigged, act idle|sing|hop)', 'warbler uguisu bird song spring hokekyo rigged', [0.05, 0.17, 0.09], 'heard before seen: ho-hokekyo', 2500), x => {
+    const c = new T.Color(), OL = C('#7E7650'), OL2 = C('#665E40'), RU = C('#8C7448'), RU2 = C('#6E5A38'), BU = C('#D0CAB4'), FL = C('#C2B28C'), SUP = '#D6CEA6', LINE = '#4A4232', LEG = '#C49C88';
+    if(x.o.lod === 'far'){ x.b.add(SPH.lo, '#7E7650', x.M(0, 0.045, 0, -0.45, 0, 0, 0.024, 0.026, 0.045)); x.b.add(SPH.lo, '#7E7650', x.M(0, 0.074, 0.034, 0, 0, 0, 0.017, 0.017, 0.019));
+      x.b.add(SPH.lo, '#8C7448', x.M(0, 0.025, -0.065, 0.35, 0, 0, 0.012, 0.004, 0.035)); x.b.add(G.box, LEG, x.M(0, 0.012, 0.004, 0, 0, 0, 0.012, 0.024, 0.004)); return {len: 0.15, look: 0.6, eye: [0, 0.075, 0.04], lod: 'far'}; }
+    const plum = (px, py, pz, nx, ny, nz) => { c.copy(OL); if(ny < -0.1 || (nz > 0.55 && ny < 0.3)) c.copy(BU).lerp(FL, Math.abs(nx) > 0.45 ? 0.6 : 0.12); else if(ny > 0.5) c.lerp(OL2, 0.25);
+      if(hs(Math.round(px * 900), Math.round(py * 900), Math.round(pz * 900)) > 0.86) c.lerp(OL2, 0.3); return c; };
+    rigPart(x, 'body', [0, 0.04, 0], (b, at) => {
+      E(b, at, plum, [0, 0.046, 0.002], [0.023, 0.025, 0.044], [-0.45, 0, 0], SPH.hi);
+      for(const sd of [-1, 1]){ E(b, at, (px, py, pz) => { c.copy(RU); if(fr(pz * 110) < 0.2) c.lerp(RU2, 0.55); return c; }, [sd * 0.0185, 0.053, -0.012], [0.0075, 0.015, 0.033], [-0.45, sd * 0.1, 0], SPH.md);   /* folded wing, feather lines */
+        LO(b, at, [[sd * 0.007, 0.03, 0.004, 0.003, 0.003], [sd * 0.008, 0.003, 0.006, 0.0022, 0.0022]], 5, LEG);
+        E(b, at, LEG, [sd * 0.008, 0.0016, 0.013], [0.0016, 0.0016, 0.008], 0, SPH.lo); E(b, at, LEG, [sd * 0.008, 0.0016, 0.0], [0.0016, 0.0016, 0.006], 0, SPH.lo); }
+      E(b, at, BU.getStyle(), [0, 0.03, -0.034], [0.012, 0.01, 0.02], [0.3, 0, 0], SPH.lo); });   /* pale under-tail */
+    const head = rigPart(x, 'head', [0, 0.064, 0.024], (b, at) => {
+      E(b, at, (px, py, pz, nx, ny, nz) => { plum(px, py, pz, nx, ny, nz); if(ny < -0.35 && nz > -0.2) c.copy(BU); return c; }, [0, 0.074, 0.034], [0.0165, 0.0165, 0.0185], 0, SPH.hi);
+      for(const sd of [-1, 1]){ E(b, at, SUP, [sd * 0.0118, 0.0795, 0.039], [0.0035, 0.0026, 0.0125], [0, sd * 0.35, 0], SPH.lo); E(b, at, LINE, [sd * 0.0128, 0.0745, 0.039], [0.0028, 0.0022, 0.012], [0, sd * 0.35, 0], SPH.lo);
+        E(b, at, '#1E1814', [sd * 0.0142, 0.0752, 0.0405], [0.0035, 0.0035, 0.0028], 0, SPH.lo); E(b, at, '#ECE6D8', [sd * 0.0154, 0.0764, 0.0428], [0.001, 0.001, 0.0008], 0, SPH.lo); }
+      LO(b, at, [[0, 0.0746, 0.0495, 0.0042, 0.0032], [0, 0.0739, 0.058, 0.0026, 0.002], [0, 0.0732, 0.066, 0.0006, 0.0006]], 6, '#4E4034'); });
+    rigPart(x, 'jaw', [0, 0.072, 0.049], (b, at) => LO(b, at, [[0, 0.0719, 0.049, 0.0038, 0.0018], [0, 0.0716, 0.058, 0.0022, 0.0012], [0, 0.0716, 0.0645, 0.0005, 0.0005]], 6, '#B89A80'), head);
+    rigPart(x, 'tail', [0, 0.035, -0.03], (b, at) => LO(b, at, [[0, 0.036, -0.03, 0.006, 0.003], [0, 0.029, -0.05, 0.011, 0.003], [0, 0.021, -0.075, 0.013, 0.0028], [0, 0.015, -0.095, 0.012, 0.0025], [0, 0.013, -0.1, 0.0005, 0.0005]], 8,
+      (px, py, pz) => c.copy(RU).lerp(RU2, pz < -0.08 ? 0.4 : 0)));
+    const names = ['body', 'head', 'jaw', 'tail'];
+    const act = (g, name, t) => { t = t || 0; const sn = Math.sin;
+      if(name === 'sing'){ const u = t % SONGT, on = u > 0.15 && u < 2.55 ? Math.min(1, (u - 0.15) / 0.15, (2.55 - u) / 0.15) : 0; let open = 0, beat = false, note = null;
+        for(const [n, a, z, k] of SONG){ if(u >= a && u < z){ open = k * Math.min(1, (u - a) / 0.05, (z - u) / 0.05); note = n; if(u < a + 0.04) beat = true; } }
+        rigPose(g, names, {c: [0, 0.04, 0]}, {body: [-0.15 * on, 0, 0], head: [-0.45 * on - open * 0.1, 0, 0], jaw: [open * 0.55, 0, 0], tail: [0.25 * on, 0, 0]}); return {beat, note}; }
+      if(name === 'hop'){ const u = (t % 0.6) / 0.6, h = u < 0.5 ? sn(PI * u / 0.5) * 0.025 : 0; rigPose(g, names, {y: h, c: [0, 0.04, 0]}, {tail: [h * 14, 0, 0], head: [-h * 6, 0, 0]}); return {beat: u < 0.05}; }
+      const ang = [0, 0.55, -0.4, 0.2, -0.65, 0.35][Math.floor(t / 0.7) % 6], f = Math.max(0, sn(t * 2.3) - 0.85) * 6;   /* idle: quick head turns (a shy bush bird), tail flicks */
+      rigPose(g, names, {c: [0, 0.04, 0]}, {head: [0, ang, 0], tail: [f * 0.45, 0, 0]}); return {}; };
+    return {len: 0.166, look: 0.55, eye: [0, 0.0752, 0.0405], head: [0, 0.064, 0.024], perch: [0, 0, 0], song: {T: SONGT, notes: SONG.map(n => ({n: n[0], at: n[1], end: n[2]}))}, parts: names, acts: ['idle', 'sing', 'hop'], act, rest: g => act(g, 'idle', 0)}; });
+
+  /* 🦅 TOBI — the black kite (トビ, Milvus migrans lineatus), the harbour's circling bird (pii-hyoroo): dark brown with a pale streaked head, a dark mask behind the eye, brown eyes,
+     a yellow cere + dark hooked bill, a pale bar on the upper wing, PALE WINDOWS under the wing-hand (how you know it from below), the shallow FORKED tail, yellow feet ·
+     origin = the perch grip, upright, front +z (tail hangs below y 0 like the hornbill) · wingspan 1.6 m · {fly: true} = rests in the soar pose · {holding: true} = an onigiri in its talons ·
+     {lod: 'far'} = a soaring silhouette · rigged: body · head · tail · feet (onigiri = child) · fold (wings folded down the back, perched) · wingL wingR (+ handL handR) spread, built level
+     in the flight frame · acts idle (perched, looks round) | soar (body level, wings flat, tail twists to steer) | swoop (stoop → flare, talons forward, grab = beat → climb flapping with the onigiri;
+     the game moves the bird along its path, info.swoop = the timing) */
+  P.add('cr-kite1', META5('black kite トビ {fly, holding, lod far} (rigged, act idle|soar|swoop)', 'kite tobi bird raptor soar swoop onigiri rigged', [0.22, 0.4, 0.63], 'snatches an onigiri left out (mottainai)', 3000), x => {
+    const c = new T.Color(), BR = C('#5E4836'), BR2 = C('#46362A'), PL = C('#8E7458'), STR = C('#A88E70'), DKP = C('#2E2621'), WIN = C('#BCB09A'), YEL = '#D2AE5A', CLAW = '#2A2420';
+    const fly = !!x.o.fly, holding = !!x.o.holding, PF = 1.107, CC = [0, 0.27, 0];   /* PF = the pitch that lays the upright body level (axis 0, .894, .447 → +z) */
+    if(x.o.lod === 'far'){ const b = x.b; b.add(SPH.lo, '#5E4836', x.M(0, 0.06, 0, 0, 0, 0, 0.07, 0.06, 0.24)); b.add(SPH.lo, '#9A8266', x.M(0, 0.075, 0.24, 0, 0, 0, 0.045, 0.04, 0.05));
+      for(const sd of [-1, 1]){ b.add(G.box, '#5E4836', x.M(sd * 0.42, 0.065, -0.04, 0, sd * 0.1, sd * 0.06, 0.74, 0.016, 0.24)); }
+      b.add(G.box, '#4A3A2C', x.M(0, 0.055, -0.33, 0, 0, 0, 0.12, 0.012, 0.22)); return {len: 0.6, look: 4, eye: [0, 0.08, 0.27], lod: 'far', wingspan: 1.6, fly: true}; }
+    const plum = (px, py, pz, nx, ny, nz) => { c.copy(BR); if(nz > 0.25) { c.lerp(PL, 0.45); if(fr(px * 37 + hs(Math.round(py * 40), 1, 2) * 0.6) < 0.3) c.lerp(BR2, 0.5); } else if(hs(Math.round(px * 60), Math.round(py * 60), Math.round(pz * 60)) > 0.8) c.lerp(BR2, 0.4); return c; };
+    const part = (name, piv, fill, parent) => { const m = rigPart(x, name, piv, fill, parent); if(!parent) m.userData.top = true; return m; };
+    const body = part('body', [0, 0.2, 0], (b, at) => {
+      LO(b, at, [[0, 0.12, -0.1, 0.045, 0.035], [0, 0.18, -0.065, 0.08, 0.075], [0, 0.27, -0.01, 0.092, 0.088], [0, 0.35, 0.03, 0.078, 0.072], [0, 0.405, 0.055, 0.05, 0.048]], 12, plum, 3); });
+    const fold = part('fold', [0, 0.36, 0.02], (b, at) => { for(const sd of [-1, 1]) b.paintV(lof(smR([[sd * 0.078, 0.38, 0.03, 0.03, 0.02], [sd * 0.09, 0.3, -0.01, 0.058, 0.022], [sd * 0.084, 0.19, -0.075, 0.052, 0.016], [sd * 0.066, 0.07, -0.14, 0.036, 0.012], [sd * 0.05, -0.04, -0.19, 0.006, 0.006]], 3), 8, {up: [sd, 0, 0]}),
+      (px, py, pz, nx, ny, nz) => { c.copy(py > 0.25 ? BR : DKP); if(py > 0.25 && py < 0.33 && nx * sd > 0) c.lerp(PL, 0.5); if(py < 0.25 && fr(pz * 40) < 0.15) c.lerp(BR, 0.4); return c; }, at(0, 0, 0)); });   /* folded wings: coverts with the pale bar, dark primaries crossing the tail */
+    const tail = part('tail', [0, 0.12, -0.1], (b, at) => { const L = 0.27, sh = new T.Shape(); sh.moveTo(-0.035, 0); sh.lineTo(0.035, 0); sh.lineTo(0.068, L * 0.8); sh.lineTo(0.07, L); sh.lineTo(0, L - 0.06); sh.lineTo(-0.07, L); sh.lineTo(-0.068, L * 0.8); sh.closePath();
+      const gg = new T.ExtrudeGeometry(sh, {depth: 0.012, bevelEnabled: false}); gg.translate(0, 0, -0.006);
+      const D = V(0, -0.894, -0.447), X = V(1, 0, 0), Z = new T.Vector3().crossVectors(X, D);
+      b.paintV(gg, (px, py, pz) => { const v = (py - 0.12) * -0.894 + (pz + 0.1) * -0.447; return c.copy(BR).lerp(BR2, fr(v * 22) < 0.3 ? 0.6 : 0); }, at(0, 0.12, -0.1).multiply(new T.Matrix4().makeBasis(X, D, Z))); });   /* the shallow forked tail, faint bars */
+    const head = part('head', [0, 0.41, 0.06], (b, at) => {
+      E(b, at, (px, py, pz, nx, ny, nz) => { c.copy(STR); if(fr(px * 70 + py * 9) < 0.28) c.lerp(BR, 0.55); if(ny > 0.5) c.lerp(BR, 0.25); return c; }, [0, 0.455, 0.08], [0.048, 0.046, 0.056], 0, SPH.md);
+      for(const sd of [-1, 1]){ E(b, at, BR2.getStyle(), [sd * 0.031, 0.452, 0.072], [0.02, 0.014, 0.03], [0, sd * 0.3, 0], SPH.lo);   /* dark mask behind the eye */
+        E(b, at, BR.getStyle(), [sd * 0.025, 0.476, 0.104], [0.018, 0.008, 0.02], [0.2, sd * 0.3, 0], SPH.lo);   /* brow ridge */
+        E(b, at, '#3A2416', [sd * 0.031, 0.466, 0.105], [0.0085, 0.0085, 0.006], [0, sd * 0.5, 0], SPH.lo); E(b, at, '#E8E0D2', [sd * 0.031, 0.469, 0.111], [0.0022, 0.0022, 0.0014], 0, SPH.lo); }
+      E(b, at, YEL, [0, 0.462, 0.125], [0.017, 0.014, 0.014], 0, SPH.lo);   /* cere */
+      LO(b, at, [[0, 0.46, 0.128, 0.013, 0.013], [0, 0.457, 0.15, 0.009, 0.01], [0, 0.448, 0.167, 0.005, 0.006], [0, 0.434, 0.17, 0.0015, 0.0015]], 6, '#2E2A28', 3); });   /* hooked bill */
+    const feet = part('feet', [0, 0.15, 0], (b, at) => { for(const sd of [-1, 1]){ E(b, at, plum, [sd * 0.04, 0.12, 0.0], [0.032, 0.05, 0.035], 0, SPH.lo);   /* feathered thighs */
+      LO(b, at, [[sd * 0.035, 0.085, 0.01, 0.008, 0.008], [sd * 0.035, 0.012, 0.02, 0.007, 0.007]], 6, YEL);
+      for(const a of [-0.45, 0, 0.45, PI]){ const L = a === PI ? 0.028 : 0.045, e = [sd * 0.035 + Math.sin(a) * L, 0.006, 0.02 + Math.cos(a) * L]; LO(b, at, [[sd * 0.035, 0.01, 0.02, 0.006, 0.006], [e[0], e[1], e[2], 0.004, 0.004]], 5, YEL); b.add(G.ico0, CLAW, at(e[0], e[1], e[2], 0, a, 0, 0.008, 0.01, 0.012)); } } });
+    const oni = part('onigiri', [0, 0.15, 0], (b, at) => { const og = new T.CylinderGeometry(0.052, 0.052, 0.036, 3, 1); b.paintV(og, (px, py) => c.set(py < 0.034 ? '#2A3228' : '#ECE6D6'), at(0, 0.052, 0.07, PI / 2, 0, 0)); }, feet);   /* a rice-ball triangle, nori wrap below */
+    oni.visible = holding;
+    /* spread wings: built LEVEL in the flight frame (x out, y up, z forward, origin = between the shoulders) under a holder turned back by −PF, so whole pitch PF lays them flat */
+    const hold = new T.Object3D(); hold.position.set(0, 0.17, 0.02); hold.quaternion.setFromAxisAngle(V(1, 0, 0), -PF); hold.userData.piv = [0, 0, 0]; body.add(hold);
+    const wingCol = (px, py, pz, nx, ny, nz) => { const ax = Math.abs(px); if(ny >= 0){ c.copy(BR); if(pz > -0.06 && ax > 0.14 && ax < 0.42) c.lerp(PL, 0.45); } else c.copy(BR2);
+      if(pz < -0.15 && fr(ax * 28) < 0.2) c.lerp(DKP, 0.5); return c; };
+    for(const sd of [-1, 1]){ const n = sd > 0 ? 'R' : 'L', ry = a => sd > 0 ? -a : a;
+      const w = rigPart(x, 'wing' + n, [sd * 0.05, 0, 0], (b, at) => b.paintV(lof(smR([[sd * 0.04, 0, -0.04, 0.13, 0.026], [sd * 0.2, 0.005, -0.07, 0.15, 0.016], [sd * 0.34, 0.01, -0.085, 0.14, 0.012], [sd * 0.44, 0.012, -0.08, 0.11, 0.01]], 2), 8), wingCol, at(0, 0, 0)), hold);
+      const h = rigPart(x, 'hand' + n, [sd * 0.43, 0.012, -0.08], (b, at) => {
+        b.paintV(lof([[sd * 0.42, 0.012, -0.08, 0.11, 0.01], [sd * 0.53, 0.014, -0.095, 0.1, 0.008], [sd * 0.61, 0.015, -0.105, 0.07, 0.006]], 8), (px, py, pz, nx, ny) => c.copy(ny < 0 ? WIN : DKP).lerp(BR2, ny < 0 && pz < -0.15 ? 0.4 : 0), at(0, 0, 0));   /* the pale window under the hand */
+        for(let i = 0; i < 5; i++){ const a = -0.05 - i * 0.17, L = 0.22 - i * 0.025, b0 = [sd * 0.6, 0.015, -0.06 - i * 0.03];
+          E(b, at, (px, py, pz, nx, ny) => { const d = Math.hypot(px - b0[0], pz - b0[2]); return c.copy(DKP).lerp(WIN, ny < 0 && d < L * 0.4 ? 0.6 : 0); }, [b0[0] + sd * Math.cos(a) * L / 2, b0[1], b0[2] + Math.sin(a) * L / 2], [L / 2, 0.005, 0.022], [0, ry(a), 0], SPH.lo); } }, w);   /* five fingered primaries */
+      w.userData.noFoot = h.userData.noFoot = true; }
+    const names = ['body', 'head', 'tail', 'feet', 'fold', 'wingL', 'wingR', 'handL', 'handR'];
+    /* pose (rigPose's maths, but top-level = userData.top so it also works before the group exists) */
+    const pose = (get, whole, loc) => { whole = whole || {}; loc = loc || {}; const cc = whole.c || CC; QW.setFromEuler(EU.set(whole.pitch || 0, 0, 0));
+      for(const n of names){ const m = get(n); if(!m) continue; const r = loc[n] || [0, 0, 0]; QL.setFromEuler(EU.set(r[0], r[1], r[2]));
+        if(m.userData.top){ VW.copy(m.userData.rest.p).sub(V(cc[0], cc[1], cc[2])).applyQuaternion(QW).add(V(cc[0], cc[1] + (whole.y || 0), cc[2])); m.position.copy(VW); m.quaternion.copy(QW).multiply(QL); }
+        else { m.position.copy(m.userData.rest.p); m.quaternion.copy(QL); } } };
+    const vis = (get, flying) => { get('fold').visible = !flying; for(const n of ['wingL', 'wingR']) get(n).visible = flying; };
+    const W = (flap, sweep, hand, tw) => ({wingR: [0, sweep, flap + (tw || 0)], wingL: [0, -sweep, -flap + (tw || 0)], handR: [0, hand, 0], handL: [0, -hand, 0]});   /* flight frame: flap = up about z, sweep = back about y */
+    const act0 = (get, name, t) => { t = t || 0; const sn = Math.sin, sm1 = v => v * v * (3 - 2 * v), O = get('onigiri');
+      if(name === 'soar'){ vis(get, true); const tw = sn(t * 0.5); if(O) O.visible = holding;
+        pose(get, {pitch: PF}, Object.assign(W(0.1 + sn(t * 0.6) * 0.04, 0.05, 0.06, tw * 0.06), {head: [-PF + 0.35, sn(t * 0.45) * 0.4, 0], tail: [0, tw * 0.25, tw * 0.15], feet: [0.5, 0, 0]})); return {}; }
+      if(name === 'swoop'){ vis(get, true); const T0 = 2.6, u = (t % T0) / T0; if(O) O.visible = holding || u >= 0.5;
+        if(u < 0.38){ const k = sm1(u / 0.38); pose(get, {pitch: PF + 0.5 * k}, Object.assign(W(0.1 - 0.2 * k, 0.55 * k, 0.75 * k), {head: [-PF + 0.35 - 0.3 * k, 0, 0], feet: [0.5, 0, 0]})); return {}; }   /* stoop: wings swept back, nose down */
+        if(u < 0.55){ const k = sm1((u - 0.38) / 0.17); pose(get, {pitch: PF + 0.5 - 1.1 * k}, Object.assign(W(-0.1 + 0.65 * k, 0.55 * (1 - k) - 0.25 * k, 0.75 * (1 - k)), {head: [-PF + 0.05 + 0.4 * k, 0, 0], feet: [0.5 - 2.1 * k, 0, 0], tail: [0, 0, 0]}));
+          return {beat: u >= 0.5 && u < 0.53, grab: u >= 0.5 && u < 0.53}; }   /* flare: wings up + forward, talons thrown forward → grab */
+        const k = (u - 0.55) / 0.45, fl = sn(k * 3 * TAU); pose(get, {pitch: PF - 0.35 * (1 - sm1(k))}, Object.assign(W(0.25 + 0.55 * fl, 0.1 - 0.1 * fl, 0.2 - 0.25 * fl), {head: [-PF + 0.45, 0, 0], feet: [-1.6 + 2.1 * sm1(k), 0, 0]})); return {}; }   /* climb away flapping */
+      vis(get, false); if(O) O.visible = holding;   /* idle: perched upright, raptor head turns, tail settles */
+      pose(get, {}, {head: [sn(t * 0.8) * 0.06, sn(t * 0.33) * 0.8, 0], tail: [0, sn(t * 0.9) * 0.05, 0]}); return {}; };
+    const map = {body, head, tail, feet, fold, onigiri: oni}; body.traverse(m => { if(m.name) map[m.name] = m; });
+    act0(n => map[n], fly ? 'soar' : 'idle', 0);   /* the made model already stands in its rest pose */
+    const act = (g, name, t) => act0(n => g.getObjectByName(n), name, t);
+    return {len: 0.6, look: 2.4, eye: [0, 0.466, 0.105], head: [0, 0.41, 0.06], perch: [0, 0, 0], grab: [0, 0.04, 0.06], wingspan: 1.64, fly, holding,
+      swoop: {T: 2.6, dive: [0, 0.38], grab: 0.5, climb: [0.55, 1]}, parts: names, acts: ['idle', 'soar', 'swoop'], act, rest: g => act(g, fly ? 'soar' : 'idle', 0)}; });
 });
 // 🗂️ FAMILY cr END

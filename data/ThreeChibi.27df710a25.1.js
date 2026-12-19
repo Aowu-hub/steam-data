@@ -545,7 +545,7 @@ Object.assign(HAIRDOS, {
 /* 💇 3d-av4: sculpted hairdos + the 🎀 fringe add-on slot = window.ThreeChibiHair (ThreeChibiHair.html, comes with every include('ThreeChibi')) — none on the page → the old hairdos only */
 const HRK = typeof window !== 'undefined' && window.ThreeChibiHair ? window.ThreeChibiHair({T, col3, SS, q: () => LGQ, strand}) : null;
 const HREDO = !!(HRK && HRK.REDO && (typeof window.CHIBI_HAIR_REDO === 'boolean' ? window.CHIBI_HAIR_REDO : HRK.REDO_ON));   /* 🔁 3d-av5: the 13 old hairdos rebuilt (held until Aowu's OK) */
-if(HRK){ Object.assign(HAIRDOS, HRK.HAIRDOS); if(HREDO) Object.assign(HAIRDOS, HRK.REDO); HRK.KEYS.forEach(k => { if(HAIR_KEYS.indexOf(k) < 0) HAIR_KEYS.push(k); }); }
+if(HRK){ Object.assign(HAIRDOS, HRK.HAIRDOS); if(HREDO) Object.assign(HAIRDOS, HRK.REDO); HRK.KEYS.forEach(k => { if(HAIR_KEYS.indexOf(k) < 0 && !HAIRDOS[k].hidden) HAIR_KEYS.push(k); }); }   /* hidden = built, off the pick list (story use / held for Aowu) */
 const FRINGES = HRK ? HRK.FRINGES : {none: {name: '— No fringe', build(){}}}, FRINGE_KEYS = Object.keys(FRINGES);
 const fringeOf = k => typeof k === 'string' && FRINGES[k] ? k : null;   /* null = the hairdo's own fringe */
 /* look → hair state (key · highlight · highlight colour · 🎀 fringe) */
@@ -564,7 +564,11 @@ function paintHair(top, H, base){ const mode = H.key === 'rainbow' ? 5 : H.hl; i
   list.forEach(o => { const P = o.geometry.attributes.position, m = M4(o); for(let i = 0; i < P.count; i++){ const y = _v.fromBufferAttribute(P, i).applyMatrix4(m).y; if(y < y0) y0 = y; if(y > y1) y1 = y; } });
   const span = Math.max(0.01, y1 - y0), mix = (c, t, arr, k) => { arr[k] = base.x + (c.x - base.x) * t; arr[k + 1] = base.y + (c.y - base.y) * t; arr[k + 2] = base.z + (c.z - base.z) * t; };
   let small = 0;
-  list.forEach(o => { const hard = mode === 1 || mode === 4 || mode === 5, tris = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, big = tris > 250;   /* big = the cap / nape (≥ 250 triangles) */
+  list.forEach(o => { const cg = o.geometry, cv = cg.attributes.cel, oc = cg.attributes.col;
+    if(mode === 5 && cv && oc){ const n = cv.count, col = new Float32Array(n * 3), bs = base.x + base.y + base.z + 1e-4;   /* 🌈 3d-av5d: one colour per curl cell, soft blend at the edges, curl shading kept */
+      for(let i = 0; i < n; i++){ const c = RB[cv.getX(i) % 6], k = Math.min(1.25, (oc.getX(i) + oc.getY(i) + oc.getZ(i)) / bs); col[i * 3] = c.x * k; col[i * 3 + 1] = c.y * k; col[i * 3 + 2] = c.z * k; }
+      cg.setAttribute('col', new T.BufferAttribute(col, 3)); return; }
+    const hard = mode === 1 || mode === 4 || mode === 5, tris = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, big = tris > 250;   /* big = the cap / nape (≥ 250 triangles) */
     if(hard && o.geometry.index) o.geometry = o.geometry.toNonIndexed();
     const g = o.geometry, P = g.attributes.position, n = P.count, col = new Float32Array(n * 3), m = M4(o), idx = big ? 0 : small++;
     if(!hard) for(let i = 0; i < n; i++){ const d = (y1 - _v.fromBufferAttribute(P, i).applyMatrix4(m).y) / span; mix(hl, mode === 2 ? SS(0.62, 0.72, d) : SS(0.3, 1.0, d), col, i * 3); }
@@ -578,7 +582,7 @@ function paintHair(top, H, base){ const mode = H.key === 'rainbow' ? 5 : H.hl; i
 /* (re)bake the hairdo on the head — called by the head slot (brim → low) and by setHair */
 function bakeHair(A){ const r = lowQ(A, () => bakeHair0(A)); if(A.tri && A.headFit && A.L) for(const sl of ['head', 'acc']) triHeadKey(A, sl, A.L[sl]); return r; }   /* 🧐 mc-2: a hat's lift follows the hairdo */
 function bakeHair0(A){ if(A.swing && A.swing.skel) A.swing.skel.dispose(); drop(A.gear.hair); const H = A.hair || (A.hair = hairOf(null)), D = HAIRDOS[H.key] || HAIRDOS.classic, low = (HEAD[A.L.head] || {}).buns === 'low' || !!(ACC[A.L.acc] || {}).low;   /* 🎧 h1c2: headphones squash the hair like a brim */
-  const t0 = performance.now(), tmp = new T.Group(), fk = H.fringe || D.fringe || null, add = mkAdd();
+  const t0 = performance.now(), tmp = new T.Group(), fk = D.noFringe ? null : H.fringe || D.fringe || null, add = mkAdd();   /* 🧐 mc-16: noFringe hairdos (shaved · wig) never take a fringe */
   CAPFR = !H.fringe; try { D.build(tmp, add, A.C, {low, fringe: fk}); } finally { CAPFR = true; }
   if(fk && FRINGES[fk]) FRINGES[fk].build(tmp, add, A.C, {low, hairdo: H.key});   /* 🎀 3d-av4 fringe add-on */
   paintHair(tmp, H, col3(A.C.hair));
@@ -793,7 +797,8 @@ const CLOTH_O = new T.ShaderMaterial({vertexShader: BAKE_OV, fragmentShader: BAK
 if(BAKE_OS && K.inkRig){ const m = CLOTH_O.clone(); m.uniforms = BAKE_OS.uniforms; K.inkRig(CLOTH_O, m); }   /* 🎯 3d-sel cloth line select twin */
 const CLOTH = {skirt: {n: 16, bones: 2, f: 2.4, d: 0.88, g: 3, max: 1.0, max2: 0.9, lift: 0.7, pad: 0.025},
   dress: {n: 16, bones: 2, f: 2.1, d: 0.88, g: 3, max: 1.0, max2: 0.9, lift: 0.7, pad: 0.025},
-  midi: {n: 16, bones: 3, f: 1.9, d: 0.88, g: 3, max: 1.0, max2: 0.8, lift: 0.6, pad: 0.025}};
+  midi: {n: 16, bones: 3, f: 1.9, d: 0.88, g: 3, max: 1.0, max2: 0.8, lift: 0.6, pad: 0.025, legs: 0.3}};
+CLOTH.dress.legs = 0.3;   /* 👖 3d-skirt1: legs = how loose the cloth sits round a leg when it follows the legs (0 = tight on the leg · 1 = as wide as the standing skirt) */
 const _cq = new T.Quaternion(), _cq2 = new T.Quaternion(), _cH = new T.Quaternion(), _cv = new T.Vector3(), _cA = new T.Vector3(), _cB = new T.Vector3(), _cd = new T.Vector3(), _cp = new T.Vector3(), _cmi = new T.Matrix4(), _cr = new T.Vector3();
 const _up = new T.Vector3(0, 1, 0), angDiff = (a, b) => { const d = Math.abs(a - b) % (Math.PI * 2); return d > Math.PI ? Math.PI * 2 - d : d; };
 /* geo (holder space = body-joint space) + ring {yP, rP, yH, rH} → skinned mesh + strand state */
@@ -802,14 +807,16 @@ function clothMesh(g, geo, ring, O){ const root = new T.Bone(), bones = [root], 
     const p0 = new T.Vector3(sn * ring.rP, ring.yP, cs * ring.rP), hem = new T.Vector3(sn * ring.rH, ring.yH, cs * ring.rH), len = hem.distanceTo(p0), dir = hem.sub(p0).normalize();
     const s = {a, p0, dir, len, seg: len / nb, n: nb, b: [], bi: [], T: [], ra: dir.clone()}; let par = root;
     for(let k = 0; k < nb; k++){ const b = new T.Bone(); if(k) b.position.copy(dir).multiplyScalar(s.seg); else b.position.copy(p0); par.add(b); s.b.push(b); s.bi.push(bones.push(b) - 1); s.T.push(new T.Vector3()); par = b; }
+    if(O.legs){ const bb = new T.Bone(); bb.position.copy(p0); root.add(bb); s.bb = bb; s.bbi = bones.push(bb) - 1; }   /* 🧷 3d-skirt2: a waistband bone per strand → on the legs the band hugs the belly / hips (it stood off them in a crouch) */
     ST.push(s); }
   const ring0 = []; for(let k = 0; k < nb; k++) ring0.push(ST[0].dir.clone().multiplyScalar(ST[0].seg * (k + 1)).add(ST[0].p0).distanceTo(ST[1].dir.clone().multiplyScalar(ST[1].seg * (k + 1)).add(ST[1].p0)));   /* 🧵 side spacing at each bone end */
   const P = geo.attributes.position, nv = P.count, si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), span = ring.yP - ring.yH;
   for(let k = 0; k < nv; k++){ const x = P.getX(k), y = P.getY(k), z = P.getZ(k), t = (ring.yP - y) / span;
-    if(t <= 0 || x * x + z * z < 1e-6){ sw[k * 4] = 1; continue; }   /* waistband (above the pivot ring) stays on the body */
+    if(t <= 0 || x * x + z * z < 1e-6){ if(O.legs && x * x + z * z >= 1e-6){ const f = ((Math.atan2(x, z) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * n, i0 = Math.floor(f) % n, fa = f - Math.floor(f); si[k * 4] = ST[i0].bbi; sw[k * 4] = 1 - fa; si[k * 4 + 1] = ST[(i0 + 1) % n].bbi; sw[k * 4 + 1] = fa; } else sw[k * 4] = 1; continue; }   /* waistband (above the pivot ring) stays on the body (🧷 legs skirts: on its strand's band bone) */
     const f = ((Math.atan2(x, z) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * n, i0 = Math.floor(f) % n, i1 = (i0 + 1) % n, fa = f - Math.floor(f);
-    const u = nb > 1 ? SS(0, 1, Math.max(0, Math.min(1, t * nb - 0.5))) : 0, W = [[ST[i0].bi[0], (1 - fa) * (1 - u)], [ST[i1].bi[0], fa * (1 - u)]];
-    if(nb > 1) W.push([ST[i0].bi[1], (1 - fa) * u], [ST[i1].bi[1], fa * u]);
+    const fb = O.legs && nb > 2 ? Math.max(0, Math.min(nb - 1.001, t * nb - 0.5)) : 0, b0 = Math.floor(fb);   /* 👖 3d-skirt1: a leg-following strand bends at EVERY bone (thigh → knee → shin), not just the first */
+    const u = nb > 1 ? SS(0, 1, Math.max(0, Math.min(1, (O.legs && nb > 2 ? fb - b0 : t * nb - 0.5)))) : 0, W = [[ST[i0].bi[b0], (1 - fa) * (1 - u)], [ST[i1].bi[b0], fa * (1 - u)]];
+    if(nb > 1) W.push([ST[i0].bi[b0 + 1], (1 - fa) * u], [ST[i1].bi[b0 + 1], fa * u]);
     W.forEach(([b, w], q) => { si[k * 4 + q] = b; sw[k * 4 + q] = w; }); }
   geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
   g.updateMatrixWorld(true); const skel = new T.Skeleton(bones);   /* g not in the scene yet → inverses = holder space */
@@ -818,13 +825,19 @@ function clothMesh(g, geo, ring, O){ const root = new T.Bone(), bones = [root], 
   return {mesh, W: {g, S: ST, skel, O, ms: 0, push: 0, ring0}}; }
 function bakeCloth(A, D){ if(A.cloth){ drop(A.cloth); A.cloth = null; } if(!D.cloth) return null;
   const t0 = performance.now(), tmp = new T.Group(), ring = D.cloth(tmp, mkAdd(), A.C), M = mergeParts(tmp), g = new T.Group(), r = clothMesh(g, M.geo, ring, CLOTH[D.clothKey || 'skirt']);
-  A.hold.cloth.add(g); return A.cloth = {g, mesh: r.mesh, parts: M.parts, tris: M.tris, ms: performance.now() - t0, spring: r.W}; }
+  A.hold.cloth.add(g); if(r.W.O.legs && CLK) CLK.bind(A, r.W); return A.cloth = {g, mesh: r.mesh, parts: M.parts, tris: M.tris, ms: performance.now() - t0, spring: r.W}; }
+/* 👖 3d-skirt1 → 3d-skirt2: long skirts ride the legs in a sit / crouch = window.ThreeChibiCloth (ThreeChibiCloth.html, comes with every include('ThreeChibi')) — none on the page → the plain cloth spring */
+const CLK = typeof window !== 'undefined' && window.ThreeChibiCloth ? window.ThreeChibiCloth({T, SS, BONES, angDiff}) : null;
 /* every frame, after the pose: A rest dirs → targets → Verlet → (length · push out of the leg capsules · floor) ×3 → bone quaternions */
 function clothStep(A, dt){ const C = A.cloth, W = C && C.spring; if(!W) return; const t0 = performance.now(), O = W.O, J = A.J;
-  W.g.updateWorldMatrix(true, false); const M = W.g.matrixWorld; _cmi.copy(M).invert(); const MS = new T.Vector3().setFromMatrixScale(M), sc = MS.y, rk = Math.min(MS.x, MS.z) / MS.y;   /* rk: 3d-av3b — the Tripo holder is squeezed (slim legs) → leg capsules shrink with it (chibi rk = 1) */
+  W.g.updateWorldMatrix(true, false); W.frame = (W.frame || 0) + 1; W.calmOn = !A.springOff && dt > 0; A.root.getWorldQuaternion(_cH).invert(); const M = W.g.matrixWorld; _cmi.copy(M).invert(); const MS = new T.Vector3().setFromMatrixScale(M), sc = MS.y, rk = Math.min(MS.x, MS.z) / MS.y;   /* rk: 3d-av3b — the Tripo holder is squeezed (slim legs) → leg capsules shrink with it (chibi rk = 1) */
   const caps = []; for(const S2 of ['L', 'R']){ const a = new T.Vector3(), k = new T.Vector3(), f = new T.Vector3(); J['leg' + S2].getWorldPosition(a); J['knee' + S2].getWorldPosition(k); J['ankle' + S2].getWorldPosition(f);
     caps.push([a, k, (0.073 * rk + O.pad) * sc], [k, f, (0.068 * rk + O.pad) * sc]); }
   const lap = caps.length === 4 && [0, 2].every(i => Math.abs(_cA.subVectors(caps[i][1], caps[i][0]).normalize().y) < 0.65);
+  /* 👖 3d-skirt1: how much the cloth follows the legs (0 standing → 1 both thighs flat), eased so a sit-down / stand-up doesn't pop */
+  _cB.set(M.elements[8], 0, M.elements[10]).normalize();   /* the hips' forward, flat */
+  const lwT = O.legs !== undefined && W.S[0].lg ? SS(0.8, 0.6, Math.max(...[0, 2].map(i => Math.abs(_cA.subVectors(caps[i][1], caps[i][0]).normalize().y)))) * SS(0.1, 0.45, Math.min(...[0, 2].map(i => _cA.subVectors(caps[i][1], caps[i][0]).normalize().dot(_cB)))) : 0;   /* both thighs flat AND both forward (a run's back leg is not a lap) */
+  W.lw = A.springOff || !(dt > 0) || W.lw === undefined ? lwT : W.lw + (lwT - W.lw) * (1 - Math.exp(-Math.min(dt, 0.1) * (lwT < W.lw ? 6 : 9)));   /* 🌬️ 3d-skirt2: lets go of the legs a bit slower than it takes them */ const lw = W.lw < 0.002 ? 0 : W.lw > 0.998 ? 1 : W.lw;
   const floorY = (A.root.parent ? A.root.parent.matrixWorld.elements[13] : 0) + (A.baseY || 0) + 0.012;
   const off = A.springOff || !(dt > 0); dt = Math.min(dt || 0, 0.1); const sub = Math.min(6, Math.max(1, Math.ceil(dt * 60 - 0.01))), h = dt / sub; let push = 0;
   /* 🧲 a cloth point may not be inside or UNDER a leg: a lying leg (thigh / shin flatter than ~50°) puts the point on its TOP (keeps its side offset) · a standing leg pushes it out sideways */
@@ -840,32 +853,43 @@ function clothStep(A, dt){ const C = A.cloth, W = C && C.spring; if(!W) return; 
         if(w2 > 1e-8){ const ss = _cv.subVectors(x, _cp).dot(_cB) / w2; if(ss > 0 && ss < 1){ const R = R1 + (R2 - R1) * ss, top = _cp.y + _cB.y * ss + R * (1 - 0.45 * Math.sin(Math.PI * ss));
           if(x.y < top && x.y > top - 0.4 * sc){ x.y = top; push++; } } } } }
     if(x.y < floorY){ x.y = floorY; push++; } };
+  /* 👖 3d-skirt1: a leg-skinned point stays OUTSIDE every leg (pushed straight out from the bone, never 'on top') and above the floor */
+  const legOut = x => { for(const [a, b, R] of caps){ _cd.subVectors(b, a); const l2 = Math.max(1e-9, _cd.lengthSq()), tt = Math.max(0, Math.min(1, _cB.subVectors(x, a).dot(_cd) / l2));
+      _cp.copy(a).addScaledVector(_cd, tt); _cB.subVectors(x, _cp); const d = _cB.length(); if(d < R){ if(d < 1e-6) _cB.set(0, 1, 0); else _cB.divideScalar(d); x.copy(_cp).addScaledVector(_cB, R); push++; } }
+    if(x.y < floorY){ x.y = floorY; push++; } };
   const S = W.S, N = S.length, R0 = W.ring0.map(d => d * sc);
   for(const s of S){ /* 🦵 A drape: the hanging rest pose, then every rest point that is under / inside a leg moves onto the leg's top → the spring's target lies ON the lap */
     const P0 = s.P0 = s.P0 || new T.Vector3(); P0.copy(s.p0).applyMatrix4(M); s.L = s.seg * sc;
     for(let k = 0; k < s.n; k++){ s.T[k].copy(s.p0).addScaledVector(s.dir, s.seg * (k + 1)).applyMatrix4(M); pushOut(s.T[k]); }
     { let pr = P0; for(let k = 0; k < s.n; k++){ s.T[k].sub(pr).setLength(s.L).add(pr); pushOut(s.T[k]); pr = s.T[k]; } }
-    s.ra.copy(s.T[0]).applyMatrix4(_cmi).sub(s.p0).normalize();
-    if(off || !s.x || s.x[0].distanceTo(s.T[0]) > s.L * s.n * 3){ s.x = s.T.map(v => v.clone()); s.q = s.T.map(v => v.clone()); s.py = s.vy = undefined; } }
+    if(lw) CLK.legs(A, W, s, P0, M, sc, floorY, legOut); }   /* 👖 ThreeChibiCloth: the leg-skinned points + the waistband laid on the skin */
+  if(lw) CLK.knees(A, W, sc, legOut);   /* 🦵 3d-skirt2: no knee through the cloth (along a strand or between two) */
+  for(const s of S){ const P0 = s.P0; if(lw){ P0.lerp(s.P0s, lw); for(let k = 0; k < s.n; k++) s.T[k].lerp(s.LG[k], lw); }
+    s.ra.copy(s.T[0]).sub(P0).transformDirection(_cmi);
+    if(off || !s.x || s.x[0].distanceTo(s.T[0]) > s.L * s.n * 3){ s.x = s.T.map(v => v.clone()); s.q = s.T.map(v => v.clone()); s.py = s.vy = undefined; s.pv = null; } }
   /* 🧵 one solve for the whole skirt: each strand its own length · legs · floor, then neighbours can't split apart (side spacing ≤ ×1.5) or pile up (≥ ×0.45) */
   /* 🧺 3d-av3b: a strand is a ROPE near the floor (may get shorter, never longer) → a long skirt pools on the floor in a crouch instead of folding up into wings */
   const solve = () => { for(const s of S){ let pr = s.P0; for(let k = 0; k < s.n; k++){ const d = s.x[k].distanceTo(pr); if(d > s.L || !(s.x[k].y < floorY + 0.03 * sc) || d < s.L * 0.3) s.x[k].sub(pr).setLength(d < s.L * 0.3 ? s.L * 0.3 : s.L).add(pr); pushOut(s.x[k]); pr = s.x[k]; } }
     for(let k = 0; k < S[0].n; k++) for(let i = 0; i < N; i++){ const a = S[i].x[k], b = S[(i + 1) % N].x[k], d = a.distanceTo(b), lo = R0[k] * 0.45, hi = R0[k] * 1.5;
       if(d > hi || (d < lo && d > 1e-6)){ const m = (d - (d > hi ? hi : lo)) / d * 0.5; _cv.subVectors(b, a).multiplyScalar(m); a.add(_cv); b.sub(_cv); } } };
-  if(off){ for(let rep = 0; rep < 4; rep++) solve(); }   /* A only: still on the legs, still one piece */
+  if(lw === 1){ for(const s of S) for(let k = 0; k < s.n; k++){ s.x[k].copy(s.LG[k]); s.q[k].copy(s.LG[k]); } }   /* 👖 3d-skirt1: fully on the legs = trousers (no spring), and it stands up from here with no kick */
+  else if(off){ for(let rep = 0; rep < 4; rep++) solve(); }   /* A only: still on the legs, still one piece */
   else { const w2 = (2 * Math.PI * O.f) ** 2, dmp = Math.pow(O.d, h * 60), gy = -O.g * sc;
     for(const s of S){ const vy = s.py === undefined ? 0 : (s.P0.y - s.py) / dt, ay = s.vy === undefined ? 0 : Math.max(-40, Math.min(40, (vy - s.vy) / dt)); s.py = s.P0.y; s.vy = vy;
       s.out = (s.out || new T.Vector3()).subVectors(s.T[0], s.P0).setY(0); if(s.out.lengthSq() > 1e-8) s.out.normalize().multiplyScalar(-ay * O.lift * h * h * (ay > 0 ? 0.2 : 1));   /* 🧵 3d-fx: a fast spring UP (relight · jump) only pulls the hem in a little (was: the skirt cinched in, dark lining showed for 1–2 frames) */ else s.out.set(0, 0, 0); }
     for(let it = 0; it < sub; it++){
       for(const s of S) for(let k = 0; k < s.n; k++){ const x = s.x[k], q = s.q[k]; _cv.subVectors(x, q).multiplyScalar(dmp); q.copy(x); x.add(_cv).addScaledVector(_cd.subVectors(s.T[k], x), w2 * h * h).add(s.out); x.y += gy * h * h; if(x.y <= floorY + 0.004 * sc){ q.x = x.x; q.z = x.z; } }   /* floor friction: the hem stops sliding out */
       for(let rep = 0; rep < 3; rep++) solve(); } }
-  for(const s of S){ const P0 = s.P0;
-    /* → bone quaternions (cone round the A rest, then round the bone above) */
-    _cp.copy(s.p0); _cq.identity(); _cr.copy(s.ra);
-    for(let k = 0; k < s.n; k++){ const d = _cd.copy(s.x[k]).applyMatrix4(_cmi).sub(_cp), lk = k < s.n - 1 ? Math.min(1, Math.max(0.3, d.length() / s.seg)) : 1; d.normalize(); coneLimit(d, _cr, k ? (lap ? 1.7 : O.max2) : (lap ? Math.max(O.max, 1.3) : O.max), 9);   /* 🧺 3d-av3b: over a lap the cloth may fold down past the knee */
+  const chain = (s, first) => {   /* → bone quaternions (cone round the A rest, then round the bone above) */
+    _cp.copy(s.P0).applyMatrix4(_cmi); s.b[0].position.copy(_cp); if(s.bb) s.bb.position.copy(_cp); _cq.identity(); _cr.copy(s.ra);   /* 🧷 3d-skirt2: the root may sit out of the waist crease (lw) */
+    for(let k = 0; k < s.n; k++){ if(first && lw && lw < 1) s.x[k].lerp(s.LG[k], lw);   /* 👖 3d-skirt1: half way = spring ↔ legs */
+      const d = _cd.copy(s.x[k]).applyMatrix4(_cmi).sub(_cp), lk = k < s.n - 1 ? Math.min(1 + lw, Math.max(0.3, d.length() / s.seg)) : 1, lh = k === s.n - 1 && lw ? Math.min(1 + lw, Math.max(1, d.length() / s.seg)) : 1; d.normalize();
+      if(k === s.n - 1) s.b[k].scale.setScalar(lh);   /* 👖 the hem bone may stretch too (only on the legs) → the hem reaches the shin, never cuts into it */   /* 👖 on the legs the cloth may stretch over a bent knee (≤ ×2) */
+      const cm = k ? (lap ? 1.7 : O.max2) : (lap ? Math.max(O.max, 1.3) : O.max); coneLimit(d, _cr, cm + (Math.PI - cm) * Math.min(1, lw * 2), 9);   /* 🧺 3d-av3b: over a lap the cloth may fold down past the knee · 👖 on the legs: the leg bones say where (the cone opens smoothly, no snap) */
       _cr.copy(d); _cq2.copy(_cq).invert(); s.b[k].quaternion.setFromUnitVectors(s.dir, _cv.copy(d).applyQuaternion(_cq2)); _cq.multiply(s.b[k].quaternion);
       if(k < s.n - 1) s.b[k + 1].position.copy(s.dir).multiplyScalar(s.seg * lk);   /* 🧺 3d-av3b: a rope that got shorter (pooled on the floor) draws shorter */
-      _cp.addScaledVector(d, s.seg * lk); s.x[k].copy(_cp).applyMatrix4(M); } }
+      _cp.addScaledVector(d, s.seg * lk * lh); s.x[k].copy(_cp).applyMatrix4(M); } };
+  for(const s of S){ chain(s, true); if(CLK && s.lg && CLK.calm(W, s, dt, _cH)){ chain(s, false); CLK.calm(W, s, dt, _cH, true); } }   /* 🌬️ 3d-skirt2: a hem that would jump (a sit / crouch letting go) is held to 4 cm a frame, then drawn again */
   W.push = push; W.ms = performance.now() - t0; }
 function clothStats(A){ const W = A.cloth && A.cloth.spring; return W ? {strands: W.S.length, bones: W.skel.bones.length, ms: +W.ms.toFixed(3), push: W.push, tris: A.cloth.tris} : null; }
 /* ---------- 🧑‍🌾 3d-vp villagers (🧊 3DKit chat, 2026-12-06 — 🧳 av-3d3a ③ + av-3d2a ①): 🧘 bald + 🟠 monk robe · Thai village clothes · 👵 elder · 🧒 child ----------
@@ -886,7 +910,7 @@ function tubeCloth(g, add, col, PR, ring, paint, belt){ let geo = pleat(lathe(PR
   for(let i = 0; i < NL.count; i++) NL.setXYZ(i, -NL.getX(i), -NL.getY(i), -NL.getZ(i)); add(g, lin, dkHex(col, 0.8));
   if(belt) add(g, ringGeo(0.183, 0.05, 0.014, 24), belt); return ring; }
 const LONG = (rH, yH) => [[rH, yH - 0.008], [rH + 0.004, yH + 0.01], [rH - 0.01, yH + 0.12], [0.24, -0.12], [0.215, -0.03], [0.19, 0.03], [0.18, 0.06]];
-Object.assign(CLOTH, {long: {n: 16, bones: 3, f: 2.6, d: 0.86, g: 3, max: 0.38, max2: 0.3, lift: 0.25, pad: 0.03}});
+Object.assign(CLOTH, {long: {n: 16, bones: 3, f: 2.6, d: 0.86, g: 3, max: 0.38, max2: 0.3, lift: 0.25, pad: 0.03, legs: 0.3}});
 Object.assign(TOPS, {
   /* 👚 เสื้อคอกระเช้า scoop-neck blouse with a white lace edge + short puff sleeves (auntie · grandma) */
   krachao: {name: '👚 Scoop-neck blouse', sleeve: 'top', build(G, add, C){ const {body, chestIn} = G;
@@ -1029,7 +1053,7 @@ function triFit(A, o){ const F = fitTrees(A); fitApply(F.c, o); fitApply(F.t, o)
    ONE welded 5k △ skinned mesh (bones = our 22, weights from the Tripo auto-rig) on the avatar's OWN rig made from Tripo's joint lengths (opt.limbs is ignored).
    The skin is bound in Tripo's A-pose: the ghost is aimed into it once → own Skeleton (A.triSkel: same bones, own inverses). Face = the Tripo face triangles lifted 1.5 mm with the 2D face painter (setMood works).
    For now: bare body (outfits + shoes build nothing until the clothing round) · hair / hats / head bits hidden (hair round) · no far LOD body (lod() is a no-op). */
-const TRI = {S: 1.1, cache: {}, FACE: {fem: {y: 0.79, w: 0.16}, masc: {y: 0.823, w: 0.16}}};
+const TRI = {S: 1.1, cache: {}, LIFT: {fem: 0.02, masc: 0.02}, FACE: {fem: {y: 0.79, w: 0.16}, masc: {y: 0.823, w: 0.16}}};
 function triData(kind){ kind = kind === 'masc' ? 'masc' : 'fem'; if(TRI.cache[kind]) return TRI.cache[kind];
   const B = typeof window !== 'undefined' ? window.ThreeChibiBodies : null, p = B && B[kind]; if(!p) return null;
   const raw = s => { const b = atob(s), u = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -1114,6 +1138,8 @@ function triAfter(A, live){ const D = A.tri, s = TRI.S, F = TRI.FACE[D.kind], W0
 
 /* 👕 3d-av2: Tripo clothes + shoes = window.ThreeChibiWear in ThreeChibiBodies (cut from the body's own skin) — null when that part is not on the page */
 const TWR = typeof window !== 'undefined' && window.ThreeChibiWear ? window.ThreeChibiWear({T, TRI, BONES, SS, KIND, col3, lit, BAKE_M, BAKE_O, mergeParts, LG, dkHex, starGeo, FITS, VFITS, OUTFITS, BOTTOMS}) : null;
+/* 🧍 3d-idle1: 40 idle stands (20 Fem + 20 Masc, kid → old) = window.ThreeChibiIdle (ThreeChibiIdle.html, comes with every include('ThreeChibi')) — none on the page → the plain idle */
+const IDK = typeof window !== 'undefined' && window.ThreeChibiIdle ? window.ThreeChibiIdle({T, BONES, RIG0, SS, setFace, ghost: A => withRig(A.rig || RIG0, () => { const root = new T.Group(), J = makeJoints(root); J.root = root; return J; }), holds: (A, sl) => !!card(A, sl)}) : null;
 /* ---------- 🧑 makeAvatar(load, {look}) — load = {preset?, head, body, main, off, feet, charm} · look = lookOf(avatar) or palette keys ---------- */
 function makeAvatar0(load, opt){ if(load && load.load && load.opt && !opt){ opt = load.opt; load = load.load; }   /* 🔗 h1c: makeAvatar(CH.loadOf(avatar, gear)) */
   opt = opt || {}; load = load || {}; const look = opt.look || null, root = new T.Group(); root.userData.ink = true;   /* ✏️ 3d-k2: characters + held items keep their ink under K.inkRule('key') */
@@ -1130,7 +1156,7 @@ function makeAvatar0(load, opt){ if(load && load.load && load.opt && !opt){ opt 
   const F = faceTex(); const fm = new T.Mesh(facePatch(0.316, 0.29, 0.305), new T.MeshBasicMaterial({map: F.t, transparent: true, alphaTest: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
   fm.renderOrder = 2; live.hs.add(fm); setFace(F, 'happy'); A.F = F; A.faceMesh = fm;
   for(const s of SLOT_ORDER) setSlot(A, s, L[s], true);
-  if(A.tri) triAfter(A, live);
+  if(A.tri){ triAfter(A, live); const lf = typeof window !== 'undefined' && window.TRILIFT != null ? +window.TRILIFT : TRI.LIFT[A.tri.kind]; for(const S2 of ['L', 'R']) live.J['arm' + S2].position.y += lf; A.triLift = lf; }   /* 🧍 3d-base1b (Aowu 12-19 09:41 "lift the shoulder up a bit"): LIVE shoulder joints up (bind unchanged) → the shoulder caps + arms + the clothes on them rise together */
   if(opt.joints) showJoints(A, true);
   if(L.size === 'child') root.scale.setScalar(0.8);   /* 🧒 3d-vp */
   if(opt.lod) lod(A, opt.lod, {ink: opt.lodInk});   /* 👥 3d-lod */
@@ -1138,8 +1164,11 @@ function makeAvatar0(load, opt){ if(load && load.load && load.opt && !opt){ opt 
   return A; }
 /* 🦵 3d-limb1: opt.limbs = 'chibi' (default, = before) | 'sporty' | 'tall' | {arms, legs} (each 1–1.6) → A.rig = this avatar's own bone lengths (skin + clothes are BUILT at that length, not stretched) */
 function makeAvatar(load, opt){ const o = load && load.load && load.opt && !opt ? load.opt : opt || {}, TD = o.body === 'tripo' ? triData(o.build) : null, rig = TD ? rigOf({rig: triRig(TD)}) : rigOf(o.limbs);
-  const A = withRig(rig, () => makeAvatar0(load, opt)); A.rig = rig; if(A.tri) A.root.userData.head = A.tri.top + 0.02; else A.root.userData.head += rig.hipY - RIG0.hipY; return A; }
+  const A = withRig(rig, () => makeAvatar0(load, opt)); A.rig = rig; if(o.idle) setIdle(A, o.idle, o.idleSeed); if(A.tri) A.root.userData.head = A.tri.top + 0.02; else A.root.userData.head += rig.hipY - RIG0.hipY; return A; }
 function setSlot(A, ...a){ return withRig(A.rig, () => setSlot0(A, ...a)); }
+/* 🧍 3d-idle1: CH.setIdle(A, key | null, seed) — one of CH.IDLES for poseAvatar(A, 'idle') · CH.idleFor({build, age, seed}) picks one by body + age */
+function setIdle(A, key, seed){ A.idle = IDK && key && IDK.IDLES[key] ? key : null; if(seed != null) A.idleSeed = seed; if(!A.idle && A.J) A.J.hip.position.x = A.J.hip.position.z = 0; return A; }
+function idleFor(o){ return IDK ? IDK.pick(o) : null; }
 function bakeFar(A, ...a){ return withRig(A.rig, () => bakeFar0(A, ...a)); }
 function rideLayer(A, ...a){ return withRig(A.rig, () => rideLayer0(A, ...a)); }
 /* 🦵 CH.limbs(A) → the numbers a game needs: stride (× walk / run speed so feet don't slide) · reach (shoulder → palm m) · height (head m, = root.userData.head) */
@@ -1228,19 +1257,20 @@ function buildFar(G, add, F){ const {J, hs, chestIn, body} = G;
   add(hs, new T.SphereGeometry(0.325, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.55), F.hair, [0, 0.03, -0.03], [-0.4, 0, 0], [1.04, 0.95, 1.02]);   /* hair cap: top + back, the face stays skin */
   for(const s of [-1, 1]) add(hs, new T.BoxGeometry(0.05, 0.08, 0.02), '#2B1B12', [s * 0.1, -0.02, 0.285]);   /* 2 eye dots: which way they face still reads */
   if(F.hat) add(hs, new T.CylinderGeometry(0.3, 0.36, 0.16, 8), F.hat, [0, 0.3, 0]); }
-function bakeFar0(A, ink){ const t0 = performance.now(), G = A.ghost; buildFar(G, A.add, farCols(A));
+const TBF = typeof window !== 'undefined' && window.ThreeChibiBase ? window.ThreeChibiBase({T, BONES, hexOf, topCol, areaCols}) : null;
+function bakeFar0(A, ink){ const t0 = performance.now(), G = A.ghost; if(A.tri && TBF) TBF.buildFarTri(A, G, A.add, TBF.farColsTri(A)); else buildFar(G, A.add, farCols(A));   /* 👥 3d-base1: the Tripo far body lives in ThreeChibiBodies (ThreeChibiBase) */
   const M = mergeParts(G.root, {G, names: A.names || BONES, JP: A.JP, blend: A.blend});
   const mesh = lit(new T.SkinnedMesh(M.geo, BAKE_M)); mesh.name = 'lodFar'; mesh.castShadow = true; mesh.frustumCulled = false; A.root.add(mesh); mesh.bind(A.skel, new T.Matrix4());
   if(ink){ const ol = new T.SkinnedMesh(M.geo, BAKE_O); ol.frustumCulled = false; mesh.add(ol); ol.bind(A.skel, new T.Matrix4()); }
   return {mesh, tris: M.tris, parts: M.parts, ms: performance.now() - t0}; }
 function dropFar(A){ const B = A.lod && A.lod.body; if(!B) return; lodShow(A, false); if(B.mesh.parent) B.mesh.parent.remove(B.mesh); B.mesh.geometry.dispose(); A.lod.body = null; }
-function nearParts(A){ const L = [A.body && A.body.mesh, A.feet && A.feet.mesh, A.faceMesh, A.cloth && A.cloth.g, A.sw, A.ow]; Object.values(A.gear).forEach(it => it && L.push(it.g)); return L.filter(Boolean); }
+function nearParts(A){ const L = [A.body && A.body.mesh, A.feet && A.feet.mesh, A.wear && A.wear.mesh, A.faceMesh, A.cloth && A.cloth.g, A.sw, A.ow]; Object.values(A.gear).forEach(it => it && L.push(it.g)); return L.filter(Boolean); }
 const layerAll = (o, l) => o.traverse(x => x.layers.set(l));
 function lodShow(A, on){ if(!A.lod || !A.lod.body || !!A.lodOn === !!on) return; A.lodOn = !!on; A.lod.body.mesh.visible = !!on; nearParts(A).forEach(o => layerAll(o, on ? LOD.LAYER : 0)); A.lod.flips++; }
 function lodCheck(A){ const L = A.lod, cam = K.LAST && K.LAST.cam; if(!L || !L.body || !cam || !A.root.parent) return; A.root.getWorldPosition(_la); cam.getWorldPosition(_lc);
   const d = _la.distanceTo(_lc); L.d = d; if(!A.lodOn && d > L.far + LOD.IN) lodShow(A, true); else if(A.lodOn && d < L.far - LOD.IN) lodShow(A, false); }
 function lodRefresh(A){ if(!A.lod) return; const on = A.lodOn; dropFar(A); A.lod.body = bakeFar(A, A.lod.ink); A.lod.body.mesh.visible = false; A.lodOn = false; if(on) lodShow(A, true); }   /* a look / gear change → new colours (and new gear hides too) */
-function lod(A, far, o){ o = o || {}; if(A.tri && far > 0){ if(!LOD.triWarn){ LOD.triWarn = 1; console.info('ThreeChibi: no far body for body tripo yet (3d-av1) → always near'); } return A; }
+function lod(A, far, o){ o = o || {};   /* 👥 3d-base1: Tripo bodies get their own far body too (buildFarTri) */
   if(!(far > 0)){ if(A.lod){ dropFar(A); LOD.set.delete(A); A.lod = null; } return A; }
   if(A.lod && !!A.lod.ink === !!o.ink){ A.lod.far = far; lodCheck(A); return A; } if(A.lod) dropFar(A);
   A.lod = {far, ink: !!o.ink, flips: 0, d: 0, body: null}; A.lod.body = bakeFar(A, o.ink); A.lod.body.mesh.visible = false; A.lodOn = false; LOD.set.add(A);
@@ -1249,10 +1279,14 @@ function lod(A, far, o){ o = o || {}; if(A.tri && far > 0){ if(!LOD.triWarn){ LO
 function lodStats(A){ const L = A.lod; return L && L.body ? {on: !!A.lodOn, far: L.far, d: +L.d.toFixed(2), tris: L.body.tris, parts: L.body.parts, calls: L.ink ? 2 : 1, flips: L.flips, ms: +L.body.ms.toFixed(1)} : null; }
 
 /* ---------- 🎬 poses: every joint gets a target, eased; feet (or seat) kept on the ground ---------- */
+const TRI_FREE = {idle: 1, look: 1, walk: 1, run: 1};   /* 🧍 3d-av5: rest poses touch nothing → no hand fit (it pulled the idle hands onto the hip front = bent elbows) */
+const TRI_REST = {arm: 0.17, advArm: -0.2, twist: 0, elbow: -0.12, advElbow: -0.4, wrist: 0, walkElbow: -0.22};   /* 🧍 3d-av5 Tripo rest arms (window.TRIREST overrides in the lab) */
 const POSES = ['idle', 'look', 'walk', 'run', 'jump', 'kick', 'sit', 'crouch', 'bend', 'wave', 'tpose', 'ride'];
 const ZERO = () => { const o = {}; JNAMES.forEach(n => o[n] = [0, 0, 0]); o.seat = false; o.rideSeat = false; o.air = 0; return o; };
-function target(p, t, adv){ const o = ZERO(), sn = Math.sin, br = sn(t * 2.2);
-  const restArms = () => { o.armL[2] = adv ? -0.3 : -0.16; o.armR[2] = 0.16; o.elbowL[0] = adv ? -0.7 : -0.45; o.elbowR[0] = -0.5; o.wristR[0] = -0.15; };
+function target(p, t, adv, tri){ const o = ZERO(), sn = Math.sin, br = sn(t * 2.2);
+  /* 🧍 3d-av5 (Aowu 12-19 08:10 "standing pose is weird"): the long Tripo arms hang relaxed by the sides (small gap from the hips), elbows almost straight, wrists neutral — the chibi's bent rest made them look like a wrestler */
+  const restArms = () => { if(tri){ const R = TRI_REST; o.armL[2] = adv ? R.advArm : -R.arm; o.armR[2] = R.arm; o.armL[1] = -R.twist; o.armR[1] = R.twist; o.elbowL[0] = adv ? R.advElbow : R.elbow; o.elbowR[0] = R.elbow; o.wristR[0] = o.wristL[0] = R.wrist; return; }
+    o.armL[2] = adv ? -0.3 : -0.16; o.armR[2] = 0.16; o.elbowL[0] = adv ? -0.7 : -0.45; o.elbowR[0] = -0.5; o.wristR[0] = -0.15; };
   if(p === 'idle'){ restArms(); o.head[0] = br * 0.04; o.chest[0] = br * 0.015; o.kneeL[0] = o.kneeR[0] = 0.05; }
   if(p === 'look'){ restArms(); const u = t * 0.9;                                                                  /* 👀 head: turn · nod · tilt, neck shares a little */
     o.head[1] = sn(u) * 0.85; o.neck[1] = sn(u) * 0.25; o.head[0] = sn(u * 1.7) * 0.35; o.neck[0] = sn(u * 1.7) * 0.1; o.head[2] = sn(u * 0.8 + 1) * 0.25; o.chest[1] = sn(u) * 0.12; }
@@ -1261,8 +1295,8 @@ function target(p, t, adv){ const o = ZERO(), sn = Math.sin, br = sn(t * 2.2);
       o['leg' + S2][0] = sw * a; o['knee' + S2][0] = 0.08 + Math.max(0, swing) * (r ? 1.6 : 0.8);
       o['ankle' + S2][0] = -Math.max(0, -sw) * 0.3 + Math.max(0, sw) * Math.max(0, swing) * 0.6;                       /* heel strike → push-off */
       o['foot' + S2][0] = -Math.max(0, sw) * (r ? 0.6 : 0.45);                                                         /* toes bend up at push-off */
-      o['arm' + S2][0] = -sw * (r ? 0.9 : 0.45); o['elbow' + S2][0] = r ? -1.35 : -0.45; o['wrist' + S2][0] = r ? -0.2 : -0.1; }
-    o.armL[2] = -0.14; o.armR[2] = 0.14;
+      o['arm' + S2][0] = -sw * (r ? 0.9 : 0.45); o['elbow' + S2][0] = r ? -1.35 : tri ? TRI_REST.walkElbow : -0.45; o['wrist' + S2][0] = r ? -0.2 : tri ? 0 : -0.1; }
+    o.armL[2] = tri && !r ? -TRI_REST.arm : -0.14; o.armR[2] = tri && !r ? TRI_REST.arm : 0.14;
     o.body[0] = r ? 0.1 : 0.02; o.chest[0] = r ? 0.14 : 0.03; o.body[1] = sn(ph) * (r ? 0.08 : 0.04); o.chest[1] = sn(ph) * (r ? 0.1 : 0.05); o.head[1] = -sn(ph) * (r ? 0.15 : 0.08); o.head[0] = r ? -0.18 : 0;
     o.air = r ? Math.abs(Math.cos(ph)) * 0.03 : 0; }
   if(p === 'jump'){ const u = (t % 1.6) / 1.6;
@@ -1446,7 +1480,7 @@ function rideLayer0(A, o, p, t){ const R = A.ride || RIDE0, G = RIDE_GAITS[R.gai
   o.body[0] = (R.gait === 'gallop' ? 0.16 : 0.06) + late * G[2] * sp; o.chest[0] += 0.03 - late * G[2] * 0.5 * sp; o.head[0] -= late * G[2] * 0.6 * sp;   /* body a beat late, head steady */
   if(p === 'ride'){ o.armL[0] += late * 0.06 * sp; o.armR[0] += late * 0.06 * sp; } }   /* hands give on the reins */
 function targetA3(A, p, t){ if(p === 'flat' && A.once && A.once.run){ const f = A.once.run.at((A.once.run.t0 || 0) + t); return flatPose(f && f.pose, !!card(A, 'off')); }
-  const oc = card(A, 'off'), mc = card(A, 'main'), adv = !!oc || A.L.off !== 'none', ip = IPOSES[p], o = p === 'kick' ? kickTarget(t, adv) : target(ip ? 'idle' : p, t, adv);
+  const oc = card(A, 'off'), mc = card(A, 'main'), adv = !!oc || A.L.off !== 'none', ip = IPOSES[p], o = p === 'kick' ? kickTarget(t, adv) : target(ip ? 'idle' : p, t, adv, !ip && !!A.tri);   /* 🕵 3d-av5b: acts keep the old bent base (their follow-through blends from it — a straight base dropped the slash / throw fist into the crotch) */
   if(oc && oc.hold === 'fore' && CARRY.has(p)){ const sw = p === 'walk' || p === 'run' ? o.armL[0] * 0.25 : 0;   /* 📘 carried in front: forearm forward, palm turned up-in, small swing */
     o.armL[0] = -0.3 + sw; o.armL[1] = 0; o.armL[2] = -0.16; o.elbowL[0] = -1.35; o.elbowL[1] = 0; o.wristL[0] = 0; o.wristL[1] = 0; o.wristL[2] = 0; }
   if(oc && oc.hold === 'back' && (p === 'idle' || p === 'look' || p === 'wave')){ o.armL[2] = -0.34; o.elbowL[0] = -0.8; o.elbowL[1] = 0.25; }   /* 🛡️ forearm a little forward, face out */
@@ -1460,7 +1494,7 @@ function targetA3(A, p, t){ if(p === 'flat' && A.once && A.once.run){ const f = 
   if(A.ride || p === 'ride') rideLayer(A, o, p, t);
   if(p !== 'sit' && p !== 'crouch') carryLayer(A, o, p, t);   /* 🤝 3d-i1 carry layer → 🎒 3d-cr2 Carry Book (type arms + body + 💫 gimmick) */
   return o; }
-const _w = new T.Vector3(), _qa = new T.Quaternion(), _qb = new T.Quaternion(), _qd = new T.Quaternion(), _va = new T.Vector3(), _vb = new T.Vector3();
+const _w = new T.Vector3(), _eq = new T.Euler(), QE_ARMS = {armL: 1, armR: 1}, _qa = new T.Quaternion(), _qb = new T.Quaternion(), _qd = new T.Quaternion(), _va = new T.Vector3(), _vb = new T.Vector3();
 const _cw = new T.Vector3(), _cf = new T.Vector3();
 const DROP_Q = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, -0.5));
 /* 🗡️ 3d-a3b edge roll: a card with `edge` (the cutting side, item space) rolls about its own axis so that edge faces the cut way = forward-down, every pose (either edge of a 2-edged blade) */
@@ -1511,12 +1545,14 @@ function poseAvatar(A, p, t, dt){ if(A.lod) lodCheck(A);   /* 👥 3d-lod */
   if(A.once){ const O = A.once; O.t += dt; if(O.fn && !O.fired && O.t >= O.at){ O.fired = true; try { O.fn(); } catch(e){ console.warn('act contact', e); } }   /* 3d-i1: contact beat */
     if(O.faces){ while(O.faces.length && O.t >= O.faces[0][0]) setFace(A.F, O.faces.shift()[1]); }   /* 📖 3d-tg2 the story's face */
     if(O.t >= O.len){ A.once = null; if(O.faces) setFace(A.F, A.mood || 'happy'); if(O.end) try { O.end(); } catch(e){ console.warn('act end', e); } } else { p = O.p; t = O.t; } }
-  const o = targetA3(A, p, t); if(A.L.age === 'elder') elderPose(o, p); if(A.tri && A.fit !== false && !NOFIT[p] && !A.carry && !(XACT[p] && XACT[p].fit === false)) triFit(A, o);   /* 🧍 3d-av1b: hands find the Tripo head / chest */ const k = 1 - Math.exp(-dt * (EASE[p] || (p === 'flat' ? 30 : p === 'kick' || FASTP[p] ? 22 : p === 'slash' ? 26 : 14)));
+  const o = targetA3(A, p, t), idl = IDK && A.idle && p === 'idle'; if(A.L.age === 'elder' && !idl) elderPose(o, p); if(idl) IDK.apply(A, o, t);   /* 🧍 3d-idle1: the idle's own stance (its own stoop for elders) */ if(A.tri && !idl && A.fit !== false && !NOFIT[p] && !TRI_FREE[p] && !A.carry && !(XACT[p] && XACT[p].fit === false)) triFit(A, o);   /* 🧍 3d-av1b: hands find the Tripo head / chest (a styled idle solves its own hands on the Tripo mesh → no triFit) */ const k = 1 - Math.exp(-dt * (EASE[p] || (p === 'flat' ? 30 : p === 'kick' || FASTP[p] ? 22 : p === 'slash' ? 26 : 14)));
   if(A.face){ if(p === 'walk' || p === 'run') A.face = null; else { const F = A.face; F.t += dt;   /* 🤝 3d-i1 face: head first, then the body (≈ 5.5 rad/s after 0.12 s) */
     const want = F.x != null ? Math.atan2(F.x - A.root.position.x, F.z - A.root.position.z) : F.yaw, d = Math.atan2(Math.sin(want - A.root.rotation.y), Math.cos(want - A.root.rotation.y));
     o.head[1] -= Math.max(-0.7, Math.min(0.7, d)) * 0.8; if(F.t > 0.12) A.root.rotation.y += Math.sign(d) * Math.min(Math.abs(d), 5.5 * dt);
     if(Math.abs(d) < 0.03 && F.t > 0.3 && !F.hold) A.face = null; } }
-  JNAMES.forEach(n => { const r = A.J[n].rotation, g = o[n]; r.x += (g[0] - r.x) * k; r.y += (-g[1] - r.y) * k; r.z += (-g[2] - r.z) * k; });   /* 3d-a3b: tables are written for the old sides → y / z mirrored here */
+  const qe = o.qe || (A.qeT > 0 ? QE_ARMS : null); if(o.qe) A.qeT = 0.8; else if(A.qeT > 0) A.qeT -= dt;   /* …and for 0.8 s after, so the next pose leaves the idle the short way */
+  JNAMES.forEach(n => { const r = A.J[n].rotation, g = o[n]; if(qe && qe[n]){ _qa.setFromEuler(_eq.set(g[0], -g[1], -g[2], 'XYZ')); A.J[n].quaternion.slerp(_qa, k); return; } r.x += (g[0] - r.x) * k; r.y += (-g[1] - r.y) * k; r.z += (-g[2] - r.z) * k; });   /* 🧍 3d-idle1: o.qe = joints eased as quaternions (idle hands near the head pass the Euler gimbal) */
+  { const hp = A.J.hip.position, sh = o.shift, hy = (A.rig || RIG0).hipY; if(sh || hp.x || hp.z || hp.y !== hy){ const ks = sh ? k : Math.min(1, k * 1.5); hp.x += ((sh ? sh[0] : 0) - hp.x) * ks; hp.z += ((sh ? sh[2] : 0) - hp.z) * ks; hp.y += (hy + (sh ? sh[1] : 0) - hp.y) * ks; if(Math.abs(hp.x) < 1e-5 && Math.abs(hp.z) < 1e-5 && Math.abs(hp.y - hy) < 1e-5){ hp.x = hp.z = 0; hp.y = hy; } } }   /* 🧍 3d-idle1: o.shift = pelvis over the standing leg (eases back to 0 in every other pose) */   /* 3d-a3b: tables are written for the old sides → y / z mirrored here */
   A.root.position.y = 0; A.root.updateMatrixWorld(true); const s = A.root.scale.y, inv = A.root.parent ? A.root.parent.matrixWorld.clone().invert() : null;
   const wy = obj => { obj.getWorldPosition(_w); if(inv) _w.applyMatrix4(inv); return _w.y; };
   let low = 9; for(const S2 of ['L', 'R']){ low = Math.min(low, wy(A.J['ankle' + S2]) - (0.09 - ANK_D) * s, wy(A.J['foot' + S2]) - 0.065 * s); }
@@ -1982,12 +2018,12 @@ function rideTick(R, t, dt){ const P = R, st = R.st, A = R.rider, sn = Math.sin,
   return R; }
 /* the grip cards as a read-only table (for the 3D Grip Guide + game chats) */
 const GRIPS = {}; for(const [s, tab] of [['main', MAIN], ['off', OFF]]) for(const [k, d] of Object.entries(tab)) if(d.grip) GRIPS[k] = Object.assign({slot: s}, JSON.parse(JSON.stringify(d.grip)));
-return {tripoReady: kind => !!triData(kind), TRI_S: TRI.S, RIG: Object.assign({}, RIG0), LIMBS: JSON.parse(JSON.stringify(LIMBS)), limbs, rigOf, PROP: Object.assign({}, PROP), JNAMES: JNAMES.slice(), BONES: BONES.slice(), PAIRS: PAIRS.map(p => p.slice()), SLOTS, SLOT_ORDER, PRESETS, PAL0: Object.assign({}, PAL0), GRIPS, AIM_MAIN, POSES, CARRY,
+return {tripoReady: kind => !!triData(kind), tripoTop: kind => { const D = triData(kind); return D ? D.top : null; }, TRI_S: TRI.S, RIG: Object.assign({}, RIG0), LIMBS: JSON.parse(JSON.stringify(LIMBS)), limbs, rigOf, PROP: Object.assign({}, PROP), JNAMES: JNAMES.slice(), BONES: BONES.slice(), PAIRS: PAIRS.map(p => p.slice()), SLOTS, SLOT_ORDER, PRESETS, PAL0: Object.assign({}, PAL0), GRIPS, AIM_MAIN, POSES, CARRY,
   palette, makeAvatar, setSlot, poseAvatar, act, addAct, XACTS: () => Object.keys(XACT), dim, flatPose, playBeats, FLAT_K: FLAT_K.slice(), ACT_AT: Object.assign({}, ACT_AT), TAG_ACTS: ['draw', 'throw', 'tagged', 'relight'], THROW_ACTS: Object.keys(THROWS).map(k => 'throw.' + k), THROWS: JSON.parse(JSON.stringify(THROWS)), throwOf, throwFrom, arrowFrom, ride, RIDE_GAITS: JSON.parse(JSON.stringify(RIDE_GAITS)), BOW: JSON.parse(JSON.stringify(BOW)), grab, showJoints, setMood, avStats, disposeAvatar, lod, lodStats, CARRY_BOOK: JSON.parse(JSON.stringify(CARRY_BOOK)), carryOf, carryBegin, carryEnd, carryGimmick, carrySpeed, carryGap, carrySolve, carryBody, CARRY_GAP, LOD_LAYER: LOD.LAYER, setFace, IPOSES, faceTo, interact, lineSwap, BAKE_OT, LINE,
   PETDEFS, PET_POSES, PET_POSE_OF, makePet, petSlot, petPose, disposePet,
   PONY: Object.assign({}, PONY), PCOATS, RIDE_KINDS: ['pony'], makeRide, mount, rideTick, rideFx, gaitOf, disposeRide, PSTEP: JSON.parse(JSON.stringify(PSTEP)), rigLight: LV, BAKE_M, BAKE_O, BAKE_OS, LINE,
   OUTFITS, TOPS, BOTTOMS, FITS, CLOTH, clothStats,
-  VILLAGERS, villager, elderPose, HAIRDOS, HAIR_KEYS, FRINGES, FRINGE_KEYS, HL_KEYS, setHair, HAIR_SWING, HAIR_REDO: HREDO, swingStats, ITEM_SPRING, GRIP_SPRING, springStats}; }
+  VILLAGERS, villager, elderPose, setIdle, idleFor, IDLES: IDK ? IDK.LIST.map(x => Object.assign({}, x)) : [], IDLE_AGES: IDK ? IDK.AGES.slice() : [], HAIRDOS, HAIR_KEYS, FRINGES, FRINGE_KEYS, HL_KEYS, setHair, HAIR_SWING, HAIR_REDO: HREDO, swingStats, ITEM_SPRING, GRIP_SPRING, springStats}; }
 
 window.ThreeChibi = {version: '3d-lod', make(K){
 const {T, G, M, R, Bld, BASIC, TAU, clamp, lerp, seg, E} = K;
@@ -2125,5 +2161,29 @@ function loadOf(av, gear){ const RK = rk; gear = gear || {}; const look = lookOf
   return {load, opt: {look, own}, look, skipped}; }
 function avatarOf(av, gear, extra){ const r = loadOf(av, gear), A = rk.makeAvatar(r.load, Object.assign({}, r.opt, extra || {})); A.loadOf = r; return A; }
 const rk = rigKit(K);
-return Object.assign({AVK, lookOf, SAMPLES, hairOn, makeChibi, disposeTree, ACTS, play, poseChibi, loadOf, avatarOf, ACC_HEAD: Object.assign({}, ACC_HEAD), ACC_SLOT: Object.assign({}, ACC_SLOT), OWN_BASE: Object.assign({}, OWN_BASE)}, rk); }};
+/* ================= 🧍 3d-base1 ONE family body (🧊 3DKit chat, Aowu 2026-12-19 08:35 Bangkok "All 13 games on Tripo" · 08:36 "if any game see and need to fix its one fix for all games") =================
+   Every 3D game makes the player with CH.makeAvatar(load, Object.assign({look}, CH.baseOf(av))) → the SAME Tripo Fem / Masc body the kid picked once, in every game.
+   Body fixes live HERE (ThreeChibi + ThreeChibiBodies), never in a game. The pick, first found wins:
+     ① this device's pick (localStorage 'sp_b3:<player>', CH.baseSet) · ② av.b3 = the pick kept on the server in the kid's avatar record (Code.gs saveBody3d, every avatar getter carries it)
+     ③ 🧳 Avateer's own save (G.save.build, any of the 3 files on this device) · else not picked yet → a steady guess by name (CH.baseGet = null, so a game may ask with CH.basePick)
+   No ThreeChibiBodies on the page → baseOf = {} (the recipe chibi, never a crash). */
+const BASE = {KEY: 'sp_b3:', fns: [], card: null};
+const okB = b => b === 'fem' || b === 'masc' ? b : null;
+const lsGet = k => { try { return typeof localStorage !== 'undefined' && localStorage ? localStorage.getItem(k) : null; } catch(e){ return null; } };
+const lsSet = (k, v) => { try { if(typeof localStorage !== 'undefined' && localStorage) localStorage.setItem(k, v); } catch(e){} };
+function baseWho(name){ return String(name || (typeof window !== 'undefined' && window.CURRENT_PLAYER) || 'guest'); }
+function avateerBuild(who){ let best = null, at = -1; for(let s = 1; s <= 3; s++){ try { const f = JSON.parse(lsGet('sp_save:avateer:' + who + ':' + s) || 'null'), d = f && f.data, t = Number(f && f.at || d && d.at || 0);
+    if(d && okB(d.build) && t >= at){ at = t; best = d.build; } } catch(e){} } return best; }   /* the newest Avateer file with a body pick */
+function baseGet(av, name){ const who = baseWho(name); return okB(lsGet(BASE.KEY + who)) || okB(av && av.b3) || avateerBuild(who) || null; }
+function baseGuess(who){ let h = 7; for(const c of String(who)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 2 ? 'masc' : 'fem'; }
+function baseOf(av, name){ if(!rk.tripoReady('fem')) return {}; const who = baseWho(name); return {body: 'tripo', build: baseGet(av, who) || baseGuess(who)}; }
+function baseSet(name, b){ b = okB(b); if(!b) return null; const who = baseWho(name); lsSet(BASE.KEY + who, b);
+  try { const run = typeof google !== 'undefined' && google.script && google.script.run; if(run && who !== 'guest') run.withFailureHandler(() => {}).saveBody3d(who, b); } catch(e){}   /* server copy = the other devices (no avatar record yet → this device only) */
+  BASE.fns.slice().forEach(fn => { try { fn(b, who); } catch(e){} }); return b; }
+function onBase(fn){ if(typeof fn === 'function') BASE.fns.push(fn); return () => { const i = BASE.fns.indexOf(fn); if(i >= 0) BASE.fns.splice(i, 1); }; }
+/* 🪞 the pick card + its pictures live in ThreeChibiBodies (ThreeChibiBaseCard: Tripo-only, keeps ThreeChibi ≤ 300 KB) */
+const BCARD = typeof window !== 'undefined' && window.ThreeChibiBaseCard ? window.ThreeChibiBaseCard({T, K, rk, loadOf, BASE, baseGet, baseSet, baseGuess, baseWho}) : null;
+const basePic = (...a) => BCARD ? BCARD.basePic(...a) : '';
+function basePick(av, o){ const who = baseWho(o && o.name), cur = baseGet(av, who); return BCARD ? BCARD.basePick(av, o) : Promise.resolve(cur || baseGuess(who)); }
+return Object.assign({AVK, lookOf, baseOf, baseGet, baseSet, basePick, basePic, onBase, BASE_KEY: BASE.KEY, SAMPLES, hairOn, makeChibi, disposeTree, ACTS, play, poseChibi, loadOf, avatarOf, ACC_HEAD: Object.assign({}, ACC_HEAD), ACC_SLOT: Object.assign({}, ACC_SLOT), OWN_BASE: Object.assign({}, OWN_BASE)}, rk); }};
 })();

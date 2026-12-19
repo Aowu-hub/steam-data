@@ -50,18 +50,20 @@ function shell(g, add, C, S){ const Q = q(), NC = Q ? S.cq : S.c, NR = Q ? S.rq 
       if(face > 0){ const r0 = p.length(), k = 1 - 0.6 * face * ss(0.55, 1, i / (NR - 1)); if(r0 > SK) p.setLength(SK + Math.max(Math.min(r0 - SK, HUG0()), (r0 - SK) * k)); }   /* the hairline hugs the forehead (hair grows out of it) */
       P.push(p.x, p.y, p.z);
       const tt = i / (NR - 1), sh = (tt < 0.15 ? 0.86 + 0.14 * tt / 0.15 : 1) * (0.84 + 0.16 * rid) * (tt > S.shine[0] && tt < S.shine[1] ? 1 + 0.16 * Math.sin(Math.PI * (tt - S.shine[0]) / (S.shine[1] - S.shine[0])) * rid : 1) * (1 - 0.22 * Math.exp(-dp * dp / 0.004) * (1 - tt));
-      pushC(Cc, base, sh); }
+      pushC(Cc, base, sh * (S.tint ? S.tint(p.clone().normalize()) : 1)); }   /* 3d-av6: S.tint(dir) = extra shade by place (finger-wave grooves, comb lines) */
     /* 3) roll under: two rows curl in toward the head (a thick soft hem) */
     const E = at(Ltot), E0 = at(Math.max(0, Ltot - 0.02)), dir = E.clone().sub(E0).normalize(), inw = V(-E.x, 0, -(E.z + 0.02)).normalize(), fallen = fall > 0.01 && E.y < W.y - 0.02;
     if(!fallen) inw.copy(E).negate().normalize();
     if(!fallen && face > 0) E.setLength(SK + Math.max(Math.min(E.length() - SK, HUG0()), (E.length() - SK) * (1 - 0.6 * face)));
+    if(S.flip && fallen) inw.negate();   /* 🌀 3d-av6: S.flip = the hem flicks OUT (60s bouffant · shag · feathered), not under */
     const r = S.rollIn && !fallen ? Math.max(0.01, E.length() - SK - HUG0()) : (S.roll || 0.03) * (fallen ? 1 : 0.35);   /* rollIn (thick curl shells): the hem curls all the way back to the skull, no dark inside rim (🧐 mc-9) */
-    for(const [a, b, k] of [[0.55, 0.35, 0.8], [1, -0.1, 0.62]]){ const p = E.clone().addScaledVector(inw, r * a).addScaledVector(dir, r * b * (fallen ? 1 : S.rollIn ? 0.2 : 0.6)); if(fallen) p.y += r * (a > 0.6 ? 0.55 : 0.05); P.push(p.x, p.y, p.z); pushC(Cc, base, k * (0.9 + 0.1 * rid)); } }
+    const FL = S.flip && fallen;   /* a flick = flare out + down (the outside stays outside), not a curl you look into */
+    for(const [a, b, k] of FL ? [[0.45, 0.5, 0.9], [1, 0.75, 0.78]] : [[0.55, 0.35, 0.8], [1, -0.1, 0.62]]){ const p = E.clone().addScaledVector(inw, r * a).addScaledVector(dir, r * b * (fallen ? 1 : S.rollIn ? 0.2 : 0.6)); if(fallen && !FL) p.y += r * (a > 0.6 ? 0.55 : 0.05); P.push(p.x, p.y, p.z); pushC(Cc, base, k * (0.9 + 0.1 * rid)); } }
   /* the whorl point closes the top */
   const pole = P.length / 3, p0 = D.clone().multiplyScalar(SK + S.thick(0, 0, D) + (S.lump ? S.lump * lumpAt(S.cells, D) : 0)); P.push(p0.x, p0.y, p0.z); pushC(Cc, base, 0.86);
   for(let j = 0; j < NC; j++){ const a = j * rows, b = (j + 1) * rows; I.push(pole, a, b);
     for(let i = 0; i < rows - 1; i++) I.push(a + i, a + i + 1, b + i, a + i + 1, b + i + 1, b + i); }
-  add(g, geoOf(P, Cc, I), C.hair, null, null, null, 'hair'); }
+  const m = celSet(add(g, geoOf(P, Cc, I), C.hair, null, null, null, 'hair'), S.lump ? S.cells : null); if(m && S.inner) m.userData.inner = 1; return m; }   /* inner = parts of it sit inside the skull by design (a shaved pate) */
 
 /* ---------- 🎀 fringe panel ----------
    F = {nu/nv chibi · nuq/nvq Tripo · root(u) → [az, el] · tip(u) → [az, el] · ease (sweep happens late: the hair falls, then turns) · offR (above the skull at the root, = inside the hair) · offT (at the tip)
@@ -112,17 +114,22 @@ function curtain(g, add, C, o){ const Q = q(), nu = Q ? (o.nuq || 9) : (o.nu || 
   add(g, geoOf(P, Cc, I), C.hair, null, null, null, 'hair'); }
 /* ---------- 🫧 curl cells: points on a sphere (golden spiral) · lumpAt(cells, dir) = 1 in a curl's middle → 0 in the groove between two curls (round bumps, never spikes) ---------- */
 const GA = Math.PI * (3 - Math.sqrt(5));
+/* 🌈 3d-av5d: celSet(mesh, cells) tags each vertex with its nearest curl cell ('cel') → ThreeChibi paintHair rainbow gives one colour per curl (not pie slices) · the merge drops the attribute */
+const celSet = (m, CE) => { if(!m || !CE) return m; const P = m.geometry.attributes.position, A = new Float32Array(P.count), d = V(0, 0, 0);
+  for(let i = 0; i < P.count; i++){ d.fromBufferAttribute(P, i).normalize(); let b = 0, bk = -2; for(let c = 0; c < CE.length; c++){ const k = CE[c].dot(d); if(k > bk){ bk = k; b = c; } } A[i] = b; }
+  m.geometry.setAttribute('cel', new T.BufferAttribute(A, 1)); return m; };
 const cells = n => { const out = []; for(let i = 0; i < n; i++){ const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * GA * 1.0003 + 0.7; out.push(V(Math.cos(a) * r, y, Math.sin(a) * r)); } return out; };
 const lumpAt = (CE, d) => { let m = -2, m2 = -2; for(const c of CE){ const k = c.x * d.x + c.y * d.y + c.z * d.z; if(k > m){ m2 = m; m = k; } else if(k > m2) m2 = k; } return Math.sqrt(cl(0, 1, (m - m2) * CE.length * 0.16)); };
 /* ---------- 🧁 cloud: a closed round volume with curl bumps (puffs · afro core) — own lat-long sphere, the seam shares its vertices (no crease line) ----------
    o = {r · w/h chibi · wq/hq Tripo · n curls · a bump depth (× r) · scl [x,y,z]} */
 function cloud(g, add, C, pos, o){ const Q = q(), w = Q ? (o.wq || 12) : (o.w || 22), h = Q ? (o.hq || 8) : (o.h || 14), base = col3(C.hair), CE = cells(o.n || 14), P = [], Cc = [], I = [], a = o.a || 0.12, sc = o.scl || [1, 1, 1];
-  const put = d => { const b = lumpAt(CE, d), r = o.r * (1 - a + a * b); P.push(d.x * r * sc[0], d.y * r * sc[1], d.z * r * sc[2]); pushC(Cc, base, (0.74 + 0.26 * b) * (0.92 + 0.08 * d.y)); };
+  const put = d => { if(o.box){ const k = Math.pow(Math.pow(Math.abs(d.x), o.box) + Math.pow(Math.abs(d.y), o.box) + Math.pow(Math.abs(d.z), o.box), -1 / o.box); d = d.clone().multiplyScalar(k); }   /* 🧱 3d-av6: box = superellipse power (hi-top block: flat top, soft corners) */
+    const b = lumpAt(CE, d.clone().normalize()), aa = a * (1 - (o.topSoft || 0) * ss(0.5, 1, d.y)), r = o.r * (1 - aa + aa * b); P.push(d.x * r * sc[0], d.y * r * sc[1], d.z * r * sc[2]); pushC(Cc, base, (0.74 + 0.26 * b) * (0.92 + 0.08 * d.y)); };
   put(V(0, 1, 0)); for(let i = 1; i < h; i++){ const el = i / h * Math.PI; for(let j = 0; j < w; j++) put(sdir(j / w * Math.PI * 2, el)); } put(V(0, -1, 0));
   const last = P.length / 3 - 1, at = (i, j) => 1 + (i - 1) * w + (j % w);
   for(let j = 0; j < w; j++){ I.push(0, at(1, j), at(1, j + 1)); I.push(last, at(h - 1, j + 1), at(h - 1, j)); }
   for(let i = 1; i < h - 1; i++) for(let j = 0; j < w; j++) I.push(at(i, j), at(i + 1, j), at(i, j + 1), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1));
-  return add(g, geoOf(P, Cc, I), C.hair, pos, o.rot || null, null, 'hair'); }
+  return celSet(add(g, geoOf(P, Cc, I), C.hair, pos, o.rot || null, null, 'hair'), CE); }
 /* ---------- 🍥 coil: a bun = one lock wound into a dome (a cinnamon roll from the outside in), built in its own group: y = away from the head ---------- */
 function coil(g, add, C, pos, rot, o){ const b = new T.Group(); b.position.set(...pos); if(o.up) b.quaternion.setFromUnitVectors(V(0, 1, 0), o.up.clone().normalize()); else if(rot) b.rotation.set(...rot); g.add(b); const N = 28, pts = [];
   for(let k = 0; k <= N; k++){ const t = k / N, an = t * (o.turns || 2.2) * Math.PI * 2, rr = o.R * (1 - 0.78 * t); pts.push(V(Math.cos(an) * rr, o.h * Math.sin(Math.PI / 2 * Math.min(1, t * 1.4)), Math.sin(an) * rr)); }
@@ -133,7 +140,7 @@ function ringlet(g, add, C, p0, o){ const pts = [], N = o.n || 14, down = o.dir 
   for(let k = 0; k <= N; k++){ const t = k / N, an = (o.ph || 0) + t * o.turns * Math.PI * 2, rr = o.R * (0.4 + 0.6 * ss(0, 0.25, t)) * (1 - 0.3 * t);
     pts.push(p0.clone().addScaledVector(down, o.len * t).addScaledVector(side, Math.cos(an) * rr).addScaledVector(fw, Math.sin(an) * rr * (o.flat || 1))); }
   return tube(g, add, C, pts, {r: t => o.r * (1 - 0.4 * t), sides: o.sides || 6, segs: o.segs || 18, sq: o.sq || 4, gq: o.gq || 10, cap: true, shade: t => 0.9 + 0.1 * Math.sin(Math.PI * t)}); }
-const tieRing = (g, add, pos, rot, r) => add(g, new T.TorusGeometry(r, 0.016, q() ? 5 : 8, q() ? 12 : 18), '#FF4D6D', pos, rot || null, null, 'gloss');
+const tieRing = (g, add, pos, rot, r, hex) => add(g, new T.TorusGeometry(r, 0.016, q() ? 5 : 8, q() ? 12 : 18), hex || '#FF4D6D', pos, rot || null, null, 'gloss');
 const hairline = (front, side, back) => f => front + (side - front) * ss(0.45, 1.35, f) + (back - side) * ss(1.5, 2.7, f);   /* end-line for close-cut shells: forehead · above the ear · nape */
 
 /* ---------- 🎀 fringe types (one row each on the 3d-av4 fringe sheet) ---------- */
@@ -199,8 +206,8 @@ const HAIRDOS = {
     thick: u => 0.026 + 0.022 * ss(0.15, 0.95, u), end: f => 0.18 - 0.42 * ss(0.45, 0.75, f) + 0.12 * ss(1.4, 2.0, f), bulge: 0.01, tuck: 0.0, roll: 0.022, dip: 0.006, locks: {n: 18, nq: 10, a: 0.008, tip: 0.006}, shine: [0.2, 0.4]});
     curtain(strand(g, [0, -0.02, -0.2], 'long'), add, C, {w: 0.5, R: 0.32, arc: 2.1, len: 0.48, depth: 0.05, flare: 0.06, lean: 0.14, locks: 7, tips: 0.02, nu: 18, nv: 10, nuq: 10, nvq: 6}); }}};
 /* ---------- 🔁 3d-av5: the 13 OLD hairdos rebuilt with the same tools (same keys, same swing strands at the old anchors) ----------
-   Held until Aowu says OK: REDO_ON = false → the old look stays live. CHIBI_HAIR_REDO (window) = true|false overrides it on one page (look sheets, games trying it). */
-const REDO_ON = false;
+   ✅ 3d-av5e: Aowu 12-19 OK ("Turn it on now") → REDO_ON = true, the rebuilt look is live (old builds stay as the fallback). CHIBI_HAIR_REDO (window) = true|false overrides it on one page (look sheets, games trying it). */
+const REDO_ON = true;
 const PULL = (front, side, back, o) => Object.assign({part: Math.PI, dip: 0, c: 48, r: 12, cq: 26, rq: 8, thick: u => 0.024 + 0.012 * ss(0.2, 0.9, u), end: hairline(front, side, back), bulge: 0.01, tuck: 0.03, roll: 0.018,
   locks: {n: 16, nq: 9, a: 0.006, tip: 0}, shine: [0.18, 0.36]}, o);   /* a smooth pulled-back shell (puffs · buns · braids · tails) */
 const REDO = {
@@ -218,7 +225,7 @@ const REDO = {
     for(const s of [-1, 1]){ const y = o.low ? 0.06 : 0.17; cloud(g, add, C, [s * 0.32, y, -0.06], {r: o.low ? 0.14 : 0.165, n: 16, a: 0.16, w: 20, h: 13, wq: 11, hq: 8});
       tieRing(g, add, [s * 0.215, y - 0.01, -0.05], [0, s * Math.PI / 2, 0], 0.06); } }},
   /* ⚡ spiky: short sides + tapered spikes fanning up and back from the crown (folded back under a brim) */
-  spiky: {name: '⚡ Spiky', fringe: 'spiky', build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: PART, c: 44, r: 11, cq: 24, rq: 7,
+  spiky: {name: '⚡ Spiky', fringe: 'spiky', hatUp: {ngob: 0.06}, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: PART, c: 44, r: 11, cq: 24, rq: 7,
     thick: u => 0.03 + 0.012 * (1 - u), end: hairline(0.19, 0.03, -0.12), roll: 0.014, dip: 0, locks: {n: 14, nq: 8, a: 0.008, tip: 0.01}, shine: [0.18, 0.34]});
     const N = q() ? 7 : 9, k = o.low ? 0.4 : 1;
     for(let i = 0; i < N; i++){ const c = (i - (N - 1) / 2) / ((N - 1) / 2), az = Math.PI + c * 1.1, el = 0.35 + 0.55 * Math.abs(c) + (i % 2) * 0.12;
@@ -229,24 +236,27 @@ const REDO = {
     const p = o.low ? [0, 0.07, -0.29] : [0, 0.285, -0.08], r = o.low ? [-Math.PI / 2, 0, 0] : [-0.25, 0, 0];
     coil(g, add, C, p, r, {R: 0.115, h: 0.1, r: 0.05, turns: 2.1}); tieRing(g, add, p, o.low ? [0, 0, 0] : [Math.PI / 2 - 0.25, 0, 0], 0.075); }},
   /* ➰ curly: a bumpy curl cap + springy ringlets round the sides and back (+ the curl fringe) */
-  curly: {name: '➰ Curly', fringe: 'curl', puff: 0.1, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.45], part: 0, c: 40, r: 12, cq: 22, rq: 7,
+  curly: {name: '➰ Curly', fringe: 'curl', puff: 0.1, hatUp: {ngob: 0.035}, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.45], part: 0, c: 40, r: 12, cq: 22, rq: 7,
     thick: u => 0.04 + 0.02 * ss(0.1, 0.8, u), lump: 0.07, ncell: 18, rollIn: true, end: hairline(0.2, 0.02, -0.08), roll: 0.03, dip: 0, locks: {n: 0}, shine: [0.15, 0.3]});
-    cloud(g, add, C, [0, o.low ? 0.1 : 0.13, -0.06], {r: 0.3, scl: o.low ? [1.12, 0.6, 1.08] : [1.12, 0.82, 1.08], n: 14, a: 0.22, w: 18, h: 12, wq: 12, hq: 8});   /* 🧐 mc-9: the crown puff = curly's own volume back */
+    cloud(g, add, C, [0, o.low ? 0.09 : 0.13, -0.1], {r: 0.34, scl: o.low ? [1.14, 0.6, 1.06] : [1.25, 0.9, 1.15], n: 8, a: 0.44, topSoft: 0.55, w: 18, h: 12, wq: 14, hq: 9});   /* 3d-av5d: softer top lump = round crown (no Masc peak) */   /* 🧐 mc-9 + 3d-av5c: the big puff cloud = curly's own volume back (9 fat curl lumps, like the old puff balls) */
     const N = q() ? 5 : 7;
     for(let i = 0; i < N; i++){ const c = (i + 0.5) / N, az = Math.PI * (0.42 + 1.16 * c), el = 1.38 + 0.1 * (i % 2);
       ringlet(g, add, C, sdir(az, el).multiplyScalar(SK + 0.05), {dir: V(0, -1, 0).addScaledVector(sdir(az, Math.PI / 2), 0.25).normalize(), len: (o.low ? 0.16 : 0.2) + 0.04 * (i % 3) / 2, R: 0.03, r: 0.026, turns: 2, ph: i * 2.1, n: 16, segs: 16, gq: 11, sides: 6, sq: 4}); } }},
   /* 🦔 mohawk: buzzed sides + a tall crest of flat tapered spikes front to back (flat under a brim) */
-  mohawk: {name: '🦔 Mohawk', fringe: 'none', build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: 0, c: 40, r: 10, cq: 24, rq: 7,
+  mohawk: {name: '🦔 Mohawk', fringe: 'none', hatUp: {ngob: 0.05}, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: 0, c: 40, r: 10, cq: 24, rq: 7,
     thick: u => (q() ? 0.024 : 0.011) + 0.003 * (1 - u), end: hairline(0.17, 0.02, -0.12), roll: 0.012, dip: 0, locks: {n: 0}, shine: [0.15, 0.3]});
     const cr = new T.Group(); cr.scale.set(0.42, 1, 1); g.add(cr); const N = q() ? 6 : 7, h0 = o.low ? 0.06 : 0.22;
     for(let i = 0; i < N; i++){ const a = 0.6 - i / (N - 1) * 2.2, h = h0 * (1 - 0.35 * Math.abs(i - 2) / N), p0 = V(0, Math.cos(a), Math.sin(a)).multiplyScalar(SK - 0.01), dir = V(0, Math.cos(a - 0.35), Math.sin(a - 0.35));
       tube(cr, add, C, [p0, p0.clone().addScaledVector(dir, h * 0.55 + 0.04), p0.clone().addScaledVector(dir, h + 0.05).add(V(0, 0, -0.04))], {r: t => 0.085 * Math.pow(1 - t, 0.8) + 0.005, sides: 7, segs: 8, sq: 5, gq: 5, cap: true}); } }},
   /* 🪢 braids: middle part, smoothed back, a plait from behind each ear over the shoulders (old braid anchors → they swing the same) */
-  braids: {name: '🪢 Braids', fringe: 'curtain', long: true, build(g, add, C){ shell(g, add, C, PULL(0.2, -0.03, -0.16, {whorl: [Math.PI, 0.35], part: 0, c: 44, r: 14, cq: 26, rq: 9}));
+  braids: {name: '🪢 Braids', fringe: 'curtain', long: true, build(g, add, C){ shell(g, add, C, PULL(0.2, -0.03, -0.16, {whorl: [Math.PI, 0.35], part: 0, c: 40, r: 12, cq: 24, rq: 9}));
     for(const s of [-1, 1]){ const b = strand(g, [s * 0.25, -0.05, 0.05], 'braid', null, [-0.42, 0, s * 0.05]), pts = []; for(let k = 0; k <= 6; k++) pts.push(V(s * 0.008 * Math.sin(k), -0.066 * k, 0));
-      tube(b, add, C, pts, {r: t => 0.05 * (1 - 0.35 * t), sides: 12, segs: 24, sq: 7, gq: 10, lobes: 3, twist: 2.6, cap: false});
+      tube(b, add, C, pts, {r: t => 0.05 * (1 - 0.35 * t), sides: 10, segs: 20, sq: 7, gq: 10, lobes: 3, twist: 2.6, cap: false});
       tube(b, add, C, [V(0, -0.395, 0), V(0, -0.415, 0)], {r: 0.03, sides: 10, segs: 2, sq: 6, gq: 2, hex: '#FF4D6D', kind: 'gloss'});
-      tube(b, add, C, [V(0, -0.405, 0), V(s * 0.008, -0.45, 0), V(0, -0.49, 0)], {r: t => 0.033 * (1 - 0.8 * t) + 0.004, sides: 8, segs: 6, sq: 5, gq: 3}); } }},
+      for(const w of [-1, 1]) add(b, new T.SphereGeometry(1, q() ? 5 : 8, q() ? 4 : 5), '#FF4D6D', [w * 0.046, -0.405, 0.028], [0, 0, w * 0.5], [0.042, 0.027, 0.018], 'gloss');   /* 🎀 3d-av5c: the pink end bows back */
+      tube(b, add, C, [V(0, -0.405, 0), V(s * 0.008, -0.45, 0), V(0, -0.49, 0)], {r: t => 0.033 * (1 - 0.8 * t) + 0.004, sides: 8, segs: 6, sq: 5, gq: 3}); }
+    const cp = [], R = SK + 0.045, TL = 1.12; for(let k = 0; k <= 8; k++){ const f = -1.4 + 2.8 * k / 8; cp.push(V(R * Math.sin(f), R * Math.cos(f) * Math.cos(TL), R * Math.cos(f) * Math.sin(TL))); }
+    tube(g, add, C, cp, {r: t => 0.036 * (1 - 0.3 * Math.abs(2 * t - 1)), sides: 7, segs: 26, sq: 5, gq: 10, lobes: 3, twist: 5, cap: true}); }},   /* 👑 3d-av5c: the crown plait band ear to ear behind the hairline */
   /* 🎀 ponytail: everything pulled back to a scrunchie + a thick tail with lock ridges (swings from the tie) */
   ponytail: {name: '🎀 Ponytail', fringe: 'side', long: true, build(g, add, C, o){ const y = o.low ? 0.02 : 0.18;
     shell(g, add, C, PULL(0.2, -0.02, -0.15, {whorl: [Math.PI, 0.3], part: 0, c: 50, r: 13, cq: 26, rq: 9}));
@@ -265,7 +275,104 @@ const REDO = {
   /* 🌀 afro: one big round curl cloud behind + above the face (bumpy curl surface) + a curl-bumped hairline shell (squashes under a brim) + the curl fringe */
   afro: {name: '🌀 Afro', fringe: 'curl', puff: 0.2, hatUp: {crown: 0.14, ngob: 0.1}, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.45], part: 0, c: 40, r: 10, cq: 22, rq: 7,
     thick: u => 0.05, lump: 0.05, ncell: 20, rollIn: true, end: hairline(0.21, 0.08, -0.1), roll: 0.03, dip: 0, locks: {n: 0}, shine: [0.12, 0.3]});
-    cloud(g, add, C, [0, o.low ? 0.01 : 0.1, -0.17], {r: 0.42, scl: o.low ? [1.08, 0.74, 1.02] : [1.06, 0.95, 1.02], n: 26, a: 0.15, w: 30, h: 20, wq: 18, hq: 12}); }},
+    cloud(g, add, C, [0, o.low ? 0.01 : 0.1, -0.17], {r: 0.42, scl: o.low ? [1.08, 0.74, 1.02] : [1.06, 0.95, 1.02], n: 26, a: q() ? 0.11 : 0.15, w: 30, h: 20, wq: 24, hq: 16}); }},   /* 3d-av5c: Tripo = finer + softer lumps (no facets) */
   /* 🌈 rainbow: the curly build painted in rainbow stripes (paintHair, key 'rainbow') */
-  rainbow: {name: '🌈 Rainbow', fringe: 'curl', puff: 0.1, build(g, add, C, o){ REDO.curly.build(g, add, C, o); }}};
-return {HAIRDOS, FRINGES, FRINGE_KEYS, KEYS: Object.keys(HAIRDOS), REDO, REDO_ON, shell, panel, PART}; };
+  rainbow: {name: '🌈 Rainbow', fringe: 'curl', puff: 0.1, hatUp: {ngob: 0.035}, build(g, add, C, o){ REDO.curly.build(g, add, C, o); }}};
+/* ---------- 🆕 3d-av6: WAVE B (big-kid style) + WAVE C (old times / story) — Aowu 12-19 08:26 Bangkok "go" (roster 3d-av4p from his 3 Gemini sheets) ----------
+   Same tools as wave A (shell · panel · tube · curtain · cloud · coil · ringlet) + shell S.flip (hem flicks out) · S.inner (shaved pate = the shell dips inside the skull) · cloud o.box (flat-topped block).
+   noFringe = the hairdo never takes a fringe (shaved pates float one · the white wig) → UIs grey the fringe chips · hidden = built but off the pick list (🐉 queue: held for Aowu, 🧐 mc-16 MC-STYLE)
+   inner = a piece rooted inside the skull by design (a block's base, a bun's root, a shaved pate) → the CI skull check skips it. Budget as always: + any fringe ≤ 1 600 △ Tripo · ≤ 4 000 chibi. */
+const inner = m => { if(m) m.userData.inner = 1; return m; };
+const FT = sdir(0, 0.62), FW = d => 13 * (0.85 * d.y + 0.4 * d.z) + 3.2 * d.x;   /* FW = finger-wave phase */   /* front-top: where a quiff / pompadour piles up */
+const band = (g, add, C, TL, th, o) => { const cp = []; for(let k = 0; k <= 10; k++){ const f = -1.15 + 2.3 * k / 10, d = V(Math.sin(f), Math.cos(f) * Math.cos(TL), Math.cos(f) * Math.sin(TL)).normalize(); cp.push(d.multiplyScalar(SK + th(d) + (o.lift || 0.012))); }
+  return tube(g, add, C, cp, {r: o.r || 0.016, sides: 6, segs: 24, sq: 4, gq: 10, hex: o.hex, kind: o.kind || 'gloss', cap: true}); };   /* a band laid over the hair ear to ear (headband · bouffant ribbon) */
+const WAVE_B = ['quiff', 'hitop', 'curtains', 'slick', 'shag', 'mullet', 'undercut', 'feathered'], WAVE_C = ['bouffant', 'beehive', 'fingerwave', 'bantu', 'topknot', 'chonmage', 'queue', 'wig', 'juk'];
+Object.assign(HAIRDOS, {
+  /* 🌊 quiff (pompadour): short tapered sides + a tall swept-back wave piled over the forehead (a front wall, lock grooves combed back) */
+  quiff: {name: '🌊 Quiff', fringe: 'none', puff: 0.08, hatUp: {ngob: 0.06}, build(g, add, C, o){ const k = o.low ? 0.3 : 1;
+    shell(g, add, C, {whorl: [Math.PI, 0.6], part: PART, c: 56, r: 16, cq: 30, rq: 10,
+      thick: (u, f, d) => 0.022 + 0.01 * (1 - u) + k * 0.2 * Math.exp(-(1 - d.dot(FT)) * 9) * ss(-0.2, 0.3, d.y), end: hairline(0.2, 0.05, -0.12), bulge: 0.0, tuck: 0.0, roll: 0.022, dip: 0.008, locks: {n: 16, nq: 9, a: 0.012, tip: 0.01}, shine: [0.25, 0.5]}); }},
+  /* 🟫 hi-top fade: near-bald faded sides + a tall flat-topped block of tight curls (a box, not a ball) */
+  hitop: {name: '🟫 Hi-top fade', fringe: 'none', puff: 0.1, hatUp: {ngob: 0.06, crown: 0.08}, build(g, add, C, o){ const lo = !!o.low;
+    shell(g, add, C, {whorl: [Math.PI, 0.5], part: PART, c: 40, r: 10, cq: 24, rq: 7, thick: () => q() ? 0.021 : 0.009, end: hairline(0.2, 0.08, -0.06), roll: 0.01, dip: 0, locks: {n: 0}, shine: [0.15, 0.3]});
+    inner(cloud(g, add, C, [0, lo ? 0.2 : 0.28, -0.02], {r: 0.285, box: 5, scl: [1, lo ? 0.42 : 0.82, 0.98], n: 60, a: 0.07, w: 26, h: 16, wq: 18, hq: 11})); }},
+  /* 🪟 curtains: middle part, ear-length, the front falls open like two curtains (+ the curtain fringe) */
+  curtains: {name: '🪟 Curtains', fringe: 'curtain', puff: 0.06, build(g, add, C){ shell(g, add, C, {whorl: [Math.PI, 0.38], part: 0, c: 56, r: 16, cq: 30, rq: 10,
+    thick: u => 0.03 + 0.022 * ss(0.1, 0.9, u), end: f => mix(0.17, -0.01, ss(0.35, 0.95, f)) - 0.09 * ss(1.4, 2.7, f), bulge: 0.02, tuck: 0.05, roll: 0.026, dip: 0.016, locks: {n: 18, nq: 10, a: 0.01, tip: 0.014}, shine: [0.2, 0.42]}); }},
+  /* 🪮 slick back: combed straight back, glossy, no parting, sits on the nape (no fringe) */
+  slick: {name: '🪮 Slick back', fringe: 'none', puff: 0.04, hatUp: {ngob: 0.02}, build(g, add, C){ shell(g, add, C, {whorl: [Math.PI, 0.62], part: Math.PI, c: 56, r: 16, cq: 30, rq: 10,
+    thick: (u, f, d) => 0.026 + 0.055 * ss(0.0, 0.8, d.y) * ss(-0.6, 0.5, d.z), end: hairline(0.21, 0.03, -0.17), bulge: 0.0, tuck: 0.025, roll: 0.018, dip: 0, locks: {n: 20, nq: 11, a: 0.012, tip: 0}, shine: [0.08, 0.62],
+    tint: d => 0.9 + 0.1 * Math.cos(Math.atan2(d.x, -d.z) * 20)}); }},
+  /* 🐺 shag / wolf: two choppy layers (short crown layer over a jaw-length one), both hems flick out (+ wispy fringe) */
+  shag: {name: '🐺 Shag', fringe: 'wispy', puff: 0.1, hatUp: {ngob: 0.02}, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.4], part: 0.15, c: 50, r: 14, cq: 24, rq: 8,
+    thick: u => 0.028 + 0.02 * ss(0.1, 0.9, u), end: f => mix(0.17, o.low ? -0.12 : -0.2, ss(0.5, 1.2, f)), bulge: 0.03, tuck: 0.0, roll: 0.026, flip: true, dip: 0.008, locks: {n: 10, nq: 7, a: 0.018, tip: 0.1}, shine: [0.2, 0.4]});
+    shell(g, add, C, {whorl: [Math.PI, 0.4], part: 0.15, c: 44, r: 12, cq: 22, rq: 7,
+      thick: u => 0.06 + 0.03 * ss(0.1, 0.9, u), end: f => mix(0.2, 0.03, ss(0.5, 1.2, f)), bulge: 0.02, tuck: 0.0, roll: 0.024, flip: true, dip: 0.008, locks: {n: 12, nq: 8, a: 0.018, tip: 0.08}, shine: [0.18, 0.4]}); }},
+  /* 🦅 mullet: short on top + sides, long at the back (a flared swinging sheet over the nape) */
+  mullet: {name: '🦅 Mullet', fringe: 'spiky', puff: 0.05, long: true, build(g, add, C){ shell(g, add, C, {whorl: [Math.PI, 0.45], part: PART, c: 52, r: 14, cq: 28, rq: 9,
+    thick: u => 0.034 + 0.02 * (1 - ss(0.4, 1, u)), end: hairline(0.19, 0.02, -0.08), bulge: 0.0, tuck: 0.02, roll: 0.018, dip: 0.008, locks: {n: 18, nq: 10, a: 0.01, tip: 0.012}, shine: [0.2, 0.38]});
+    curtain(strand(g, [0, -0.02, -0.25], 'long'), add, C, {w: 0.42, R: 0.29, arc: 1.9, len: 0.3, depth: 0.05, flare: 0.22, lean: 0.06, locks: 6, tips: 0.05, nu: 14, nv: 8, nuq: 9, nvq: 5}); }},
+  /* ✂️ undercut, side-swept: buzzed sides all round + a long top layer that ends ABOVE them (the step shows) swept to one side (+ swoop fringe) */
+  undercut: {name: '💈 Undercut', fringe: 'swoop', puff: 0.06, hatUp: {ngob: 0.04}, build(g, add, C){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: PART, c: 40, r: 10, cq: 22, rq: 7,
+    thick: () => q() ? 0.021 : 0.009, end: hairline(0.19, 0.03, -0.12), roll: 0.01, dip: 0, locks: {n: 0}, shine: [0.15, 0.3]});
+    shell(g, add, C, {whorl: [Math.PI + 0.5, 0.45], part: PART, c: 50, r: 13, cq: 26, rq: 8,
+      thick: u => 0.05 + 0.03 * ss(0.1, 0.8, u), end: f => mix(0.21, 0.15, ss(0.4, 1.3, f)) - 0.05 * ss(1.8, 3, f), bulge: 0.0, tuck: 0.0, roll: 0.03, dip: 0.012, locks: {n: 14, nq: 8, a: 0.012, tip: 0.02}, shine: [0.2, 0.45]}); }},
+  /* 🪶 feathered 70s: big soft volume to the jaw, middle part, feather wings brushed back off the temples, hem flicks out (+ curtain fringe) */
+  feathered: {name: '🪶 Feathered', fringe: 'curtain', puff: 0.12, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.4], part: 0, c: 60, r: 18, cq: 32, rq: 11,
+    thick: u => 0.036 + 0.04 * ss(0.1, 0.9, u), end: f => mix(0.17, o.low ? -0.12 : -0.19, ss(0.5, 1.1, f)) - 0.03 * ss(1.6, 2.8, f), bulge: 0.05, tuck: 0.0, roll: 0.05, flip: true, dip: 0.014, locks: {n: 12, nq: 7, a: 0.016, tip: 0.04}, shine: [0.2, 0.45]});
+  }},
+
+  /* 🎀 bouffant (60s): a big teased crown, jaw-length, hem flicked out, a ribbon headband (+ swoop fringe) */
+  bouffant: {name: '🎀 Bouffant', fringe: 'swoop', puff: 0.14, hatUp: {ngob: 0.08, crown: 0.08}, build(g, add, C, o){ const k = o.low ? 0.25 : 1, th = d => 0.06 + k * 0.16 * ss(0.1, 0.9, d.y) * ss(-0.8, 0.2, d.z);
+    shell(g, add, C, {whorl: [Math.PI, 0.35], part: PART, c: 58, r: 17, cq: 30, rq: 10,
+      thick: (u, f, d) => 0.03 + 0.03 * ss(0.1, 0.9, u) + k * 0.16 * ss(0.1, 0.9, d.y) * ss(-0.8, 0.2, d.z), end: f => mix(0.18, o.low ? -0.06 : -0.1, ss(0.45, 1.0, f)), bulge: 0.06, tuck: 0.02, roll: 0.035, flip: true, dip: 0.01, locks: {n: 14, nq: 8, a: 0.01, tip: 0}, shine: [0.2, 0.45]});
+    if(!o.low) band(g, add, C, 0.62, th, {hex: '#FF4D6D', r: 0.017, lift: 0.006}); }},
+  /* 🐝 beehive: smooth pulled sides + a tall rounded hive piled on top, two curled tendrils by the ears (+ side fringe) */
+  beehive: {name: '🐝 Beehive', fringe: 'side', puff: 0.08, hatUp: {ngob: 0.05, crown: 0.06}, build(g, add, C, o){ shell(g, add, C, PULL(0.2, -0.02, -0.14, {whorl: [Math.PI, 0.25], part: PART}));
+    inner(cloud(g, add, C, [0, o.low ? 0.2 : 0.33, -0.07], {r: 0.21, scl: o.low ? [1.1, 0.7, 1.1] : [1.08, 1.6, 1.12], n: 7, a: 0.06, topSoft: 0.4, w: 20, h: 14, wq: 14, hq: 10}));
+    for(const s of [-1, 1]) ringlet(g, add, C, V(s * 0.305, 0.07, 0.11), {dir: V(s * 0.25, -1, 0.1).normalize(), len: 0.15, R: 0.02, r: 0.013, turns: 2.2, ph: s, n: 14, segs: 14, gq: 9, sides: 5, sq: 4}); }},
+  /* 〰️ finger waves (20s): a close glossy cap rippled in S-waves + a flat pin curl on each cheek (no fringe) */
+  fingerwave: {name: '〰️ Finger waves', fringe: 'none', build(g, add, C){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: PART, c: 56, r: 20, cq: 30, rq: 13,
+    thick: (u, f, d) => 0.026 + 0.024 * (0.5 + 0.5 * Math.sin(FW(d))), tint: d => 0.74 + 0.3 * (0.5 + 0.5 * Math.sin(FW(d) + 0.5)), end: hairline(0.19, -0.01, -0.12), bulge: 0.0, tuck: 0.015, roll: 0.016, dip: 0.01, locks: {n: 0}, shine: [0.1, 0.6]});
+    for(const s of [-1, 1]){ const d = sdir(s * 1.0, 1.58); coil(g, add, C, d.clone().multiplyScalar(SK + 0.03).toArray(), null, {up: d, R: 0.05, h: 0.012, r: 0.016, turns: 1.8, sides: 5, segs: 18, sq: 4, gq: 10}); } }},
+  /* 🍥 bantu knots: a close cap in parted sections + five small coiled knots (squash under a brim) */
+  bantu: {name: '🍥 Bantu knots', fringe: 'none', puff: 0.06, hatUp: {ngob: 0.08}, build(g, add, C, o){ shell(g, add, C, {whorl: [Math.PI, 0.5], part: 0, c: 40, r: 10, cq: 22, rq: 7,
+    thick: () => q() ? 0.022 : 0.013, end: hairline(0.18, 0.02, -0.13), roll: 0.008, dip: 0.012, locks: {n: 5, nq: 5, a: 0.006, tip: 0}, shine: [0.2, 0.3]});
+    for(const [az, el] of [[0, 0.05], [0.95, 0.72], [-0.95, 0.72], [2.35, 0.9], [-2.35, 0.9]]){ const d = sdir(az, el + (o.low ? 0.5 : 0));
+      inner(coil(g, add, C, d.clone().multiplyScalar(SK + 0.01).toArray(), null, {up: d, R: 0.062, h: o.low ? 0.03 : 0.085, r: 0.03, turns: 2.4, sides: 6, segs: 24, sq: 5, gq: 10}).children[0]); } }},
+  /* ⚔️ samurai topknot: everything combed up to a tight knot on the crown, tied with white paper cord, the end fanned back */
+  topknot: {name: '⚔️ Topknot', fringe: 'none', puff: 0.04, hatUp: {ngob: 0.09}, build(g, add, C, o){ shell(g, add, C, PULL(0.2, 0.0, -0.15, {whorl: [0, 0.05], part: Math.PI, locks: {n: 22, nq: 12, a: 0.006, tip: 0}}));
+    const p = o.low ? V(0, 0.27, -0.12) : V(0, 0.33, -0.03), up = o.low ? V(0, 0.3, -1) : V(0, 1, -0.25);
+    inner(coil(g, add, C, p.toArray(), null, {up, R: 0.06, h: 0.07, r: 0.03, turns: 1.8, sides: 7, segs: 20, sq: 5, gq: 10}).children[0]);
+    tube(g, add, C, [p.clone().addScaledVector(up.clone().normalize(), 0.035), p.clone().add(V(0, 0.05, -0.08)), p.clone().add(V(0, 0.02, -0.16))], {r: t => 0.026 * (1 - 0.7 * t) + 0.004, sides: 6, segs: 8, sq: 5, gq: 5, lobes: 3, twist: 0.4, cap: true});
+    tieRing(g, add, p.clone().addScaledVector(up.clone().normalize(), 0.02).toArray(), [Math.PI / 2 - 0.25, 0, 0], 0.045, '#F4F1E8'); }},
+  /* 🏯 chonmage (Edo): shaved pate (the shell dips under the skin there) + side / back hair, the folded queue lying forward on top, white cord */
+  chonmage: {name: '🏯 Chonmage', fringe: 'none', noFringe: true, puff: 0.02, build(g, add, C, o){ const shaved = d => ss(0.3, 0.66, d.y + 0.35 * d.z);
+    inner(shell(g, add, C, {whorl: [Math.PI, 0.5], part: Math.PI, c: 52, r: 14, cq: 28, rq: 9, inner: true,
+      thick: (u, f, d) => mix(0.03, -0.06, shaved(d)), end: hairline(0.2, 0.03, -0.14), bulge: 0.0, tuck: 0.04, roll: 0.018, dip: 0, locks: {n: 18, nq: 10, a: 0.006, tip: 0}, shine: [0.1, 0.5]}));
+    if(o.low) return; const pts = [V(0, 0.17, -0.315), V(0, 0.26, -0.25), V(0, 0.335, -0.135), V(0, 0.35, -0.01), V(0, 0.335, 0.08)];
+    tube(g, add, C, pts, {r: t => 0.04 * (1 - 0.2 * t) + 0.004, sides: 7, segs: 14, sq: 5, gq: 8, cap: true, shade: t => 0.95 + 0.05 * t});
+    tube(g, add, C, [V(0, 0.23, -0.27), V(0, 0.27, -0.215)], {r: 0.04, sides: 8, segs: 2, sq: 6, gq: 2, hex: '#F4F1E8', kind: 'gloss'}); }},
+  /* 🐉 queue (Qing): the front half shaved, the back combed down into one long plait that swings (black silk tassel) */
+  queue: {name: '🐉 Queue', fringe: 'none', noFringe: true, long: true,   /* ✅ Aowu 12-19 10:50 Bangkok: on the pick list (character select + change in game) */ build(g, add, C){ const shaved = d => ss(-0.05, 0.25, d.z + 0.15 * d.y) * ss(-0.1, 0.25, d.y);
+    inner(shell(g, add, C, {whorl: [Math.PI, 0.5], part: Math.PI, c: 50, r: 13, cq: 26, rq: 9, inner: true,
+      thick: (u, f, d) => mix(0.03, -0.06, shaved(d)), end: hairline(0.2, 0.0, -0.15), bulge: 0.0, tuck: 0.05, roll: 0.018, dip: 0, locks: {n: 20, nq: 11, a: 0.006, tip: 0}, shine: [0.1, 0.5]}));
+    const b = strand(g, [0, -0.08, -0.27], 'braid', null, [0.28, 0, 0]), pts = []; for(let k = 0; k <= 8; k++) pts.push(V(0.006 * Math.sin(k), -0.07 * k, 0));
+    tube(b, add, C, pts, {r: t => 0.042 * (1 - 0.45 * t), sides: 10, segs: 24, sq: 7, gq: 11, lobes: 3, twist: 3.4, cap: false});
+    tube(b, add, C, [V(0, -0.555, 0), V(0, -0.58, 0)], {r: 0.026, sides: 8, segs: 2, sq: 6, gq: 2, hex: '#2B2233', kind: 'gloss'});
+    tube(b, add, C, [V(0, -0.57, 0), V(0, -0.64, 0), V(0, -0.7, 0)], {r: t => 0.028 * (0.6 + 0.4 * t), sides: 8, segs: 6, sq: 6, gq: 3, hex: '#2B2233', cap: true}); }},
+  /* 🎩 powdered wig (1700s): powder white whatever the kid's colour, smooth top, two rolled curls over each ear, a short tail with a black bow */
+  wig: {name: '🎩 Powdered wig', fringe: 'none', noFringe: true, puff: 0.1, hatUp: {ngob: 0.05}, build(g, add, C){ const W = Object.assign({}, C, {hair: '#F2EBDD'});
+    shell(g, add, W, PULL(0.22, 0.04, -0.14, {whorl: [Math.PI, 0.3], part: Math.PI, thick: u => 0.04 + 0.02 * ss(0.2, 0.9, u), locks: {n: 14, nq: 8, a: 0.008, tip: 0}, shine: [0.15, 0.4]}));
+    for(const s of [-1, 1]) for(const [y, x] of [[0.07, 0.33], [-0.035, 0.335]]) tube(g, add, W, [V(s * x, y, 0.1), V(s * (x + 0.02), y, -0.02), V(s * x, y - 0.005, -0.15)], {r: 0.048, sides: 8, segs: 10, sq: 6, gq: 6, cap: true, shade: t => 0.9 + 0.1 * Math.sin(Math.PI * t)});
+    const b = strand(g, [0, -0.02, -0.36], 'pony', [0, -0.95, -0.2]); tube(b, add, W, [V(0, 0.02, 0), V(0, -0.08, -0.01), V(0, -0.17, 0)], {r: t => 0.04 * (1 - 0.5 * t) + 0.006, sides: 8, segs: 8, sq: 6, gq: 5, lobes: 3, twist: 0.6, cap: true});
+    for(const w of [-1, 1]) add(b, new T.SphereGeometry(1, q() ? 5 : 8, q() ? 4 : 5), '#2B2233', [w * 0.06, 0.005, -0.035], [0, 0, w * 0.35], [0.07, 0.045, 0.022], 'gloss');   /* the black silk bow (2 loops + knot) */
+    add(b, new T.SphereGeometry(1, q() ? 5 : 8, q() ? 4 : 5), '#2B2233', [0, 0.0, -0.04], null, [0.025, 0.03, 0.022], 'gloss'); }},
+  /* 🪷 juk (จุก, Thai child's topknot): shaved head, one small round knot on the crown ringed with jasmine + a gold pin */
+  juk: {name: '🪷 Juk (จุก)', fringe: 'none', noFringe: true, puff: 0.02, hatUp: {ngob: 0.07}, build(g, add, C, o){ inner(shell(g, add, C, {whorl: [0, 0.02], part: PART, c: 36, r: 10, cq: 22, rq: 7, inner: true,
+    thick: (u, f, d) => mix(-0.06, q() ? 0.02 : 0.012, ss(0.84, 0.93, d.y)), end: hairline(0.17, 0.03, -0.1), roll: 0.008, dip: 0, locks: {n: 0}, shine: [0.15, 0.3]}));
+    if(o.low) return; const p = V(0, 0.3, -0.01);
+    inner(coil(g, add, C, p.toArray(), null, {up: V(0, 1, 0), R: 0.07, h: 0.075, r: 0.034, turns: 2, sides: 7, segs: 22, sq: 5, gq: 11}).children[0]);
+    const N = q() ? 7 : 10; for(let i = 0; i < N; i++){ const a = i / N * Math.PI * 2; add(g, new T.SphereGeometry(1, q() ? 5 : 7, q() ? 4 : 5), '#FFFDF4', [Math.sin(a) * 0.072, 0.315, -0.01 + Math.cos(a) * 0.072], null, [0.019, 0.016, 0.019], 'gloss'); }
+    tube(g, add, C, [V(-0.1, 0.35, -0.01), V(0.1, 0.35, -0.01)], {r: 0.007, sides: 5, segs: 2, sq: 4, gq: 2, hex: '#E2AE36', kind: 'gloss', cap: true}); }}});
+return {HAIRDOS, FRINGES, FRINGE_KEYS, KEYS: Object.keys(HAIRDOS), WAVE_B, WAVE_C, REDO, REDO_ON, shell, panel, PART}; };

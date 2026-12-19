@@ -136,7 +136,8 @@ body.v3world #iso,body.v3world #cone{display:none !important;}
 body.battling #v3-app.v3world{visibility:hidden;}
 #v3-app.v3world #meter{top:42% !important;left:calc(8px + env(safe-area-inset-left)) !important;right:auto !important;bottom:auto !important;font-size:11px !important;opacity:.9 !important;}`;
 let TODF = null, TODHOOK = null;   /* 🪷 av-farm5d: a module may hold the hour (Loy Krathong night) — Av3D.tod(h | null) */
-const ISLES3D = {}, MODKEYS = ['il1.temple3d', 'il1.farm3d', 'il1.land3d'];   /* 🌱 av-farm2: camps → Grandma's garden (AvateerFarm3D) */
+const ISLES3D = {}, MODKEYS = ['il1.temple3d', 'il1.farm3d', 'il1.land3d'];   /* 🗾 av-farm6a: other islands' modules ↓ */
+const MODKEYS3 = {il2: ['il2.world3d', 'il2.terr3d', 'il2.farm3d']};   /* 🍱 av-farm6c: shelf · tea · beds (AvateerIsle2_farm3d) */   /* 🌾 av-farm6b: the terrace jobs (AvateerTerrace3D) */   /* 🌱 av-farm2: camps → Grandma's garden (AvateerFarm3D) */
 const PRK = K => window.ThreeProps ? (K._PR || (K._PR = ThreeProps.make(K))) : null;   /* 🗂️ av-farm2: the 3D prop pool (3DKit ThreeProps) */   /* id → islet module card (Av3D.isle) · 🛕 av-3d3a-f: ④'s module (one key per islet that has its own …3d.html) */
 function isle(id, card){ ISLES3D[id] = card || {}; }
 /* 🔗 the page's link options: location.search is EMPTY inside the live Apps Script frame → ask google.script.url (Aowu 22:54: &meter=on / &calls=200 did nothing live) */
@@ -148,11 +149,11 @@ function world(o){ o = o || {}; const GAME = o.game, GG = GAME.G, ROOT = v3dom(o
   document.body.classList.add('v3world');
 return new Promise((RESOLVE, REJECT) => {
 const $ = id => document.getElementById('v3-' + id);
-params().then(Q => ThreeKit.boot({canvas: $('gl'), root: ROOT, store: 'avateer3d', kind: ['🏝️', GAME.lang && GAME.lang() === 'th' ? 'กำลังสร้างเกาะ 3 มิติ' : 'Building the islands in 3D', 'bob'], player: o.player || '', page: 'Avateer', props: ['hs', 'fm', 'gd', 'ki', 'bt', 'cr'],   /* ✂️ 3d-pr7: only these 3D pool families load (ruean houses · farm · garden · kitchen · 🛶 boats av-farm3c) */
+params().then(Q => ThreeKit.boot({canvas: $('gl'), root: ROOT, store: 'avateer3d', kind: ['🏝️', GAME.lang && GAME.lang() === 'th' ? 'กำลังสร้างเกาะ 3 มิติ' : 'Building the islands in 3D', 'bob'], player: o.player || '', page: 'Avateer', props: ['hs', 'fm', 'gd', 'ki', 'bt', 'cr', 'tr', 'tw', 'st', 'mk'],   /* ✂️ 3d-pr7: only these 3D pool families load (ruean houses · farm · garden · kitchen · 🛶 boats av-farm3c) */
   meter: Q.get('meter') === 'on' ? 'corner' : false}).then(async K => {
 const {T, scene, Bld, G, M} = K, CH = ThreeChibi.make(K), W0 = GG.W, I = W0.I;
 await AvWorld.need(I.looks || []); const LKS = (AvWorld.LOOK && AvWorld.LOOK[I.id || 'il1']) || AvWorld.LOOK.il1 || {};
-const mods = (o.modules || MODKEYS).filter(k => !AvWorld.has(k)); if(mods.length) try { await AvWorld.need(mods); } catch(e){}   /* 🧩 islet 3D modules (lazy keys, Code.gs INCLUDE_LAZY_) */
+const mods = (o.modules || (I.id && I.id !== 'il1' ? (MODKEYS3[I.id] || []) : MODKEYS)).filter(k => !AvWorld.has(k)); if(mods.length) try { await AvWorld.need(mods); } catch(e){}   /* 🧩 islet 3D modules (lazy keys, Code.gs INCLUDE_LAZY_) */
 const RU = window.Av3DRules, RF = RU.frame(I), {S, MX, MY, TX, TZ, FX, FY} = RF;   /* 📏 av-farm4a: the world rules (one place, the check reads the same) */
 const LV = RU.LV, ZK = RU.ZK, SEA_ON = Q.get('sea') !== '0';   /* 🌅 av-farm3c: the calm sea ring round Island 1 (&sea=0 = the old cloud sky) */   /* 1 map height step (Iso HZ) = 0.2 m = one riser */
 const TILE = I.theme.def.tile, hsh = RU.hsh, dk = (c, k) => '#' + new T.Color(c).multiplyScalar(k).getHexString();
@@ -751,14 +752,14 @@ function solidCells(mx, my, r, blk){ const M0 = W0.M; if(!M0 || !M0.setBlock) re
     const k = i + ',' + j; if(PROT.has(k) || !M0.walk(i, j) || (Math.floor(GG.H.x) === i && Math.floor(GG.H.y) === j)) continue; M0.setBlock(i, j, 1); blk.push([i, j]); } }
 const PV2 = new T.Vector3();
 function ctxFor(L, grp, cells){ const blk = grp.userData.blocked = [];
-  return {K, T, G, M, Bld, CH, scene, L, I, S, LV, TX, TZ, grp, root: ROOT, GG,
+  return {K, T, G, M, Bld, CH, scene, L, I, S, LV, TX, TZ, grp, root: ROOT, GG, game: GAME,   /* 🗾 av-farm6a: game = Avateer's v3Game (isle · arrive · met) */
     state: () => (GAME.state ? GAME.state() : 'asleep'), lang: () => (GAME.lang ? GAME.lang() : 'en'), say: t => { if(GAME.say) GAME.say(t); }, hook: id => { if(GAME.hook) GAME.hook(id); },
     talk: id => (GAME.talk ? GAME.talk(id) : null), marker: pid => (GAME.marker ? GAME.marker(pid) : null), busy: () => !!(GAME.busy && GAME.busy()),
     walk: (i, j) => W0.M.walk(i, j), solid: (mx, my, r) => solidCells(mx, my, r, blk), rules: RU, RF,
     solidBox: (b, inset) => { const r = b.min ? {x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z} : b; for(const [i, j] of RU.footCells(r, inset, RF)) solidCells(i + 0.5, j + 0.5, 0, blk); return b; },   /* 📏 av-farm4a: the ONE foot → cells rule for module props */
     merge: (objs, parent) => mergeInto(objs, parent),
     ground: (x, y) => cells ? hAtCells(cells, x, y) : hAt(x, y), FX, FY, PR: () => PRK(K), CAM, cam,   /* 🌱 av-farm2 */
-    farm: () => (GAME.farm ? GAME.farm() : null), save: () => { if(GAME.save) GAME.save(); }, now: () => (GAME.now ? GAME.now() : performance.now() / 1000), pud: () => petHold, pudSwim: (t, dt, v) => { const M3 = am3(); if(!M3) return false; const on = PUD.info().on; M3.pudSwim(pet, t, dt, {v, gain: on ? 0.35 : 1}); PUD.sync(); if(on) M3.pudSnorkel(PUD.bones(), petHold, t); return true; },   /* 🎞 av-anim1: Pudding swims by the boat (AvMove3D) */ am3: () => am3(), pudAct: (p, o) => { if(GAME.pudAct) GAME.pudAct(p, o); },
+    farm: () => (GAME.farm ? GAME.farm() : null), save: () => { if(GAME.save) GAME.save(); }, now: () => (GAME.now ? GAME.now() : performance.now() / 1000), pud: () => petHold, pudSwim: (t, dt, v) => { const M3 = am3(); if(!M3) return false; const on = PUD.info().on; M3.pudSwim(pet, t, dt, {v, gain: on ? 0.35 : 1}); PUD.sync(); if(on) M3.pudSnorkel(PUD.bones(), petHold, t); return true; },   /* 🎞 av-anim1: Pudding swims by the boat (AvMove3D) */ am3: () => am3(), pudRig: () => ({P: pet, B: PUD.info().on ? PUD.bones() : null, hold: petHold, CH}),   /* 🌾 av-farm6b: Pudding's AvMove3D acts (pudStone · pudSplash · pudRaft) — call in a module step (after PUD.sync) */ pudAct: (p, o) => { if(GAME.pudAct) GAME.pudAct(p, o); },
     sea: () => SEA, hero: () => hero, body: () => HBUILD, setBody, bodyPic, heroAct: (p, fn) => { try { const X = CH.XACTS ? CH.XACTS() : []; if(p.includes('.') && !X.includes(p)) p = /cast/.test(p) ? 'throw' : /show/.test(p) ? 'cheer' : /wait/.test(p) ? null : 'use'; if(!p){ if(fn) fn(); return; }   /* 🎬 av-farm3f: MotionFarm acts (mo-51), old acts if missing */
       CH.act(hero, p, null, fn, X.includes(p) ? ((CH.ACT_AT || {})[p] != null ? CH.ACT_AT[p] : null) : p === 'use' ? 0.42 : 0.5); } catch(e){ if(fn) fn(); } },
     faceHero: (mx, my) => { const b = BODY.get('hero'); if(b && b.x != null) b.yawT = Math.atan2(TX(mx) - b.x, TZ(my) - b.z); },
@@ -805,7 +806,7 @@ function rebuild(id){ const s = SET[id]; if(!s) return; disposeGrp(s.grp); s.cel
 /* ---------- 🧑 bodies: hero · 🐘 Pudding · people · 👾 creature standees — all READ from G ---------- */
 const look = av => { try { return CH.lookOf(av || null); } catch(e){ return CH.lookOf(null); } };
 /* 🧍 av-tripo1: GAME.heroBuild() 'fem' | 'masc' → the Tripo body (ThreeChibiBodies, clothes + hair fitted by the kit); null or no body data → the chibi */
-let HBUILD = (() => { try { const b = GAME.heroBuild && GAME.heroBuild(); return b && CH.tripoReady && CH.tripoReady(b) ? b : null; } catch(e){ return null; } })();
+let HBUILD = (() => { try { const b = GAME.heroBuild && GAME.heroBuild(CH); return b && CH.tripoReady && CH.tripoReady(b) ? b : null; } catch(e){ return null; } })();
 let hero = CH.makeAvatar({preset: 'adv', main: 'none', off: 'none'}, Object.assign({look: look(GAME.heroAv && GAME.heroAv())}, HBUILD ? {body: 'tripo', build: HBUILD} : {})); scene.add(hero.root);
 const pet = CH.makePet('trunklet', {body: 'thai', head: 'flower'}); const PM = window.MotionPet3D ? MotionPet3D.make(K, CH) : null;   /* 🎬 mo-50: Pudding's acts (G.pact) in 3D */ pet.root.scale.setScalar(0.8); const petHold = new T.Group(); petHold.add(pet.root); scene.add(petHold);
 /* 🐘 av-farm2 (av-farm1d look, Aowu 22:07 "ok"): Pudding = Aowu's Tripo .glb rigged with the 17 trunklet joint names (steam-models creatures/pudding, license Tripo).
@@ -854,7 +855,7 @@ let TIER = STRESS === 100 ? 0 : STRESS === 150 ? 1 : 2, FOLKN = STRESS ? (STRESS
 const FOLK = new Map();   /* people in full 3D (the nearest FOLKN) — 📨 3DKit people LOD lifts this */   /* person id → {A, b} */
 function syncFolk(){ const full = new Set(Object.keys(SET).filter(k => SET[k].mode === 'full')), seen = new Set();
   (GG.people || []).forEach(p => { const z = W0.zoneAt(p.x, p.y); if(!full.has(z)) return; seen.add(p.id); if(FOLK.has(p.id)) return;
-    const lk = GAME.lookOf ? GAME.lookOf(p.id) : {}, LO = look(lk.av), mi = MODS.get(z); if(mi && mi.dress) mi.dress(p.id, LO); const A = CH.makeAvatar({preset: lk.preset || 'adv', main: 'none', off: 'none'}, Object.assign({look: LO}, lk.build && CH.tripoReady && CH.tripoReady(lk.build) ? {body: 'tripo', build: lk.build} : {}));   /* 🧍 av-tripo1: villagers on Tripo bodies when the hero is */ scene.add(A.root); FOLK.set(p.id, {A, b: body('p:' + p.id, A.root), p}); if(BL) BL.follow(A.root, 0.9); });
+    const lk = GAME.lookOf ? GAME.lookOf(p.id) : {}, LO = look(lk.av), mi = MODS.get(z); if(mi && mi.dress) mi.dress(p.id, LO); const A = CH.makeAvatar({preset: lk.preset || 'adv', main: 'none', off: 'none'}, Object.assign({look: LO}, lk.build && CH.tripoReady && CH.tripoReady(lk.build) ? Object.assign({body: 'tripo', build: lk.build}, idleOpt(lk.build, lk.age, p.id)) : {}));   /* 🧍 av-tripo1: villagers on Tripo bodies when the hero is */ scene.add(A.root); FOLK.set(p.id, {A, b: body('p:' + p.id, A.root), p}); if(BL) BL.follow(A.root, 0.9); });
   for(const [id, f] of FOLK) if(!seen.has(id)){ CH.disposeAvatar(f.A); FOLK.delete(id); BODY.delete('p:' + id); } }
 /* 👾 standees: one canvas per mob group, drawn ONCE from CreatureKit (the 2.5D frame) → a sprite that bobs; a red ! sprite when it charges */
 const STD = new Map(), texOf = (draw, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); try { draw(g); } catch(e){} const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
@@ -882,7 +883,7 @@ function syncMobs3(t, dt){ const full = new Set(Object.keys(SET).filter(k => SET
 const CROWD = []; let crowdT = 2;
 const rnd = n => Math.floor(Math.random() * n);
 function crowdSpot(){ const H = GG.H; for(let k = 0; k < 20; k++){ const x = H.x + (Math.random() - 0.5) * 14, y = H.y + (Math.random() - 0.5) * 14; if(W0.M.walk(Math.floor(x), Math.floor(y))) return {x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5}; } return {x: H.x, y: H.y}; }
-function addCrowd(){ const at = crowdSpot(), A = CH.makeAvatar({preset: Math.random() < 0.4 ? 'dress' : 'adv', main: 'none', off: 'none'}, Object.assign({look: look({skin: rnd(6), hair: rnd(8), hairColor: rnd(10), outfit: rnd(8), outfitColor: rnd(10)})}, HBUILD ? {body: 'tripo', build: Math.random() < 0.5 ? 'fem' : 'masc'} : {}));
+function addCrowd(){ const at = crowdSpot(), A = CH.makeAvatar({preset: Math.random() < 0.4 ? 'dress' : 'adv', main: 'none', off: 'none'}, Object.assign({look: look({skin: rnd(6), hair: rnd(8), hairColor: rnd(10), outfit: rnd(8), outfitColor: rnd(10)})}, HBUILD ? (b2 => Object.assign({body: 'tripo', build: b2}, idleOpt(b2, ['kid', 'teen', 'young', 'adult', 'middle', 'elder', 'old'][rnd(7)], 'c' + Math.random())))(Math.random() < 0.5 ? 'fem' : 'masc') : {}));
   scene.add(A.root); CROWD.push({A, x: at.x, y: at.y, to: crowdSpot(), b: {x: null}, ph: Math.random() * 9}); }
 function dropCrowd(){ const c = CROWD.pop(); if(c) CH.disposeAvatar(c.A); }
 function crowdStep(t, dt, calls){ if(!STRESS || STRESS <= 100) return; crowdT -= dt;
@@ -896,7 +897,10 @@ function crowdStep(t, dt, calls){ if(!STRESS || STRESS <= 100) return; crowdT -=
 K.resize(); const tier = ['high', 'med', 'clay'].includes(Q.get('sc')) ? Q.get('sc') : 'high'; K.preset('softcel', tier);   /* (eyeFog runs after every applyTod — a preset may move the fog) */
 const BL = K.blobs(40); let BLH = BL.follow(hero.root, 0.95); BL.follow(pet.root, 0.75);
 /* 🧍 av-tripo1: 🪞 swap the hero's body in place ('fem' | 'masc' | null = chibi) — same spot, facing, shadow; villagers follow (rebuilt on the next sync) */
-const heroOpt = (b, lk) => Object.assign({look: lk || look(GAME.heroAv && GAME.heroAv())}, b && CH.tripoReady && CH.tripoReady(b) ? {body: 'tripo', build: b} : {});
+const idh = k => { let h = 7; for(const c of String(k)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const idleOpt = (b, age, key) => { try { if(!b || !CH.idleFor) return {}; const seed = idh(key), idle = CH.idleFor({build: b, age, seed}); return idle ? {idle, idleSeed: seed} : {}; } catch(e){ return {}; } };   /* 🧍 av-idle1: 3DKit's 40 Tripo idles (same key = same idle) */
+const heroOpt = (b, lk) => Object.assign({look: lk || look(GAME.heroAv && GAME.heroAv())}, b && CH.tripoReady && CH.tripoReady(b) ? Object.assign({body: 'tripo', build: b}, idleOpt(b, 'kid', 'hero:' + (GAME.player || ''))) : {});
+if(HBUILD && CH.setIdle){ try { const io = idleOpt(HBUILD, 'kid', 'hero:' + (GAME.player || '')); if(io.idle) CH.setIdle(hero, io.idle, io.idleSeed); } catch(e){} }   /* 🧍 av-idle1: the first hero gets its kid idle too */
 function setBody(b){ b = b === 'fem' || b === 'masc' ? b : null; if(b === HBUILD) return HBUILD; const old = hero, nh = CH.makeAvatar({preset: 'adv', main: 'none', off: 'none'}, heroOpt(b));
   nh.root.position.copy(old.root.position); nh.root.rotation.copy(old.root.rotation); nh.baseY = old.baseY; scene.add(nh.root); try { BLH && BLH.remove(); } catch(e){} BLH = BL.follow(nh.root, 0.95);
   hero = nh; HBUILD = b; CH.disposeAvatar(old); try { if(AVLK) AVLK.apply(nh.root); } catch(e){}   /* 🎨 the game's look onto the new meshes */ for(const [id, f] of FOLK){ CH.disposeAvatar(f.A); FOLK.delete(id); BODY.delete('p:' + id); } try { syncFolk(); } catch(e){} return HBUILD; }
@@ -940,7 +944,7 @@ const YAW0 = -3 * Math.PI / 4, PITCH0 = 0.78, DIST0 = 14;   /* the 2.5D map's ow
 const cam = new T.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400), CAM = {yaw: YAW0, yawT: YAW0, pitch: PITCH0, pitchT: PITCH0, dist: DIST0, distT: DIST0, fx: 0, fz: 0, fy: 0};
 const camK = () => { const a = cam.aspect; return a < 1 ? 1.5 : a < 1.4 ? 1.15 : 1; };
 function placeCam(dt, hb){ const e = Math.min(1, dt * 8); CAM.yaw += (CAM.yawT - CAM.yaw) * e; CAM.pitch += (CAM.pitchT - CAM.pitch) * e; CAM.dist += (CAM.distT - CAM.dist) * e;
-  const k = Math.min(1, dt * 4); CAM.fx += (hb.x - CAM.fx) * k; CAM.fz += (hb.z - CAM.fz) * k; CAM.fy += (hb.y - CAM.fy) * k;
+  const k = Math.min(1, dt * 4), f = GG.camAt || hb; CAM.fx += (f.x - CAM.fx) * k; CAM.fz += (f.z - CAM.fz) * k; CAM.fy += (f.y - CAM.fy) * k;   /* 🎥 av-farm6a: GG.camAt {x,y,z} (a module's ride, e.g. the raft arrival) wins over the hero body */
   const D = CAM.dist * camK(), fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch);
   cam.position.set(CAM.fx - fx * cp * D, CAM.fy + sp * D, CAM.fz - fz * cp * D); cam.lookAt(CAM.fx + fx * 1.5, 0.6 + CAM.fy, CAM.fz + fz * 1.5); }
 /* 🎥 FREE CAMERA (Aowu 23:46): one finger / mouse drag on the world = turn round the hero + tilt · two fingers = pinch zoom + twist · wheel = zoom · 🎥 = back to the map angle.
@@ -1011,7 +1015,7 @@ K.loop((dt, raw, now) => { if(STOP || GG.battle) return; frames++; const t = now
   syncMobs3(t, dt); crowdStep(t, dt, K.renderer.info.render.calls); autoStep(raw / 1000, K.renderer.info.render.calls); placeCam(dt, hb); K.render(cam); });
 const info = () => ({calls: K.renderer.info.render.calls, tris: K.renderer.info.render.triangles, full: Object.keys(SET).filter(k => SET[k].mode === 'full'), sil: Object.keys(SET).filter(k => SET[k].mode === 'sil'),
   folk: [...FOLK.keys()], pud: PUD.info(), sea: SEA ? {y: SEA.y} : null, standees: STD.size, budget: BUDGET, tier: TIERS[TIER].n, auto: {on: AUTO.on, fps: Math.round(AUTO.fps), steps: AUTO.steps}, range: RANGE, fog: scene.fog ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null, crowd: CROWD.length, cur: CUR, mods: [...MODS.keys()], named: STAT.named, nofam: [...new Set(STAT.nofam)], modelMissing: STAT.modelMissing});
-const API = {K, cam, CAM, setTier, AUTO, setBody: b => setBody(b), bodyPic: (b, w, h) => bodyPic(b, w, h), body: () => HBUILD, trv: () => { const s0 = SET[CUR], g = s0 && s0.grp.userData, ov = []; if(g && g.bbs) for(const b of g.bbs) for(let j = Math.floor(FY(b.z0)); j <= Math.floor(FY(b.z1)); j++) for(let i = Math.floor(FX(b.x0)); i <= Math.floor(FX(b.x1)); i++){ const cx = TX(i + 0.5), cz = TZ(j + 0.5); if(cx > b.x0 + 0.35 && cx < b.x1 - 0.35 && cz > b.z0 + 0.35 && cz < b.z1 - 0.35 && W0.M.walk(i, j) && !PROT.has(i + ',' + j)) ov.push(b.k + '@' + i + ',' + j); }
+const API = {K, CH, cam, CAM, setTier, AUTO, setBody: b => setBody(b), bodyPic: (b, w, h) => bodyPic(b, w, h), body: () => HBUILD, trv: () => { const s0 = SET[CUR], g = s0 && s0.grp.userData, ov = []; if(g && g.bbs) for(const b of g.bbs) for(let j = Math.floor(FY(b.z0)); j <= Math.floor(FY(b.z1)); j++) for(let i = Math.floor(FX(b.x0)); i <= Math.floor(FX(b.x1)); i++){ const cx = TX(i + 0.5), cz = TZ(j + 0.5); if(cx > b.x0 + 0.35 && cx < b.x1 - 0.35 && cz > b.z0 + 0.35 && cz < b.z1 - 0.35 && W0.M.walk(i, j) && !PROT.has(i + ',' + j)) ov.push(b.k + '@' + i + ',' + j); }
     return {cur: CUR, ponds: [...PONDS.values()].flat().map(q => ({k: q.k, cx: q.cx, cy: q.cy, rb: q.rb, deep: !!q.deep})), opened: g ? (g.opened || []).length : 0, blocked: g ? (g.blocked || []).length : 0, tufts: g && g.touch ? g.touch.tl.length : 0, bushes: g && g.touch ? g.touch.bush.length : 0, trees: g && g.touch && g.touch.trees ? g.touch.trees.length : 0, overlaps: ov, fx: FXW.live(), bushXY: g && g.touch ? g.touch.bush.map(b => [FX(b.x), FY(b.z), +b.a.toFixed(2)]) : [], leaning: g && g.touch ? g.touch.lean.size : 0, pondY, wade: WADE, prints: PRT.info(), gfx: GFX.info(), gfxAt: (x, y) => { const a = GFX.matAt && GFX.matAt(x, y, hAt(x, y)); return a ? a.t : null; }, gates: Object.keys(SET).flatMap(k => (SET[k].grp.userData.gates || []).map(q => Object.assign({isle: k}, q.info()))), cross: Object.keys(SET).flatMap(k => (SET[k].grp.userData.cross || []).map(q => Object.assign({isle: k, ends: q.ends}, q.info())))}; }, built: () => ({full: info().full, sil: info().sil}), info, mod: id => MODS.get(id), rebuild, hero: () => hero, BODY, PROT,
   targets: () => { const out = []; for(const m of MODS.values()) if(m.targets) try { out.push(...m.targets()); } catch(e){} return out; }, toScreen, mapAt, hAt, TX, TZ, FX, FY, setFocus, frames: () => frames, busy: () => BUSY,
   stop(){ STOP = true; V0.toScreen = toScreen0; delete GG.scr2map; ROOT.style.display = 'none'; document.body.classList.remove('v3world'); K.LOOP.on = false; try { K.pause(); } catch(e){} }};
