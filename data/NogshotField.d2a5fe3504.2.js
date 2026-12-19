@@ -17,7 +17,7 @@ function mount(root, opts){ if(BOOT) return BOOT; opts = opts || {}; BOOT = new 
 
 function build(root, opts, done){
   const TK = window.ThrowKit, GK = window.GaugeKit, SK = window.GaugeKitSkins, E = window.NogshotEngine, QS = new URLSearchParams(location.search);
-  const wrap = document.createElement('div'); wrap.className = 'ng-field';
+  const wrap = document.createElement('div'); wrap.className = 'ng-field' + (((QS.get('ui') || (()=>{ try { return localStorage.getItem('nog_ui'); } catch(e){ return ''; } })()) === 'old') ? '' : ' pt');   /* 🎨 nog-ui6b (Aowu 16:53 "ok"): painted UI is the default · ?ui=old = the earlier navy look */
   wrap.innerHTML = '<canvas class="ng-gl" tabindex="0" aria-label="3D golf hole"></canvas><div class="ng-top"><span class="ng-chip" data-k="hole"></span><span class="ng-chip ng-dots" data-k="dots"></span><span class="ng-chip" data-k="wind"></span><span class="ng-chip" data-k="pin"></span><span class="ng-chip" data-k="lat"></span></div>' +
     '<button class="ng-mapb" data-sound="pop" title="Map of the hole" aria-label="Map of the hole"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="3" y="5" width="24" height="20" rx="3" fill="#7BD63A" stroke="#1E2433" stroke-width="2"/><path d="M7 21q4-12 16-12" fill="none" stroke="#FFF4C2" stroke-width="2.4" stroke-dasharray="1.5 3" stroke-linecap="round"/><path d="M22 6v6" stroke="#fff" stroke-width="1.6"/><path d="M22.6 6l4 1.5-4 1.5z" fill="#D8423A"/></svg></button><div class="ng-map ng-hide"><canvas width="360" height="440"></canvas></div>' +
     '<div class="ng-clubs ng-hide"></div><div class="ng-prange ng-hide" aria-label="Putt range"></div><div class="ng-stys ng-hide" aria-label="Pick a swing"></div><div class="ng-turnb"></div><div class="ng-say"></div><div class="ng-pow"><svg viewBox="-50 -50 100 100"><path d="M0-48L11-20 40-30 22-6 48 8 18 14 26 44 2 24-20 46-16 16-46 12-22-6-40-30-12-20Z" fill="#FFE066" stroke="#1E2433" stroke-width="4" stroke-linejoin="round"/><path d="M0-30L7-12 25-18 13-3 30 6 11 9 15 28 1 15-12 29-9 10-29 7-13-4-24-18-7-12Z" fill="#FFFFFF"/></svg><b></b></div><div class="ng-noggy ng-hide"></div>' +
@@ -49,15 +49,16 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
   const disc = (b, p, r, h, col) => { const q = v3(p.x, p.y, h); b.add(DISC, col, M(q.x, q.y, q.z, 0, 0, 0, r * 2, 0.02, r * 2)); };
   function buildHole(h){ if(h.range) return buildRange(h); HOLE.clear(); H = h; const gb = new Bld(), B = h.bounds, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, c = v3(cx, cy, -0.25);
     gb.add(G.box, '#4C8C3C', M(c.x, -0.25, c.z, 0, 0, 0, (B.y1 - B.y0) + 160, 0.5, (B.x1 - B.x0) + 160));   /* deep grass (out of play) */
-    const P = h.fair;
+    const P = h.fair, CX = h.course && window.NogCourse ? {T, K, G, M, Bld, v3, seg, disc, DISC, HOLE, h, gb, tb: null, TREES} : null;   /* ⛳ nog-h-l richer holes: NogshotCourse draws the organic fairway + things */
+    if(CX) NogCourse.ground(CX); else {
     for(let i = 1; i < P.length; i++) seg(gb, P[i - 1], P[i], h.fw + 44, 0.02, '#5DA348'); P.forEach(p => disc(gb, p, h.fw / 2 + 22, 0.02, '#5DA348'));   /* rough */
     for(let i = 1; i < P.length; i++) seg(gb, P[i - 1], P[i], h.fw, 0.04, '#78C65A'); P.forEach(p => disc(gb, p, h.fw / 2, 0.04, '#78C65A'));          /* fairway */
     for(let i = 1; i < P.length; i++){ const a = P[i - 1], b = P[i], l = Math.hypot(b.x - a.x, b.y - a.y), n = Math.floor(l / 6);   /* 🌾 mown stripes */
-      for(let k = 0; k < n; k += 2){ const t0 = k / n, t1 = (k + 1) / n; seg(gb, {x: lerp(a.x, b.x, t0), y: lerp(a.y, b.y, t0)}, {x: lerp(a.x, b.x, t1), y: lerp(a.y, b.y, t1)}, h.fw * 0.94, 0.05, '#84D266'); } }
+      for(let k = 0; k < n; k += 2){ const t0 = k / n, t1 = (k + 1) / n; seg(gb, {x: lerp(a.x, b.x, t0), y: lerp(a.y, b.y, t0)}, {x: lerp(a.x, b.x, t1), y: lerp(a.y, b.y, t1)}, h.fw * 0.94, 0.05, '#84D266'); } } }
     gb.add(G.box, '#8EDA6E', M(0, 0.055, 0, 0, 0, 0, 5, 0.02, 6));   /* tee box */
-    disc(gb, h.green, h.green.r + 1.6, 0.065, '#8FD970'); disc(gb, h.green, h.green.r, 0.075, '#A2E57F');   /* fringe · green */
-    for(let k = -3; k <= 3; k += 2){ const w = Math.sqrt(Math.max(0, 1 - (k / 3.5) ** 2)) * h.green.r * 2 * 0.98; if(w > 1) seg(gb, {x: h.green.x - w / 2, y: h.green.y + k * h.green.r / 3.5}, {x: h.green.x + w / 2, y: h.green.y + k * h.green.r / 3.5}, h.green.r / 3.5 * 0.9, 0.08, '#AEEB8C'); }
-    h.bunkers.forEach(bk => { disc(gb, bk, bk.r + 0.35, 0.08, '#E2C77E'); disc(gb, bk, bk.r, 0.085, '#F5E3A6'); });
+    if(!(CX && h.green.poly)){ disc(gb, h.green, h.green.r + 1.6, 0.065, '#8FD970'); disc(gb, h.green, h.green.r, 0.075, '#A2E57F');   /* fringe · green */
+    for(let k = -3; k <= 3; k += 2){ const w = Math.sqrt(Math.max(0, 1 - (k / 3.5) ** 2)) * h.green.r * 2 * 0.98; if(w > 1) seg(gb, {x: h.green.x - w / 2, y: h.green.y + k * h.green.r / 3.5}, {x: h.green.x + w / 2, y: h.green.y + k * h.green.r / 3.5}, h.green.r / 3.5 * 0.9, 0.08, '#AEEB8C'); } }   /* nog-h1a: a course green draws its own shape */
+    if(!CX) h.bunkers.forEach(bk => { disc(gb, bk, bk.r + 0.35, 0.08, '#E2C77E'); disc(gb, bk, bk.r, 0.085, '#F5E3A6'); });
     /* 🏞️ nog-r2a creek across the par 5: a blue band (light banks) over the fairway + rough, a little plank footbridge beside the fairway */
     if(h.creek){ const ck = h.creek, yc = E.fairY(h, ck.x), half = h.fw / 2 + 22, a = {x: ck.x, y: yc - half}, b = {x: ck.x, y: yc + half};
       seg(gb, a, b, ck.w + 1.2, 0.06, '#C9B27A'); seg(gb, a, b, ck.w, 0.07, '#4FA8E0'); seg(gb, {x: ck.x, y: yc - half}, {x: ck.x, y: yc + half}, ck.w * 0.35, 0.075, '#7CC6F2'); }
@@ -67,12 +68,13 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     const gm = gb.mesh(undefined, false); gm.name = 'ground'; HOLE.add(gm);
     /* 🌳 trees + bushes on the far edges (out of play, never near a camera spot): ONE merged mesh */
     const tb = new Bld(), R = TK.rng(h.seed * 17 + 3); let n = 0;
-    for(let i = 0; i < 60 && n < (K.LOOK && K.LOOK.preset === 'low' ? 0 : 16); i++){ const x = lerp(B.x0 + 6, B.x1 - 2, R()), y = (R() < 0.5 ? -1 : 1) * lerp(h.fw / 2 + 30, B.y1 - 2, R());
+    if(CX){ CX.tb = tb; n += NogCourse.dress(CX); }
+    for(let i = 0; i < 60 && !CX && n < (K.LOOK && K.LOOK.preset === 'low' ? 0 : 16); i++){ const x = lerp(B.x0 + 6, B.x1 - 2, R()), y = (R() < 0.5 ? -1 : 1) * lerp(h.fw / 2 + 30, B.y1 - 2, R());
       if(h.surf(x, y) !== 'deep' || Math.abs(y - E.fairY(h, x)) < h.fw / 2 + 28) continue;   /* nog-r2a: the fairway line, any number of bends */ const q = v3(x, y, 0), s = 0.8 + R() * 0.6;
       if(R() < 0.7) tb.add(G.cyl6, '#8A5A3B', M(q.x, 1.1 * s, q.z, 0, 0, 0, 0.45 * s, 2.2 * s, 0.45 * s)).add(G.cone6, R() < 0.5 ? '#2F7D45' : '#3B9150', M(q.x, 3.4 * s, q.z, 0, R() * 3, 0, 3.2 * s, 3.8 * s, 3.2 * s)).add(G.cone6, '#46A35A', M(q.x, 4.9 * s, q.z, 0, R() * 3, 0, 2.3 * s, 2.6 * s, 2.3 * s));
       else tb.add(G.ico1, '#3E9A4E', M(q.x, 0.6 * s, q.z, 0, 0, 0, 2.2 * s, 1.4 * s, 2.2 * s)); n++; TREES.push({x, y, r: 2.4 * s}); }
     /* 🌾 nog-r2a farm look on par 4 / 5: hay bales on the inside of each bend (rough, decoration) + the creek's plank footbridge with rails */
-    if(h.par > 3){ for(let i = 1; i < h.fair.length - 1; i++){ const a0 = h.fair[i - 1], b0 = h.fair[i], c0 = h.fair[i + 1], ins = -(Math.sign(b0.y - (a0.y + c0.y) / 2) || 1);
+    if(h.par > 3 && !CX){ for(let i = 1; i < h.fair.length - 1; i++){ const a0 = h.fair[i - 1], b0 = h.fair[i], c0 = h.fair[i + 1], ins = -(Math.sign(b0.y - (a0.y + c0.y) / 2) || 1);
         for(let j = 0; j < 3; j++){ const q = v3(b0.x - 4 + j * 4.2, b0.y + ins * (h.fw / 2 + 9 + (j % 2) * 2.5), 0); tb.add(G.cyl6, '#E8C35A', M(q.x, 0.62, q.z, 0, 0, Math.PI / 2, 1.25, 1.5, 1.25)).add(G.cyl6, '#C99A36', M(q.x, 0.62, q.z, 0, 0, Math.PI / 2, 1.0, 1.52, 1.0)); n++; } }
       if(h.creek){ const ck = h.creek, yb = E.fairY(h, ck.x) + h.fw / 2 + 5, L = ck.w + 3;
         for(let k = 0; k < 6; k++){ const q = v3(ck.x - L / 2 + (k + 0.5) * L / 6, yb, 0); tb.add(G.box, k % 2 ? '#A0703F' : '#B8834C', M(q.x, 0.32, q.z, 0, 0, 0, 2.4, 0.16, L / 6 * 0.92)); }
@@ -144,11 +146,13 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
   const armLen = A => { A.root.updateMatrixWorld(true); const s0 = new T.Vector3(), h0 = new T.Vector3(); A.J.armR.getWorldPosition(s0); A.J.handR.getWorldPosition(h0); A.armLen = s0.distanceTo(h0) || 0.42 * SC; };
   /* 🧑 r1b: the golfer = the kid's OWN avatar (CH.avatarOf — skin · hair · own outfit · own 👑 / 🧢 / 👓 …) + Nogshot's gear: sneakers, empty hands (the club is ours), a sun cap only if the kid has no hat of their own · 🤖 (no avatar) = the old tee preset */
   const OWNHAT = {2: 1, 3: 1};
-  const mkAvatar = look => { if(look && typeof look === 'object' && CH.avatarOf && (look.skin != null || look.hair != null || look.outfit != null || look.acc != null || look.outfitColor != null)){
-      try { return CH.avatarOf(look, Object.assign({main: false, off: false, feet: 'sneak', charm: false}, OWNHAT[look.acc] ? {} : {head: 'cap'})); } catch(e){} }
-    return CH.makeAvatar({preset: 'tee', head: 'cap', main: 'none', off: 'none', feet: 'sneak', charm: 'none'}, {look: lookOf(look)}); };
-  const mkGolfer = look => { const A = mkAvatar(look); A.root.scale.setScalar(SC); scene.add(A.root); A.ph = 0; A.v = 0; A.ikL = [-0.6, 0, 0.25, -0.3, 0]; A.ikR = [-0.6, 0, -0.25, -0.3, 0]; rig(A); return A; };
-  const mkGolferSafe = look => { try { return mkGolfer(look); } catch(e){ const A = CH.makeAvatar({preset: 'tee'}, {look: lookOf(look)}); A.root.scale.setScalar(SC); scene.add(A.root); A.ph = 0; A.v = 0; A.ikL = [-0.6, 0, 0.25, -0.3, 0]; A.ikR = [-0.6, 0, -0.25, -0.3, 0]; rig(A); return A; } };
+  /* 🧍 nog-ui5 (3d-base1, Aowu 12-19 "All 13 games on Tripo"): every golfer = the family Tripo Fem / Masc body the kid picked once (CH.baseOf) · {} when ThreeChibiBodies is missing = the old chibi */
+  const baseFor = (look, name) => { try { return CH.baseOf ? CH.baseOf(look && typeof look === 'object' ? look : null, name) : {}; } catch(e){ return {}; } };
+  const mkAvatar = (look, name) => { const b3 = baseFor(look, name); if(look && typeof look === 'object' && CH.avatarOf && (look.skin != null || look.hair != null || look.outfit != null || look.acc != null || look.outfitColor != null)){
+      try { return CH.avatarOf(look, Object.assign({main: false, off: false, feet: 'sneak', charm: false}, OWNHAT[look.acc] ? {} : {head: 'cap'}), b3); } catch(e){} }
+    return CH.makeAvatar({preset: 'tee', head: 'cap', main: 'none', off: 'none', feet: 'sneak', charm: 'none'}, Object.assign({look: lookOf(look)}, b3)); };
+  const mkGolfer = (look, name) => { const A = mkAvatar(look, name); A.root.scale.setScalar(SC); scene.add(A.root); A.ph = 0; A.v = 0; A.ikL = [-0.6, 0, 0.25, -0.3, 0]; A.ikR = [-0.6, 0, -0.25, -0.3, 0]; rig(A); return A; };
+  const mkGolferSafe = (look, name) => { try { return mkGolfer(look, name); } catch(e){ const A = CH.makeAvatar({preset: 'tee'}, {look: lookOf(look)}); A.root.scale.setScalar(SC); scene.add(A.root); A.ph = 0; A.v = 0; A.ikL = [-0.6, 0, 0.25, -0.3, 0]; A.ikR = [-0.6, 0, -0.25, -0.3, 0]; rig(A); return A; } };
   /* ⛳ the clubs (real shapes, kid size): grip butt at the origin · shaft down local −y · head at the bottom with its HOSEL on the shaft, TOE toward local −x, FACE toward local +z,
      LOFT tilts the face up (driver 12° · iron 30° · wedge 52° · putter 3°) · LIE: the sole sits flat when the shaft leans ≈ 60° · lefty = a mirror club (scale.x −1) */
   /* 🏌️ r1f club fit (Aowu 07:10 "the club is short, the character bends over · a Driver 40\"" + 07:57 sketch "more space between the player and the ball, so a chibi stands better"):
@@ -282,6 +286,16 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
   Object.assign(KEY.P9, {H: [0.68, -0.05, -0.05], d: [0.25, 0.35, -0.9]});   /* wraps round BEHIND the head (the chibi head is big — the club goes under it, not through it) */
   Object.assign(KEY.P10, {H: [0.4, 0.32, -0.45], d: [-0.55, -0.3, -0.78], n: [0, 0.3, -1]});   /* finish: wrapped behind the head over the lead shoulder */
   [KEY.P35, KEY.P5T, KEY.P85].forEach(k => { k.go = 0; k.air = 0; k.run = 0; });
+  /* 🧍 nog-ui5b (🕵 Pose Check pc-nog5): the Tripo body has a big head and short arms (reach ≈ 0.30 m) → its own ¾ top (hands at the back shoulder, behind the ear, shaft behind the head)
+     + a low finish (hands out past the front shoulder, shaft over the back of it) + a little more turn. The chibi keys above are untouched. */
+  const KEYT = {}; Object.keys(KEY).forEach(n => { KEYT[n] = Object.assign({}, KEY[n]); });
+  Object.assign(KEYT.P35, {hip: 0.7, sh: 1.45, H: [-0.82, -0.06, -0.2], d: [-0.35, 0.75, -0.55]});   /* on the way up: hands past the trail shoulder */
+  Object.assign(KEYT.P4, {hip: 0.85, sh: 1.72, H: [-0.8, 0, -0.55], d: [-0.45, 0.65, -0.6]});   /* ¾ top: hands behind the trail ear, shaft behind the head */
+  Object.assign(KEYT.P9, {H: [0.9, -0.2, -0.1], d: [0.55, 0.8, -0.25]});   /* release: club up toward the target, beside (not in front of) the face */
+  Object.assign(KEYT.P10, {hip: -1.55, sh: -1.9, H: [0.68, -0.22, -0.6], d: [-0.6, 0.55, -0.6]});   /* low finish: hands out past the lead shoulder, shaft over the back of it (pc-nog5: hands ≥ 1.3 R from the face, shaft ≥ 1.27 R) */
+  /* ✋ nog-gr1 (Aowu 15:20 "hand on handle not behind"): Tripo arms reach ≈ 0.37 m → at address / impact the trail hand fell 5–9 cm short of the grip. Hands sit a touch toward the trail side + nearer the chest, shoulders a little open, the trail hand rides 9 cm (not 14) under the lead */
+  Object.assign(KEYT.P1, {sh: -0.15, H: [-0.1, -0.8, 0.12]}); Object.assign(KEYT.P6, {H: [-0.34, -0.68, 0.14]}); Object.assign(KEYT.P7, {sh: -0.4, H: [0.02, -0.78, 0.12]});
+  const KEY0 = KEY, BACK0 = BACK; const BACKT = [[0, KEYT.P1], [1 / 3, KEYT.P2], [2 / 3, KEYT.P3], [0.83, KEYT.P35], [1, KEYT.P4]];
   /* 🏃 run-up: the club rides ON the trail shoulder through the whole gallop (sports-day: "club cocked on the shoulder"), then the plant = the new top */
   const ONSH = {H: [-0.48, 0.2, -0.1], d: [-0.65, 0.6, -0.45], n: [0.8, 0.5, 0.2]};
   [0, 1, 2, 3].forEach(i => Object.assign(STK.runup[i][1], ONSH));
@@ -323,6 +337,7 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     cue: {dur: 1.3, hit: 0.62, cam: {d: 5.2, span: 3.0, x: -0.6, up: 1.0, lx: -0.5, ly: 0.6}, fx: [[0.2, 'step'], [0.42, 'aim']], swo: [0.6, 0.6]},
     slap: {dur: 0.9, hit: 0.55, cam: {d: 6.0, span: 3.4, x: 0.3, up: 1.2, lx: 0.2, ly: 0.8}, fx: [[0.24, 'set'], [0.55, 'divot'], [0.7, 'glide']], swo: [0.3, 0.72]}});
   function swingKey(A, ph, u){ if(!A.putter && STK[A.sty] && (ph === 'jog' || ph === 'down' || ph === 'fin')) return track(STK[A.sty], ph === 'jog' ? 0 : ph === 'fin' ? 1 : u);   /* 🏌️ r1e */
+    const KEY = A.tri ? KEYT : KEY0, BACK = A.tri ? BACKT : BACK0;   /* 🧍 nog-ui5b: Tripo keys (nog-ui5c: before the putter branch — it reads KEY.PA) */
     if(A.putter){ const P = Object.assign({}, KEY.PA), a = PUTT_ARC * Math.max(0.15, A.pull || 0);
       P.rock = ph === 'back' ? -PUTT_ARC * u : ph === 'down' ? lerp(-a, a, ss(u)) : ph === 'fin' ? a : 0; return lerpKey(P, P, 0); }
     if(ph === 'addr') return lerpKey(KEY.P1, KEY.P1, 0);
@@ -442,8 +457,8 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     err(); return e; }
   const IKSEED = {L: [[-0.6, 0, 0.25, -0.3, 0], [-1.0, 0.3, 0.45, -0.6, 0], [-0.35, -0.3, 0.1, -0.1, 0.2], [-1.4, 0, 0.9, -0.4, 0], [-0.8, 0.2, -0.2, -0.2, -0.3]],
     R: [[-0.6, 0, -0.25, -0.3, 0], [-1.0, -0.3, -0.45, -0.6, 0], [-0.35, 0.3, -0.1, -0.1, -0.2], [-1.4, 0, -0.9, -0.4, 0], [-0.8, -0.2, 0.2, -0.2, 0.3]]};
-  const _gl = new T.Vector3(), _gr = new T.Vector3();
-  function leftOnGrip(A, tries){ if(!A.ikOn || !A.club || !A.K) return 0; gripPt(A, 0.05, _gl); gripPt(A, 0.14, _gr);
+  const _gl = new T.Vector3(), _gr = new T.Vector3(), TRG = 0.09;   /* nog-gr1: Tripo trail hand 9 cm under the lead (small hands, short arms) */
+  function leftOnGrip(A, tries){ if(!A.ikOn || !A.club || !A.K) return 0; gripPt(A, 0.05, _gl); gripPt(A, A.tri ? TRG : 0.14, _gr);
     const eL = solveArm(A, 'L', _gl.clone(), tries), eR = solveArm(A, 'R', _gr.clone(), tries); A.gripR = eR; return eL; }
   /* 📏 measure the golfer once: arm length + the shoulder centre at address (golfer frame) */
   function calib(A){ const keep = {p: A.root.position.clone(), r: A.root.rotation.y}; A.root.position.set(0, 0, 0); A.root.rotation.y = 0;
@@ -456,11 +471,11 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
   /* every golfer: own avatar + own ball (kid white · 🤖 orange) */
   const BALLC = ['#FFFFFF', '#FFB13D', '#7FD3FF', '#FF8AD8'];
   const STRIPE_G = new T.TorusGeometry(BR * 1.04, BR * 0.2, 4, 18);   /* 🌀 nog-r2b ball stripe (same Bld material as the ball = no new shader) */
-  function mkPlayer(p, i){ const A = mkGolferSafe(p.look); A.left = p.hand === 'left'; A.root.scale.x = A.left ? -SC : SC;
+  function mkPlayer(p, i){ const A = mkGolferSafe(p.look, p.bot ? 'bot:' + p.name : p.name); A.left = p.hand === 'left'; A.root.scale.x = A.left ? -SC : SC;
     const club = new T.Group(); scene.add(club); A.club = club; A.clubK = ''; A.ikOn = true;
     if(window.NogClubs){ let bg = p.bag; if((!bg || !Object.keys(bg).some(k => bg[k])) && !i && QS.get('bag')){ bg = {}; QS.get('bag').split(',').forEach(id => { const c = NogClubs.byId(id); if(c && c.kind) bg[c.kind] = id; else if(c) NogClubs.KINDS.forEach(k => { bg[k] = bg[k] || id; }); }); } A.bag = NogClubs.bagOf(bg); }   /* 🗂️ nog-r3-l: one club per kind (⭐ pick 1) */
     const ball = new Bld().add(G.ico1, BALLC[i % 4], M(0, 0, 0, 0, 0, 0, BR * 2)).mesh(); ball.name = 'ball' + i; scene.add(ball);
-    { const st = new Bld().add(STRIPE_G, i ? '#1E2433' : '#E8402F').mesh(); st.name = 'stripe'; ball.add(st); }   /* 🌀 nog-r2b: the stripe shows the spin in flight */
+    /* nog-h1a (Aowu 15:38 "Ball should be Ball"): no stripe — spin shows as a little swirl of sparks in flight (flySwirl) */
     let sw = null; if(p.swipe && window.NogSwipe) try { sw = NogSwipe.golfer(K, T); sw.scale.setScalar(1.45); scene.add(sw); A.root.visible = false; A.club.visible = false; } catch(e){ sw = null; }   /* 🦝 nog-r5b: Swipe plays as himself (the chibi rig still runs the swing maths, hidden) */
     const bl = BL.follow(ball, 0.22); const ab = BL.follow(sw || A.root, sw ? 0.45 : 0.7);
     return Object.assign({}, p, {seat: i, A, sw, ballM: ball, blobs: [bl, ab], ball: {x: H.tee.x, y: H.tee.y + (i ? -0.6 * i : 0)}, strokes: 0, done: false, perfects: 0, longPutt: 0, picked: false, trail: [], retakes: E.LV[C.level].retake || 0}); }
@@ -518,7 +533,7 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     const k = SNAP ? 1 : 1 - Math.exp(-dt * kk); SNAP = false; cam.position.lerp(CT, k); LK.lerp(CL, k); cam.lookAt(LK); }
 
   /* 🗺️ r1d ⑤ top view: fit tee → green (+ the side spread) in the screen, a small tilt from the tee side so "up the screen" = down the hole */
-  function topPose(tl){ const B = H.bounds, x0 = -14, x1 = H.green.x + H.green.r + 12, ys = H.fair.concat([H.green]).map(q => q.y), y0 = Math.min(...ys) - 18, y1 = Math.max(...ys) + 18;
+  function topPose(tl){ const B = H.bounds, x0 = -14, x1 = Math.max(H.green.x + H.green.r + 12, ...H.fair.map(q => q.x + 14)), ys = H.fair.concat([H.green]).map(q => q.y), y0 = Math.min(...ys) - 18, y1 = Math.max(...ys) + 18;
     const c = v3((x0 + x1) / 2, (y0 + y1) / 2), r = box(), asp = (r.width || 1) / (r.height || 1), vf = Math.tan(cam.fov * D2R / 2), len = x1 - x0, wid = y1 - y0;
     const h = Math.max(len / 2 / vf, wid / 2 / (vf * asp)) * 1.08; return {p: c.clone().add(_w.set(0, h, h * 0.12)), l: c}; }
   /* 🔭 r1d ④ landing lens camera: straight down over the landing spot (the shot runs up the lens), radius fits land → stop */
@@ -550,15 +565,16 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
 
   /* ================= 🗺️ map card: the hole from the top (tee · fairway · green · bunkers · pin · balls · shot lines) ================= */
   function drawMap(){ const c = UIs.mapc, g = c.getContext('2d'), W2 = c.width, H2 = c.height; if(!H) return; const B = H.bounds, pad = 14, sx = (W2 - pad * 2) / (B.y1 - B.y0), sy = (H2 - pad * 2) / (H.len + 24), s = Math.min(sx, sy);
-    const P = (x, y) => [W2 / 2 + y * s, H2 - pad - (x + 10) * s];
+    const yc = H.course ? (B.y0 + B.y1) / 2 : 0, P = (x, y) => [W2 / 2 + (y - yc) * s, H2 - pad - (x + 10) * s];   /* nog-h-l: a course hole is centred on its own width (a U walks sideways) */
     g.fillStyle = '#4C8C3C'; g.fillRect(0, 0, W2, H2);
     const line = (w, col) => { g.strokeStyle = col; g.lineWidth = w * s; g.lineCap = g.lineJoin = 'round'; g.beginPath(); H.fair.forEach((p, i) => { const [a, b] = P(p.x, p.y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); };
-    line(H.fw + 44, '#5DA348'); line(H.fw, '#78C65A');
+    if(H.course && window.NogCourse) NogCourse.map(g, P, s, H); else { line(H.fw + 44, '#5DA348'); line(H.fw, '#78C65A'); }   /* ⛳ nog-h-l */
     const circ = (p, r, col) => { const [a, b] = P(p.x, p.y); g.fillStyle = col; g.beginPath(); g.arc(a, b, r * s, 0, 7); g.fill(); };
     if(H.creek){ const ck = H.creek, yc = E.fairY(H, ck.x), [a1, b1] = P(ck.x, yc - H.fw / 2 - 22), [a2, b2] = P(ck.x, yc + H.fw / 2 + 22); g.strokeStyle = '#4FA8E0'; g.lineWidth = Math.max(3, ck.w * s); g.beginPath(); g.moveTo(a1, b1); g.lineTo(a2, b2); g.stroke(); }   /* 🏞️ nog-r2a */
-    if(H.range) H.rings.forEach(r => { circ(r, r.R, '#A6E384'); circ(r, r.mid, '#C2F09E'); circ(r, r.heart, '#E2C77E'); }); else { circ(H.green, H.green.r + 1.6, '#8FD970'); circ(H.green, H.green.r, '#A2E57F'); } H.bunkers.forEach(b => circ(b, b.r, '#F5E3A6'));
+    if(H.range) H.rings.forEach(r => { circ(r, r.R, '#A6E384'); circ(r, r.mid, '#C2F09E'); circ(r, r.heart, '#E2C77E'); }); else if(!H.green.poly){ circ(H.green, H.green.r + 1.6, '#8FD970'); circ(H.green, H.green.r, '#A2E57F'); H.bunkers.forEach(b => circ(b, b.r, '#F5E3A6')); }   /* nog-h1a: a course hole drew its own green + bunkers */
     { const [a, b] = P(0, 0); g.fillStyle = '#8EDA6E'; g.fillRect(a - 2.5 * s, b - 3 * s, 5 * s, 6 * s); }
     if(!H.range){ const [a, b] = P(H.cup.x, H.cup.y); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - 18); g.stroke(); g.fillStyle = '#FF4D5E'; g.beginPath(); g.moveTo(a, b - 18); g.lineTo(a + 11, b - 14); g.lineTo(a, b - 10); g.fill(); g.fillStyle = '#1B2A1E'; g.beginPath(); g.arc(a, b, 3, 0, 7); g.fill(); }
+    if(H.course && window.NogCourse) NogCourse.route(g, P, s, H);   /* 🪨 nog-h-l Noggy's stepping stones */
     PLAYERS.forEach((p, i) => { g.strokeStyle = BALLC[i % 4]; g.setLineDash([4, 4]); g.lineWidth = 2; g.beginPath(); p.trail.concat([p.ball]).forEach((q, k) => { const [a, b] = P(q.x, q.y); k ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); g.setLineDash([]);
       if(!p.done){ const [a, b] = P(p.ball.x, p.ball.y); g.fillStyle = BALLC[i % 4]; g.strokeStyle = '#1A2030'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, 5, 0, 7); g.fill(); g.stroke(); } });
     if(MARK){ const [a, b] = P(MARK.x, MARK.y); g.strokeStyle = '#FFD23F'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 7, 0, 7); g.stroke(); } }
@@ -656,7 +672,11 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
   /* 🎯 r1b-2: in the swing view a tag rides the landing spot ("🎯 74 m" = the target · "🔮 68 m" = where THIS pull lands on levels that show it) — readable even when the 3D ring is a dot at 70 m */
   function swTag(pt, em){ PRO.swTag = pt; if(!pt){ UIs.aimlab.classList.add('ng-hide'); return; } const o = NOW && NOW.ball; if(!o) return; UIs.aimlab.innerHTML = `${em || '🎯'} <b>${Math.round(Math.hypot(pt.x - o.x, pt.y - o.y))} m</b>`; UIs.aimlab.classList.remove('ng-hide'); }   /* 🐻 short lines at each step on the first 3 holes, then only after a mistake (pick §5-5) */
   const rel = q => { const r = wrap.getBoundingClientRect(); return {x: q.x - r.left, y: q.y - r.top}; };
-  function placeLabel(m, h){ if(!m) return; const q = rel(V.screen(cam, v3(m.x, m.y, h || 0.5))); UIs.aimlab.style.left = q.x + 'px'; UIs.aimlab.style.top = Math.max(118, q.y - 14) + 'px'; }
+  /* 📏 nog-ui6 (Aowu 15:35 "the data panel of how far the ball go can be above Swing button"): while SWING / READY! shows, the distance tag docks just above it (arrow down to the button) */
+  function dockLabel(){ const sb = UIs.shot; if(!sb || sb.classList.contains('ng-hide') || !sb.offsetWidth) return false; const a = sb.getBoundingClientRect(), w = wrap.getBoundingClientRect(), r = box(), lw = UIs.aimlab.offsetWidth || 200;
+    UIs.aimlab.classList.remove('dn'); UIs.aimlab.classList.add('dock'); UIs.aimlab.style.left = clamp(a.left - w.left + a.width / 2, lw / 2 + 8, r.width - lw / 2 - 8) + 'px'; UIs.aimlab.style.top = (a.top - w.top - 12) + 'px'; return true; }
+  function placeLabel(m, h, under, dock){ if(!m) return; if(dock && dockLabel()) return; UIs.aimlab.classList.remove('dock'); const q = rel(V.screen(cam, v3(m.x, m.y, h || 0.5))), r = box(), lw = UIs.aimlab.offsetWidth || 200, lh = UIs.aimlab.offsetHeight || 30;   /* ⛳ nog-ui4 (Aowu 2026-12-19 14:41 "the flag is not visible"): the aim tag hangs UNDER the 🎯, so the flag + green behind it stay clear */
+    const dn = under && q.y + 18 + lh < r.height - 150; UIs.aimlab.classList.toggle('dn', !!dn); UIs.aimlab.style.left = clamp(q.x, lw / 2 + 8, r.width - lw / 2 - 8) + 'px'; UIs.aimlab.style.top = (dn ? q.y + 18 : Math.max(118, q.y - 14)) + 'px'; }
   /* 🎯 B · aim view: the ring is placed for you (best landing spot) · its label = distance · lie · club · ✥ joystick nudges it (🐣+) · drag on the grass works too · ⛳ SHOT starts the swing */
   /* 🗺️ r1d ⑤ hole card: the hole from the top · drag the 🎯 there · READY! → behind the ball · 🗺️ comes back (pitch "Nogshot — nog-r1d story UI pitch.md") */
   function topSet(on){ const st = PRO.aim; if(!st) return; st.top = !!on; CAMM = on ? 'top' : 'aim'; UIs.mapb.classList.toggle('top', !!on); UIs.hcard.classList.toggle('ng-hide', !on); UIs.shot.textContent = on ? 'READY!' : 'SWING!';
@@ -702,8 +722,14 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     m.x += (Math.cos(a) * -J0.y + -Math.sin(a) * J0.x) * sp * dt; m.y += (Math.sin(a) * -J0.y + Math.cos(a) * J0.x) * sp * dt; if(PRO.aim) aimMoved(false); else puttAim(); }
   /* drag the 🎯 on the grass (🐣+, the r1 way still works) */
   const cv = $q('canvas.ng-gl');
-  cv.addEventListener('pointerdown', e => { const st = PRO.aim; if(!st) return;   /* nog-r1g: 🌱 Basic may drag the 🎯 too (Aowu 2026-12-06 "the top view can't move the line") */ const g = V.toGround(cam, e.clientX, e.clientY); if(!g) return; st.drag = true; MARK.x = g.x; MARK.y = g.y; aimMoved(false); });
-  cv.addEventListener('pointermove', e => { const st = PRO.aim; if(!st || !st.drag) return; const g = V.toGround(cam, e.clientX, e.clientY); if(g){ MARK.x = g.x; MARK.y = g.y; aimMoved(false); } });
+  /* ⛳ nog-ui4 (Aowu 2026-12-19 14:41 "moving an aim need to be free not snap"): on the low 3D view a finger near the horizon jumped the 🎯 tens of metres (and the camera follows it),
+     so there the drag is RELATIVE: grab anywhere · sideways = left / right of the line · up / down = farther / nearer, smooth metres per pixel. The top view keeps the exact spot under the finger. */
+  function dragRel(st, e){ const d0 = st.drag, k = Math.max(0.05, d0.d * 0.0032), dx = (e.clientX - d0.x) * k, dy = -(e.clientY - d0.y) * k * 1.4;
+    MARK.x = d0.m.x + Math.cos(d0.a) * dy - Math.sin(d0.a) * dx; MARK.y = d0.m.y + Math.sin(d0.a) * dy + Math.cos(d0.a) * dx; aimMoved(false); }
+  cv.addEventListener('pointerdown', e => { const st = PRO.aim; if(!st) return;   /* nog-r1g: 🌱 Basic may drag the 🎯 too (Aowu 2026-12-06 "the top view can't move the line") */
+    if(!st.top && MARK){ const o = st.p.ball; st.drag = {x: e.clientX, y: e.clientY, m: {x: MARK.x, y: MARK.y}, a: E.dirTo(o, MARK) * D2R, d: Math.hypot(MARK.x - o.x, MARK.y - o.y)}; return; }
+    const g = V.toGround(cam, e.clientX, e.clientY); if(!g) return; st.drag = true; MARK.x = g.x; MARK.y = g.y; aimMoved(false); });
+  cv.addEventListener('pointermove', e => { const st = PRO.aim; if(!st || !st.drag) return; if(st.drag !== true) return dragRel(st, e); const g = V.toGround(cam, e.clientX, e.clientY); if(g){ MARK.x = g.x; MARK.y = g.y; aimMoved(false); } });
   ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { const st = PRO.aim; if(st && st.drag){ st.drag = false; aimMoved(true); } }));
   /* 🎱 r1d ⑥ spin ball (🐣+, full shots): drag the red dot — top = topspin (rolls on) · bottom = backspin (stops / spins back) · sides = curve. Double-tap = centre. */
   const DIMP = '<g fill="#DCE3EC">' + [[20, 18], [31, 13], [42, 17], [15, 28], [48, 28], [18, 42], [46, 42], [27, 50], [38, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('') + '</g>';
@@ -728,10 +754,12 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
   function lensOn(on, sw){ on = !!on && !!H && UIs.map.classList.contains('ng-hide'); LENS.on = on; LENS.sw = !!sw; UIs.lens.classList.toggle('ng-hide', !on); UIs.lens.classList.toggle('sw', !!sw);
     UIs.lens.querySelectorAll('button').forEach(b => b.style.display = sw || (PRO.aim && PRO.aim.guided) ? 'none' : ''); if(on) lensLayout(); }
   function lensLayout(){ const r = box(); wrap.classList.toggle('wide', r.width > r.height * 1.2); const z = Math.round(LENS.sw ? clamp(Math.min(r.width, r.height) * 0.31, 110, 172) : clamp(Math.min(r.width, r.height) * 0.26, 92, 150));   /* nog-r1h: bigger while pulling */ UIs.lens.style.setProperty('--lz', z + 'px'); }
-  function nudge(dir){ const st = PRO.aim; if(!st || !MARK) return; const o = st.p.ball, a = E.dirTo(o, MARK) * D2R, d = Math.hypot(MARK.x - o.x, MARK.y - o.y), k = (0.6 + d * 0.012) * dir;
-    MARK.x += -Math.sin(a) * k; MARK.y += Math.cos(a) * k; aimMoved(true); GK.AU.tick(650); }
-  UIs.lens.querySelectorAll('button').forEach(b => { const dir = b.classList.contains('l') ? -1 : 1; let iv = null; const stop = () => { clearInterval(iv); iv = null; };
-    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); nudge(dir); stop(); iv = setInterval(() => nudge(dir), 150); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stop)); b.addEventListener('click', e => e.stopPropagation()); });
+  function nudge(dir, sc){ const st = PRO.aim; if(!st || !MARK) return; const o = st.p.ball, a = E.dirTo(o, MARK) * D2R, d = Math.hypot(MARK.x - o.x, MARK.y - o.y), k = (0.6 + d * 0.012) * dir * (sc == null ? 1 : sc);
+    MARK.x += -Math.sin(a) * k; MARK.y += Math.cos(a) * k; aimMoved(sc == null); if(sc == null) GK.AU.tick(650); }
+  /* ⛳ nog-ui4: ◀ ▶ glide — a tap = a small step, holding slides the 🎯 smoothly (speeds up), no more 150 ms jumps */
+  UIs.lens.querySelectorAll('button').forEach(b => { const dir = b.classList.contains('l') ? -1 : 1; let raf = 0, t0 = 0, tl = 0; const stop = () => { if(raf){ cancelAnimationFrame(raf); raf = 0; if(PRO.aim) aimMoved(true); } };
+    const run = now => { const dt = Math.min(0.05, (now - tl) / 1000), held = (now - t0) / 1000; tl = now; if(held > 0.18) nudge(dir, dt * (1.2 + Math.min(3, held * 2.2))); raf = requestAnimationFrame(run); };
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); stop(); nudge(dir, 0.35); GK.AU.tick(650); t0 = tl = performance.now(); raf = requestAnimationFrame(run); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stop)); b.addEventListener('click', e => e.stopPropagation()); });
   const LR = {geo: null, mesh: null};
   { const n = 40, pos = new Float32Array(n * 2 * 3), geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const idx = []; for(let i = 0; i < n - 1; i++){ const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
     LR.mk = new T.Mesh(new T.RingGeometry(0.62, 1, 36), SWOOSH.material.clone()); LR.mk.material.color.set('#FFE066'); LR.mk.material.opacity = 1; LR.mk.rotation.x = -Math.PI / 2; LR.mk.frustumCulled = false; LR.mk.renderOrder = 7; LR.mk.visible = false; scene.add(LR.mk);   /* the lens-only 🎯 (the 1 m ring is a dot from 20 m up) */
@@ -845,7 +873,7 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     if(up){ GK.AU.whoosh(0.3 + 0.1 * t, 0.22); J.kick(0.03 + 0.015 * t, 0, 2); J.vib && J.vib(20 + 10 * t); } }
   function firstTip(k){ try { const key = 'nog.tip.' + k; if(localStorage.getItem(key)) return false; localStorage.setItem(key, '1'); } catch(x){ if(firstTip[k]) return false; firstTip[k] = 1; } return true; }
   function handleLayout(){ const r = box(), Sx = 0.38 * Math.min(innerWidth, innerHeight), tl = r.width < r.height * 1.05; HND.sx = Sx;   /* = GaugeKit drag's pull scale */
-    HND.x = tl ? r.width / 2 : r.width - clamp(r.width * 0.16, 140, 220); HND.y = clamp(r.height - Sx * (1 + E.zoneOf(C.level)) - 44, r.height * (tl ? 0.46 : 0.22), r.height - 70);   /* 🔥 nog-r2b: room for the whole flame zone */
+    HND.x = tl ? Math.min(r.width / 2, r.width - 250) : r.width - clamp(r.width * 0.2, 150, 300);   /* ⛳ nog-ui4: room right of the rail for 'IRON · FULL 74 m' */ const up = clamp(innerHeight * 0.07, 22, 72); HND.y = clamp(r.height - Sx * (1 + E.zoneOf(C.level)) - 84 - up, r.height * (tl ? 0.4 : 0.14), r.height - 70);   /* ⛳ nog-ui4 (Aowu 14:41 "ball pull cannot go over … move up"): the whole pull + flame zone sits well above the screen bottom */   /* 🔥 nog-r2b: room for the whole flame zone */
     const Rr = clamp(Math.min(innerWidth, innerHeight) * 0.12, 48, 96), fw = UIs.fa.offsetWidth || 144, fh = UIs.fa.offsetHeight || 90;   /* ⛳ r1c card: left of GaugeKit's ring, never on the ball */
     let fx = HND.x - Rr - 26 - fw, fy = HND.y - fh / 2; if(fx < 8){ fx = 8; fy = HND.y - Rr - 58 - fh; } UIs.fa.style.left = fx + 'px'; UIs.fa.style.top = Math.max(110, fy) + 'px'; }
   function handleOn(on, putt){ HND.on = !!on; HND.putt = !!putt; overSet(false); PS.raw = 0; PS.last = -1; PS.tier = 0; UIs.fa.classList.toggle('ng-hide', !on || !!putt || !FA); HS.cone.setAttribute('fill', putt ? 'rgba(255,255,255,.45)' : 'rgba(255,59,59,.5)'); HS.cone.setAttribute('stroke', putt ? '#FFFFFF' : '#FF3B3B'); HND.press = HND.cur = null; UIs.hand.classList.toggle('ng-hide', !on); REL.t = REL.b = -1; HS.goal.classList.remove('gfull');
@@ -889,12 +917,13 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
       const dv = v3(g.x + sl.x, g.y + sl.y).sub(v3(g.x, g.y)).normalize(), ry = Math.atan2(-dv.z, dv.x), ab = new Bld().add(G.box, '#1E2433', M(-0.2, 0, 0, 0, 0, 0, 0.34, 0.008, 0.07)).add(G.box, '#1E2433', M(0.02, 0, -0.07, 0, -0.75, 0, 0.22, 0.008, 0.08)).add(G.box, '#1E2433', M(0.02, 0, 0.07, 0, 0.75, 0, 0.22, 0.008, 0.08))
         .add(G.box, '#4FA3F0', M(-0.2, 0.006, 0, 0, 0, 0, 0.3, 0.008, 0.035)).add(G.box, '#4FA3F0', M(0.02, 0.006, -0.068, 0, -0.75, 0, 0.18, 0.008, 0.04)).add(G.box, '#4FA3F0', M(0.02, 0.006, 0.068, 0, 0.75, 0, 0.18, 0.008, 0.04)).mesh(undefined, false);
       let first = true; for(let ox = -R0; ox <= R0; ox += 2.4) for(let oy = -R0; oy <= R0; oy += 2.4){ const x = g.x + ox + (Math.abs(oy / 2.4) % 2 ? 1.2 : 0), y = g.y + oy; if(Math.hypot(x - g.x, y - g.y) > R0 * 0.82 || Math.hypot(x - h.cup.x, y - h.cup.y) < 1.1) continue;
-        const m = first ? ab : ab.clone(); first = false; m.position.copy(v3(x, y, 0)).setY(GH + 0.006); m.rotation.set(0, ry, 0); m.scale.setScalar(0.8); m.userData.arw = {x, y}; SLP.add(m); }
+        const m = first ? ab : ab.clone(); first = false; m.position.copy(v3(x, y, 0)).setY(GH + 0.006); let r2 = ry; if(g.slopeAt){ const q = E.slAt(h, x, y), qm = Math.hypot(q.x, q.y); if(qm < 0.02 || h.surf(x, y) !== 'green') continue; const d2 = v3(x + q.x, y + q.y).sub(v3(x, y)).normalize(); r2 = Math.atan2(-d2.z, d2.x); m.scale.setScalar(0.55 + Math.min(0.6, qm * 2)); } else m.scale.setScalar(0.8); m.rotation.set(0, r2, 0); m.userData.arw = {x, y}; SLP.add(m); }   /* nog-h1a: dome · bowl · tier greens point each arrow its own way */
       const dg = new T.CircleGeometry(0.075, 10); for(let i = 0; i < 28; i++){ const m = new T.Mesh(dg, SWOOSH.material.clone()); m.material.color.set('#FFFFFF'); m.material.opacity = 0.95; m.rotation.x = -Math.PI / 2; m.renderOrder = 5;
         const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * R0 * 0.9; SLD.push({m, x: g.x + Math.cos(a) * rr, y: g.y + Math.sin(a) * rr, k: 0.7 + Math.random() * 0.6}); SLP.add(m); } } }
   let SLP = null, SLD = [];
   function slopeStep(dt){ if(!SLP || !GRID) return; SLP.visible = GRID.visible; if(!SLP.visible || !H || !H.green.slope) return; const g = H.green, sl = g.slope, ux = sl.x / sl.m, uy = sl.y / sl.m, sp = 0.35 + sl.m * 5;
-    SLD.forEach(d => { d.x += ux * sp * d.k * dt; d.y += uy * sp * d.k * dt; if(Math.hypot(d.x - g.x, d.y - g.y) > g.r * 0.92){ const w = (Math.random() * 2 - 1) * g.r * 0.75; d.x = g.x - ux * g.r * 0.85 - uy * w; d.y = g.y - uy * g.r * 0.85 + ux * w; }
+    SLD.forEach(d => { if(g.slopeAt){ const q = E.slAt(H, d.x, d.y), qm = Math.hypot(q.x, q.y) || 1; d.x += q.x / qm * (0.35 + qm * 5) * d.k * dt; d.y += q.y / qm * (0.35 + qm * 5) * d.k * dt; if(H.surf(d.x, d.y) !== 'green' || (d.age = (d.age || 0) + dt) > 3){ d.age = Math.random(); const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * g.r * 0.8; d.x = g.x + Math.cos(a) * rr; d.y = g.y + Math.sin(a) * rr; } d.m.position.copy(v3(d.x, d.y, 0)).setY(GH + 0.008); return; }
+      d.x += ux * sp * d.k * dt; d.y += uy * sp * d.k * dt; if(Math.hypot(d.x - g.x, d.y - g.y) > g.r * 0.92){ const w = (Math.random() * 2 - 1) * g.r * 0.75; d.x = g.x - ux * g.r * 0.85 - uy * w; d.y = g.y - uy * g.r * 0.85 + ux * w; }
       d.m.position.copy(v3(d.x, d.y, 0)).setY(GH + 0.008); }); }
   function lay(grp, from, to, y){ const a = v3(from.x, from.y), b = v3(to.x, to.y), d = b.clone().sub(a), l = d.length(), n = grp.children.length; if(l < 0.05){ grp.visible = false; return; } d.normalize(); const ry = Math.atan2(-d.z, d.x);
     const step = Math.max(0.45, l / n); grp.children.forEach((m, i) => { const s = (i + 0.7) * step; m.visible = s < l - 0.15; m.position.copy(a).addScaledVector(d, s); m.position.y = y; m.rotation.set(0, ry, 0); }); grp.visible = true; }
@@ -902,7 +931,7 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     if(SLP) SLP.children.forEach(m => { const u = m.userData.arw; if(u) m.visible = Math.hypot(u.x - p.ball.x, u.y - p.ball.y) > 1.4; });   /* no big arrow right under the ball */   /* nog-r2s: the aim point already reads the break */
     PUTT.r = 'long'; PUTT.k = 1; if(!auto){ const d = H.toCup(p.ball) + 0.4; PUTT.r = Object.keys(PRN).find(r => pm(PRN[r].k) >= d * 1.2) || 'long'; PUTT.k = PRN[PUTT.r].k; prangeShow(true); }   /* nog-r1i */
     if(!auto){ UIs.aimlab.classList.remove('ng-hide'); UIs.joy.classList.toggle('ng-hide', !!E.LV[C.level].guided); if(p.strokes > 0 && !p.greenSaid){ p.greenSaid = true; coach(H.toCup(p.ball) < 3 ? 'Close one — a soft putt ⛳' : 'Nice on! Pull the ball down — let go when the gold arrow lines up with the white arrows ⛳'); }
-      if(PRO.slopeH !== H && H.green.slope){ PRO.slopeH = H; noggy(`⛰ This green leans ${H.green.slope.word === 'GENTLE' ? 'a little' : H.green.slope.word === 'MEDIUM' ? 'quite a bit' : 'a LOT'}! Balls roll downhill like rain (blue arrows) — follow the white curve.`); } } }
+      if(PRO.slopeH !== H && H.green.slope){ PRO.slopeH = H; noggy(H.green.line ? H.green.line : `⛰ This green leans ${H.green.slope.word === 'GENTLE' ? 'a little' : H.green.slope.word === 'MEDIUM' ? 'quite a bit' : 'a LOT'}! Balls roll downhill like rain (blue arrows) — follow the white curve.`); } } }
   function puttAim(){ const P0 = PRO.putt; if(!P0) return; const p = P0.p; AIMD = E.dirTo(p.ball, P0.t); addressBall(p, AIMD); V.ring(P0.t);
     const R = E.shoot(H, p.ball, {club: 'putter', pull: (P0.pf || E.puttFor(H, p.ball)).pull, aim: AIMD, grade: 'P'}).R; if(R && R.pts && R.pts.length > 2) layPath(ARW, R.pts, GH + 0.012); else lay(ARW, p.ball, P0.t, GH + 0.012);
     const sl = H.green.slope; UIs.aimlab.innerHTML = `<b>${H.toCup(p.ball).toFixed(1)} m</b> · ⛳ PUTT` + (sl && H.surf(p.ball.x, p.ball.y) === 'green' ? ` · ⛰ ${sl.word}` : ''); }
@@ -974,10 +1003,15 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     for(let i = 0; i < n; i++){ const a = i * 4; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx); const m = new T.Mesh(geo, SWOOSH.material.clone()); m.material.color.set(col); m.material.opacity = op;
     m.frustumCulled = false; m.renderOrder = ro; m.visible = false; scene.add(m); return m; }
   const RBN = 80, DSN = 60, RB = {glow: stripMesh(RBN, '#FFE066', 0.4, 3), core: stripMesh(RBN, '#FFFFFF', 0.95, 4), hop: dashMesh(DSN, '#FFFFFF', 0.9, 4), pts: [], hops: [], mode: 'none'};
+  /* 🎨 nog-ui6 (Aowu 15:35 "aim line … gradient redish pink with some purple"): the ribbon runs pink at the ball → purple at the landing (vertex colours; Power-Shot over-pull stays solid red-orange) */
+  const AIMG = {glow: [new T.Color('#FF5C8A'), new T.Color('#8E4BFF')], core: [new T.Color('#FFD6E4'), new T.Color('#E3D2FF')]};
+  for(const k of ['glow', 'core']){ const g = RB[k].geometry; g.setAttribute('color', new T.BufferAttribute(new Float32Array(RBN * 2 * 3).fill(1), 3)); RB[k].material.vertexColors = true; RB[k].material.needsUpdate = true; }
+  function arcTint(grad){ if(RB.grad === grad) return; RB.grad = grad; const c = new T.Color(); for(const k of ['glow', 'core']){ const A = RB[k].geometry.attributes.color, [c0, c1] = AIMG[k];
+      for(let i = 0; i < RBN; i++){ if(grad) c.copy(c0).lerp(c1, i / (RBN - 1)); else c.setRGB(1, 1, 1); A.array.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6); } A.needsUpdate = true; } }
   RB.stop = new Bld().add(G.cyl8, '#FFFFFF', M(0, 0, 0, 0, 0, 0, 0.42, 0.02, 0.42)).mesh(undefined, false); RB.stop.name = 'stopdot'; RB.stop.visible = false; scene.add(RB.stop);
   function arcOff(){ V.arcOff(); RB.pts = []; RB.hops = []; RB.glow.visible = RB.core.visible = RB.hop.visible = RB.stop.visible = false; }
   function arcDraw(P, upTo, mode, col){ if(!P || !P.pts || P.pts.length < 3){ arcOff(); return; } V.arcOff(); const last = P.pts[P.pts.length - 1].t * (upTo == null ? 1 : upTo), pts = [];
-    for(const q of P.pts){ if(q.t > last) break; pts.push(v3(q.x, q.y, q.z + BR + GH)); } RB.pts = pts; RB.glow.material.color.set(col || '#FFE066'); RB.hops = []; RB.stop.visible = false; RB.mode = mode;
+    for(const q of P.pts){ if(q.t > last) break; pts.push(v3(q.x, q.y, q.z + BR + GH)); } RB.pts = pts; { const over = col === '#FF6B4A'; arcTint(!over); RB.glow.material.color.set(over ? col : '#FFFFFF'); RB.glow.material.opacity = over ? 0.4 : 0.6; } RB.hops = []; RB.stop.visible = false; RB.mode = mode;
     if(mode !== 'none' && P.land && H && upTo >= 1){ const R = E.rollOf(H, P, CLUB, PRO.ctl), t0 = P.land.t; let air = false, out = [v3(P.land.x, P.land.y, BR + GH)];
       for(const q of R.pts){ if(q.t <= t0) continue; if(q.z < -0.01) break; if(q.z > 0.004) air = true; else if(air && mode === 'first'){ out.push(v3(q.x, q.y, BR + GH)); break; } out.push(v3(q.x, q.y, Math.max(0, q.z) + BR + GH)); }
       RB.hops = out; if(mode === 'full' && R.stop){ RB.stop.position.copy(v3(R.stop.x, R.stop.y, 0)).add(_w.set(0, GH + 0.012, 0)); RB.stop.visible = true; } RB.R = R; }
@@ -1053,6 +1087,13 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     _sv.divideScalar(l); if(!sp.or){ sp.or = true; _sp.copy(b.position).add(_sv); b.lookAt(_sp); } _sa.crossVectors(_up, _sv).normalize();
     const c = SPINF || {u: 0, s: 0}, air = q.z > 0.03, w = air ? (c.u > 0 ? 14 * c.u : -(10 + 16 * -Math.min(0, c.u))) : l / dt / BR * 0.35; b.rotateOnWorldAxis(_sa, w * dt); if(air && c.s) b.rotateOnWorldAxis(_up, -c.s * 12 * dt); }
   let SPINF = null;
+  /* 🏌️ nog-h1a ball touch: each time the ball meets the ground after the first landing → a squash (0.12 s), a small puff of that ground and a soft tock (green = high · sand = dull · water = none) ·
+     in the air a spinning ball sheds a little swirl of sparks (backspin = cool white, topspin = warm) instead of the old red stripe */
+  const BTOCK = {green: 260, fringe: 200, fairway: 170, tee: 170, rough: 120, sand: 80, deep: 90, wet: 70};
+  function bounceFx(f, q, dt){ const b = f.p.ballM, z = q.z, was = f.bz == null ? 1 : f.bz; f.bz = z;
+    if(f.landed && !f.putt && was > 0.05 && z <= 0.02){ const k = H.surf(q.x, q.y); if(k !== 'water'){ V.burst(k === 'sand' ? 'sand' : 'grass', v3(q.x, q.y, 0.06), k === 'sand' ? 6 : 3); GK.AU.thump(BTOCK[k] || 150, 0.08, 0.18 + Math.min(0.2, was * 0.1)); f.sq = 0.12; } }
+    if(f.sq > 0){ f.sq -= dt; const u = Math.max(0, f.sq / 0.12), k = 1 - 0.28 * Math.sin(u * Math.PI); b.scale.set(1 + (1 - k) * 0.5, k, 1 + (1 - k) * 0.5); } else if(b.scale.y !== 1) b.scale.set(1, 1, 1);
+    const c = SPINF; if(z > 0.4 && c && (Math.abs(c.u) > 0.2 || Math.abs(c.s) > 0.2)){ f.sw = (f.sw || 0) + dt; if(f.sw > 0.09){ f.sw = 0; V.burst('spark', b.position.clone(), 1); } } }
   const flyBall = (p, pts, landT, hold) => new Promise(res => { FLY = {p, pts, t: 0, landT, res, landed: false, end: pts[pts.length - 1].t, hold: hold || 0, x0: p.ball.x, y0: p.ball.y, putt: p.A.putter}; FOCUS = p.ballM; if(!hold) CAMM = 'fly'; if(WAY && WAY.k === 'disc') FLY.putt = true; });   /* hold = s the camera stays on the follow-through first */
 
   /* ================= one stroke ================= */
@@ -1079,15 +1120,18 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
     if(auto){ const s = p.bot ? p.B.shot(H, p.ball) : E.careful(H, p.ball); CLUB = s.club; wearClub(A, CLUB); PRO.ctl = s.ctl || {u: 0, s: 0};   /* 🌀 nog-r2b: 🤖 spin on 🔦+ */
       for(let i = 1; i <= 12; i++){ S.p = s.pull * i / 12; A.pull = S.p; if(CLUB === 'putter') puttPower(p, S.p, s.aim - AIMD); await wait(CLUB === 'putter' ? 50 : 70); if(!ok()) return null; } sw = {pull: s.pull, aim: s.aim - AIMD, grade: s.grade, err: s.err, pg: 'P'}; }
     else { clubLock = false; UIK.setLevel(GLV(C.level)); if(!['jump', 'bat', 'slap'].includes(STY.k)) handleOn(true, CLUB === 'putter'); if(CLUB !== 'putter'){ swTag(MARK); LENS.prev = null; lensOn(true, true); }
-      sw = CLUB === 'putter' ? await puttDrag(p) : STY.k === 'jump' ? await chopStep(p) : STY.k === 'bat' ? await batStep(p) : STY.k === 'slap' ? await slapStep(p) : await gkDrag({handle: 'bottom', ball: () => ({x: HND.x, y: HND.y}), hint: STY.k === 'cue' ? '🎱 Slide back gently, like a pool cue · let go on the middle!' : '👇 Pull the ball down into the circle · let go on the middle!',
-        onMove: (pull, aim) => { S.p = pull; A.pull = pull; preview(pull, aim * STEER); } });
+      /* ⛳ nog-ui5 (Aowu 2026-12-19 14:50 "each hit has a pause on model focusing first"): GaugeKit holds its grade pop 380 ms before it answers — the downswing + face-on cut now start the moment the finger lets go, the hit lands on the same beat */
+      const early = CLUB !== 'putter' && STY.k === 'classic' ? {t: 0} : null, onUp = () => { if(early && !early.t && S.p >= 0.08 && S.ph === 'back'){ early.t = performance.now(); S.ph = 'down'; S.u = 0; S.fxd = 0; CAMM = 'faceon'; SNAP = true; } };
+      if(early) addEventListener('pointerup', onUp, true);
+      try { sw = CLUB === 'putter' ? await puttDrag(p) : STY.k === 'jump' ? await chopStep(p) : STY.k === 'bat' ? await batStep(p) : STY.k === 'slap' ? await slapStep(p) : await gkDrag({handle: 'bottom', ball: () => ({x: HND.x, y: HND.y}), hint: STY.k === 'cue' ? '🎱 Slide back gently, like a pool cue · let go on the middle!' : '👇 Pull the ball down into the circle · let go on the middle!',
+        onMove: (pull, aim) => { S.p = pull; A.pull = pull; preview(pull, aim * STEER); } }); } finally { if(early) removeEventListener('pointerup', onUp, true); } PRO.early = early && early.t ? early.t : 0;
       if(CLUB !== 'putter'){ sw.over = clamp(PS.rel - 1, 0, E.zoneOf(C.level)); if(sw.over < 0.005) sw.over = 0; sw.power = sw.over > 0; PS.rel = 0; } handleOn(false); lensOn(false); if(PRO.swTag) swTag(null); if(!ok()) return null; if(CLUB !== 'putter') sw.aim *= STEER; }
     clubLock = true; UIs.clubs.classList.add('ng-hide'); arcOff(); V.ringOff(); noggy(''); const wasPutt = CLUB === 'putter'; if(wasPutt) puttOff();
     /* 💥 D · let go = contact (downswing → impact) */
     const shot = E.shoot(H, p.ball, {club: CLUB, pull: sw.pull, aim: AIMD + (CLUB === 'putter' ? 0 : PRO.aimFix || 0) + sw.aim, grade: sw.grade, err: sw.err, over: sw.over || 0, ctl: CLUB === 'putter' ? null : PRO.ctl, style: STY.k, run}); sw.power = shot.pshot; TR.hot = shot.pshot; SPINF = shot.ctl; PRO.last = {over: shot.over, pshot: shot.pshot, ctl: shot.ctl, grade: sw.grade};   /* 🔥 nog-r2b: only a Perfect at ≥ 110 % is the 💥 POWER SHOT */
     if(shot.pshot){ p.pshots = (p.pshots || 0) + 1; say('💥 POWER SHOT!'); } if(shot.power && !auto && firstTip('power')) noggy('More power is harder to control!');   /* after the hit: never on top of the pull rail */ if(shot.ctl && shot.ctl.u <= -0.5 && shot.P.land && H.surf(shot.P.land.x, shot.P.land.y) === 'green' && !shot.out) p.backG = (p.backG || 0) + 1;   /* small sticker, never a big centre word (Aowu 2026-11-17 pop-up rule) */
-    A.pull = sw.pull; S.ph = 'down'; S.u = 0; S.fxd = 0; CAMM = 'faceon'; SNAP = true; V.burst('grass', A.root.position.clone().setY(0.1), 6);   /* 🎬 the cut: back in, face-on */
-    if(STY.k === 'classic') await wait(wasPutt ? 350 : 248); else await new Promise(r => { const f = () => (S.u >= styT(A).hit || !ok()) ? r() : setTimeout(f, 12); f(); });   /* r1e: contact = the pose's contact beat (slow-mo beats stretch it) */
+    const e0 = !auto && PRO.early; PRO.early = 0; A.pull = sw.pull; if(!e0){ S.ph = 'down'; S.u = 0; S.fxd = 0; CAMM = 'faceon'; SNAP = true; } V.burst('grass', A.root.position.clone().setY(0.1), 6);   /* 🎬 the cut: back in, face-on (nog-ui5: already started at let-go) */
+    if(STY.k === 'classic') await wait(wasPutt ? 350 : Math.max(0, 248 - (e0 ? performance.now() - e0 : 0))); else await new Promise(r => { const f = () => (S.u >= styT(A).hit || !ok()) ? r() : setTimeout(f, 12); f(); });   /* r1e: contact = the pose's contact beat (slow-mo beats stretch it) */
     clubKick(A, sw.pull); if(!wasPutt){ impact(p, CLUB, sw.grade, sw.power); J.slow(sw.power ? 0.5 : 0.35, sw.power ? 0.26 : 0.16); } if(sw.grade === 'P'){ p.perfects++; J.kick(0.05, 40, 2); } J.beat('release', 0.7); GK.AU.thump(wasPutt ? 300 : 140, 0.25, 0.6); if(!wasPutt) V.burst(lie === 'sand' ? 'sand' : 'grass', ballV(p).add(_w.set(0, 0.1, 0)), lie === 'sand' ? 18 : 8);
     p.strokes++; C.on('shot', {p, s: shot, club: CLUB}); p.trail.push({x: p.ball.x, y: p.ball.y}); chips();
     const pts = shot.R.pts.length > 1 ? shot.R.pts : shot.P.pts, landT = shot.P.land ? shot.P.land.t : -1;
@@ -1148,7 +1192,7 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
         const st = E.sticker(p.strokes, H.par); V.burst('confetti', v3(H.cup.x, H.cup.y, 0.3), 40); V.burst('spark', v3(H.cup.x, H.cup.y, 0.4), 16); GK.AU.chime(5); J.flash('#FFE98A', 0.5); S.ph = 'cheer';
         bigBanner(st.em + ' ' + st.name.toUpperCase(), p.strokes + (p.strokes === 1 ? ' stroke' : ' strokes')); CAMM = 'land'; FOCUS = PIN;   /* 🏆 I · the big 3D word over the green */
         C.on('in', {p, strokes: p.strokes}); await wait(1600); }
-      else if(s.out){ p.strokes++; shotWord(p, s, res.sw); C.on('out', {p}); await wait(1500); if(s.drop){ p.ball = {x: s.drop.x, y: s.drop.y}; noggy('Splash! +1 — we drop it on the bank 💦'); } setBall(p, p.ball.x, p.ball.y); }
+      else if(s.out){ if(!s.free) p.strokes++; shotWord(p, s, res.sw); C.on('out', {p}); await wait(1500); if(s.drop){ p.ball = {x: s.drop.x, y: s.drop.y}; noggy(s.free ? '🦆 Splash! A duck paddled it back — no stroke!' : 'Splash! +1 — we drop it on the bank 💦'); } setBall(p, p.ball.x, p.ball.y); }   /* 🦆 nog-h1a: free on 🌱 */
       else { const short = p.retakes > 0 && !p.bot && H.toCup(s.stop) > 15 && Math.hypot(s.stop.x - p.ball.x, s.stop.y - p.ball.y) < Math.hypot((MARK || s.stop).x - p.ball.x, (MARK || s.stop).y - p.ball.y) - 15;
         if(short){ p.retakes--; p.strokes--; p.trail.pop(); say('🔁 Try again!'); coach('Try a little more pull — down into the circle!', true); await wait(1300); setBall(p, p.ball.x, p.ball.y); }
         else { const said = shotWord(p, s, res.sw); if(s.sand === 'out') noggy('Boing! The sand bounced you out 🏖️');
@@ -1208,13 +1252,13 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
 
   /* ================= 🔥 warm every shader behind the loader (no first-swing / landing / cup hitch) ================= */
   buildHole(E.makeHole(1, 'basic'));
-  { const w = mkGolferSafe(opts.look); w.club = new T.Group(); w.club.add(clubMesh('driver').clone()); E.CLUBS.forEach(c => clubMesh(c.k)); scene.add(w.club);
+  { const w = mkGolferSafe(opts.look, opts.player); w.club = new T.Group(); w.club.add(clubMesh('driver').clone()); E.CLUBS.forEach(c => clubMesh(c.k)); scene.add(w.club);
     const wb = new Bld().add(G.ico1, '#FFFFFF', M(0, 0, 0, 0, 0, 0, BR * 2)).mesh(); scene.add(wb); BL.follow(wb, 0.2); w.club.traverse(g => { if(g.name === 'ghost') g.visible = true; });
     cam.position.set(0, 6, 12); cam.lookAt(0, 0, -20); SWOOSH.visible = true; swPos.fill(0); swPos.set([0, 1, 0, 1, 1, 0, 0, 2, 0, 1, 2, 0]); swGeo.attributes.position.needsUpdate = true; V.warmOn(); V.burst('confetti', new T.Vector3(0, 1, 0), 3); V.burst('sand', new T.Vector3(0, 1, 0), 3); V.burst('grass', new T.Vector3(0, 1, 0), 3);
     [GRID, ARW, PWR, RB.glow, RB.core, RB.hop, RB.stop, IMP, IMP2, LR.mesh, LR.mk].forEach(m => m && (m.visible = true)); IMP.material.opacity = 0.5;
     { const rt0 = new T.WebGLRenderTarget(8, 8); LENS.disc.material.map = rt0.texture; LENS.disc.material.needsUpdate = true; try { K.renderer.compile(LENS.hud, LENS.hcam); K.renderer.setRenderTarget(rt0); K.renderer.render(scene, cam); K.renderer.setRenderTarget(null); } catch(e){} } TRACER.visible = true; trPos.set([0, 1, 0, 1, 1, 0, 0, 2, 0, 1, 2, 0]); trGeo.attributes.position.needsUpdate = true;
     try { K.warm([cam]); } catch(e){} V.warmOff(); SWOOSH.visible = false; TRACER.visible = false; [GRID, ARW, PWR, RB.glow, RB.core, RB.hop, RB.stop, IMP, IMP2, LR.mesh, LR.mk].forEach(m => m && (m.visible = false)); IMP.material.opacity = 0; if(SOFTON) try { K.softAuto([cam]); } catch(e){}
-    try { if(window.ThreeLooks) (K.LK = K.LK || ThreeLooks.make(K)).use('sharp'); } catch(e){ console.warn('look', e); }   /* 🎨 3d-pick1 (Aowu 2026-12-18 23:59 "all ok"): this game's 3D look = sharp (ThreeLooks · ?look=<id> to try others) */
+    try { if(window.ThreeLooks) (K.LK = K.LK || ThreeLooks.make(K)).use('paint'); } catch(e){ console.warn('look', e); }   /* 🎨 nog-lk2 (Aowu 2026-12-19 15:19 "nogshot should go painted") — was sharp · 3d-pick1 (Aowu 2026-12-18 23:59 "all ok"): this game's 3D look = sharp (ThreeLooks · ?look=<id> to try others) */
     scene.remove(w.root); scene.remove(w.club); scene.remove(wb); }
   HOLE.clear(); H = null;
 
@@ -1240,13 +1284,15 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
       { const gOn = act && !A.putter && (ph === 'back' || ph === 'down' || ph === 'fin') && (CAMM === 'swing' || FLY); if(A.ghostOn !== gOn){ A.ghostOn = gOn; A.club.traverse(g => { if(g.name === 'ghost') g.visible = gOn; }); } } A.gripErr = leftOnGrip(A); clubFlex(A, dt); if(act) swoosh(A, !p.sw && ph === 'down' && S.u > styT(A).swo[0] && S.u < styT(A).swo[1], dt); });
     if(FLY){ if(FLY.hold && FLY.t >= FLY.hold && CAMM !== 'fly' && CAMM !== 'land'){ CAMM = 'fly'; FLY.hold = 0; } FLY.t += dt * SPEED * (FLY.slow || 1); const q = TK.at(FLY.pts, Math.min(FLY.t, FLY.end)); setBall(FLY.p, q.x, q.y, Math.max(0, q.z)); spinBall(FLY, q, dt * SPEED * (FLY.slow || 1));
       if(!FLY.landed && FLY.landT >= 0 && FLY.t >= FLY.landT){ FLY.landed = true; const s2 = H.surf(q.x, q.y); V.burst(s2 === 'sand' ? 'sand' : 'grass', v3(q.x, q.y, 0.1), s2 === 'sand' ? 16 : 8); GK.AU.thump(s2 === 'green' ? 220 : 110, 0.2, 0.4); J.beat('land', 0.6); CAMM = 'land'; }
+      bounceFx(FLY, q, dt);   /* 🏌️ nog-h1a every bounce: squash · puff · tock (by the ground) + the spin swirl in the air */
       const dc = Math.hypot(q.x - H.cup.x, q.y - H.cup.y); FLY.slow = dc < 2.5 && q.z < 0.2 && FLY.t > (FLY.landT || 0) ? 0.55 : 1;   /* near the cup → slow-mo */
       if(FLY.t >= FLY.end){ const f = FLY; FLY = null; FOCUS = f.p.ballM; f.res(); } }
     PLAYERS.forEach(p => { if(p !== (FLY && FLY.p)) { const sp = p.ballM.position; if(!p.done && !p.swCarry) setBall(p, p.ball.x, p.ball.y); } });   /* 🦝 nog-r5-l: Swipe carries it */
+    if(H && H.course && window.NogCourse && NogCourse.tick) NogCourse.tick(K, cam, rdt, H);   /* ⛳ nog-h1a clouds · mist · windmill */
     joyStep(rdt); topMarks(); slopeStep(rdt); tracerStep(rdt); puttWob(rdt); impactStep(dt); if(RB.glow.visible || RB.hop.visible) arcStep();
     if(FLY && !FLY.putt && FLY.t > 0.05){ const b = FLY.p.ballM.position, o = v3(FLY.x0, FLY.y0); carryShow((Math.hypot(b.x - o.x, b.z - o.z)).toFixed(1) + ' m'); }   /* E · the live distance */
     camRig(rdt); J.camera(cam, 48);
-    if(PRO.aim) placeLabel(MARK, 0.5); else if(PRO.putt && !PRO.putt.auto) placeLabel({x: H.cup.x, y: H.cup.y}, 2.75); else if(PRO.swTag) placeLabel(PRO.swTag, 0.3); drawHandle();
+    if(PRO.aim) placeLabel(MARK, 0.05, !PRO.aim.top, true); else if(PRO.putt && !PRO.putt.auto) placeLabel({x: H.cup.x, y: H.cup.y}, 2.75); else if(PRO.swTag) placeLabel(PRO.swTag, 0.3); drawHandle();
     K.render(cam); lensStep(); UIK.tick(); });
   hud(false);
   /* 🧪 ?pose=back&u=.8 freezes the golfer for picture checks */
@@ -1261,7 +1307,7 @@ ThreeKit.boot({canvas: $q('canvas'), root: wrap, store: 'nogshot', kind: ['⛳',
       const sh = new T.Vector3(); A.J.armL.getWorldPosition(sh); const fl = new T.Vector3(), fr = new T.Vector3(); A.J.footL.getWorldPosition(fl); A.J.footR.getWorldPosition(fr);
       return {grip: A.gripErr, gripR: A.gripR, head: A.ballAt ? head.distanceTo(A.ballAt) : null, face: fc.dot(A.X), toeUp: new T.Vector3(-1, 0, 0).applyQuaternion(A.club.quaternion).multiplyScalar(A.left ? -1 : 1).y, shaftX: A.dir.dot(A.X), shaftUp: A.dir.y, shaftZ: A.dir.dot(A.Zb) * (A.left ? 1 : 1), clearTurns: A.clearTurns || 0,
         hip: A.K && A.K.hip, sh: A.K && A.K.sh, feet: [fl.y, fr.y], footYaw: [A.J.footL, A.J.footR].map(f => { const q = new T.Quaternion(); f.getWorldQuaternion(q); const z = new T.Vector3(0, 0, 1).applyQuaternion(q); z.y = 0; return z.normalize().dot(A.Zb); })}; },
-    pro: {get slp(){ return SLP; }, PUTT, PRN, prangeSet, KEY, KX, BACK, STK, STM, styBar, setStyle, get stys(){ return UIs.stys; }, get su(){ return S.u; }, PRO, HND, TR, TRACER, UIs, LENS, LR, spinDraw, topSet, nudge, get grid(){ return GRID; }, get arw(){ return ARW; }, get pwr(){ return PWR; }, get mark(){ return MARK; }, get club(){ return CLUB; }, get intro(){ return INTRO; }, joyStep, handleLayout, RB, IMP, IM, PS, FA, arcDraw, impact},   /* 🧪 r1b hooks */
+    pro: {KEYT, get slp(){ return SLP; }, PUTT, PRN, prangeSet, KEY, KX, BACK, STK, STM, styBar, setStyle, get stys(){ return UIs.stys; }, get su(){ return S.u; }, PRO, HND, TR, TRACER, UIs, LENS, LR, spinDraw, topSet, nudge, get grid(){ return GRID; }, get arw(){ return ARW; }, get pwr(){ return PWR; }, get mark(){ return MARK; }, get club(){ return CLUB; }, get intro(){ return INTRO; }, joyStep, handleLayout, RB, IMP, IM, PS, FA, arcDraw, impact},   /* 🧪 r1b hooks */
     lens: lensPose, LCAM, topPose, freeze(on){ FREEZE = !!on; }, camTo(m){ CAMM = m; SNAP = true; }, setPose(ph, u){ S.ph = ph; S.u = u; S.p = u; }, club: k => { if(NOW){ CLUB = k; wearClub(NOW.A, k); } }, TPS, trailOn: () => TPS.pool.filter(q => q.visible).length, clubNow: () => NOW && NOW.A && [NOW.A.clubK, NOW.A.clubL]};   /* 🗂️ nog-r3-l: TPS + trailOn + clubNow for tests */
   window.NGF = F;   /* 🧪 tests */
   fit(); done(F);

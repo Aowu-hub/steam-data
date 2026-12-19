@@ -162,7 +162,7 @@ const _v = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), _q = new
 const setJ = (J, n, g) => J[n].rotation.set(g[0], -g[1], -g[2]);
 const getO = r => [r.x, -r.y, -r.z];
 /* o-space arm angles ↔ quaternion; nearO picks the Euler twin + 2π wraps closest to last frame (so the joint easing never spins the long way) */
-const QE = {armL: 1, armR: 1};
+const QE = {armL: 1, armR: 1}, ARM_W = 6, EL_W = 7;   /* idle arm speed limits, rad/s (3d-idle1c) */
 const qOf = g => new T.Quaternion().setFromEuler(new T.Euler(g[0], -g[1], -g[2], 'XYZ'));
 const oOf = q => { _e.setFromQuaternion(q, 'XYZ'); return [_e.x, -_e.y, -_e.z]; };
 const wrap = (a, r) => a + TAU * Math.round((r - a) / TAU);
@@ -171,14 +171,14 @@ function nearO(g, ref){ const c1 = g.map((v, i) => wrap(v, ref[i])), c2 = [g[0] 
 function state(A){ if(A.idS && A.idS.rig === A.rig) return A.idS;
   const G = H.ghost(A), J = G.J; G.root.updateMatrixWorld(true);
   const wp = n => J[n].getWorldPosition(new T.Vector3());
-  const S = {rig: A.rig, G, J, prev: {}, hip0: wp('hip'), ank: {L: wp('ankleL'), R: wp('ankleR')}, off: 0, face: null, prof: null};
+  const S = {rig: A.rig, G, J, prev: {}, qa: {}, ea: {}, hip0: wp('hip'), ank: {L: wp('ankleL'), R: wp('ankleR')}, off: 0, face: null, prof: null};
   S.legLen = S.hip0.y - S.ank.L.y;
   S.frame0 = {}; for(const n of ['body', 'chest', 'neck', 'head']) S.frame0[n] = wp(n); S.frame0.chestIn = G.chestIn.getWorldPosition(new T.Vector3());
   S.prof = profile(A, S); return A.idS = S; }
 /* 📏 torso profile from the Tripo mesh at rest (hip-relative, 1 cm rows): half width · front · back (chibi: a round 0.2 torso) */
 function profile(A, S){ const y0 = -0.2, n = 80, rows = []; for(let i = 0; i < n; i++) rows.push({w: 0, f: -9, b: 9, k: 0});
   const D = A.tri, hp = S.hip0;
-  if(D && D.pos && D.si && D.idx){ const B = H.BONES, ARM = /^(arm|elbow|wrist|hand|head|neck|item)/;
+  if(D && D.pos && D.si && D.idx){ const B = H.TRIB || H.BONES, ARM = /^(arm|elbow|wrist|hand|head|neck|item|twist)/;
     const bad = new Uint8Array(D.n); for(let v = 0; v < D.n; v++){ let arm = 0; for(let j = 0; j < 4; j++){ const nm = B[D.si[v * 4 + j]] || ''; if(ARM.test(nm)) arm += D.sw[v * 4 + j]; } bad[v] = arm > 0.15 ? 1 : 0; }
     const put = (x, y, z) => { const i = Math.floor((y - y0) / 0.01); if(i < 0 || i >= n) return; const R = rows[i]; R.w = Math.max(R.w, Math.abs(x)); R.f = Math.max(R.f, z); R.b = Math.min(R.b, z); R.k++; };
     const P = D.pos, I = D.idx;   /* sample every triangle (3 corners + 6 inside points): the 5k mesh is too sparse row by row */
@@ -269,7 +269,7 @@ function solveLeg(S, A, side, tgt, turn, heel){ const J = S.J, leg = J['leg' + s
 /* ============ one frame ============ */
 function apply(A, o, t){ const D = IDLES[A.idle]; if(!D) return; const S = state(A), J = S.J, ag = AGE[D.age] || AGE.adult;
   if(S.key !== A.idle){ S.key = A.idle; S.off = ((A.idleSeed != null ? A.idleSeed : (A.root && A.root.id) || 0) * 7.31) % D.loop; }
-  const u = (t + S.off) % D.loop, st = D.st;
+  const u = (t + S.off) % D.loop, st = D.st, dtA = (S.lt != null && t > S.lt && t - S.lt < 0.1) ? t - S.lt : 0; S.lt = t;
   /* --- parameters this frame (stance, then the beats on top) --- */
   const P = {wt: st.wt || 0, sh: st.sh || 0, cock: st.cock || 0, drop: st.drop || 0, lean: st.lean || 0, chest: st.chest || 0, side: st.side || 0, twist: 0, bodyY: 0,
     head: (st.head || [0, 0, 0]).slice(), neck: (st.neck || [0, 0, 0]).slice(), fz: (st.fz || [0, 0]).slice(), turn: (st.turn || [0.15, 0.15]).slice(), w: st.w || 0,
@@ -337,6 +337,10 @@ function apply(A, o, t){ const D = IDLES[A.idle]; if(!D) return; const S = state
     else S.prev[s2] = o['arm' + s2].slice();
     for(let c = 0; c < 3; c++) o['arm' + s2][c] += P.armAdd[s2][c]; o['elbow' + s2][0] += P.elAdd[s2];
     if(list.length === 1 && list[0][0] === 'hang') o['arm' + s2][2] += s * br * 0.25;
+    /* 🧍 3d-idle1c: speed limit on the arm (≤ ARM_W rad/s turn, elbow ≤ EL_W) — the IK can spin the upper arm round its own line as the hand passes the shoulder (pole swap) → one-frame steps */
+    const qa = qOf(o['arm' + s2]); if(dtA && S.qa[s2]){ const mx = ARM_W * dtA; if(S.qa[s2].angleTo(qa) > mx){ qa.copy(S.qa[s2]).rotateTowards(qOf(o['arm' + s2]), mx); o['arm' + s2] = nearO(oOf(qa), o['arm' + s2]); } }
+    if(dtA && S.ea[s2] != null){ const mx = EL_W * dtA, d = o['elbow' + s2][0] - S.ea[s2]; if(Math.abs(d) > mx) o['elbow' + s2][0] = S.ea[s2] + Math.sign(d) * mx; }
+    S.qa[s2] = qa.clone(); S.ea[s2] = o['elbow' + s2][0];
     setJ(J, 'arm' + s2, o['arm' + s2]); setJ(J, 'elbow' + s2, o['elbow' + s2]); S.G.root.updateMatrixWorld(true); }
   o.qe = QE;
   /* --- face for a beat (back to the avatar's mood after) --- */

@@ -24,7 +24,7 @@ const $ = id => document.getElementById(id);
    window.NOG_HOUSE_DATA {owned, seen, progress, bag} still overrides for a look test. Offline / no answer yet = the starter set. */
 const NOG0 = () => ({owned: {}, seen: {}, progress: {}, bag: {}, badges: []});
 function nogOf(name){ name = name || S.player; return window.NOG_HOUSE_DATA || (S.nog && S.nog[name]) || NOG0(); }
-function houseBag(){ const d = nogOf(), b = {}; ['driver', 'wood', 'iron', 'wedge', 'putter'].forEach(k => { const id = d.bag && d.bag[k]; b[k] = id && d.owned && d.owned[id] ? id : ''; }); return b; }
+function houseBag(){ const d = nogOf(), b = {}; ['driver', 'wood', 'iron', 'wedge', 'putter', 'pie', 'plate', 'lid', 'golf', 'kick'].forEach(k => { const id = d.bag && d.bag[k]; b[k] = id && d.owned && d.owned[id] ? id : ''; }); return b; }
 function openHouse(){ if(!window.NogHouse) return; const d = nogOf(), who = S.player;
   NogHouse.open({player: who, av: myAvatar(who), owned: d.owned, seen: d.seen, progress: d.progress, badges: d.badges || [], bag: Object.assign({}, houseBag()),   /* 🏆 nog-r3b: the shelf = progress + badges from the server */
     onMirror: () => UI.go(WEBAPP_URL + '?page=room&game=my&player=' + encodeURIComponent(who), 'myroom', 'Opening your room'),   /* 🪞 nog-r3b 👕 Change clothes → My Room (the avatar editor), ◀ brings you back */
@@ -212,7 +212,9 @@ function startGame(lvl, resume){
 /* 🦝 nog-r5-l: Swipe raids + Swipe's hour on ⚡ Hard+ holes (never 🌟 Daily / 🎯 Range) · ?swipe=1 = on any level, ?swipe=force = a raid every hole (look test) */
 const SWQ = new URLSearchParams(location.search).get('swipe');
 function swipeOpt(L, h){ if(!window.NogSwipe || h.daily) return null; const on = !!NogSwipe.CH[L.k] || !!SWQ; if(!on) return null; G.swT = G.swT || {shoo: 0, grab: 0}; return {hour: true, force: SWQ === 'force', T: G.swT}; }
-function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L, h = G.list[G.i], hole = h.daily ? dailyHole(L) : G.way ? G.way.makeHole(ENG, h.seed, L.k, h.par) : ENG.makeHole(h.seed, L.k, h.par), multi = G.list.length > 1;
+/* ⛳ nog-h-l look test: ?course=orchard|horseshoe|island|windmill plays that sample hole (the build round picks shapes from the seed) */
+const courseQ = () => { const q = new URLSearchParams(location.search).get('course'); return q === '0' || !window.NogCourse ? null : q && NogCourse.KINDS[q] ? q : 'auto'; };   /* ⛳ nog-h1a: every normal hole = a seeded course shape · ?course=<shape> forces one · ?course=0 = the old plain holes */
+function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L, h = G.list[G.i], hole = h.daily ? dailyHole(L) : G.way ? G.way.makeHole(ENG, h.seed, L.k, h.par) : courseQ() ? NogCourse.make(ENG, courseQ(), h.seed, L.k, h.par) : ENG.makeHole(h.seed, L.k, h.par), multi = G.list.length > 1;
   G.hole = hole; G.over = false; G.between = false;
   BAR.level(L.emoji + ' ' + L.name + ' · ' + (multi ? '🚩 ' + (G.i + 1) + '/' + G.list.length + ' · ' : '') + '⛳ Par ' + hole.par, L.hardcore ? 'hc' : ''); BAR.count('stroke', '🏌️', '0', 'Strokes');
   UI.banner && UI.banner(h.daily ? '🌟 Today’s hole · ⛳ Par ' + hole.par + ' · ' + hole.len + ' m' + (today().board && today().board[S.player] ? ' · 🏋️ practice' : ' — your first try goes on the board!') : L.guided && G.i === 0 ? '👆 Tap to lock the target, then pull back to swing!' : (multi ? 'Hole ' + (G.i + 1) + ' · ' : '') + '⛳ Par ' + hole.par + ' · ' + hole.len + ' m — get it in the cup!', {icon: GAME_ICON});
