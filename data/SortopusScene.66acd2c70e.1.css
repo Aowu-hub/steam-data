@@ -1,0 +1,6 @@
+
+  .so-field{position:absolute;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;}
+  .so-field canvas.so-gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;}
+  .so-finger{position:absolute;left:0;top:0;font-size:42px;pointer-events:none;transform:translate(-30%,-10%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));opacity:0;transition:opacity .25s;z-index:3;}
+  .so-finger.on{opacity:1;animation:soTap 1.1s ease-in-out infinite;}
+  @keyframes soTap{0%,100%{margin-top:0}50%{margin-top:14px}}

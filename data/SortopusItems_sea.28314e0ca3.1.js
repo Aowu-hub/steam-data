@@ -1,0 +1,229 @@
+
+(function(){
+'use strict';
+const SI = window.SortopusItems; if(!SI || SI._defs.pail) return;
+const INK_DARK = '#4A3A30';
+
+/* 🐚 3d-up1 small sea shapes (a puffy star, a ribbed shell) */
+function star(k, R, h){ const s = new k.T.Shape(); for(let i = 0; i < 40; i++){ const a = i / 40 * Math.PI * 2, r = R * (0.72 + 0.28 * Math.cos(a * 5)); i ? s.lineTo(Math.sin(a) * r, Math.cos(a) * r) : s.moveTo(Math.sin(a) * r, Math.cos(a) * r); } const g = new k.T.ExtrudeGeometry(s, {depth: h * 0.4, bevelEnabled: true, bevelThickness: h * 0.6, bevelSize: h * 0.5, bevelSegments: 2}); g.rotateX(-Math.PI / 2); return g; }
+function shell(k, R){ const g = new k.T.SphereGeometry(R, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z + R * 0.9); p.setXYZ(i, x * (1 + 0.25 * z / R), y * (0.55 + 0.1 * Math.cos(a * 16)), z); } g.computeVertexNormals(); return g; }
+
+SI.add('sea', {
+  /* ---------- 🎨 colour items: ONE strong colour = the trait ---------- */
+  pail: {clean: 1, name: {th: 'ถังตักทราย', en: 'Sand pail'}, traits: {colour: 'red', kind: 'toy', pattern: 'plain'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), d = k.shade(c, -0.3), l = k.shade(c, 0.32), T = k.T, M = k.M, plain = t.pattern === 'plain', wall = [[0.36, 0], [0.38, 0.02]];
+      for(let i = 1; i <= 8; i++) wall.push([0.38 + 0.115 * i / 8, 0.02 + 0.09 * i]);   /* 8 rows: a pattern follows them */
+      const fn = SI.patternFn(t.pattern, c, k.shade(c, 0.6), {y0: 0.02, h: 0.09}, 24);
+      if(plain) k.smooth(k.lathe(wall, 28), (x, y) => y < 0.1 ? d : c); else k.paint(k.lathe(wall, 24), (x, y, z) => fn(x, y, z));
+      k.add(new T.CylinderGeometry(0.36, 0.36, 0.01, 20), d, M(0, 0.005, 0)).add(k.lathe([[0.49, 0.72], [0.545, 0.735], [0.555, 0.775], [0.53, 0.81], [0.48, 0.805], [0.465, 0.74]], 28), plain ? l : d);   /* a rolled rim */
+      if(plain) for(const s of [1, -1]) k.add(star(k, 0.17, 0.05), l, M(0, 0.42, s * 0.425, (s > 0 ? 1 : -1) * (Math.PI / 2 - 0.13), 0, 0));   /* a raised star, front and back */
+      k.fin('matte').smooth(new T.SphereGeometry(0.475, 20, 5, 0, Math.PI * 2, 0, Math.PI / 2), (x, y) => y > 0.3 ? '#F6DDA6' : '#E2BD7C', M(0, 0.74, 0, 0, 0, 0, 1, 0.3, 1)).fin('satin');   /* heaped with sand */
+      k.add(shell(k, 0.13), '#FFB9A6', M(0.12, 0.87, 0.16, 0.5, 0.4, 0));
+      const H = []; for(let i = 0; i <= 10; i++){ const a = Math.PI * i / 10; H.push(new T.Vector3(Math.cos(a) * 0.53, 0.76 + Math.sin(a) * 0.4, -Math.sin(a) * 0.12)); }
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(H), 16, 0.026, 6, false), '#FBF8F0').add(new T.CapsuleGeometry(0.055, 0.2, 3, 10), d, M(0, 1.16, -0.12, 0, 0, Math.PI / 2));   /* white handle + grip */
+      for(const s of [-1, 1]) k.add(new T.SphereGeometry(0.06, 10, 7), d, M(s * 0.535, 0.75, 0, 0, 0, 0, 0.7, 1, 1)); } },
+  spade: {clean: 1, name: {th: 'พลั่วตักทราย', en: 'Sand spade'}, traits: {colour: 'yellow', kind: 'toy'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), d = k.shade(c, -0.3), l = k.shade(c, 0.16), T = k.T, M = k.M, lay = M(0, 0.05, 0.14, 0.2, 0, 0);
+      /* a scoop with raised sides and three ribs, a fat handle, a D grip */
+      const N = 12, R = 10, g = new T.PlaneGeometry(1, 1, N, R), p = g.attributes.position, W = v => 0.34 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, v - 0.35) / 0.66, 2.4)), 0.55), slab = [];
+      for(const s of [0, 1]){ const q = g.clone(), a = q.attributes.position; for(let i = 0; i < a.count; i++){ const u = p.getX(i) * 2, v = 0.5 - p.getY(i), w = Math.max(0.02, W(v)); a.setXYZ(i, u * w, 0.02 + 0.15 * Math.pow(Math.abs(u), 3) * (1 - v * 0.75) + 0.12 * Math.pow(1 - v, 4) + (s ? 0 : 0.035) + (s ? 0 : 0.018 * Math.max(0, Math.cos(u * Math.PI * 3)) * Math.sin(Math.PI * v)), -0.2 + v * 0.62); }
+        if(s){ const ix = q.index.array; for(let i = 0; i < ix.length; i += 3){ const e = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = e; } } const ix = q.index.array; q.computeVertexNormals(); slab.push(q); }
+      k.add(slab[0], c, lay).add(slab[1], d, lay); const E = []; for(let i = 0; i <= 22; i++){ const f = i / 22, side = f < 0.5 ? -1 : 1, v = f < 0.5 ? f * 2 : 2 - f * 2; E.push(new T.Vector3(side * Math.max(0.02, W(v)) * (v > 0.999 ? 0 : 1), 0.038 + 0.15 * (1 - v * 0.75) * (v > 0.999 ? 0 : 1) + 0.12 * Math.pow(1 - v, 4), -0.2 + v * 0.62)); }
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3(E), 34, 0.03, 6, false), l, lay);   /* the rolled edge */
+      k.rod([0, 0.24, -0.02], [0, 0.35, -0.62], 0.068, d, 12); k.add(new T.SphereGeometry(0.1, 12, 8), d, M(0, 0.24, -0.04, 0, 0, 0, 1, 0.9, 1.3));
+      k.add(new T.TorusGeometry(0.13, 0.05, 8, 18), c, M(0, 0.375, -0.74, Math.PI / 2 + 0.18, 0, 0, 1.15, 0.85, 1)); } },
+  ball: {clean: 1, name: {th: 'ลูกบอลชายหาด', en: 'Beach ball'}, traits: {colour: 'blue', shape: 'circle', kind: 'toy'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), w = '#FBF8F0', T = k.T, tilt = k.M(0, 0.5, 0, 0.42, 0, 0.24); k.fin('gloss');   /* 6 wedges with a soft seam between, a cap and a valve on top */
+      for(let i = 0; i < 6; i++) k.add(new T.SphereGeometry(0.5, 6, 16, i * Math.PI / 3, Math.PI / 3), i % 2 ? w : c, tilt);
+      for(const s of [0, 1]) k.add(new T.SphereGeometry(0.504, 24, 2, 0, Math.PI * 2, s ? Math.PI - 0.27 : 0, 0.27), s ? w : k.shade(c, -0.12), tilt);
+      k.fin('satin').add(new T.CylinderGeometry(0.035, 0.045, 0.03, 10), w, tilt.clone().multiply(k.M(0, 0.505, 0))); } },
+
+  rake: {name: {th: 'คราดทราย', en: 'Sand rake'}, traits: {colour: 'green', kind: 'toy'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), d = k.shade(c, -0.28);   /* a T: long handle + comb of 5 teeth */
+      /* 📱 si-4b chunky chibi */ k.rod([0, 0.08, 0.3], [0, 0.24, -0.36], 0.085, d, 8); k.add(new k.T.CapsuleGeometry(0.08, 0.22, 3, 8), d, k.M(0, 0.25, -0.4, 0, 0, Math.PI / 2)); k.add(new k.T.BoxGeometry(0.72, 0.13, 0.16), c, k.M(0, 0.08, 0.36));
+      for(let i = 0; i < 5; i++) k.add(new k.T.BoxGeometry(0.09, 0.09, 0.2), c, k.M(-0.28 + i * 0.14, 0.045, 0.5)); } },
+  toyboat: {name: {th: 'เรือของเล่น', en: 'Toy boat'}, traits: {colour: 'blue', kind: 'toy'},
+    build(k, t) { const c = k.hex(t.colour), T = k.T, M = k.M, d = k.shade(c, -0.25), L = k.shade(c, 0.55); const hull = (n0, y0, y1, w0, w1, l0, l1, col) => { const g = new T.SphereGeometry(1, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = Math.pow(-y, 1.6), bow = x > 0 ? 1.18 : 0.92; p.setXYZ(i, x * 0.52 * bow, 0.3 + y * 0.3 + (x > 0 ? 0.09 * x * x : 0.03 * x * x) * (1 + y), z * 0.27 * (x > 0 ? 1 - 0.42 * x * x : 1)); } g.computeVertexNormals(); return k.smooth(g, (x, y) => y < 0.12 ? '#FBF8F0' : y > 0.27 ? L : c); };
+      k.fin('gloss'); hull(); k.surf('teak').fin('satin').add(new T.CylinderGeometry(1, 1, 0.03, 26), '#E0A860', M(0.05, 0.3, 0, 0, 0, 0.02, 0.5, 1, 0.235)); k.add(new T.CylinderGeometry(0.024, 0.03, 0.72, 9), '#C98E5A', M(0.02, 0.64, 0));
+      k.surf('none').fin('satin').add(k.round(0.24, 0.13, 0.22, 0.04, 1), '#FBF8F0', M(-0.26, 0.37, 0)).add(k.round(0.27, 0.035, 0.25, 0.015, 1), d, M(-0.26, 0.445, 0)); k.surf('cloth').fin('matte');
+      const sail = (x0, y0, w, h, col, z) => { const g = new T.PlaneGeometry(1, 1, 6, 8), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; p.setXYZ(i, x0 + w * u * (1 - v * 0.96), y0 + h * v, z + 0.09 * Math.sin(u * Math.PI) * (1 - v)); } g.computeVertexNormals(); const f = (x, y) => (Math.floor((y - y0) / h * 5) === 2 ? c : col); k.smooth(g, f); const b = g.clone(), q = b.index.array; for(let i = 0; i < q.length; i += 3){ const e = q[i]; q[i] = q[i + 1]; q[i + 1] = e; } b.computeVertexNormals(); k.smooth(b, f); }; sail(0.05, 0.42, 0.42, 0.52, '#FFFDF4', 0); sail(-0.02, 0.5, -0.24, 0.42, '#FFFDF4', 0.004);
+      k.surf('none').fin('satin').add(k.round(0.15, 0.09, 0.02, 0.008, 1), '#E8453C', M(0.1, 0.98, 0)); } },
+  sunhat: {name: {th: 'หมวกกันแดด', en: 'Sun hat'}, traits: {colour: 'yellow', kind: 'wear'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), band = k.shade(c, -0.35);   /* wide floppy brim + round crown + a band */
+      const brim = new k.T.CylinderGeometry(0.5, 0.5, 0.04, 24, 1), p = brim.attributes.position; for(let i = 0; i < p.count; i++){ const r = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, p.getY(i) - 0.05 * r * r * 4 * (0.6 + 0.4 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 2))); }
+      k.add(brim, c, k.M(0, 0.1, 0)); k.add(new k.T.SphereGeometry(0.27, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), c, k.M(0, 0.1, 0, 0, 0, 0, 1, 1.05, 1));
+      k.add(new k.T.CylinderGeometry(0.275, 0.275, 0.07, 18, 1, true), band, k.M(0, 0.14, 0)); } },
+  mouldsq: {name: {th: 'พิมพ์ทรายสี่เหลี่ยม', en: 'Square sand mould'}, traits: {colour: 'purple', shape: 'square', kind: 'toy'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), d = k.shade(c, -0.3);   /* a square cup, its square top is what the kid reads */
+      k.add(new k.T.BoxGeometry(0.8, 0.42, 0.8), c, k.M(0, 0.21, 0)); k.add(new k.T.BoxGeometry(0.66, 0.02, 0.66), '#E9C98F', k.M(0, 0.425, 0));
+      [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].forEach(([x, z]) => k.add(new k.T.BoxGeometry(x ? 0.07 : 0.86, 0.06, z ? 0.07 : 0.86), d, k.M(x, 0.43, z))); } },
+  mouldtri: {name: {th: 'พิมพ์ทรายสามเหลี่ยม', en: 'Triangle sand mould'}, traits: {colour: 'green', shape: 'triangle', kind: 'toy'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), d = k.shade(c, -0.3), P = [[0, 0.5], [0.5, -0.36], [-0.5, -0.36]];
+      k.add(k.extrude(k.shape(P), 0.42, 0), c, k.M(0, 0.21, 0, -Math.PI / 2, 0, 0)); k.add(k.extrude(k.shape(P.map(p => [p[0] * 0.8, p[1] * 0.8 - 0.01])), 0.02, 0), '#E9C98F', k.M(0, 0.425, 0, -Math.PI / 2, 0, 0));
+      for(let i = 0; i < 3; i++){ const a = P[i], b = P[(i + 1) % 3]; k.rod([a[0], 0.43, -a[1]], [b[0], 0.43, -b[1]], 0.04, d, 6); } } },
+
+  /* ---------- 🔷 shape items: the shape is the trait (shell drawers) ---------- */
+  scallop: {name: {th: 'เปลือกหอยพัด', en: 'Scallop shell'}, tint: '#FFA98A', traits: {kind: 'shell'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), d = k.shade(c, -0.22), pts = [[-0.17, -0.5], [0.17, -0.5], [0.17, -0.38]];   /* the hinge "ears" are part of the outline */
+      for(let i = 0; i <= 14; i++){ const a = Math.PI * (0.22 + i * 0.04), r = 0.86 - 0.035 * (i % 2); pts.push([Math.cos(a) * r, -0.42 + Math.sin(a) * r]); }
+      pts.push([-0.17, -0.38]);
+      const g = k.extrude(k.shape(pts), 0.06, 0.04); const pos = g.attributes.position;
+      for(let i = 0; i < pos.count; i++){ const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); if(z > 0) pos.setZ(i, z + 0.16 * Math.max(0, 1 - (x * x + y * y) * 2.2)); }   /* domed top */
+      k.paint(g, (x, y) => { if(y < -0.36) return d; const a = Math.atan2(y + 0.42, x); return Math.floor((a - Math.PI * 0.22) / (Math.PI * 0.08)) % 2 ? d : c; }, k.M(0, 0.12, 0, -Math.PI / 2 + 0.35, 0, 0)); } },
+  starfish: {name: {th: 'ปลาดาว', en: 'Starfish'}, traits: {colour: 'orange', shape: 'star', kind: 'animal'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), l = k.shade(c, 0.45), pts = [];
+      for(let i = 0; i < 10; i++){ const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.2 : 0.5; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      const g = k.extrude(k.shape(pts), 0.08, 0.05), pos = g.attributes.position;
+      for(let i = 0; i < pos.count; i++){ const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); if(z > 0) pos.setZ(i, z + 0.1 * Math.max(0, 1 - Math.hypot(x, y) * 2.4)); }
+      k.paint(g, (x, y, z) => { const r = Math.hypot(x, y); return (r > 0.12 && r < 0.42 && Math.abs(Math.sin(r * 26)) < 0.35 && z > 0.06) ? l : c; }, k.M(0, 0.07, 0, -Math.PI / 2, 0, 0)); } },
+
+  heartshell: {name: {th: 'เปลือกหอยหัวใจ', en: 'Heart shell'}, tint: '#FF8FA8', traits: {shape: 'heart', kind: 'shell'},
+    build(k, t) { const T = k.T, M = k.M, c = this.tint, B = M(0, 0.1, 0, -Math.PI / 2 + 0.62, 0, 0); const g = new T.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, -z) , hx = 16 * Math.pow(Math.sin(a), 3) / 17, hy = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17, rib = 1 + 0.07 * Math.cos(a * 11) * r; p.setXYZ(i, hx * r * 0.52, hy * r * 0.52, y * 0.24 * rib); } g.computeVertexNormals(); const q = g.index.array; { const n = g.attributes.normal; if(n.getZ(0) < 0){ for(let i = 0; i < q.length; i += 3){ const e = q[i]; q[i] = q[i + 1]; q[i + 1] = e; } g.computeVertexNormals(); } }
+      k.fin('gloss'); const a0 = k.shade(c, 0.5), a1 = k.shade(c, -0.12); k.smooth(g, (x, y, z) => { const r = Math.hypot(x, y) * 7; return Math.floor(r) % 2 ? a0 : r > 3 ? a1 : c; }, B); k.add(new T.SphereGeometry(0.05, 12, 8), '#FFF6E2', M(0, 0.2, 0.21).premultiply(B)); } },   /* stands up more than the others: the heart outline IS the shape */
+  swimring: {clean: 1, name: {th: 'ห่วงยาง', en: 'Swim ring'}, tint: '#E8453C', traits: {shape: 'circle', kind: 'toy'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), w = '#FBF8F0', T = k.T, M = k.M;   /* the ring everyone knows: 4 colour + 4 white parts, a rope looped round it */
+      k.fin('gloss'); for(let i = 0; i < 8; i++) k.add(new T.TorusGeometry(0.36, 0.135, 14, 7, Math.PI / 4 * (i % 2 ? 0.7 : 1.3)), i % 2 ? w : c, M(0, 0.135, 0, Math.PI / 2, 0, i * Math.PI / 4 - (i % 2 ? -0.15 : 0.0) * Math.PI / 4 * 2));
+      k.surf('rope').fin('matte'); for(let i = 0; i < 4; i++){ const a0 = i * Math.PI / 2 + Math.PI / 4, P = []; for(let j = 0; j <= 6; j++){ const f = j / 6, a = a0 + f * Math.PI / 2, r = 0.49 + 0.05 * Math.sin(f * Math.PI); P.push(new T.Vector3(Math.cos(a) * r, 0.17 - 0.05 * Math.sin(f * Math.PI), Math.sin(a) * r)); }
+        k.add(new T.TubeGeometry(new T.CatmullRomCurve3(P), 9, 0.02, 5, false), '#F2E2B4'); k.surf('none').add(new T.TorusGeometry(0.145, 0.02, 5, 14), k.shade(c, -0.3), M(Math.cos(a0) * 0.36, 0.135, Math.sin(a0) * 0.36, 0, -a0, 0)).surf('rope'); }
+      k.surf('none').fin('satin'); } },
+  sanddollar: {name: {th: 'เหรียญทะเล', en: 'Sand dollar'}, tint: '#9C7BD0', traits: {shape: 'circle', kind: 'animal'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), l = '#FBF4FF';   /* a round flat disc with a 5-petal flower on top */
+      k.paint(new k.T.CylinderGeometry(0.5, 0.5, 0.1, 20, 1), (x, y, z) => { if(y < 0.04) return c; const r = Math.hypot(x, z), a = Math.atan2(z, x); return (r > 0.12 && r < 0.36 && Math.cos(5 * a) > 0.55) ? l : c; }, k.M(0, 0.05, 0));
+      k.add(new k.T.CylinderGeometry(0.06, 0.06, 0.02, 8), l, k.M(0, 0.11, 0)); } },
+  /* ---------- 🧦 lost pairs: L + R, same colour ---------- */
+  flipflop: {name: {th: 'รองเท้าแตะ', en: 'Flip-flop'}, traits: {colour: 'pink', kind: 'shoe', pair: 'flipflop', side: 'L'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), s = t.side === 'R' ? -1 : 1, strap = '#FBF8F0';
+      const P = [[0, -0.5], [0.14, -0.47], [0.17, -0.3], [0.15, -0.05], [0.2, 0.2], [0.2, 0.38], [0.1, 0.5], [-0.06, 0.5], [-0.16, 0.38], [-0.14, 0.1], [-0.14, -0.3], [-0.1, -0.47]].map(p => [p[0] * s, p[1]]);
+      k.add(k.extrude(k.shape(P), 0.08, 0.025), c, k.M(0, 0.06, 0, -Math.PI / 2, 0, 0));
+      k.add(new k.T.BoxGeometry(0.3, 0.02, 0.96), k.shade(c, -0.3), k.M(0.02 * s, 0.005, 0, 0, 0, 0, 1, 1, 1));   /* darker sole edge under */
+      const toe = [0.0 * s, 0.11, -0.33], L = [-0.15 * s, 0.11, 0.02], R = [0.16 * s, 0.11, 0.02], top = [0.0 * s, 0.24, -0.08];
+      k.rod(toe, top, 0.045, strap, 8); k.rod(top, L, 0.045, strap, 8); k.rod(top, R, 0.045, strap, 8); } },
+
+  flipper: {name: {th: 'ตีนกบ', en: 'Swim fin'}, traits: {colour: 'blue', kind: 'wear', pair: 'flipper', side: 'L'},
+    build(k, t) { const c = k.hex(t.colour), T = k.T, M = k.M, s = t.side === 'R' ? -1 : 1, d = k.shade(c, -0.28), B = M(0, 0.1, 0, -Math.PI / 2 + 0.5, 0, 0), at = (...a) => M(...a).premultiply(B);
+      const P = [[-0.12, 0.05], [-0.3, -0.5], [-0.17, -0.56], [-0.1, -0.53], [0, -0.59], [0.1, -0.53], [0.17, -0.56], [0.3, -0.5], [0.12, 0.05]].map(([x, y]) => [x * s, y]); if(s < 0) P.reverse(); k.fin('satin').cloth(P, {col: c, depth: 0.05, bevel: 0.03, m: at(0, 0, 0)}); k.surf('none').fin('gloss'); for(const x of [-0.16, 0, 0.16]) k.tube([[x * 0.45, 0.0, 0.055], [x, -0.26, 0.06], [x * 1.35, -0.47, 0.05]], 0.022, d, 8, 7, B);   /* three soft ribs on the blade */
+      k.add(new T.SphereGeometry(0.2, 18, 12), c, at(0, 0.14, 0.05, 0, 0, 0, 0.92, 1.25, 0.72)).add(new T.SphereGeometry(0.15, 16, 8), '#2F3A4A', at(0, 0.3, 0.1, 0.5, 0, 0, 0.9, 0.7, 0.45)).tube([[-0.17, 0.26, 0.05], [-0.15, 0.44, 0.09], [0, 0.52, 0.11], [0.15, 0.44, 0.09], [0.17, 0.26, 0.05]], 0.035, d, 14, 8, B).add(k.round(0.09, 0.07, 0.05, 0.018, 1), '#FFC928', at(0.17 * s, 0.33, 0.1)); } },
+
+  /* ---------- ♻️ beach trash → the 4 Thai bins ---------- */
+  peel: {name: {th: 'เปลือกกล้วย', en: 'Banana peel'}, traits: {colour: 'yellow', kind: 'trash', trash: 'food'},
+    fact: {th: 'เปลือกกล้วยเน่าแล้วกลายเป็นปุ๋ยได้ ใส่ถังสีเขียวนะ', en: 'A banana peel turns back into soil — green bin!'},
+    build(k, t){ const y = '#FFD23A', b = '#7A5228', cream = '#FFF1C2';
+      k.add(new k.T.SphereGeometry(0.16, 8, 6), y, k.M(0, 0.32, 0, 0, 0, 0, 1, 1.7, 1));   /* stub */
+      k.add(new k.T.CylinderGeometry(0.05, 0.07, 0.14, 6), b, k.M(0, 0.62, 0));   /* stem */
+      [0, 1, 2, 3].forEach(i => { const a = i * Math.PI / 2 + 0.4;   /* 4 floppy petals fall open, brown tips */
+        const m = new k.T.Matrix4().makeRotationY(-a).multiply(new k.T.Matrix4().makeTranslation(0.26, 0.2, 0)).multiply(new k.T.Matrix4().makeRotationZ(-1.9)).multiply(new k.T.Matrix4().makeScale(0.8, 2.1, 0.45));
+        k.paint(new k.T.SphereGeometry(0.16, 8, 6), (x, yy) => yy > 0.11 ? b : yy < -0.02 ? cream : y, m); }); } },
+  bottle: {name: {th: 'ขวดพลาสติก', en: 'Plastic bottle'}, tint: '#8ED6FF', traits: {kind: 'trash', trash: 'recycle'},
+    fact: {th: 'ขวดพลาสติกเอาไปทำขวดใหม่ได้ ใส่ถังสีเหลือง', en: 'A plastic bottle can become a new bottle — yellow bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), lab = '#2F8CFF';
+      k.add(k.lathe([[0, 0], [0.2, 0], [0.25, 0.05], [0.25, 0.14], [0.225, 0.17], [0.25, 0.2], [0.25, 0.52], [0.2, 0.66], [0.1, 0.76], [0.09, 0.82], [0, 0.82]], 18), c);   /* water bottle: ridge near the foot, shoulder, neck */
+      k.add(new k.T.CylinderGeometry(0.256, 0.256, 0.2, 18, 1, true), lab, k.M(0, 0.33, 0));   /* label band */
+      k.add(new k.T.CylinderGeometry(0.11, 0.11, 0.1, 12), '#2F7FE0', k.M(0, 0.86, 0)); } },
+  can: {name: {th: 'กระป๋อง', en: 'Drink can'}, traits: {colour: 'red', kind: 'trash', trash: 'recycle'},
+    fact: {th: 'กระป๋องหลอมแล้วทำใหม่ได้ ใส่ถังสีเหลือง', en: 'A can melts down into a new can — yellow bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), sil = '#CDD3DB';
+      k.add(new k.T.CylinderGeometry(0.26, 0.26, 0.54, 20), c, k.M(0, 0.33, 0));
+      k.add(new k.T.CylinderGeometry(0.262, 0.262, 0.12, 20, 1, true), '#FBF8F0', k.M(0, 0.33, 0));   /* white band */
+      k.add(new k.T.CylinderGeometry(0.22, 0.26, 0.06, 20), sil, k.M(0, 0.03, 0)); k.add(new k.T.CylinderGeometry(0.22, 0.26, 0.06, 20), sil, k.M(0, 0.63, 0, Math.PI));   /* rims */
+      k.add(new k.T.TorusGeometry(0.06, 0.018, 4, 8), '#9AA3AE', k.M(0.06, 0.665, 0, Math.PI / 2)); } },   /* pull tab */
+  snackbag: {name: {th: 'ซองขนม', en: 'Snack bag'}, traits: {colour: 'orange', kind: 'trash', trash: 'general'},
+    fact: {th: 'ซองขนมมันวาวรีไซเคิลไม่ได้ ใส่ถังสีน้ำเงิน', en: 'A shiny snack bag can’t be recycled — blue bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), chip = '#FFD84A', sil = '#D6DAE0', m = k.M(0, 0.12, 0, -1.05, 0, 0);   /* a chip bag: puffy pillow + zigzag sealed ends + a chip on the front */
+      const g = new k.T.BoxGeometry(0.66, 0.86, 0.3, 12, 14, 3), p = g.attributes.position;
+      for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), e = Math.pow(Math.abs(y) / 0.43, 4), sx = Math.pow(Math.abs(x) / 0.33, 4); p.setZ(i, z * 2 * Math.max(0.05, (1 - e) * (1 - 0.8 * sx))); }
+      k.add(g, c, m);
+      for(const s of [-1, 1]){ const pts = [[-0.36, 0], [0.36, 0]]; for(let i = 0; i <= 12; i++) pts.push([0.36 - i * 0.06, (i % 2 ? 0.07 : 0.11)]); const z = k.extrude(k.shape(pts), 0.05, 0);   /* zigzag seal */
+        k.add(z, sil, new k.T.Matrix4().makeTranslation(0, s * 0.43, 0).multiply(new k.T.Matrix4().makeRotationZ(s < 0 ? Math.PI : 0)).premultiply(m)); }
+      k.add(new k.T.CylinderGeometry(0.16, 0.16, 0.03, 18), chip, new k.T.Matrix4().makeTranslation(0, 0.02, 0.31).multiply(new k.T.Matrix4().makeRotationX(Math.PI / 2 - 0.25)).multiply(new k.T.Matrix4().makeScale(1, 1, 0.8)).premultiply(m)); } },
+  fishbone: {name: {th: 'ก้างปลา', en: 'Fish bones'}, traits: {colour: 'white', kind: 'trash', trash: 'food'},
+    fact: {th: 'ก้างปลาเป็นเศษอาหาร ใส่ถังสีเขียวนะ', en: 'Fish bones are food scraps — green bin!'},
+    build(k, t){ const w = '#F4F1EA';   /* the cartoon fish skeleton: head + spine + ribs + tail */
+      /* 📱 si-4b chunky chibi */ k.add(new k.T.SphereGeometry(0.21, 12, 8), w, k.M(-0.34, 0.16, 0, 0, 0, 0, 1.1, 1, 0.75)); k.add(new k.T.SphereGeometry(0.055, 6, 4), '#3A3633', k.M(-0.42, 0.23, 0.12));
+      k.rod([-0.2, 0.12, 0], [0.32, 0.12, 0], 0.06, w, 6); for(let i = 0; i < 4; i++){ const x = -0.1 + i * 0.12, h = 0.24 - i * 0.035; k.rod([x, 0.12, 0], [x + 0.06, 0.12, h], 0.045, w, 5); k.rod([x, 0.12, 0], [x + 0.06, 0.12, -h], 0.045, w, 5); }
+      k.add(k.extrude(k.shape([[0, 0], [0.24, 0.21], [0.24, -0.21]]), 0.07, 0.015), w, k.M(0.29, 0.12, 0, -Math.PI / 2, 0, 0)); } },
+  applecore: {name: {th: 'แกนแอปเปิล', en: 'Apple core'}, traits: {colour: 'red', kind: 'trash', trash: 'food'},
+    fact: {th: 'แกนแอปเปิลกลายเป็นดินได้ ใส่ถังสีเขียวนะ', en: 'An apple core turns into soil — green bin!'},
+    build(k, t){ const r = '#E8453C', f = '#FFF1C2';   /* one lathe: red bottom bulge, bitten cream waist, red top + stem + leaf */
+      k.paint(k.lathe([[0, 0], [0.2, 0.02], [0.3, 0.12], [0.26, 0.22], [0.13, 0.3], [0.12, 0.55], [0.24, 0.64], [0.3, 0.76], [0.22, 0.88], [0, 0.9]], 16), (x, y) => (y > 0.24 && y < 0.62) ? f : r);
+      k.rod([0, 0.88, 0], [0.04, 1.02, 0], 0.02, '#6B4A2A', 5); k.add(new k.T.SphereGeometry(0.07, 8, 5), '#4CB13A', k.M(0.1, 0.98, 0, 0, 0, -0.6, 1.6, 0.5, 0.8)); } },
+  coconut: {name: {th: 'กะลามะพร้าว', en: 'Coconut shell'}, traits: {colour: 'brown', kind: 'trash', trash: 'food'},
+    fact: {th: 'กะลามะพร้าวย่อยสลายได้ ใส่ถังสีเขียวนะ', en: 'A coconut shell rots back into soil — green bin!'},
+    build(k, t){ const b = '#7A5228', w = '#FBF8F0';   /* half a coconut: brown bowl + white flesh ring */
+      k.add(new k.T.SphereGeometry(0.46, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), b, k.M(0, 0.46, 0));
+      k.add(new k.T.TorusGeometry(0.42, 0.045, 6, 22), w, k.M(0, 0.46, 0, Math.PI / 2)); k.add(new k.T.CylinderGeometry(0.4, 0.4, 0.01, 20), '#F2E6C8', k.M(0, 0.44, 0)); } },
+  melonrind: {name: {th: 'เปลือกแตงโม', en: 'Watermelon rind'}, traits: {colour: 'green', kind: 'trash', trash: 'food'},
+    fact: {th: 'เปลือกแตงโมเป็นเศษอาหาร ใส่ถังสีเขียวนะ', en: 'Melon rind is a food scrap — green bin!'},
+    build(k, t) { const T = k.T, M = k.M, c = k.hex(t.colour), R = 0.5, n = 22, A = [], B = M(0, 0.02, 0, -0.35, 0, 0); const arc = (r, z, col, w, y0) => k.tube(Array.from({length: 9}, (_, i) => { const a = Math.PI * (1 + i / 8); return [Math.cos(a) * r, Math.sin(a) * r * 0.72 + 0.4, 0]; }), w, col, n, 9, B); k.fin('gloss'); arc(0.47, 0, c, 0.075); k.fin('satin'); arc(0.41, 0, '#F2F7DC', 0.066); arc(0.355, 0, '#F2616B', 0.058);   /* rind, white, a last thin line of pink, bitten all along */
+      for(const i of [1, 2.6, 4.2, 5.4, 6.9]){ const a = Math.PI * (1 + i / 8); k.add(new T.SphereGeometry(0.02, 8, 6), '#2A2430', M(Math.cos(a) * 0.345, Math.sin(a) * 0.345 * 0.72 + 0.4, 0.055, 0, 0, a, 0.7, 1.3, 0.6).premultiply(B)); } for(const i of [0.4, 1.8, 3.2, 4.6, 6, 7.4]){ const a = Math.PI * (1 + i / 8); k.add(new T.SphereGeometry(0.05, 8, 6), k.shade(c, -0.35), M(Math.cos(a) * 0.51, Math.sin(a) * 0.51 * 0.72 + 0.4, 0.035, 0, 0, a, 0.7, 0.35, 0.9).premultiply(B)); } } },
+  glassbottle: {name: {th: 'ขวดแก้ว', en: 'Glass bottle'}, tint: '#4FBF8B', traits: {kind: 'trash', trash: 'recycle'},
+    fact: {th: 'ขวดแก้วหลอมทำขวดใหม่ได้ ใส่ถังสีเหลือง', en: 'Glass melts into new glass — yellow bin!'},
+    build(k, t){ const c = k.hex(this.tint);   /* green glass: tall body, long neck, cap */
+      k.add(k.lathe([[0, 0], [0.2, 0], [0.22, 0.04], [0.22, 0.5], [0.16, 0.6], [0.08, 0.66], [0.08, 0.92], [0, 0.92]], 16), c);
+      k.add(new k.T.CylinderGeometry(0.095, 0.095, 0.06, 10), '#D6A23A', k.M(0, 0.93, 0)); k.add(new k.T.CylinderGeometry(0.226, 0.226, 0.18, 16, 1, true), '#FBF8F0', k.M(0, 0.27, 0)); } },
+  cardbox: {name: {th: 'กล่องกระดาษ', en: 'Paper box'}, tint: '#C9935A', traits: {kind: 'trash', trash: 'recycle'},
+    fact: {th: 'กล่องกระดาษทำเป็นกระดาษใหม่ได้ ใส่ถังสีเหลือง', en: 'A paper box becomes new paper — yellow bin!'},
+    build(k, t){ const c = k.hex(this.tint), d = k.shade(c, -0.25);   /* brown box, flaps open, tape stripe */
+      k.add(new k.T.BoxGeometry(0.8, 0.5, 0.6), c, k.M(0, 0.25, 0)); k.add(new k.T.BoxGeometry(0.8, 0.02, 0.12), '#E9D6A8', k.M(0, 0.51, 0.24));
+      [[0.4, 1], [-0.4, -1]].forEach(([x, s]) => k.add(new k.T.BoxGeometry(0.02, 0.28, 0.58), d, k.M(x + s * 0.1, 0.6, 0, 0, 0, -s * 0.7))); } },
+  shampoo: {name: {th: 'ขวดแชมพู', en: 'Shampoo bottle'}, traits: {colour: 'pink', kind: 'trash', trash: 'recycle'},
+    fact: {th: 'ขวดแชมพูที่ใช้หมดแล้ว ล้างแล้วใส่ถังสีเหลือง', en: 'An empty shampoo bottle — rinse it, yellow bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), w = '#FBF8F0';   /* flat oval bottle + pump cap + bubble label */
+      k.add(new k.T.CylinderGeometry(0.3, 0.26, 0.7, 18, 1), c, k.M(0, 0.35, 0, 0, 0, 0, 1, 1, 0.55)); k.add(new k.T.CylinderGeometry(0.08, 0.1, 0.12, 10), w, k.M(0, 0.76, 0));
+      k.add(new k.T.BoxGeometry(0.05, 0.05, 0.22), w, k.M(0, 0.84, 0.08)); [[0, 0.42, 0.09], [0.08, 0.32, 0.05], [-0.07, 0.3, 0.06]].forEach(([x, y, r]) => k.add(new k.T.CircleGeometry(r, 12), w, k.M(x, y, 0.154))); } },
+  straw: {name: {th: 'หลอดพลาสติก', en: 'Plastic straw'}, traits: {colour: 'red', kind: 'trash', trash: 'general'},
+    fact: {th: 'หลอดพลาสติกเล็กเกินจะรีไซเคิล ใส่ถังสีน้ำเงิน', en: 'A straw is too small to recycle — blue bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), w = '#FBF8F0';   /* bendy straw lying down, white + colour stripes */
+      /* 📱 si-4b chunky chibi */ const pts = [[-0.3, 0], [0.2, 0], [0.31, 0.06], [0.4, 0.21], [0.45, 0.42]]; for(let i = 0; i < pts.length - 1; i++){ const A = pts[i], B = pts[i + 1], n = i ? 1 : 5;
+        for(let j = 0; j < n; j++){ const u0 = j / n, u1 = (j + 1) / n; k.rod([A[0] + (B[0] - A[0]) * u0, 0.1 + (A[1] + (B[1] - A[1]) * u0), 0], [A[0] + (B[0] - A[0]) * u1, 0.1 + (A[1] + (B[1] - A[1]) * u1), 0], 0.09, (i + j) % 2 ? w : c, 8); } } } },
+  foambox: {name: {th: 'กล่องโฟม', en: 'Foam box'}, tint: '#FBF8F0', traits: {colour: 'white', kind: 'trash', trash: 'general'},
+    fact: {th: 'กล่องโฟมรีไซเคิลยาก ใส่ถังสีน้ำเงิน', en: 'A foam box can’t be recycled — blue bin!'},
+    build(k, t){ const w = '#FBF8F0', g = '#D8DCE2';   /* the take-away clamshell, lid half open */
+      k.add(new k.T.BoxGeometry(0.8, 0.22, 0.7, 2, 1, 2), w, k.M(0, 0.11, 0.1)); k.add(new k.T.BoxGeometry(0.72, 0.02, 0.62), g, k.M(0, 0.225, 0.1));
+      const lid = new k.T.Matrix4().makeTranslation(0, 0.22, -0.25).multiply(new k.T.Matrix4().makeRotationX(-1.0)).multiply(new k.T.Matrix4().makeTranslation(0, 0.08, 0.35)); k.add(new k.T.BoxGeometry(0.8, 0.16, 0.7), w, lid); } },
+  plasticbag: {name: {th: 'ถุงพลาสติก', en: 'Plastic bag'}, traits: {colour: 'white', kind: 'trash', trash: 'general'},
+    fact: {th: 'ถุงพลาสติกที่เปื้อนแล้ว ใส่ถังสีน้ำเงิน อย่าให้เต่ากินนะ', en: 'A dirty plastic bag — blue bin, keep it from the turtles!'},
+    build(k, t){ const w = '#D9ECFF', b = '#2F8CFF';   /* the T-shirt shopping bag: body + two strap ears + the U cut between them, puffy */
+      const P = [[-0.36, -0.5], [0.36, -0.5], [0.38, 0.2], [0.34, 0.5], [0.18, 0.5], [0.16, 0.24], [0.08, 0.16], [-0.08, 0.16], [-0.16, 0.24], [-0.18, 0.5], [-0.34, 0.5], [-0.38, 0.2]];
+      const g = k.extrude(k.shape(P), 0.06, 0.03), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if(y < 0.18) p.setZ(i, z * (1 + 3 * Math.max(0, 1 - Math.pow(x / 0.38, 2)) * Math.max(0, 1 - Math.pow((y + 0.16) / 0.36, 2)))); }
+      k.add(g, w, k.M(0, 0.12, 0, -1.1, 0, 0)); k.add(new k.T.TorusGeometry(0.09, 0.022, 5, 14), b, new k.T.Matrix4().makeTranslation(0, -0.18, 0.15).premultiply(k.M(0, 0.12, 0, -1.1, 0, 0))); } },
+  toothpaste: {name: {th: 'หลอดยาสีฟัน', en: 'Toothpaste tube'}, traits: {colour: 'blue', kind: 'trash', trash: 'general'},
+    fact: {th: 'หลอดยาสีฟันหลายชั้นรีไซเคิลไม่ได้ ใส่ถังสีน้ำเงิน', en: 'A toothpaste tube is many layers — blue bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), w = '#FBF8F0';   /* flat crimped end → round cap, lying down */
+      const g = new k.T.CylinderGeometry(0.17, 0.17, 0.8, 14, 6), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const y = p.getY(i), u = (y + 0.4) / 0.8; p.setZ(i, p.getZ(i) * (0.25 + 0.75 * u)); p.setX(i, p.getX(i) * (1.25 - 0.25 * u)); }
+      k.paint(g, (x, y) => y > 0.05 && y < 0.25 ? w : c, k.M(0, 0.17, 0, 0, 0, Math.PI / 2)); k.add(new k.T.CylinderGeometry(0.1, 0.12, 0.14, 12), w, k.M(-0.47, 0.17, 0, 0, 0, Math.PI / 2)); } },
+  battery: {name: {th: 'ถ่านไฟฉาย', en: 'Battery'}, traits: {colour: 'black', kind: 'trash', trash: 'danger'},
+    fact: {th: 'ถ่านมีสารพิษ ใส่ถังสีแดง ห้ามทิ้งลงทะเลนะ', en: 'Batteries hide poison — red bin, never the sea!'},
+    build(k, t){ const side = k.M(0, 0.2, 0, 0, 0, Math.PI / 2);   /* an AA battery lying down: copper end with a ＋, black body, silver nub */
+      k.add(new k.T.CylinderGeometry(0.2, 0.2, 0.56, 18), '#3A3633', k.M(0, -0.15, 0).premultiply(side)); k.add(new k.T.CylinderGeometry(0.2, 0.2, 0.3, 18), '#E8A93A', k.M(0, 0.28, 0).premultiply(side));
+      k.add(new k.T.CylinderGeometry(0.08, 0.08, 0.08, 10), '#CDD3DB', k.M(-0.47, 0.2, 0, 0, 0, Math.PI / 2));
+      k.add(new k.T.BoxGeometry(0.16, 0.03, 0.05), '#FFF6DC', k.M(-0.28, 0.405, 0)); k.add(new k.T.BoxGeometry(0.05, 0.03, 0.16), '#FFF6DC', k.M(-0.28, 0.405, 0)); } },
+  spraycan: {name: {th: 'กระป๋องสเปรย์', en: 'Spray can'}, traits: {colour: 'purple', kind: 'trash', trash: 'danger'},
+    fact: {th: 'กระป๋องสเปรย์มีแก๊สอัดอยู่ ใส่ถังสีแดงนะ', en: 'A spray can holds squeezed gas — red bin!'},
+    build(k, t){ const c = k.hex(t.colour || this.tint), sil = '#CDD3DB';   /* tall can + dome shoulder + nozzle cap */
+      k.add(new k.T.CylinderGeometry(0.22, 0.22, 0.7, 18), c, k.M(0, 0.35, 0)); k.add(new k.T.SphereGeometry(0.22, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2), sil, k.M(0, 0.7, 0, 0, 0, 0, 1, 0.5, 1));
+      k.add(new k.T.CylinderGeometry(0.07, 0.08, 0.12, 10), '#FBF8F0', k.M(0, 0.84, 0)); k.add(new k.T.BoxGeometry(0.05, 0.04, 0.06), '#3A3633', k.M(0, 0.87, 0.07));
+      k.add(new k.T.CylinderGeometry(0.224, 0.224, 0.14, 18, 1, true), '#FBF8F0', k.M(0, 0.36, 0)); } },
+  bulb: {name: {th: 'หลอดไฟ', en: 'Light bulb'}, tint: '#FFF4C2', traits: {kind: 'trash', trash: 'danger'},
+    fact: {th: 'หลอดไฟแตกได้และมีสารอันตราย ใส่ถังสีแดงนะ', en: 'A bulb can break and has bad stuff inside — red bin!'},
+    build(k, t) { const T = k.T, M = k.M, B = M(0, 0.24, 0, 0, 0.35, Math.PI / 2 - 0.12), at = (...a) => M(...a).premultiply(B); k.fin('gloss').add(k.lathe([[0.115, -0.14], [0.14, -0.05], [0.21, 0.07], [0.25, 0.2], [0.24, 0.3], [0.18, 0.4], [0.09, 0.45], [0, 0.46]], 28), '#FFF1B8', B).fin('glow').add(new T.SphereGeometry(0.035, 10, 8), '#FFFFFF', at(0.12, 0.32, 0.19, 0, 0, 0.5, 0.7, 1.6, 0.4)); k.fin('metal').add(new T.CylinderGeometry(0.115, 0.11, 0.2, 18), '#C9CED6', at(0, -0.22, 0)); for(let i = 0; i < 3; i++) k.add(new T.TorusGeometry(0.115, 0.018, 6, 20), '#AEB6C0', at(0, -0.16 - i * 0.055, 0, Math.PI / 2 + 0.12)); k.fin('satin').add(k.lathe([[0, -0.375], [0.045, -0.37], [0.1, -0.32]], 16), '#3A3633', B); } }
+});
+
+/* 📇 si-3d facts (Aowu 12:08): one short kid line TH + EN per item, for the inspect card */
+SI.facts({
+  pail: ["ถังตักทรายใช้ขนทรายและน้ำทะเลมาสร้างปราสาท", "A sand pail carries sand and sea water to build castles."],
+  spade: ["พลั่วตักทรายช่วยขุดหลุมและคูน้ำรอบปราสาท", "A spade digs holes and a moat round your castle."],
+  ball: ["ลูกบอลชายหาดมีลมอยู่ข้างใน มันจึงลอยน้ำได้", "A beach ball is full of air, so it floats."],
+  rake: ["คราดทรายทำลายเส้นสวย ๆ บนผืนทรายได้", "A sand rake draws neat lines in the sand."],
+  toyboat: ["ใบเรือรับลม ลมจึงพาเรือไปข้างหน้า", "The sail catches the wind, and the wind pushes the boat."],
+  sunhat: ["หมวกปีกกว้างช่วยบังแดดให้หน้าและคอ", "A wide sun hat shades your face and neck."],
+  mouldsq: ["อัดทรายเปียกลงพิมพ์ แล้วคว่ำออกมาเป็นก้อนสี่เหลี่ยม", "Pack in wet sand, flip it over: a square block!"],
+  mouldtri: ["ทรายเปียกเกาะกันแน่น พิมพ์จึงออกมาเป็นรูปทรงชัด", "Wet sand sticks together, so the shape stays sharp."],
+  scallop: ["หอยเชลล์มีร่องเป็นแฉกเหมือนพัด", "A scallop shell has ridges that fan out."],
+  starfish: ["ปลาดาวส่วนใหญ่มี 5 แขน และงอกแขนใหม่ได้", "Most starfish have 5 arms and can grow a new one."],
+  heartshell: ["เปลือกหอยสองฝาประกบกัน บางคู่ดูเหมือนรูปหัวใจ", "Some shells come in two halves that look like a heart."],
+  swimring: ["ห่วงยางเต็มไปด้วยลม ช่วยพยุงตัวในน้ำ", "A swim ring is full of air and helps you float."],
+  sanddollar: ["เหรียญทะเลคือสัตว์ทะเลตัวแบนที่อยู่ใต้ทราย", "A sand dollar is a flat sea animal that lives under the sand."],
+  flipflop: ["รองเท้าแตะกันเท้าไม่ให้ร้อนบนทรายกลางแดด", "Flip-flops keep your feet off hot sand."],
+  flipper: ["ตีนกบทำให้เท้าใหญ่ขึ้น ว่ายน้ำได้เร็วขึ้น", "Swim fins make your feet bigger, so you swim faster."]
+});
+})();

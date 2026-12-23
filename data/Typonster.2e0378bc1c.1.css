@@ -1,0 +1,195 @@
+
+  /* 🧩 your game's own colours: menus follow the player's look (themeGameMenus); the play screen keeps the game's art */
+  :root{
+    --bg:#3A2A3E; --card:#FFFFFF; --panel:#EEF0FF; --ink:#24254A; --ink-soft:#5F628F;
+    --gold:#FFC845; --sky:#3A2D7A; --grass:#3F8F57; --danger:#E5484D;
+    --terracotta:#7C5CFF; --mustard:#FFC845; --dusty-blue:#5F628F; /* used by UiKit + the shared bar (--game-a / --game-b) */
+    --game-a:#2F6FB5; --game-b:#F2B134;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;background:#F1F2FF;}
+  body{margin:0;min-height:100%;min-height:100dvh;background:#F1F2FF;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
+  .hidden{display:none !important;}
+  h1,h2,h3{font-family:SPThai,'Fredoka',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:none;border-radius:14px;
+    background:var(--card);color:var(--ink-soft);cursor:pointer;padding:8px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.82rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+  /* ---------- menus (section.screen = they wear the player's look) ---------- */
+  .screen{max-width:920px;margin:0 auto;padding:62px 16px 24px;}
+  .title{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-bottom:12px;}
+  .title .logo{font-size:2.6rem;animation:st-bob 1.6s ease-in-out infinite;}
+  @keyframes st-bob{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-8px) rotate(8deg);}}
+  .title h1{font-size:1.9rem;} .title p{margin:0;color:var(--ink-soft);font-weight:700;}
+  .who{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:var(--card);border-radius:14px;padding:6px 12px;font-weight:800;font-size:0.85rem;}
+  .who button{border:none;background:none;color:var(--terracotta);font-weight:800;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;}
+  .pick{background:var(--card);border:3px solid transparent;border-radius:20px;padding:12px 10px;cursor:pointer;position:relative;display:flex;flex-direction:column;
+    align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,0.07);color:inherit;}
+  .pick:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,0.07);}
+  .pick .big{font-size:2rem;line-height:1;} .pick .nm{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1rem;} .pick .sub{font-size:0.75rem;color:var(--ink-soft);font-weight:700;}
+  .pick canvas{width:72px;height:84px;}
+  .section-head{font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.12rem;margin:18px 4px 8px;}
+  /* big choice buttons, 2 a row on phones (Game Baseline §4) */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  @media (max-width:560px){ .cards{grid-template-columns:1fr 1fr;} }
+  .card{min-height:76px;}
+  .lvl .num{position:absolute;top:8px;left:10px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.75rem;color:var(--ink-soft);}
+  .lvl .badge{position:absolute;top:6px;right:8px;font-size:1rem;}
+  .lvl .goal{font-size:0.7rem;font-weight:800;color:var(--terracotta);}
+  .lvl.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6);}
+  .lvl.hardcore{background:linear-gradient(160deg,#6B0F1A,#1A0507) !important;border-color:#C0283A !important;color:#FFE9E9 !important;}
+  .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
+  .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
+  .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
+  #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  /* 🕹️ pads (pad rule §11c): 👈 left thumb = movement (◀ ▶), 👉 right thumb = the 🌸 ring (⤴ Jump main + 🙌 Cheer petal) */
+  .pads{display:none;} body.touchy .pads{display:block;}
+  #pad-l{position:absolute;left:calc(var(--pad-edge,24px) + var(--pad-safe-l,0px));bottom:calc(var(--pad-edge,24px) + var(--pad-safe-b,0px));display:flex;gap:var(--pad-gap,18px);z-index:4;}
+  .st-arrow{flex:none;width:var(--pad-arrow,64px);height:var(--pad-arrow,64px);border-radius:50%;border:3px solid rgba(255,255,255,.92);background:rgba(255,255,255,.16);color:#fff;font-size:1.5rem;font-weight:800;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.28);touch-action:none;cursor:pointer;transition:transform .08s,background .08s;}
+  .st-arrow.pz-down{background:rgba(255,212,71,.92);color:#2A1E3A;transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28);}   /* 👆 every press reacts (pad rule) */
+  #pad-r{position:absolute;right:0;bottom:0;z-index:4;}
+  .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(20,16,50,.55);padding:16px;overflow:auto;}
+  .result::after{content:'';flex:0 0 var(--safe-b,18px);}
+  .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .map.st .keys{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;} .map.st .keys i{font-style:normal;font-family:Georgia,serif;font-weight:700;font-size:.78rem;
+    width:22px;height:22px;border-radius:50%;background:#F5E9CC;border:2px solid #1E2A44;color:#1E2A44;display:inline-flex;align-items:center;justify-content:center;}
+  .map.st.locked{opacity:.55;filter:grayscale(.6);cursor:not-allowed;} .map .num{position:absolute;top:8px;left:10px;font-weight:700;font-size:.75rem;color:var(--ink-soft);} .map .badge{position:absolute;top:6px;right:8px;}
+  .size-row{margin-top:10px;}
+  .map.st .keys i.sg{width:auto;padding:0 6px;gap:4px;display:inline-flex;align-items:center;} .map.st .keys i.sg b{font-family:Nunito,sans-serif;font-weight:900;letter-spacing:1px;color:#2F6FB5;}   /* 📡 ty-r4a E · */
+  .line-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px;} .line-row .chip{padding-right:40px;min-width:120px;} .map.st .keys i.th{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;font-weight:800;font-size:1.1rem;width:26px;height:26px;}   /* 👾 ty-r3 🇬🇧 / 🇹🇭 line */
+  .line-split{grid-column:1/-1;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.95rem;color:var(--ink-soft);margin:6px 4px 0;}   /* ty-r2: key stations | sentence stations */
+  .map.st .sent{font-size:.72rem;font-weight:800;color:#24578F;background:#F5E9CC;border:2px solid #1E2A44;border-radius:10px;padding:1px 8px;}
+  .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
+  /* 🚉 ty-r3c look 2 (Aowu 16:49 "UI and menu as story-origin design"): the Letter Line's ticket hall at dawn — Qwerty's colours (navy #1E2A44 · ribbon red #C8323C ·
+     brass #D9A63A · paper #F5E9CC). Menus only: the play screen + the shared bar stay as they are. */
+  html.ty-hall,html.ty-hall body{background:linear-gradient(180deg,#F7C9A0 0,#FFE6C2 220px,#F8EFDC 520px) fixed;}
+  .ty-hall .screen .title h1{font-size:1.75rem;color:#F5E9CC;background:#1E2A44;border:3px solid #0E1626;border-radius:12px;padding:6px 22px 8px;box-shadow:0 4px 0 #0E1626,inset 0 0 0 3px #F5E9CC;letter-spacing:.5px;position:relative;}
+  .ty-hall .screen .title h1::before,.ty-hall .screen .title h1::after{content:'';position:absolute;top:-16px;width:6px;height:16px;background:#6B4A12;border-radius:3px;}
+  .ty-hall .screen .title h1::before{left:22px;} .ty-hall .screen .title h1::after{right:22px;}
+  .ty-hall .screen .title p{color:#7A3E1C;}
+  .ty-hall .section-head{display:inline-block;background:#1E2A44;color:#F5E9CC;border-radius:8px;padding:4px 14px 5px 18px;font-size:1rem;box-shadow:0 3px 0 #0E1626;border-left:6px solid #C8323C;margin:20px 0 10px;}
+  .ty-hall .who{background:#FFF8EA;border:2px solid #1E2A44;}
+  #scr-menu .map.st{background:#FFF8EA !important;border:2px solid #1E2A44 !important;border-radius:14px !important;padding-top:22px !important;overflow:hidden;}
+  #scr-menu .map.st::before{content:'';position:absolute;left:0;right:0;top:8px;height:8px;background:repeating-linear-gradient(90deg,#6B4A12 0 4px,transparent 4px 12px),linear-gradient(#C8323C,#C8323C) 0 1px/100% 2px no-repeat,linear-gradient(#1E2A44,#1E2A44) 0 5px/100% 2px no-repeat;opacity:.85;}   /* the ribbon rail runs through every station */
+  #scr-menu .map.st .num{top:2px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:#F5E9CC;border:2px solid #1E2A44;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#1E2A44;z-index:1;}
+  #scr-menu .map.st.locked{background:#3A2A3E !important;color:#F5E9CC !important;opacity:.8;filter:none;} #scr-menu .map.st.locked .nm,#scr-menu .map.st.locked .sub{color:#D9CBB0 !important;}
+  #scr-menu .lvl:not(.hardcore){background:radial-gradient(circle at 100% 50%,transparent 9px,#FFF8EA 10px) !important;border:2px dashed #B99A6A !important;border-radius:12px !important;}   /* 🎫 levels are tickets */
+  #scr-menu .lvl.locked:not(.hardcore){background:radial-gradient(circle at 100% 50%,transparent 9px,#EDE4D2 10px) !important;}
+  #scr-menu .map.fam{border:3px solid transparent !important;border-radius:6px !important;background:linear-gradient(#FFFDF6,#FFFDF6) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box !important;}   /* ✉️ airmail envelopes */
+  #scr-menu .map.fam::after{content:'';position:absolute;top:6px;right:6px;width:22px;height:26px;background:#F2B134;border:2px dotted #FFF8EA;outline:1px solid #B07A14;border-radius:2px;}   /* the stamp */
+  #scr-menu .map.add{background:#C8323C !important;border:3px solid #7E1A22 !important;color:#FFF3E0 !important;border-style:solid !important;border-radius:22px 22px 10px 10px !important;}
+  #scr-menu .map.add .nm{color:#FFF3E0;} #scr-menu .map.add .sub{color:#FFD9D2 !important;} #scr-menu .map.add::before{content:'';width:56%;height:6px;background:#3A0A10;border-radius:4px;margin-bottom:4px;}   /* 📮 the post box slot */
+  .ty-hall .b3-start .sp-btn{background:linear-gradient(180deg,#E9BE58,#B9851F) !important;color:#1E2A44 !important;border:3px solid #6B4A12 !important;text-shadow:0 1px 0 rgba(255,255,255,.4);}   /* 🎫 the brass ticket punch */
+  #scr-add .paper,#scr-add textarea{border:3px solid transparent;background:linear-gradient(#FFFDF6,#FFFDF6) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box;}
+  #scr-add textarea{background:repeating-linear-gradient(#FFFDF6 0 30px,#D6E4F2 30px 31px) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box;line-height:31px;padding-top:6px;}
+  /* 📮 ty-r5c a reply letter from Pip waits: a red wax-seal tag on the ✍️ Story Desk card */
+  .ty-mailflag{position:absolute;right:8px;top:-9px;background:#C8323A;color:#FFF6E4;font-weight:800;font-size:.72rem;padding:3px 9px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:tyMail 1.6s ease-in-out infinite;pointer-events:none;white-space:nowrap;}
+  .ui-mbtn[data-k="desk"]{position:relative;overflow:visible;}
+  @keyframes tyMail{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.06)}}
+  /* 📝 ty-r3c Family Texts: cards on the line (paper + the writer's name) · the ➕ add card · the grown-up tools · the add-a-text desk */
+  .line-split.fam{display:flex;align-items:center;gap:8px;flex-wrap:wrap;} .line-split .fam-grown{margin-left:auto;font-size:.78rem;min-height:32px;padding:4px 12px;}
+  .map.fam{background:linear-gradient(170deg,#FFFDF6,#F5E9CC) !important;border-color:rgba(30,42,68,.35) !important;color:#1E2A44 !important;} .map.fam,.map.add{min-width:0;}   /* a long first line never widens the grid column (phone) */
+  .map.fam .nm{font-family:SPThai,'Fredoka',sans-serif;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .map.fam .by{font-size:.72rem;font-weight:800;color:#24578F;} .map.fam .best{font-size:.72rem;font-weight:800;color:var(--terracotta);margin-top:2px;}
+  .map.fam .peek{font-family:Georgia,SPThai,serif;font-size:.7rem;color:#5A6478;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
+  .map.fam.hid{opacity:.55;filter:grayscale(.7);} .map.fam .gt{display:flex;gap:6px;justify-content:center;margin-top:6px;}
+  .map.fam .gt button{font-size:.72rem;font-weight:800;border:2px solid #1E2A44;border-radius:10px;background:#fff;color:#1E2A44;padding:3px 8px;cursor:pointer;} .map.fam .gt button.sure{background:#C0283A;color:#fff;border-color:#C0283A;}
+  .map.add{border-style:dashed !important;background:var(--panel) !important;} .map.add .big{font-size:1.9rem;}
+  .fam-pin{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:14px;padding:8px 12px;} .fam-pin input{width:130px;font-size:1rem;padding:8px 10px;border-radius:10px;border:2px solid #1E2A44;}
+  .size-row.off{opacity:.4;pointer-events:none;}
+  #scr-add .desk{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+  #scr-add label{font-weight:800;font-size:.85rem;color:var(--ink-soft);display:block;margin-bottom:4px;}
+  #scr-add input,#scr-add textarea{width:100%;box-sizing:border-box;font-size:1.05rem;padding:10px 12px;border-radius:12px;border:2px solid #1E2A44;background:#FFFDF6;color:#1E2A44;}
+  #scr-add textarea{font-family:Georgia,SPThai,Sarabun,serif;min-height:150px;resize:vertical;line-height:1.5;}
+  #scr-add .two{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;} @media (max-width:560px){ #scr-add .two{grid-template-columns:1fr;} }
+  #scr-add .count{font-weight:800;font-size:.8rem;color:var(--ink-soft);text-align:right;margin-top:2px;} #scr-add .count.full{color:#C0283A;}
+  #scr-add .paper{background:#FFFDF6;border:2px solid #1E2A44;border-radius:12px;padding:10px 14px;font-family:Georgia,SPThai,Sarabun,serif;font-size:1.02rem;line-height:1.6;color:#1E2A44;min-height:48px;transform:rotate(-.4deg);box-shadow:3px 4px 0 rgba(0,0,0,.12);word-break:break-word;}
+  #scr-add .paper b{background:#FFD65A;border-radius:4px;padding:0 2px;font-weight:700;} #scr-add .paper .hint{color:#8A93A6;font-style:italic;}
+  #scr-add .note{font-size:.8rem;font-weight:700;color:var(--ink-soft);}
+  /* 🌟 ty-r4f + 🎨 ty-r4f2 the Daily Postcard: Postmaster Pip's card of the day (airmail edge · postmark · the station as its stamp) + the 📮 family stamp album */
+  .ty-daily{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:12px;color:#1E2A44}
+  .ty-daily .dcard{position:relative;border:5px solid transparent;border-radius:8px;padding:14px 120px 12px 16px;background:linear-gradient(#FFFDF6,#FFFDF6) padding-box,repeating-linear-gradient(135deg,#C8323C 0 10px,#FFFDF6 10px 16px,#1E2A44 16px 26px,#FFFDF6 26px 32px) border-box;box-shadow:0 4px 0 rgba(107,74,18,.3);transform:rotate(-.4deg)}
+  .ty-daily .dtitle{font-family:Georgia,serif;font-weight:800;font-size:19px;color:#1E2A44}
+  .ty-daily .dnote{font-family:Georgia,serif;font-style:italic;font-size:14px;line-height:1.45;margin:6px 0 8px;color:#3A3550;background:repeating-linear-gradient(transparent 0 20px,#D6E4F2 20px 21px)}
+  .ty-daily .dmine{display:inline-block;padding:6px 12px;border-radius:8px;background:#FFE9B0;border:2px solid #B07A14;font-weight:800;font-size:14px}.ty-daily .dmine.done{background:#DDF1D6;border-color:#3E8F6A}
+  .ty-daily .dstamp0{position:absolute;top:10px;right:12px;width:74px;height:86px;background:#F2B134;border:4px dotted #FFFDF6;outline:2px solid #B07A14;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(5deg);box-shadow:2px 3px 0 rgba(0,0,0,.15)}
+  .ty-daily .dstamp0 span{font-size:34px;line-height:1}.ty-daily .dstamp0 i{font-style:normal;font-size:9px;font-weight:800;text-align:center;line-height:1.1;margin-top:3px;color:#1E2A44;padding:0 3px}
+  .ty-daily .dpost{position:absolute;top:44px;right:60px;pointer-events:none;opacity:.8;transform:rotate(-12deg)}
+  .ty-daily .dpm{width:64px;height:64px;border:3px solid #6B4A6E;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#6B4A6E;font-family:Georgia,serif;line-height:1}
+  .ty-daily .dpm b{font-size:20px}.ty-daily .dpm span{font-size:10px;font-weight:800}.ty-daily .dpm i{font-style:normal;font-size:6.5px;font-weight:800;margin-top:2px;letter-spacing:.3px}
+  .ty-daily .dwave{position:absolute;left:58px;top:16px;width:60px;height:30px;background:repeating-linear-gradient(transparent 0 5px,#6B4A6E 5px 7px);-webkit-mask:radial-gradient(10px 6px at 50% 50%,#000 98%,transparent) 0 0/20px 100%;mask:radial-gradient(10px 6px at 50% 50%,#000 98%,transparent) 0 0/20px 100%;opacity:.6}
+  .ty-daily .dalbum{background:#2B4A3A;border:4px solid #6B4A12;border-radius:12px;padding:10px 12px 12px;box-shadow:inset 0 0 0 2px #3E6A52,0 4px 0 rgba(107,74,18,.35)}
+  .ty-daily .dah{color:#F5E9CC;font-weight:800;font-size:15px;margin-bottom:8px}
+  .ty-daily .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+  .ty-daily .dst{position:relative;min-width:0;background:#FFFDF6;border:5px dotted #2B4A3A;outline:2px solid #F5E9CC;outline-offset:-7px;padding:10px 6px 8px;text-align:center;box-shadow:0 0 0 1px #F5E9CC}
+  .ty-daily .dst:nth-child(odd){transform:rotate(-1.5deg)}.ty-daily .dst:nth-child(even){transform:rotate(1.2deg)}
+  .ty-daily .dst.me{background:#FFF1C4}.ty-daily .dst.top{background:#FFE08A}.ty-daily .dst.wait{background:transparent;border:2px dashed #9FC2AE;outline:none;box-shadow:none;color:#CFE3D6;transform:none}
+  .ty-daily .dlv{font-size:26px;line-height:1.1}.ty-daily .dnm{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ty-daily .dkp{font-size:12px;font-weight:700;opacity:.85}.ty-daily .dsr{font-size:12px;letter-spacing:-1px}
+  .ty-daily .dcrown{position:absolute;top:-16px;left:-8px;font-size:22px;transform:rotate(-18deg)}.ty-daily .dfire{position:absolute;top:-10px;right:-8px;background:#C8323C;color:#FFF;border-radius:10px;padding:1px 6px;font-size:11px;font-weight:800}
+  .ty-daily .dnone{color:#CFE3D6;font-size:14px}
+  @media (max-width:520px){.ty-daily .dcard{padding:12px 66px 12px 12px}.ty-daily .dwave{display:none}.ty-daily .dstamp0{width:54px;height:64px;top:8px;right:8px}.ty-daily .dstamp0 span{font-size:24px}.ty-daily .dstamp0 i{display:none}
+    .ty-daily .dpost{top:76px;right:-2px;transform:rotate(-12deg) scale(.62)}.ty-daily .dtitle{font-size:16px}.ty-daily .dnote{font-size:13px}.ty-daily .dgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}}
+  /* 👻 ty-r4f2 the ghost chip = a see-through ticket (Qwerty's moonlight blue) */
+  #opt-list .chip.rival.ghost{background:repeating-linear-gradient(90deg,rgba(201,215,255,.9) 0 10px,rgba(221,230,255,.9) 10px 20px) !important;border:2px dashed #4A5C9A !important;color:#2A3360 !important}
+  /* 🔔 ty-r4g BELL RELAY — the driver rota board (ticket hall) · the bell card (Qwerty's cab at night, a brass bell, the next part under a cloth) */
+  .ty-rota{grid-column:1/-1;min-width:0;width:100%;background:#2B3A55;border:4px solid #6B4A12;border-radius:12px;padding:10px 12px 12px;box-shadow:inset 0 0 0 2px #45577A,0 4px 0 rgba(107,74,18,.35);color:#F5E9CC;box-sizing:border-box}
+  .ty-rota .rh{font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ty-rota .rh small{font-weight:700;color:#C9D7FF;font-size:12.5px}
+  .ty-rota .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:8px}
+  .ty-rota .rt{position:relative;min-width:0;border:none;background:#F5E9CC;color:#1E2A44;border-radius:6px;padding:6px 6px 8px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;
+    -webkit-mask:radial-gradient(7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;opacity:.62;transition:transform .15s,opacity .15s}
+  .ty-rota .rt canvas{width:54px;height:63px}.ty-rota .rt .rn{font-weight:800;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ty-rota .rt .ro{font-size:11px;font-weight:800;color:#7A3E1C}.ty-rota .rt.on{opacity:1;background:#FFE9B0;transform:translateY(-3px)}
+  .ty-rota .rt .rb{position:absolute;top:4px;right:6px;width:24px;height:24px;border-radius:50%;background:#B07A14;color:#FFF7DD;font-weight:900;font-size:13px;line-height:24px;text-align:center;box-shadow:0 2px 0 #6B4A12}
+  .ty-rota .rnote{margin-top:8px;font-size:12.5px;color:#C9D7FF;font-weight:700}
+  .ty-bell{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,16,32,.72);padding:12px;box-sizing:border-box}
+  .ty-bell .bc{position:relative;width:min(440px,100%);max-height:100%;overflow:hidden;background:linear-gradient(#1E2A44,#2B3A55);border:4px solid #B07A14;border-radius:16px;box-shadow:0 0 0 3px #1E2A44,0 10px 30px rgba(0,0,0,.5);color:#F5E9CC;text-align:center;padding:14px 16px 16px;box-sizing:border-box}
+  .ty-bell .bbell{font-size:54px;line-height:1;display:inline-block;transform-origin:50% 8%;animation:ty-ring 1.1s ease-in-out infinite}
+  @keyframes ty-ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}25%{transform:rotate(-15deg)}40%{transform:rotate(9deg)}50%{transform:rotate(-5deg)}}
+  .ty-bell .bleg{display:inline-block;margin:4px 0 6px;background:#F5E9CC;color:#7A3E1C;font-weight:900;font-size:13px;padding:3px 12px;border-radius:4px;letter-spacing:.4px}
+  .ty-bell .bdone{font-size:14px;font-weight:700;color:#C9D7FF;margin-bottom:8px}.ty-bell .bdone b{color:#FFE9B0}
+  .ty-bell .bnext{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 8px}.ty-bell .bnext canvas{width:72px;height:84px;background:#F5E9CC;border-radius:10px;border:3px solid #B07A14}
+  .ty-bell .bnext .bnm{font-size:24px;font-weight:900;color:#FFE9B0;text-align:left}.ty-bell .bnext .bnm small{display:block;font-size:12.5px;color:#C9D7FF;font-weight:700}
+  .ty-bell .bcloth{margin:6px 0 10px;padding:10px 8px;border-radius:8px;background:repeating-linear-gradient(45deg,#7A2E2E 0 10px,#8C3838 10px 20px);border:2px dashed #E8B7A0;font-weight:800;font-size:13.5px;color:#FFE6DA}
+  .ty-bell .brota{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ty-bell .brota span{font-size:12px;font-weight:800;padding:3px 8px;border-radius:4px;background:#45577A;color:#C9D7FF;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ty-bell .brota span.done{background:#3E6A52;color:#DDF1D6}.ty-bell .brota span.now{background:#FFE9B0;color:#1E2A44}
+  .ty-bell .btn{width:100%;font-size:18px}
+  @media (max-height:520px){.ty-bell .bbell{font-size:34px}.ty-bell .bnext canvas{width:52px;height:60px}.ty-bell .bcloth{padding:6px;margin:4px 0 6px}.ty-bell .bc{padding:8px 12px 10px}}
+  #result-card.ty-runsheet{background:repeating-linear-gradient(#FFFBEF 0 27px,#E6EEF7 27px 28px) !important;border:4px solid #6B4A12 !important;border-radius:10px !important;position:relative}
+  #result-card.ty-runsheet::before{content:'🔔 GUARD’S RUN SHEET · THE LETTER LINE';position:absolute;top:8px;left:10px;font-size:10.5px;font-weight:900;letter-spacing:.6px;color:#7A3E1C;border:2px solid #7A3E1C;border-radius:4px;padding:1px 6px;transform:rotate(-3deg);background:#FFF3D0;z-index:1}
+  #result-card.ty-runsheet .gf-r-stats{display:flex;flex-direction:column;gap:0;align-items:stretch;border:2px solid #B9A27A;border-radius:6px;background:#FFFDF6;margin:8px 4px 4px}
+  #result-card.ty-runsheet .gf-r-stats span{background:none !important;border-radius:0 !important;border-bottom:1px dashed #B9A27A;text-align:left;padding:4px 10px;color:#1E2A44}
+  #result-card.ty-runsheet .gf-r-stats span:last-child{border-bottom:none;font-size:.8rem;color:#7A3E1C;font-weight:700}
+  #result-card.ty-runsheet .gf-r-stats span:nth-child(-n+3){font-family:Georgia,serif;background:#FFF3D0 !important}
+  /* 💡 ty-r3b WHY TIPS — Chirrup holds a little tip card beside the track (never over the letters) · folds to a 💡 dot · tap = open / fold */
+  .ty-tip{position:absolute;z-index:3;display:flex;gap:8px;align-items:flex-start;background:#FFF8E8;border:2px solid #1E2A44;border-left:6px solid #F2B134;border-radius:12px;padding:7px 12px 8px 8px;
+    box-shadow:0 4px 0 rgba(14,22,38,.25);color:#1E2A44;font-family:'Nunito',SPThai,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transform:rotate(-.8deg);overflow:hidden;box-sizing:border-box;}
+  .ty-tip.hidden{display:none;} .ty-tip .ch{font-size:1.7em;line-height:1;flex:none;animation:tyBob 1.6s ease-in-out infinite;}
+  .ty-tip .tl{min-width:0;} .ty-tip .hd{font-size:.7em;font-weight:900;letter-spacing:.6px;color:#C8323C;text-transform:uppercase;}
+  .ty-tip .tx{font-weight:800;line-height:1.25;} .ty-tip .ex{font-family:Georgia,SPThai,serif;font-weight:700;font-size:.92em;color:#24578F;margin-top:3px;}
+  .ty-tip.pic .tx{font-size:1.3em;} .ty-tip.th .tx,.ty-tip.th .ex{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;}
+  .ty-tip.fold{width:46px !important;height:46px;padding:0;border-radius:50%;border-left-width:2px;background:#F2B134;align-items:center;justify-content:center;transform:none;}
+  .ty-tip.fold .ch{font-size:1.45em;} .ty-tip.tight .ex,.ty-tip.tight .hd{display:none;} .ty-tip.tight{padding:5px 10px 5px 6px;}   /* a sideways phone: the line only */ .ty-tip.fresh{animation:tyPop .35s ease-out;}
+  @keyframes tyBob{50%{transform:translateY(-3px) rotate(-8deg);}} @keyframes tyPop{0%{transform:scale(.6) rotate(-4deg);opacity:0;}100%{transform:rotate(-.8deg);opacity:1;}}
+  /* 🎴 ty-r3b WHY BOOK — every tip met, per player (re-read any time) */
+  #why-list .cards{margin-bottom:6px;} .why-card{text-align:left !important;align-items:stretch !important;background:#FFF8EA !important;border:2px solid #1E2A44 !important;border-radius:14px !important;min-width:0;cursor:default;}
+  .why-card .big{font-size:1.6rem;} .why-card .nm{font-family:SPThai,'Fredoka',sans-serif;} .why-card .wt{font-weight:800;font-size:.88rem;line-height:1.3;margin-top:4px;}
+  .why-card .we{font-family:Georgia,SPThai,serif;font-weight:700;font-size:.82rem;color:#24578F;margin-top:3px;} .why-card .wn{font-size:.72rem;font-weight:800;color:var(--terracotta);margin-top:4px;}
+  .why-card.th .wt,.why-card.th .we{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;}
+  .why-card.locked{background:#EDE4D2 !important;opacity:.75;} .why-card .wl{font-size:.8rem;font-weight:700;color:var(--ink-soft);margin-top:4px;}
+  /* 📄 ty-r3b PARAGRAPH — key stations rest (pages come from the sentence stations) · the 🏁 shows the page as a little printed letter */
+  #scr-menu .map.st.para-off{opacity:.45;filter:grayscale(.7);}
+  .ty-printed{margin:12px auto 4px;max-width:400px;background:repeating-linear-gradient(#FFFDF6 0 26px,#DCE7F3 26px 27px);border:3px solid transparent;border-radius:6px;padding:10px 14px 12px;position:relative;transform:rotate(-1deg);
+    background-clip:padding-box;box-shadow:0 0 0 3px #FFFDF6,0 0 0 6px #C8323C,4px 6px 0 6px rgba(0,0,0,.12);text-align:left;color:#1E2A44;}
+  .ty-printed .pl-head{font-family:'Nunito',SPThai,sans-serif;font-weight:900;font-size:.8rem;color:#2F6FB5;margin-bottom:4px;padding-right:54px;}
+  .ty-printed p{margin:0;font-family:Georgia,SPThai,serif;font-size:.95rem;line-height:27px;} .ty-printed.th p{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;font-size:1rem;}
+  .ty-printed .pl-stamp{position:absolute;top:-8px;right:8px;background:#F2B134;border:2px dotted #FFF8EA;outline:2px solid #B07A14;padding:3px 6px;font-size:.8rem;transform:rotate(6deg);}
+  .ty-res-tip{margin:10px auto 0;max-width:400px;display:flex;gap:8px;align-items:flex-start;background:#FFF8E8;border:2px solid #1E2A44;border-left:6px solid #F2B134;border-radius:12px;padding:8px 10px;text-align:left;color:#1E2A44;}
+  .ty-res-tip .ch{font-size:1.5rem;line-height:1;} .ty-res-tip .tx{font-weight:800;font-size:.9rem;line-height:1.3;} .ty-res-tip .ex{font-family:Georgia,SPThai,serif;font-weight:700;font-size:.85rem;color:#24578F;margin-top:2px;}
+  .ty-res-tip.th .tx,.ty-res-tip.th .ex{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;}

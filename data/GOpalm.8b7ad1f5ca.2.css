@@ -1,0 +1,81 @@
+/* 🏷️ GP LOGO CSS START */
+  /* 🏷️ GP LOGO (gp-r0b → gp-r12: drawn by GameLogos block gopalm) — sizes live in GP_LOGO_CFG (one place) */
+  .title .gpl-word{display:none;}
+  .title.has-logo .gpl-word{display:block;max-width:min(100%, var(--gpl-maxw, 520px));height:var(--gpl-h, 86px);width:auto;object-fit:contain;animation:gplbob 3.6s ease-in-out infinite;-webkit-user-drag:none;}
+  .title.has-logo > .logo{display:none;}
+  .title.has-logo > h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;}   /* kept for screen readers + tests */
+  @keyframes gplbob{0%,100%{transform:translateY(0) rotate(-0.6deg);}50%{transform:translateY(-3px) rotate(0.6deg);}}
+  #result-card{position:relative;} #result-card .gpl-badge{position:absolute;top:10px;right:10px;width:var(--gpl-badge, 56px);height:auto;pointer-events:none;z-index:2;animation:gplpop .5s .25s cubic-bezier(.3,1.6,.5,1) both;}
+  @keyframes gplpop{from{transform:scale(.3) rotate(-20deg);opacity:0;}to{transform:none;opacity:1;}}
+  #gbar .gb-ic.gpl-has{background:none;box-shadow:none;overflow:visible;} #gbar .gb-ic img.gpl-ic{width:100%;height:100%;display:block;pointer-events:none;}
+  @media (prefers-reduced-motion: reduce){ .title.has-logo .gpl-word,#result-card .gpl-badge{animation:none;} }
+  @media (orientation: landscape) and (max-height: 440px){ #scr-menu > .title.has-logo{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-wrap:nowrap;gap:16px;} #scr-menu > .title.has-logo .gpl-word,#scr-menu > .title.has-logo .who{margin-top:0;margin-bottom:0;} }   /* ⏱️ gp-r6: a sideways phone — 👤 who sits beside the wordmark, so 7 ways to play stay on the first screen */
+/* 🏷️ GP LOGO CSS END */
+  /* 🎩 MAGIC SHOW PAGE (gp-r3): the trick tray (🫣 hide · 🃏 trick cards) under / beside the board + the 🙈 look-away cover */
+  #tricks{position:absolute;z-index:3;display:flex;gap:6px;align-items:center;justify-content:center;pointer-events:none;}
+  #tricks.col{flex-direction:column;} #tricks:not(.col) .trick{flex:1 1 0;min-width:0;max-width:76px;}
+  #tricks .trick{pointer-events:auto;flex:0 0 auto;min-width:58px;min-height:44px;padding:3px 8px;border-radius:12px;border:2px solid rgba(255,214,90,.75);background:linear-gradient(160deg,#3B2460,#25163F);color:#FFF4DC;
+    font:700 12px/1.1 SPThai,Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 0 rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation;}
+  #tricks .trick .ti{font-size:20px;line-height:1;} #tricks .trick .tn{white-space:nowrap;}
+  #tricks .trick.on{background:linear-gradient(160deg,#FFD45A,#F2A93B);color:#2A1A00;border-color:#FFF4C2;animation:gptrk .7s ease-in-out infinite alternate;}
+  #tricks .trick.off{opacity:.42;filter:grayscale(.6);}
+  #tricks .tlab{color:#FFE9C2;font:700 11px SPThai,Fredoka,sans-serif;opacity:.85;pointer-events:none;white-space:nowrap;}
+  @keyframes gptrk{to{transform:translateY(-2px);box-shadow:0 0 14px rgba(255,214,90,.85);}}
+  #peek{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 40%,#3B2460,#120B22);color:#FFF4DC;text-align:center;padding:20px;font-family:SPThai,Fredoka,sans-serif;}
+  #peek .pk-ic{font-size:64px;line-height:1;animation:gppk 1.2s ease-in-out infinite alternate;} #peek b{font-size:24px;} #peek small{font-size:15px;opacity:.85;max-width:420px;}
+  #peek button{min-height:48px;padding:10px 22px;border-radius:16px;border:none;font:700 18px SPThai,Fredoka,sans-serif;background:linear-gradient(135deg,#FFD45A,#F2A93B);color:#2A1A00;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);}
+  @keyframes gppk{to{transform:rotate(-8deg) scale(1.06);}}
+  @media (prefers-reduced-motion: reduce){ #tricks .trick.on,#peek .pk-ic{animation:none;} }
+
+/* 🎨 gp-ui1 START — story skin (Story UI rule, Aowu 2026-12-11 23:16 · go 2026-12-12) · story skin wins over the player's look here
+   📖 Story: GO + palm — a magician plays Go on his little stage: stones with no breathing holes left vanish from the board and pop up in his white glove. 🐦‍⬛ Cawdini (cheeky crow magician) is the rival, 🐰 Hopdini pops out of the top hat to help.
+   🌱 Origin: a small magic stage at night — red curtains, one warm spotlight, a round table in wine-red velvet with gold fringe, a pack of trick cards, white gloves, a black top hat + a magic wand · ⏳ the minutes before the show starts
+   🎨 setup = night stage between red curtains under the spotlight, velvet + gold-fringe banner heads, the mode groups = velvet table cloths, every pick = a trick card (cream, red frame, ♠ ♥ corner pips; picked = gold-framed, lifted + tilted like a card you chose), chips = white satin glove cuffs (picked = velvet), ▶ "🪄 Abracadabra" = a magic wand (black, white tips) · play = unchanged (already curtain stage + kaya board) · result = a big trick card on the velvet */
+html:has(body.gp-story){background:#1E1726 !important;}
+body.gp-story{background:radial-gradient(ellipse 60% 26% at 50% 0%,rgba(255,224,150,.30),transparent 70%),linear-gradient(90deg,#5E0E1E 0,#A3203A 9px,#6E1224 18px,#B32A44 26px,rgba(110,18,36,.0) 40px,transparent calc(100% - 40px),rgba(110,18,36,0) calc(100% - 40px),#B32A44 calc(100% - 26px),#6E1224 calc(100% - 18px),#A3203A calc(100% - 9px),#5E0E1E 100%),linear-gradient(180deg,#2A2233,#1E1726 70%,#14101A) !important;background-attachment:fixed !important;}
+body.gp-story .screen .title h1{color:#FFE6A0 !important;-webkit-text-stroke:2px #5A1028;paint-order:stroke;text-shadow:0 4px 0 #2A0A14,0 0 18px rgba(255,214,120,.45);}
+body.gp-story .screen .title p{color:#FFE9C2 !important;background:rgba(90,16,40,.85);border-radius:12px;padding:4px 10px;}
+body.gp-story .screen .who{background:#FFF8EC !important;color:#2A2233 !important;box-shadow:0 3px 0 #8A6A2A;border:2px dashed #C9A24A;}
+body.gp-story .screen .who button{color:#B0283A !important;}
+body.gp-story .screen .section-head{display:table;margin:16px auto 8px !important;background:linear-gradient(180deg,#8E1A34,#5E0E22);color:#FFE6A0 !important;border:2px solid #E0B85A;border-radius:6px 6px 2px 2px;padding:4px 22px 8px;box-shadow:0 6px 0 -2px #E0B85A,0 9px 0 -3px rgba(224,184,90,.55),0 3px 8px rgba(0,0,0,.4);background-clip:padding-box;}
+body.gp-story .screen .chip,body.gp-story .screen .lvl,body.gp-story .screen .pick,body.gp-story .screen .ui-mbtn,body.gp-story .screen .box,body.gp-story .screen .mapc{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%232A2233'%3E%E2%99%A0%3C/text%3E%3C/svg%3E") no-repeat right 6px bottom 5px/13px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%23B0283A'%3E%E2%99%A5%3C/text%3E%3C/svg%3E") no-repeat left 6px bottom 5px/13px,linear-gradient(180deg,#FFFBF2,#F4EAD6) !important;border:2px solid #CDB894 !important;border-radius:12px !important;box-shadow:inset 0 0 0 3px #FFFBF2,inset 0 0 0 4.5px rgba(176,40,58,.55),0 4px 0 #3A1220,0 6px 10px rgba(0,0,0,.35) !important;color:#2A2233 !important;}
+body.gp-story .screen .chip *,body.gp-story .screen .lvl .nm,body.gp-story .screen .ui-mbtn *{color:inherit;}
+body.gp-story .screen .chip.on,body.gp-story .screen .lvl.sel,body.gp-story .screen .ui-mbtn.on,body.gp-story .screen .chip.sel,body.gp-story .screen .mapc.on{background:linear-gradient(180deg,#8E1A34,#5E0E22) !important;border-color:#E0B85A !important;color:#FFE6A0 !important;box-shadow:0 0 0 2px #E0B85A,0 4px 0 #2A0A14 !important;}
+body.gp-story .screen .chip.on *{color:#FFE6A0 !important;}
+body.gp-story .screen .chip.on{--ink:#7A1530;--card:#FFE6A0;}   /* the shared 24g pick (UiKit html body section.screen .chip.chip.on) paints var(--ink) — feed it the story colour */
+body.gp-story .screen .lvl.hardcore{background:linear-gradient(160deg,#3A0A14,#0E0608) !important;border-color:#E0B85A !important;color:#F4F4F4 !important;}
+body.gp-story .screen .lvl.hardcore *{color:#F4F4F4 !important;}
+body.gp-story #btn-start,body.gp-story #go-btn{background:linear-gradient(90deg,#FFFFFF 0 22px,#C9A24A 22px 25px,#1A1420 25px calc(100% - 25px),#C9A24A calc(100% - 25px) calc(100% - 22px),#FFFFFF calc(100% - 22px)) !important;border:2px solid #0A0810 !important;box-shadow:0 5px 0 #0A0810,0 0 18px rgba(255,214,120,.55) !important;color:#FFE6A0 !important;border-radius:999px !important;padding-left:34px !important;padding-right:34px !important;}
+body.gp-story .screen .lvl.sel,body.gp-story .screen .mapc.on{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%232A2233'%3E%E2%99%A0%3C/text%3E%3C/svg%3E") no-repeat right 6px bottom 5px/13px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%23B0283A'%3E%E2%99%A5%3C/text%3E%3C/svg%3E") no-repeat left 6px bottom 5px/13px,linear-gradient(180deg,#FFFBF2,#F7E9C8) !important;color:#2A2233 !important;border:3px solid #E0B85A !important;box-shadow:inset 0 0 0 2px #FFFBF2,inset 0 0 0 4px #B0283A,0 0 0 2px #5E0E22,0 0 16px 2px rgba(255,214,120,.65),0 6px 0 #3A1220 !important;transform:translateY(-3px) rotate(-1.5deg);}   /* the picked level stays light: its own coloured words must read */
+
+body.gp-story .screen .sp-secondary{background:#FFF8EC !important;border:2px solid #CDB894 !important;color:#2A2233 !important;}
+body.gp-story .top-btn{background:#FFF8EC !important;color:#2A2233 !important;}
+body.gp-story .result{background:rgba(20,10,20,.62) !important;}
+body.gp-story .screen .ui-mgroup{background:radial-gradient(ellipse at 50% 0%,rgba(255,214,120,.16),transparent 60%),linear-gradient(180deg,#6E1428,#4A0A1C) !important;border:2px solid #E0B85A !important;box-shadow:0 7px 0 -3px #C9A24A,0 10px 0 -5px rgba(201,162,74,.6),0 6px 14px rgba(0,0,0,.45) !important;}
+body.gp-story .screen .section-head .mapnote,body.gp-story .screen .section-head .b3-note,body.gp-story .screen .section-head small{color:inherit !important;opacity:.85;}
+body.gp-story .result-card{--gf-rc-bg:#FFFBF2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%232A2233'%3E%E2%99%A0%3C/text%3E%3C/svg%3E") no-repeat left 12px top 12px/20px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%23B0283A'%3E%E2%99%A5%3C/text%3E%3C/svg%3E") no-repeat right 12px bottom 12px/20px,linear-gradient(180deg,#FFFBF2,#F4EAD6) !important;border:2px solid #CDB894 !important;box-shadow:inset 0 0 0 6px #FFFBF2,inset 0 0 0 8px #B0283A,0 0 0 4px #5E0E22,0 0 0 6px #E0B85A,0 12px 26px rgba(0,0,0,.5) !important;color:#2A2233 !important;border-radius:18px !important;}
+body.gp-story .result-card .sp-primary{background:linear-gradient(90deg,#FFFFFF 0 22px,#C9A24A 22px 25px,#1A1420 25px calc(100% - 25px),#C9A24A calc(100% - 25px) calc(100% - 22px),#FFFFFF calc(100% - 22px)) !important;border:2px solid #0A0810 !important;box-shadow:0 5px 0 #0A0810,0 0 18px rgba(255,214,120,.55) !important;color:#FFE6A0 !important;border-radius:999px !important;padding-left:34px !important;padding-right:34px !important;}
+body.gp-story .result-card .sp-secondary{background:#FFF8EC !important;border:2px solid #CDB894 !important;color:#2A2233 !important;}
+
+/* 🃏 the picked board / level = the card you chose: gold frame, lifted + tilted (UiKit picks these with .gf-picked) */
+body.gp-story .screen .cards > .gf-picked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%232A2233'%3E%E2%99%A0%3C/text%3E%3C/svg%3E") no-repeat right 6px bottom 5px/13px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext x='8' y='13' font-size='14' font-family='serif' text-anchor='middle' fill='%23B0283A'%3E%E2%99%A5%3C/text%3E%3C/svg%3E") no-repeat left 6px bottom 5px/13px,linear-gradient(180deg,#FFFBF2,#F7E9C8) !important;border:3px solid #E0B85A !important;box-shadow:inset 0 0 0 2px #FFFBF2,inset 0 0 0 4px #B0283A,0 0 0 2px #5E0E22,0 0 16px 2px rgba(255,214,120,.65),0 6px 0 #3A1220 !important;transform:translateY(-3px) rotate(-1.5deg);}
+body.gp-story #btn-start{font-size:1rem !important;}
+/* the mode groups = velvet table cloths: gold words on velvet, the act cards stay cream */
+body.gp-story .screen .ui-mgroup > *:not(.ui-mbtn):not(.ui-mgrid){color:#FFE6A0 !important;}
+body.gp-story .screen .ui-mgroup .ui-mbtn,body.gp-story .screen .ui-mgroup .ui-mbtn *{color:#2A2233 !important;}
+body.gp-story .screen .ui-mgroup .ui-mbtn.on{background:linear-gradient(180deg,#FFFBF2,#F7E9C8) !important;border:3px solid #E0B85A !important;box-shadow:inset 0 0 0 2px #FFFBF2,inset 0 0 0 4px #B0283A,0 0 14px 2px rgba(255,214,120,.7),0 5px 0 #2A0A14 !important;transform:translateY(-2px) rotate(-1.5deg);}
+/* 🧤 option chips = white satin glove cuffs with a stitched hem */
+body.gp-story .screen .opts .chip{background:linear-gradient(180deg,#FFFFFF,#ECE6F2) !important;border:2px solid #CFC6DA !important;border-radius:16px !important;box-shadow:inset 0 -5px 0 -2px #FFFFFF,inset 0 -6px 0 -2px rgba(42,34,51,.25),0 4px 0 #3A1220 !important;color:#2A2233 !important;}
+body.gp-story .screen .opts .chip.on,body.gp-story .screen .opts .chip.gf-picked{background:linear-gradient(180deg,#8E1A34,#5E0E22) !important;border-color:#E0B85A !important;color:#FFE6A0 !important;--ink:#7A1530;--card:#FFE6A0;}
+body.gp-story .screen .opts .chip.on *,body.gp-story .screen .opts .chip.gf-picked *{color:#FFE6A0 !important;}
+body.gp-story .screen .opts .pair-lab,body.gp-story .screen .opts .tk-note{color:#FFE9C2 !important;}
+body.gp-story .screen .section-head{color:#FFE6A0 !important;}
+body.gp-story .screen .lvl .goal{color:#B0283A !important;}
+body.gp-story .screen .lvl .sub,body.gp-story .screen .lvl .num,body.gp-story .screen .pick .sub{color:#6A5A70 !important;}
+body.gp-story .screen .lvl.hardcore{background:linear-gradient(160deg,#3A0A14,#0E0608) !important;}
+body.gp-story .screen .lvl.hardcore .sub,body.gp-story .screen .lvl.hardcore .num{color:#FFB3BC !important;}
+body.gp-story .screen .map .mult{background:#F1E2C4 !important;color:#5E0E22 !important;}
+body.gp-story .screen .title p{font-weight:800;}
+body.gp-story #btn-start{text-shadow:0 1px 0 #000;}
+body.gp-story .b3-start{background:linear-gradient(180deg,transparent,rgba(20,14,26,.85) 45%);}
+/* 🎨 gp-ui1 END */

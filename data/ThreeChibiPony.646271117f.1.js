@@ -1,0 +1,212 @@
+
+/* ================= 🐎 ThreeChibiPony (✂️ 3d-look3 split out of ThreeChibi.html at its size cap, 🧊 3DKit chat 2026-12-25; the ride code is 3d-hb; body, tack, reins, jump and swim are 3d-tg5) =================
+   ThreeChibi calls window.ThreeChibiPony(H) once per make(K) and hands the result out as CH.PONY · PCOATS · makeRide · mount · rideTick · rideFx · gaitOf · disposeRide · PSTEP.
+   Code.gs INCLUDE_ALSO_ brings it with every include('ThreeChibi'). */
+window.ThreeChibiPony = H => { const {T, LG, PTAU, PETDEFS, RIDE_GAITS, SS, grp, isHex, makePet, disposePet, ride, poseAvatar, dimStep} = H;
+/* ================= 🐎 3d-hb PONY — Tagout ④ ride body (🧊 3DKit chat, 2026-12-05 · 📖 "3DKit — 3d-hb horse pitch.md" §1, law M26) — on the SAME pet rig method
+   (joint list + blend list + build → live + ghost + ONE skinned mesh + ink). A friendly toy pony: big head + kind eyes, round barrel, chunky hooves, bouncy mane + tail.
+   CH.makeRide('pony', {coat: 'chestnut' | 'toy', team: '#hex', head: 'none' | 'plume' | 'flower'}) → R (add R.root to your world; R.root.rotation.y = heading)
+   CH.mount(R, A, {wide}) puts the kid on the saddle (A.root moves under R.seat, A.baseY = saddle, CH.ride on) · CH.mount(R, null) = off (A.root back to R.root.parent)
+   CH.rideTick(R, t, dt) EVERY frame = pony + rider on ONE clock (it calls poseAvatar(A, 'ride', t, dt) for the rider — don't call it again) · reins bit → hands (dropped on the neck while 🏹 draw / throw)
+   R.st = {gait: 'stand' | 'walk' | 'trot' | 'gallop' (CH.gaitOf(m/s) picks it), turn: -1…1 (leans in), aim: true = smooth back ×0.4 (auto while the rider plays draw / throw.*)}
+   CH.rideFx(R, 'jump', len) = the leap pose for len s (0.72): gather, front legs tuck, hind legs push, stretch, land. The game lifts R.root, the pony only poses (3d-tg5)
+   R.st.gait 'swim' = paddles, neck up, tail floats; put R.root.position.y at water − CH.PONY.swimY · the pony turns grey with its rider (CH.dim(A, …)) or alone CH.dim(R, on)
+   CH.rideFx(R, 'stop' | 'startle' | 'toss') = 3–5 beat moments (stop: hind legs tuck + skid · startle: ears back + side hop when the rider is tagged · toss: happy head toss on relight)
+   CH.PONY = numbers (built ×1.4: saddle 0.86 m · wide 0.2 · nose to tail ≈ 1.6 m · the kid's feet hang at the pony's sides) · CH.PCOATS · CH.disposeRide(R). Same gait table as CH.ride (RIDE_GAITS) → the seat bob and the hooves never drift. */
+const PONY = {S: 1.4, saddle: 0.86, wide: 0.2, bodyY: 0.44, stopLen: 0.7, startleLen: 0.8, tossLen: 0.75, jumpLen: 0.72, swimY: 0.7};
+const PCOATS = {chestnut: {name: '🐴 Chestnut', coat: '#C98B4E', mane: '#5A3A22', hoof: '#4A3426', muzzle: '#EBCBA8', mark: '#FFF6EA', kind: 'matte', mk: 'hair', hk: 'matte', trim: '#E8B923'},
+  toy: {name: '🎠 Painted wood', coat: '#FBF4E8', mane: '#E8B923', hoof: '#E8B923', muzzle: '#FBF4E8', mark: '#F7A8C8', kind: 'gloss', mk: 'metal', hk: 'metal', trim: '#E8B923'}};
+let PCUR = {coat: 'chestnut', team: '#2E86DE'};
+/* ================= 🐎 3d-tg5 the sculpted pony (🧊 3DKit second chat, 2026-12-23, for Taglight; the joints, sizes and calls of 3d-hb stay) =================
+   One skin from a soft shape field (barrel + shoulders + haunches + neck + head + legs grow into each other), painted corner by corner, with its own joint weights.
+   Tack is laid ON the skin: blanket, seat, flaps, girth, breast strap, bridle all ask the same field where the surface is. Everything in root space, not yet ×1.4. */
+const hypot = Math.hypot, clamp01 = x => Math.min(1, Math.max(0, x)), mixN = (a, b, t) => a + (b - a) * t;
+const elS = (x, y, z, cx, cy, cz, a, b, c) => { const k = hypot((x - cx) / a, (y - cy) / b, (z - cz) / c), g = hypot((x - cx) / a / a, (y - cy) / b / b, (z - cz) / c / c); return g < 1e-6 ? -Math.min(a, b, c) : k * (k - 1) / g; };
+const capS = (x, y, z, a, b, r0, r1) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], p = [x - a[0], y - a[1], z - a[2]], t = clamp01((p[0] * u[0] + p[1] * u[1] + p[2] * u[2]) / (u[0] * u[0] + u[1] * u[1] + u[2] * u[2])); return hypot(p[0] - u[0] * t, p[1] - u[1] * t, p[2] - u[2] * t) - mixN(r0, r1, t); };
+const suS = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; };
+const fBarrel = (x, y, z) => { const ax = Math.abs(x); let d = elS(x, y, z, 0, 0.447, 0, 0.141, 0.153, 0.27); d = suS(d, elS(x, y, z, 0, 0.45, 0.165, 0.13, 0.152, 0.135), 0.06); d = suS(d, elS(x, y, z, 0, 0.468, -0.19, 0.143, 0.152, 0.148), 0.06); d = suS(d, elS(ax, y, z, 0.078, 0.4, 0.195, 0.066, 0.115, 0.08), 0.06); return suS(d, elS(ax, y, z, 0.08, 0.41, -0.205, 0.075, 0.135, 0.1), 0.06); };
+const fNeck = (x, y, z) => { let d = capS(x * 1.12, y, z, [0, 0.5, 0.16], [0, 0.69, 0.262], 0.122, 0.08) / 1.06; return d; };
+const fHead = (x, y, z) => { const ax = Math.abs(x); let d = elS(x, y, z, 0, 0.732, 0.283, 0.108, 0.108, 0.112); d = suS(d, capS(x, y, z, [0, 0.705, 0.33], [0, 0.66, 0.425], 0.087, 0.06), 0.05); d = suS(d, elS(x, y, z, 0, 0.655, 0.437, 0.073, 0.056, 0.052), 0.03); return suS(d, elS(ax, y, z, 0.052, 0.69, 0.3, 0.056, 0.068, 0.068), 0.04); };
+const fLegs = (x, y, z) => { const ax = Math.abs(x); if(y > 0.46) return 1; let d;
+  if(z > 0){ d = capS(ax, y, z, [0.083, 0.37, 0.2], [0.085, 0.225, 0.202], 0.062, 0.043); d = suS(d, capS(ax, y, z, [0.085, 0.21, 0.206], [0.085, 0.09, 0.2], 0.041, 0.034), 0.02); }
+  else { d = capS(ax, y, z, [0.083, 0.37, -0.198], [0.085, 0.23, -0.214], 0.074, 0.045); d = suS(d, capS(ax, y, z, [0.085, 0.222, -0.218], [0.085, 0.09, -0.2], 0.041, 0.034), 0.02); }
+  return suS(d, elS(ax, y, z, 0.085, 0.082, z > 0 ? 0.202 : -0.198, 0.045, 0.034, 0.047), 0.02); };
+const fPony = (x, y, z) => { let d = suS(fBarrel(x, y, z), fLegs(x, y, z), 0.05); d = suS(d, fNeck(x, y, z), 0.09); return suS(d, fHead(x, y, z), 0.045); };
+const gradS = (f, x, y, z) => { const e = 0.004, a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
+const snapS = (f, p) => { const q = p.slice(); for(let i = 0; i < 14; i++){ const d = f(q[0], q[1], q[2]); if(Math.abs(d) < 4e-4) break; const n = gradS(f, q[0], q[1], q[2]); for(let k = 0; k < 3; k++) q[k] -= n[k] * d * 0.9; } return q; };
+/* joint weights by place: legs only near their own axis (the belly never follows a leg), the head by which shape is nearer */
+const ponyW = (x, y, z) => { const L = (z > 0 ? 'F' : 'B') + (x > 0 ? 'L' : 'R'), dz = Math.abs(z) - 0.2, near = 1 - SS(0.062, 0.115, hypot(Math.max(0, 0.085 - Math.abs(x)) * 0.9, dz)), g = near * (1 - SS(0.3, 0.42, y)), kn = 1 - SS(0.195, 0.25, y), ho = 1 - SS(0.062, 0.098, y), w = {};
+  if(g > 0.001 && y < 0.45){ w['leg' + L] = g * (1 - kn); w['knee' + L] = g * kn * (1 - ho); w['hoof' + L] = g * kn * ho; w.body = 1 - g; return w; }
+  const n = z > 0.02 ? SS(-0.075, 0.075, (y - 0.5) * 0.8 + (z - 0.2) * 0.6) * SS(0.115, 0.2, z + Math.max(0, y - 0.6) * 0.9) * SS(0.455, 0.56, y) : 0,   /* the withers under the saddle and the chest under the strap stay with the body */
+    h = n > 0.5 ? SS(-0.03, 0.03, fNeck(x, y, z) - fHead(x, y, z)) : 0; w.body = 1 - n; w.neck = n * (1 - h); w.head = n * h; return w; };
+const rgbS = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp01(t)), mul3 = (a, k) => a.map(v => Math.min(1, v * k));
+/* a small mesh builder: corners [p, n, c] + triangles → geometry relative to a joint; w = own weights */
+const Soft = () => ({P: [], N: [], C: [], I: [], v(p, n, c){ this.P.push(p[0], p[1], p[2]); this.N.push(n[0], n[1], n[2]); this.C.push(c[0], c[1], c[2]); return this.P.length / 3 - 1; }, q(a, b, c, d){ this.I.push(a, b, c, a, c, d); },
+  face(){ const {P, N, I} = this; for(let k = 0; k < I.length; k += 3){ const [a, b, c] = [I[k] * 3, I[k + 1] * 3, I[k + 2] * 3], u = [0, 1, 2].map(i => P[b + i] - P[a + i]), v = [0, 1, 2].map(i => P[c + i] - P[a + i]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if([0, 1, 2].reduce((s, i) => s + m[i] * (N[a + i] + N[b + i] + N[c + i]), 0) < 0){ const t = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = t; } } return this; },
+  smooth(){ const {P, N, I} = this, M = new Array(N.length).fill(0); for(let k = 0; k < I.length; k += 3){ const [a, b, c] = [I[k] * 3, I[k + 1] * 3, I[k + 2] * 3], u = [0, 1, 2].map(i => P[b + i] - P[a + i]), v = [0, 1, 2].map(i => P[c + i] - P[a + i]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for(const q of [a, b, c]) for(let i = 0; i < 3; i++) M[q + i] += m[i]; } for(let i = 0; i < M.length; i += 3){ const l = hypot(M[i], M[i + 1], M[i + 2]) || 1; for(let k = 0; k < 3; k++) N[i + k] = M[i + k] / l; } return this; },
+  geo(o, w){ const g = new T.BufferGeometry(), P = this.P.map((v, i) => v - o[i % 3]); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(this.N), 3)); g.setAttribute('col', new T.BufferAttribute(new Float32Array(this.C), 3)); g.setIndex(this.I.slice()); if(w) g.userData = {w}; return g; }});
+const J0 = {body: [0, 0.44, 0], neck: [0, 0.5, 0.2], head: [0, 0.7, 0.28], tail1: [0, 0.5, -0.32]};
+/* the skin: surface nets on a grid that is finer round the head and the legs' height */
+let SKIN = null;
+function skinNet(){ if(SKIN) return SKIN; const line = (a, b, st) => { const o = [a]; while(o[o.length - 1] < b) o.push(o[o.length - 1] + st(o[o.length - 1])); return o; }, half = line(0.0001, 0.2, () => 0.0325), X = [...half.slice(1).map(v => -v).reverse(), ...half], Y = line(0.035, 0.88, y => y < 0.3 ? 0.042 : y < 0.6 ? 0.044 : 0.0305), Z = line(-0.38, 0.52, z => z < 0.24 ? 0.038 : 0.03), nx = X.length, ny = Y.length, nz = Z.length, F = new Float32Array(nx * ny * nz), at = (i, j, k) => (k * ny + j) * nx + i;
+  for(let k = 0; k < nz; k++) for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++) F[at(i, j, k)] = fPony(X[i], Y[j], Z[k]);
+  const id = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], I = []; for(let k = 0; k < nz - 1; k++) for(let j = 0; j < ny - 1; j++) for(let i = 0; i < nx - 1; i++){ let m = 0, s = [0, 0, 0]; const V = []; for(let c = 0; c < 8; c++) V.push(F[at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]); for(let a = 0; a < 8; a++) for(const b of [1, 2, 4]){ if(a & b) continue; const u = V[a], v = V[a | b]; if((u < 0) === (v < 0)) continue; const t = u / (u - v), q = e => [mixN(X[i + (a & 1)], X[i + ((a | b) & 1)], e), mixN(Y[j + (a >> 1 & 1)], Y[j + ((a | b) >> 1 & 1)], e), mixN(Z[k + (a >> 2)], Z[k + ((a | b) >> 2)], e)], r = q(t); s = s.map((x, h) => x + r[h]); m++; } if(!m) continue; const p = snapS(fPony, s.map(x => x / m)); id[at(i, j, k)] = P.length; P.push(p); N.push(gradS(fPony, p[0], p[1], p[2])); }
+  const quad = (a, b, c, d, f) => { if([a, b, c, d].some(q => q < 0)) return; if(f){ const t = b; b = d; d = t; } const D = (p, q) => hypot(...[0, 1, 2].map(h => P[p][h] - P[q][h])); if(D(a, c) < D(b, d)) I.push(a, b, c, a, c, d); else I.push(b, c, d, b, d, a); };
+  for(let k = 1; k < nz - 1; k++) for(let j = 1; j < ny - 1; j++) for(let i = 1; i < nx - 1; i++){ const v = F[at(i, j, k)] < 0; if((F[at(i + 1, j, k)] < 0) !== v) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !v); if((F[at(i, j + 1, k)] < 0) !== v) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !v); if((F[at(i, j, k + 1)] < 0) !== v) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !v); }
+  return SKIN = {P, N, I}; }
+const PAINT = {};
+function skinGeo(coat){ const S = skinNet(), C = PCOATS[coat], toy = coat === 'toy', b = Soft(); let col = PAINT[coat]; if(!col){ const c0 = rgbS(C.coat), belly = mix3(c0, rgbS(C.muzzle), 0.55), dark = mix3(c0, rgbS(C.mane), 0.62), mz = rgbS(C.muzzle), wh = rgbS(C.mark), hi = mix3(c0, [1, 0.9, 0.7], 0.2);
+    col = PAINT[coat] = S.P.map((p, i) => { const [x, y, z] = p, ax = Math.abs(x), n = S.N[i]; let c = mix3(c0, hi, 0.7 * clamp01(n[1])); if(y > 0.26 && y < 0.5 && z < 0.34) c = mix3(c, belly, clamp01(-n[1] * 1.3 - 0.15));
+      if(!toy){ if(y < 0.32) c = mix3(c, dark, 0.85 * (1 - SS(0.15, 0.3, y))); if(y < 0.21 && (z > 0) !== (x > 0)) c = mix3(c, wh, 1 - SS(0.155, 0.185, y)); const D = Math.sin(x * 52 + 1) * Math.sin(y * 47) * Math.sin(z * 44 + 0.6); if(z < -0.08 && y > 0.42) c = mix3(c, wh, 0.34 * SS(0.25, 0.6, D)); }
+      else if(y < 0.2) c = mix3(c, rgbS('#C9E6FB'), 0.8 * (1 - SS(0.12, 0.2, y)));
+      if(z > 0.3 && y < 0.8){ const m = SS(0.365, 0.405, z + (0.68 - y) * 0.35); c = mix3(c, toy ? rgbS('#FFD9E4') : mz, m); if(!toy && ax < 0.034 && y > 0.68 && z > 0.36) c = mix3(c, wh, 1 - SS(0.018, 0.034, ax - 0.01 * SS(0.72, 0.8, y))); }
+      return c; }); if(!toy) S.P.forEach(([x, y, z], i) => { if(z > 0.345 && y > 0.7 && Math.abs(x) < 0.03) col[i] = mix3(col[i], wh, 0.95); }); }
+  b.P = S.P.flat(); b.N = S.N.flat(); b.C = col.flat(); b.I = S.I; return b.geo(J0.body, ponyW); }
+/* a lock of hair: a flat, pointed, bent tube · pts in root space · w(t) half width · side = where its flat face looks */
+function lockG(o, pts, side, w, th, c0, c1, own, n){ const b = Soft(), m = pts.length, g = n || 6, R0 = []; for(let i = 0; i < m; i++){ const t = i / (m - 1), a = pts[Math.max(0, i - 1)], e = pts[Math.min(m - 1, i + 1)], tn = [0, 1, 2].map(k => e[k] - a[k]), l = hypot(...tn) || 1; tn.forEach((v, k) => tn[k] = v / l); const d = side[0] * tn[0] + side[1] * tn[1] + side[2] * tn[2]; let f = side.map((v, k) => v - tn[k] * d); const fl = hypot(...f) || 1; f = f.map(v => v / fl); const s = [f[1] * tn[2] - f[2] * tn[1], f[2] * tn[0] - f[0] * tn[2], f[0] * tn[1] - f[1] * tn[0]], W = w(t), H = th * Math.pow(W / w(0.35), 0.7), row = [];
+    for(let j = 0; j < g; j++){ const q = j / g * PTAU, cs = Math.cos(q), sn = Math.sin(q), nn = [0, 1, 2].map(k => s[k] * cs * (PCUR.coat === 'toy' ? H : W * 0.95) + f[k] * sn * W), nl = hypot(...nn) || 1; row.push(b.v([0, 1, 2].map(k => pts[i][k] + s[k] * cs * W + f[k] * sn * H), nn.map(v => v / nl), mix3(c0, c1, 0.2 + 0.5 * t + 0.35 * sn + (PCUR.coat === 'toy' ? (j % 2 ? 0.1 : -0.1) : 0)))); } R0.push(row); }
+  for(let i = 0; i < m - 1; i++) for(let j = 0; j < g; j++) b.q(R0[i][j], R0[i][(j + 1) % g], R0[i + 1][(j + 1) % g], R0[i + 1][j]); for(const [r, sgn] of [[R0[0], 1], [R0[m - 1], -1]]) for(let j = 1; j < g - 1; j++) b.I.push(r[0], r[j], r[j + 1]); return b.face().geo(o, own); }
+/* a strap lying on the skin along a path */
+function strapG(o, f, path, w, h, c, own, closed){ const b = Soft(), Q = path.map(p => snapS(f, p)), m = Q.length, ce = mul3(c, 0.7), R0 = Q.map((p, i) => { const a = Q[closed ? (i + m - 1) % m : Math.max(0, i - 1)], e = Q[closed ? (i + 1) % m : Math.min(m - 1, i + 1)], n = gradS(f, ...p), t = [0, 1, 2].map(k => e[k] - a[k]), s = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], l = hypot(...s) || 1; return [[-1, -0.3], [-0.7, 1], [0.7, 1], [1, -0.3]].map(([u, v], k) => b.v([0, 1, 2].map(q => p[q] + s[q] / l * u * w + n[q] * v * h), k % 3 ? n : [0, 1, 2].map(q => (n[q] + s[q] / l * u * 1.4) / 1.72), k % 3 ? c : ce)); });
+  for(let i = 0; i < (closed ? m : m - 1); i++) for(let k = 0; k < 3; k++) b.q(R0[i][k], R0[i][k + 1], R0[(i + 1) % m][k + 1], R0[(i + 1) % m][k]); return b.face().geo(o, own); }
+/* a cloth or leather sheet laid over the back: zs along, as = angle from straight up · off(z, a, u, v) above the skin · its rim turns down to the skin */
+const fSide = (x, y, z) => suS(suS(fBarrel(x, y, z), fLegs(x, y, z), 0.05), y > 0.56 ? 1 : fNeck(x, y, z), 0.09);
+function sheetG(zs, as, off, col, o){ const b = Soft(), m = zs.length, n = as.length, pt = (z, a, h) => { const dx = Math.sin(a), dy = Math.cos(a); let r = 0.26; for(let i = 0; i < 24; i++) r -= fSide(dx * r, 0.44 + dy * r, z) * 0.9; return [dx * (r + h), 0.44 + dy * (r + h), z]; }, G2 = []; for(let i = -1; i <= m; i++){ const row = []; for(let j = -1; j <= n; j++){ const ii = Math.min(m - 1, Math.max(0, i)), jj = Math.min(n - 1, Math.max(0, j)), rim = ii !== i || jj !== j, z = typeof zs[ii] === 'function' ? zs[ii](as[jj]) : zs[ii]; row.push(b.v(pt(z, as[jj], rim ? -0.006 : off(z, as[jj])), [0, 1, 0], rim ? mul3(col(ii, jj, m, n), 0.75) : col(ii, jj, m, n))); } G2.push(row); }
+  for(let i = 0; i < m + 1; i++) for(let j = 0; j < n + 1; j++) b.q(G2[i][j], G2[i + 1][j], G2[i + 1][j + 1], G2[i][j + 1]); if(as[0] > as[n - 1]) for(let i = 0; i < b.I.length; i += 3){ const t = b.I[i + 1]; b.I[i + 1] = b.I[i + 2]; b.I[i + 2] = t; } return b.smooth().geo(o || J0.body, ponyW); }
+const lin = (a, b, n) => Array.from({length: n}, (_, i) => a + (b - a) * i / (n - 1)), tailW = (x, y, z) => { const a = SS(-0.03, 0.03, -(z + 0.325)), b2 = 1 - SS(0.36, 0.44, y), c = 1 - SS(0.25, 0.35, y); return {body: 1 - a, tail1: a * (1 - b2), tail2: a * b2 * (1 - c), tail3: a * b2 * c}; };
+const PLEGS = [['FL', 1, 1], ['FR', -1, 1], ['BL', 1, -1], ['BR', -1, -1]];   /* L = +x (the pony faces +z, like the avatar) */
+const NECK_D = [0, 0.928, 0.371], NECK_B = [0, 0.371, -0.928];
+PETDEFS.pony = {name: '🐎 Pony',
+  joints: [['body', null, [0, PONY.bodyY, 0]], ['neck', 'body', [0, 0.06, 0.2]], ['head', 'neck', [0, 0.2, 0.08]], ['earL', 'head', [0.055, 0.1, -0.025]], ['earR', 'head', [-0.055, 0.1, -0.025]],
+    ['tail1', 'body', [0, 0.06, -0.32]], ['tail2', 'tail1', [0, -0.1, -0.03]], ['tail3', 'tail2', [0, -0.1, 0]],
+    ...PLEGS.flatMap(([n, x, z]) => [['leg' + n, 'body', [x * 0.085, -0.07, z * 0.2]], ['knee' + n, 'leg' + n, [0, -0.15, 0]], ['hoof' + n, 'knee' + n, [0, -0.14, 0]]])],
+  blend: [['neck', 'body', NECK_D, 0.07], ['head', 'neck', NECK_D, 0.05], ['tail1', 'body', [0, 0.3, -0.95], 0.03], ['tail2', 'tail1', [0, -1, 0], 0.03], ['tail3', 'tail2', [0, -1, 0], 0.03],
+    ...PLEGS.map(([n]) => ['leg' + n, 'body', [0, -1, 0], 0.03]), ...PLEGS.map(([n]) => ['knee' + n, 'leg' + n, [0, -1, 0], 0.035]), ...PLEGS.map(([n]) => ['hoof' + n, 'knee' + n, [0, -1, 0], 0.02])],
+  build(G, add){ const J = G.J, coat = PCOATS[PCUR.coat] ? PCUR.coat : 'chestnut', C = PCOATS[coat], toy = coat === 'toy', k = C.kind, h0 = rgbS(C.mane), h1 = mix3(h0, toy ? rgbS('#FFE9A0') : rgbS('#C9824A'), 0.45);
+    add(J.body, skinGeo(coat), C.coat, null, null, null, k);
+    /* face: big kind eyes set into the skin, a brow light, nostrils, smile */
+    add(J.head, strapG(J0.head, fHead, lin(-1, 1, 7).map(u => [u * 0.036, 0.626 + 0.013 * u * u, 0.52]), 0.0036, 0.0025, rgbS('#6A3530')), '#6A3530');
+    for(const s of [1, -1]){ const E = snapS(fHead, [s * 0.09, 0.735, 0.36]), n = gradS(fHead, ...E), at = (u, v, d) => [E[0] - J0.head[0] + n[0] * d + n[2] * u, E[1] - J0.head[1] + v, E[2] - J0.head[2] + n[2] * d - n[0] * u], ry = Math.atan2(n[0], n[2]);
+      add(J.head, LG.Sphere(0.034, 9, 6), '#FFFDF8', at(0, 0, -0.012), [0, ry, 0], [0.98, 1.22, 0.62]);
+      add(J.head, LG.Sphere(0.031, 9, 6), '#2A2233', at(-s * 0.002, -0.002, -0.006), [0, ry, 0], [0.92, 1.2, 0.62], 'gloss');
+      add(J.head, LG.Sphere(0.0095, 6, 4), '#FFFFFF', at(0.008, 0.014, 0.009), [0, ry, 0], [1, 1, 0.4]); add(J.head, LG.Sphere(0.005, 5, 3), '#FFFFFF', at(-0.008, -0.013, 0.0105), [0, ry, 0], [1, 1, 0.4]);
+      const Q = snapS(fHead, [s * 0.036, 0.668, 0.5]); add(J.head, LG.Sphere(0.0095, 6, 4), '#5A3530', [Q[0], Q[1] - 0.7, Q[2] - 0.28], [0, s * 0.4, 0], [1, 1.35, 0.5]);
+      const B = snapS(fHead, [s * 0.12, 0.683, 0.36]); add(J.head, LG.Sphere(0.02, 7, 4), '#FF9DB0', [B[0], B[1] - 0.7, B[2] - 0.28], [0, s * 1.2, 0], [1, 0.62, 0.25]);
+      const e = J[s > 0 ? 'earL' : 'earR'], ear = (w, l, z) => [[0, -0.02, z], [s * 0.004, l * 0.35, z], [s * 0.006, l * 0.72, z - 0.004], [0, l, z - 0.014]];
+      add(e, lockG([0, 0, 0], ear(0, 0.105, 0), [0, 0, 1], t => 0.036 * Math.pow(Math.sin(Math.PI * (0.22 + 0.76 * t)), 0.8), 0.014, rgbS(C.coat), mul3(rgbS(C.coat), 0.86), null, 7), C.coat, null, [0.1, s * 0.25, -s * 0.18], null, k);
+      add(e, lockG([0, 0, 0], ear(0, 0.08, 0.0125), [0, 0, 1], t => 0.022 * Math.pow(Math.sin(Math.PI * (0.2 + 0.78 * t)), 0.8), 0.005, rgbS('#F3A9BC'), rgbS('#FFD3DA'), null, 5), '#F3A9BC', null, [0.1, s * 0.25, -s * 0.18]); }
+    /* mane: eight locks from the poll to the withers, they fall to the right, a few to the left */
+    const crest = u => { const p = [0, mixN(0.8, 0.585, u), mixN(0.205, 0.065, Math.pow(u, 0.85))], q = snapS(fPony, p); return [0, q[1], q[2]]; };
+    for(let i = 0; i < 8; i++){ const u = i / 7, sd = i % 4 === 2 ? 1 : -1, c = crest(u), L = mixN(0.15, 0.11, u) * (sd > 0 ? 0.75 : 1), out = d => { const q = snapS(fPony, [sd * 0.16, c[1] - d, c[2] + 0.035 + d * 0.32]); const n = gradS(fPony, ...q); return q.map((v, j) => v + n[j] * 0.012); }, P0 = [[-sd * 0.02, c[1] - 0.012, c[2] - 0.004], [sd * 0.01, c[1] + 0.022, c[2] + 0.002], out(L * 0.3), out(L * 0.68), out(L)]; add(J.neck, lockG(J0.neck, P0, [sd * 0.75, 0.6, -0.2], t => 0.034 * Math.pow(Math.sin(Math.PI * (0.2 + 0.79 * t)), 0.7), 0.019, h0, h1, null, 6), C.mane, null, null, null, C.mk); }
+    for(let i = -1; i <= 1; i++){ const y0 = 0.835 - Math.abs(i) * 0.006, F = (x, y) => { const q = snapS(fHead, [x, y, 0.44]); return [q[0], q[1], q[2] + 0.01]; }; add(J.head, lockG(J0.head, [[i * 0.02, y0, 0.235], [i * 0.03, y0 + 0.018, 0.29], F(i * 0.032 + 0.008, 0.81), F(i * 0.04 + 0.016, 0.765 + Math.abs(i) * 0.014)], [0, 0.6, 0.8], t => 0.027 * Math.pow(Math.sin(Math.PI * (0.2 + 0.79 * t)), 0.7), 0.012, h0, h1, null, 5), C.mane, null, null, null, C.mk); }
+    /* tail: a long full fall, a core and three locks, almost to the hocks */
+    for(const [x, z, w, y1, dx] of [[0, 0, 0.056, 0.13, 0], [0.026, 0.012, 0.04, 0.17, 0.02], [-0.026, 0.012, 0.04, 0.155, -0.02], [0.0, -0.024, 0.042, 0.2, 0.02]]) add(J.tail1, lockG(J0.tail1, [[x * 0.3, 0.535, -0.29], [x * 0.6, 0.55, -0.335 + z * 0.4], [x, 0.49, -0.385 + z], [x + dx * 0.4, 0.38, -0.395 + z], [x + dx * 0.8, 0.27, -0.385 + z], [x + dx, y1 + 0.02, -0.4 + z * 1.4], [x + dx * 0.6, y1 - 0.03, -0.43 + z * 1.4]], [0, 0.1, -1], t => w * Math.pow(Math.sin(Math.PI * (0.13 + 0.86 * t)), 0.95), w * 0.82, h0, h1, tailW, 7), C.mane, null, null, null, C.mk);
+    for(const [n] of PLEGS) add(J['hoof' + n], new T.CylinderGeometry(0.041, 0.056, 0.062, 11, 1), C.hoof, [0, -0.045, 0.006], null, null, C.hk);
+    if(toy) for(let i = 0; i < 12; i++){ const s = i % 2 ? 1 : -1, z = [-0.27, -0.16, -0.22, 0.16, 0.22, -0.3][i >> 1], y = [0.5, 0.53, 0.4, 0.5, 0.42, 0.42][i >> 1], q = snapS(fPony, [s * 0.2, y, z]), n = gradS(fPony, ...q); add(J.body, LG.Sphere(1, 7, 4), ['#F7A8C8', '#C9A7F5', '#FFD23F'][(i >> 1) % 3], [q[0], q[1] - 0.44, q[2]], [0, Math.atan2(n[0], n[2]), 0], [0.027, 0.027, 0.006]); } },
+  slots: {
+    body: {saddle: {name: '🪑 Team saddle', build(G, add){ const b = G.J.body, h = G.J.head, C = PCOATS[PCUR.coat] || PCOATS.chestnut, tm = rgbS(PCUR.team), tr = rgbS(C.trim), le = rgbS('#93492A'), ld = rgbS('#743A22'), lh = rgbS('#C98A55'), cr = rgbS('#FFF3DC'), br = PCUR.coat === 'toy' ? tr : mix3(tm, ld, 0.12), bk = PCUR.coat === 'toy' ? 'metal' : 'matte';
+        /* team blanket with a light border, then the leather: seat with pommel and cantle, two flaps */
+        add(b, sheetG([-0.155, -0.141, -0.139, -0.045, 0.035, 0.099, 0.101, 0.115], [-1.82, -1.73, -1.715, ...lin(-1.2, 1.2, 6), 1.715, 1.73, 1.82], () => 0.007, (i, j, m, n) => i < 2 || j < 2 || i > m - 3 || j > n - 3 ? tr : tm), PCUR.team);
+        add(b, sheetG(lin(-0.128, 0.108, 8), lin(-0.8, 0.8, 7), (z, a) => 0.0145 + Math.cos(a) * (0.03 * SS(0.055, 0.105, z) + 0.036 * (1 - SS(-0.122, -0.07, z))), (i, j, m, n) => i === 0 || i === m - 1 || j === 0 || j === n - 1 ? lh : i < 2 || i > m - 3 ? ld : le), '#8A5430', null, null, null, 'gloss');
+        for(const s of [1, -1]) add(b, sheetG([a => -0.052 + 0.014 * (Math.abs(a) - 0.7), 0.0, 0.04, a => 0.082 - 0.02 * (Math.abs(a) - 0.7)], lin(s * 0.72, s * 1.72, 5), () => 0.0125, (i, j, m, n) => j === n - 1 ? lh : ld), '#5E3620', null, null, null, 'gloss');
+        /* girth, breast strap */
+        add(b, strapG(J0.body, fBarrel, lin(1.72, PTAU - 1.72, 9).map(a => [Math.sin(a) * 0.2, 0.44 + Math.cos(a) * 0.2, 0.03]), 0.017, 0.006, ld, ponyW), '#5E3620'); add(b, strapG(J0.body, fPony, lin(-1.5, 1.5, 11).map(a => [Math.sin(a) * 0.2, 0.43 - 0.012 * Math.cos(a), 0.12 + Math.cos(a) * 0.26]), 0.0125, 0.006, br, ponyW), PCUR.team, null, null, null, bk);
+        const cb = snapS(fPony, [0, 0.42, 0.42]); add(b, LG.Sphere(0.019, 8, 5), C.trim, [0, cb[1] - 0.44, cb[2]], null, [1, 1, 0.45], 'metal');
+        /* a rolled camp blanket behind the seat, tied twice */
+        const ry = 0.193, rz = -0.186, tube = (x0, x1, r, n, c, end) => { const q = Soft(), g = 10, R0 = lin(x0, x1, n).map(x => Array.from({length: g}, (_, j) => { const a = j / g * PTAU; return q.v([x, ry + Math.sin(a) * r, rz + Math.cos(a) * r], [0, Math.sin(a), Math.cos(a)], c); })); for(let i = 0; i < n - 1; i++) for(let j = 0; j < g; j++) q.q(R0[i][j], R0[i][(j + 1) % g], R0[i + 1][(j + 1) % g], R0[i + 1][j]); if(end) for(const x of [x0, x1]){ const s = Math.sign(x), ct = q.v([x, ry, rz], [s, 0, 0], tm), E = Array.from({length: g + 1}, (_, j) => { const a = j / g * PTAU; return q.v([x, ry + Math.sin(a) * r, rz + Math.cos(a) * r], [s, 0, 0], j % 2 ? cr : tm); }); for(let j = 0; j < g; j++) q.I.push(ct, E[j], E[j + 1]); } return q.face().geo([0, 0, 0], ponyW); };
+        add(b, tube(-0.105, 0.105, 0.031, 2, cr, 1), '#FFF3DC'); for(const s of [1, -1]) add(b, tube(s * 0.058 - 0.009, s * 0.058 + 0.009, 0.0345, 2, ld), '#5E3620');
+        /* bridle: noseband, headpiece behind the eyes, browband, cheek straps, bit rings */
+        const loop = (c, u, f0, f1, n) => lin(f0, f1, n).map(a => [Math.cos(a) * 0.15, c[1] + Math.sin(a) * u[1] * 0.15, c[2] + Math.sin(a) * u[2] * 0.15]);
+        add(h, strapG(J0.head, fHead, loop([0, 0.673, 0.392], [0, 0.86, 0.5], 0, PTAU * 13 / 14, 14), 0.0095, 0.005, br, null, 1), PCUR.team, null, null, null, bk); add(h, strapG(J0.head, fHead, loop([0, 0.715, 0.262], [0, 1, 0.02], -0.65, Math.PI + 0.65, 13), 0.0095, 0.005, br), PCUR.team, null, null, null, bk);
+        for(const s of [1, -1]){ add(h, strapG(J0.head, fHead, lin(0, 1, 4).map(t => [s * 0.13, mixN(0.655, 0.668, t), mixN(0.398, 0.262, t)]), 0.008, 0.005, br), PCUR.team, null, null, null, bk); add(h, LG.Torus(0.0145, 0.0045, 3, 9), C.trim, [s * 0.076, -0.055, 0.118], [0, Math.PI / 2 - s * 0.25, 0], null, 'metal'); } }},
+      none: {name: '🚫 Bare', build(){}}},
+    head: {none: {name: '🚫 None'},
+      plume: {name: '🪶 Plume', build(g, add){ const f = grp(g, [0, 0.13, -0.06]); f.rotation.set(-1.05, 0, 0);   /* a carousel plume that sweeps BACK (never reads as a horn) */
+        add(f, LG.Cylinder(0.02, 0.026, 0.03, 10), '#E8B923', null, null, null, 'metal');
+        for(let i = -2; i <= 2; i++) add(f, LG.Sphere(1, 12, 8), i % 2 ? '#FFFFFF' : PCUR.team, [i * 0.022, 0.06, -Math.abs(i) * 0.012], [0, 0, -i * 0.38], [0.026, 0.065, 0.018], 'gloss'); }},
+      flower: {name: '🌸 Flower', build(g, add){ const f = grp(g, [0.06, 0.12, 0.02]); f.rotation.set(0.3, 0, -0.5);
+        for(let i = 0; i < 5; i++){ const a = i / 5 * PTAU; add(f, new T.SphereGeometry(1, 10, 8), '#FF9DC2', [Math.cos(a) * 0.028, 0, Math.sin(a) * 0.028], null, [0.026, 0.011, 0.026], 'gloss'); }
+        add(f, new T.SphereGeometry(0.017, 10, 8), '#FFD23F'); }}}}};
+/* the footfall table (📖 §1): stance centre per leg (fraction of the gait cycle, same clock as RIDE_GAITS) · A = leg swing rad · K = knee fold on the lift.
+   trot = diagonal pairs at the seat's LOW points (cycle 0 and ½) · gallop = BR · BL · FR · FL then the float at ¼ (= the seat's high point) · walk = 4 beats */
+const PSTEP = {walk: {c: {BL: 0, FL: 0.25, BR: 0.5, FR: 0.75}, A: 0.3, K: 0.75, neck: 0.06, rock: 0, sway: 0.035},
+  trot: {c: {FL: 0, BR: 0, FR: 0.5, BL: 0.5}, A: 0.42, K: 1.15, neck: 0.035, rock: 0.02, sway: 0},
+  swim: {c: {FL: 0, BR: 0.12, FR: 0.5, BL: 0.62}, A: 0.55, K: 1.35, neck: 0.03, rock: 0.03, sway: 0.03},
+  gallop: {c: {BR: 0.52, BL: 0.62, FR: 0.78, FL: 0.88}, A: 0.6, K: 1.45, neck: 0.15, rock: 0.07, sway: 0}};
+RIDE_GAITS.swim = [1.15, 0.022, 0.04];
+const gaitOf = v => v < 0.15 ? 'stand' : v < 2.5 ? 'walk' : v < 5 ? 'trot' : 'gallop';
+const _ra = new T.Vector3(), _rb = new T.Vector3();
+let REIN_M = null; const REIN_N = 9, _rg = new T.Vector3(), _rp = new T.Vector3();
+/* one rein: a bent strap from the bit, past the side of the neck, to the hand. a, g, b in root space; it hangs a little, never through the neck, also when the hand crosses over */
+function reinCurve(m, a, g, b, taut){ const P = m.geometry.attributes.position.array, L = Math.hypot(b.x - g.x, b.y - g.y, b.z - g.z), sag = taut ? 0 : Math.max(0, 0.05 - L * 0.08), r = 0.0062, Q = []; for(let i = 0; i <= REIN_N; i++){ const t = i / REIN_N, u = 1 - t, k = 0.42, c1 = [mixN(a.x, g.x, 0.75), mixN(a.y, g.y, 0.55) - 0.02, mixN(a.z, g.z, 0.6)], c2 = [mixN(g.x, b.x, k * 0.3), mixN(g.y, b.y, k) - sag, mixN(g.z, b.z, k * 0.5)]; Q.push([a.x, a.y, a.z].map((v, h) => u * u * u * v + 3 * u * u * t * c1[h] + 3 * u * t * t * c2[h] + t * t * t * [b.x, b.y, b.z][h])); }
+  for(let i = 0; i <= REIN_N; i++){ const p = Q[i], d = [0, 1, 2].map(h => Q[Math.min(REIN_N, i + 1)][h] - Q[Math.max(0, i - 1)][h]), l = Math.hypot(d[0], d[2]) || 1, s = [d[2] / l, 0, -d[0] / l]; for(let j = 0; j < 3; j++){ const q = j / 3 * PTAU + 0.5, c = Math.cos(q) * r * 0.55, h = Math.sin(q) * r * 1.3, o = (i * 3 + j) * 3; P[o] = p[0] + s[0] * c; P[o + 1] = p[1] + h; P[o + 2] = p[2] + s[2] * c; } } m.geometry.attributes.position.needsUpdate = true; m.position.set(0, 0, 0); m.scale.set(1, 1, 1); }
+function makeRide(kind, opt){ opt = opt || {}; if(kind !== 'pony') return null;
+  PCUR = {coat: PCOATS[opt.coat] ? opt.coat : 'chestnut', team: isHex(opt.team) ? opt.team : '#2E86DE'};
+  const P = makePet('pony', {body: opt.saddle === false ? 'none' : 'saddle', head: opt.head || 'none'}), R = P;
+  R.coat = PCUR.coat; R.team = PCUR.team; R.st = {gait: 'stand', turn: 0, aim: false}; R.fx = null; R.rider = null; R.t = 0;
+  P.root.scale.setScalar(PONY.S); R.seat = grp(P.J.body, [0, -PONY.bodyY, 0]); R.seat.scale.setScalar(1 / PONY.S); R.seat.name = 'seat';   /* the rider stays kid-size */
+  R.bits = [1, -1].map(s => grp(P.J.head, [s * 0.08, -0.066, 0.116])); R.slack = grp(P.J.neck, [0, 0.13, -0.02]); R.guide = [1, -1].map(s => grp(P.J.neck, [s * 0.108, 0.105, 0.03]));
+  R.root.userData.ride = R; R.root.userData.head = 0.95; return R; }
+function mount(R, A, opt){ opt = opt || {};
+  if(R.rider && R.rider !== A){ const B = R.rider; ride(B, false); B.baseY = 0; if(R.root.parent) R.root.parent.attach(B.root); R.reins && R.reins.forEach(m => m.visible = false); R.rider = null; }
+  if(!A) return null; R.rider = A; R.seat.add(A.root); A.root.position.set(0, 0, 0); A.root.rotation.set(0, 0, 0); A.baseY = PONY.saddle; A.gY = undefined;
+  ride(A, {wide: opt.wide || PONY.wide, gait: R.st.gait === 'stand' ? 'stand' : R.st.gait});
+  if(!R.reins){ REIN_M = REIN_M || new T.MeshBasicMaterial({color: '#4A2F1E'}); R.reins = [0, 1].map(() => { const g = new T.BufferGeometry(), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array((REIN_N + 1) * 9), 3)); for(let i = 0; i < REIN_N; i++) for(let j = 0; j < 3; j++){ const a = i * 3 + j, b = i * 3 + (j + 1) % 3; I.push(a, b, a + 3, b, b + 3, a + 3); } g.setIndex(I); const m = new T.Mesh(g, REIN_M); m.frustumCulled = false; R.root.add(m); return m; }); }
+  R.reins.forEach(m => m.visible = true); return R; }
+/* bend both reins: bit → side of the neck → the rider's hands, or (drop) lying on the neck. rideTick calls it; a game that poses the rider by itself calls CH.reinsTick(R, A, drop) after its pose */
+function reinsTick(R, A, drop){ if(!R.reins) return; for(let i = 0; i < 2; i++){ R.bits[i].getWorldPosition(_ra); R.guide[i].getWorldPosition(_rg); if(drop || !A) R.slack.getWorldPosition(_rb); else A.J[i ? 'handR' : 'handL'].getWorldPosition(_rb); R.root.worldToLocal(_ra); R.root.worldToLocal(_rb); R.root.worldToLocal(_rg); reinCurve(R.reins[i], _ra, _rg, _rb, drop || !A); } }
+function rideFx(R, k, len){ R.fx = {k, t: 0, len: len || PONY[k + 'Len'] || 0.7}; }
+function disposeRide(R){ if(R.rider) mount(R, null); if(R.reins) R.reins.forEach(m => m.parent && m.parent.remove(m)); disposePet(R); }
+function rideTick(R, t, dt){ const P = R, st = R.st, A = R.rider, sn = Math.sin, cs = Math.cos, o = {};
+  P.names.forEach(n => o[n] = [0, 0, 0]);
+  const F = R.fx; let fu = 0, fe = 0; if(F){ F.t += dt; fu = F.t / F.len; fe = SS(0, 0.22, fu) * (1 - SS(0.6, 1, fu)); if(fu >= 1) R.fx = null; }
+  const stopping = F && F.k === 'stop', gait = stopping && fu > 0.15 ? 'stand' : st.gait, Gt = RIDE_GAITS[gait] || RIDE_GAITS.stand, S = PSTEP[gait];
+  const aimAct = A && A.once && (A.once.p === 'draw' || /^throw/.test(A.once.p || '')), sp = (st.aim || aimAct) ? 0.4 : 1, ph = t * Gt[0] * PTAU;
+  if(A && A.ride){ A.ride.gait = gait; A.ride.speed = sp; }
+  const bob = gait === 'trot' ? Math.abs(sn(ph)) : 0.5 + 0.5 * sn(ph), late = sn(ph - 0.9);
+  if(S){ for(const n of ['FL', 'FR', 'BL', 'BR']){ const q = ph - S.c[n] * PTAU, sw = sn(q), lift = Math.max(0, -cs(q)), fr = n[0] === 'F';
+      o['leg' + n][0] = S.A * sw * (gait === 'gallop' && !fr ? 1.1 : 1) - (fr ? 0 : lift * 0.25); o['knee' + n][0] = S.K * lift * (fr ? 1 : 0.75); o['hoof' + n][0] = lift * (fr ? 0.7 : 0.4) - Math.max(0, sw) * 0.25; }
+    o.neck[0] = (gait === 'walk' ? sn(ph * 2) : gait === 'trot' ? sn(ph * 2) : sn(ph - 0.3)) * S.neck; o.head[0] = -o.neck[0] * 0.65;
+    o.body[0] = -S.rock * sp * late; o.body[2] = S.sway * sn(ph);
+    o.earL[0] = o.earR[0] = -0.15;   /* ears forward when going */
+    const gal = gait === 'gallop' ? 1 : gait === 'trot' ? 0.45 : 0.15;
+    o.tail1[0] = -0.5 - gal * 0.7; o.tail2[0] = -0.25 * gal + sn(ph - 0.8) * 0.12 * sp; o.tail3[0] = -0.15 * gal + sn(ph - 1.6) * 0.16 * sp; o.tail2[2] = sn(ph * 0.5) * 0.12; }
+  else {   /* 🧍 idle: 3 legs + a resting hind hoof · ear flick · head dip + snort · tail swish */
+    const u = (t % 4.2) / 4.2, dip = SS(0.58, 0.68, u) - SS(0.78, 0.95, u), fl = SS(0.25, 0.3, u) - SS(0.32, 0.4, u);
+    o.legBR[0] = -0.1; o.kneeBR[0] = 0.45; o.hoofBR[0] = 0.5; o.body[2] = -0.025; o.body[0] = sn(t * 1.6) * 0.008;
+    o.neck[0] = 0.28 * dip + sn(t * 1.1) * 0.02; o.head[0] = 0.12 * dip - 0.04; o.head[1] = sn(t * 0.45) * 0.12;
+    o.earL[0] = -0.1 + fl * 0.7; o.earR[0] = -0.1; o.earR[2] = sn(t * 0.8) * 0.1;
+    o.tail1[0] = -0.06; o.tail2[2] = sn(t * 2.4) * 0.3; o.tail3[2] = sn(t * 2.4 - 0.8) * 0.4; }
+  if(st.turn){ const tr = Math.max(-1, Math.min(1, st.turn)), lean = gait === 'gallop' ? 0.16 : gait === 'trot' ? 0.11 : 0.06;
+    o.body[2] += -tr * lean; o.neck[1] = tr * 0.28; o.head[1] += tr * 0.22; o.tail2[1] = -tr * 0.3;
+    for(const n of ['FL', 'FR', 'BL', 'BR']) o['leg' + n][2] = (n[1] === 'L' ? 1 : -1) * tr * -0.07; }
+  if(gait === 'swim'){ o.neck[0] += -0.15; o.head[0] += -0.02; o.body[0] += -0.1; o.earL[0] = o.earR[0] = 0.1; o.tail1[0] = -0.95; o.tail2[0] = -0.3 + sn(ph - 0.8) * 0.1; o.tail3[0] = 0.15; o.tail2[2] = sn(ph * 0.5) * 0.35; o.tail3[2] = sn(ph * 0.5 - 0.8) * 0.35; for(const n of ['FL', 'FR', 'BL', 'BR']) o['leg' + n][0] -= n[0] === 'F' ? 0.35 : -0.15; }
+  let hop = 0, lean = 0;
+  if(F && F.k === 'jump'){ const kf = (...v) => { const x = clamp01(fu) * (v.length - 1), i = Math.min(v.length - 2, Math.floor(x)), t2 = x - i, q = t2 * t2 * (3 - 2 * t2); return mixN(v[i], v[i + 1], q); }, on = Math.min(1, fu * 12) * (1 - SS(0.94, 1, fu)), set = (a, i, v) => { a[i] = mixN(a[i], v, on); };
+    /*                         gather  push   rise   top    reach  land */
+    lean = kf(0.06, -0.3, -0.26, 0.0, 0.2, 0.02) * on; set(o.body, 0, lean); set(o.neck, 0, kf(0.2, -0.22, 0.02, 0.28, 0.12, -0.12)); set(o.head, 0, kf(-0.05, 0.1, 0.05, -0.1, -0.05, 0.08));
+    for(const [n, d] of [['FL', 0.12], ['FR', -0.12]]){ set(o['leg' + n], 0, kf(0.25, -0.55, -1.15, -1.0, -0.85, -0.2) + d); set(o['knee' + n], 0, kf(0.3, 0.9, 1.75, 1.45, 0.25, 0.1)); set(o['hoof' + n], 0, kf(0, 0.5, 0.8, 0.6, 0, 0)); }
+    for(const [n, d] of [['BL', 0.1], ['BR', -0.1]]){ set(o['leg' + n], 0, kf(-0.5, 0.35, 0.75, 0.6, 0.05, -0.55) + d); set(o['knee' + n], 0, kf(0.7, 0.05, 0.35, 0.9, 1.1, 0.5)); set(o['hoof' + n], 0, kf(-0.1, 0.35, 0.6, 0.6, 0.4, 0)); }
+    set(o.earL, 0, -0.25); set(o.earR, 0, -0.25); set(o.tail1, 0, kf(-0.5, -0.7, -1.0, -1.35, -1.5, -0.7)); set(o.tail2, 0, kf(0, 0.1, -0.1, -0.3, -0.35, 0)); }
+  R.seat.rotation.x += (-lean * 0.6 - R.seat.rotation.x) * (1 - Math.exp(-dt * 20));
+  if(F && F.k === 'stop'){ o.legBL[0] = o.legBR[0] = -0.5 * fe; o.kneeBL[0] = o.kneeBR[0] = 0.55 * fe; o.legFL[0] = o.legFR[0] += -0.32 * fe; o.kneeFL[0] *= 1 - fe; o.kneeFR[0] *= 1 - fe;
+    o.body[0] += -0.13 * fe; o.neck[0] += -0.3 * fe; o.head[0] += 0.12 * fe; o.tail1[0] += -0.3 * fe; }
+  if(F && F.k === 'startle'){ o.earL[0] = o.earR[0] = 0.85 * fe; o.neck[0] += -0.3 * fe; o.head[0] += -0.1 * fe; o.body[1] = sn(fu * Math.PI * 3) * 0.16 * fe;
+    o.legFL[2] = 0.12 * fe; o.legFR[2] = -0.12 * fe; hop = Math.max(0, sn(Math.min(1, fu * 2.2) * Math.PI)) * 0.035; o.tail1[0] += -0.6 * fe; }
+  if(F && F.k === 'toss'){ const up = SS(0, 0.3, fu) - SS(0.3, 0.55, fu), dn = SS(0.35, 0.55, fu) - SS(0.65, 1, fu);
+    o.neck[0] += -0.5 * up + 0.22 * dn; o.head[0] += -0.25 * up + 0.1 * dn; o.earL[0] = o.earR[0] = -0.35 * up; o.tail2[2] += sn(fu * 18) * 0.5 * (1 - fu); o.tail1[0] += -0.4 * up; }
+  for(const n of ['tail1', 'tail2', 'tail3']) o[n][0] = -o[n][0];   /* 3d-tg5: the numbers above say 'up' as minus; the long tail streams BACK (the old beads swung under the belly) */
+  const k = 1 - Math.exp(-dt * (F && F.k === 'jump' ? 34 : 20));
+  P.names.forEach(n => { const r = P.J[n].rotation, g = o[n]; r.x += (g[0] - r.x) * k; r.y += (g[1] - r.y) * k; r.z += (g[2] - r.z) * k; });
+  const by = (Gt[1] * sp * bob + hop) / PONY.S;   /* world bob = the rider's bob */ P.J.body.position.y = PONY.bodyY + by; R.seat.position.y = -(PONY.bodyY + by) + hop / PONY.S;
+  R.root.updateMatrixWorld(true);
+  /* 🦶 jump gather + landing and the skid: the body rises just enough to keep the lowest hoof on the ground (in the air the game's lift rules) */
+  if(F && (F.k === 'jump' || F.k === 'stop')){ let lo = 0; for(const [n] of PLEGS) for(const z of [-0.05, 0.062]){ const y = R.root.worldToLocal(P.J['hoof' + n].localToWorld(_ra.set(0, -0.076, z))).y; if(y < lo) lo = y; }
+    const w = F.k === 'stop' ? 1 : Math.max(1 - SS(0.36, 0.5, fu), SS(0.86, 0.95, fu)); if(lo * w < -0.001){ P.J.body.position.y -= lo * w; R.root.updateMatrixWorld(true); } }
+  if(A){ poseAvatar(A, 'ride', t, dt);
+    reinsTick(R, A, !!aimAct); }
+  /* 🌑 grey while tagged: the pony follows its rider, or CH.dim(R, on) alone (only its own meshes, the kid keeps its own clock) */
+  if(R.dimLeft > 0 && (R.dimLeft -= dt) <= 0){ R.dimLeft = 0; R.dimTo = 0; }
+  const dimOn = R.dimTo || A && A.dimTo ? 1 : 0; if(dimStep && (dimOn || R.dq)){ const Q = R.dq = R.dq || {F: {t: {}}, dimV: 0, root: {traverse: f => { R.body.mesh.traverse(f); Object.values(R.gear).forEach(g => g && g.g.traverse(f)); }}}; Q.dimTo = dimOn; dimStep(Q, dt); }
+  return R; }
+return {PONY: Object.assign({}, PONY), PCOATS, RIDE_KINDS: ['pony'], makeRide, mount, rideTick, rideFx, reinsTick, gaitOf, disposeRide, PSTEP: JSON.parse(JSON.stringify(PSTEP))}; };

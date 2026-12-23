@@ -1,0 +1,177 @@
+
+.bsg-note{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:7px 12px 7px 8px;cursor:pointer;color:var(--bs-ink);
+  font-family:SPThai,var(--font-display,'Fredoka',sans-serif);background:var(--bs-paper);-webkit-tap-highlight-color:transparent;transition:transform .12s ease;}
+.bsg-note:active{transform:translateY(2px);} .bsg-note:focus-visible{outline:3px solid var(--bs-pop);outline-offset:2px;}
+.bsg-face{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:1.9rem;line-height:1;} .bsg-face svg{width:100%;height:100%;display:block;}
+.bsg-note .bsg-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.18;} .bsg-note .bsg-tx b{font-weight:700;font-size:.98rem;} .bsg-note .bsg-tx small{font:700 .84rem SPThai,var(--font-body,'Nunito',sans-serif);}
+.bsg-note .bsg-go{flex:none;font-weight:700;font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--bs-pop);color:var(--bs-onpop);}
+.gf-row.bsg-3{grid-template-columns:1fr 1fr 1fr;} .gf-row.bsg-3 .bsg-note{min-height:0;padding:2px 8px;gap:4px;justify-content:center;} .gf-row.bsg-3 .bsg-face{width:26px;height:26px;font-size:1.2rem;}
+.gf-row.bsg-3 .bsg-tx{flex:0 1 auto;} .gf-row.bsg-3 .bsg-tx small,.gf-row.bsg-3 .bsg-go{display:none;} .gf-row.bsg-3 .bsg-tx b{font-size:.82rem;}
+@media (max-height:430px){ .bsg-note{min-height:38px;padding:3px 10px 3px 6px;} .bsg-face{width:30px;height:30px;font-size:1.4rem;} .bsg-note .bsg-tx small{display:none;} .bsg-note .bsg-tx b{font-size:.88rem;} }
+
+.bsg-note.bsg-menu{max-width:520px;margin:10px auto;display:flex;} body > .bsg-sheet{position:fixed;z-index:9000;}
+.bsg-sheet{position:absolute;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(var(--safe-b,12px),12px);background:var(--bs-dim,rgba(12,30,48,.6));animation:gf-fade .2s ease both;}
+.bsg-card{position:relative;box-sizing:border-box;width:min(480px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;color:var(--bs-ink);background:var(--bs-paper);padding:20px 18px 18px;
+  font:700 .95rem/1.35 SPThai,var(--font-body,'Nunito',sans-serif);animation:gf-pop .32s cubic-bezier(.2,1.4,.4,1) both;}
+.bsg-card h2,.bsg-card h3,.bsg-card .bsg-n{font-family:SPThai,var(--font-display,'Fredoka',sans-serif);font-weight:700;}
+body.bsg-open .ui-fb-btn{visibility:hidden;}
+.bsg-hd{display:flex;align-items:center;gap:10px;margin:0 40px 12px 0;} .bsg-hd .bsg-face{width:58px;height:58px;font-size:2.6rem;} .bsg-hd h2{margin:0;font-size:1.4rem;line-height:1.1;text-wrap:balance;}
+.bsg-x{all:unset;box-sizing:border-box;position:absolute;z-index:2;top:12px;right:12px;width:40px;height:40px;border-radius:50%;text-align:center;font:700 1.05rem/40px var(--font-display,'Fredoka',sans-serif);background:var(--bs-pop);color:var(--bs-onpop);cursor:pointer;} .bsg-x:focus-visible{outline:3px solid var(--bs-ink);}
+.bsg-card h3{margin:0 0 6px;font-size:1.06rem;}
+.bsg-play{display:flex;gap:8px;} .bsg-play > span{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;} .bsg-play i{font-style:normal;font-size:1.6rem;line-height:1;} .bsg-play b{display:block;font-size:1rem;line-height:1.15;} .bsg-play em{font-style:normal;font-size:.86rem;}
+.bsg-till{margin:6px 2px 0;font-size:.88rem;}
+.bsg-sec{margin-top:14px;}
+.bsg-tips{list-style:none;margin:0;padding:0;display:grid;gap:7px;} .bsg-tips li{display:flex;gap:9px;align-items:flex-start;} .bsg-tips i{flex:none;font-style:normal;width:1.4em;text-align:center;font-size:1.1rem;line-height:1.2;}
+.bsg-rows{display:grid;gap:4px;} .bsg-rows > div{position:relative;display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 10px;} .bsg-rows i{font-style:normal;width:1.5em;text-align:center;font-size:1.1rem;} .bsg-rows span{flex:1;} .bsg-rows .bsg-n{font-size:1.06rem;white-space:nowrap;}
+@media (min-width:700px) and (max-height:560px){ .bsg-card{width:min(780px,100%);padding:12px 16px;} .bsg-hd{margin-bottom:6px;} .bsg-hd .bsg-face{width:40px;height:40px;font-size:1.8rem;} .bsg-hd h2{font-size:1.15rem;}
+  .bsg-cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;} .bsg-cols > :nth-child(2){grid-row:1 / span 2;grid-column:2;margin-top:0;} .bsg-sec{margin-top:8px;} .bsg-card{font-size:.88rem;} .bsg-rows > div{min-height:27px;} }
+
+/* 🛁 foam — a wet bathroom tile with soap foam along the top, points = bubbles that grow (Pop Blocks) */
+.bsg-foam{--bs-ink:#0E4A63;--bs-pop:#0E7A9E;--bs-onpop:#fff;--bs-dim:rgba(8,58,80,.58);--bs-paper:linear-gradient(#F4FCFF,#DDF4FB);}
+.bsg-note.bsg-foam{border-radius:18px;box-shadow:inset 0 0 0 2px #8FD6EA,0 3px 0 #8FD6EA;}
+.bsg-note.bsg-foam::before{content:'';position:absolute;right:86px;top:-5px;width:58px;height:17px;pointer-events:none;background:radial-gradient(circle at 9px 9px,#fff 7px,#8FD6EA 7.5px 9px,transparent 9.5px),radial-gradient(circle at 26px 8px,#fff 5px,#8FD6EA 5.5px 7px,transparent 7.5px),radial-gradient(circle at 41px 10px,#fff 4px,#8FD6EA 4.5px 5.8px,transparent 6.2px);}
+.bsg-card.bsg-foam{border-radius:26px;padding-top:34px;box-shadow:inset 0 0 0 3px #8FD6EA,0 10px 34px rgba(6,50,70,.35);
+  background:radial-gradient(circle at 20px 0,#fff 19px,#A9E0EF 20px 21.5px,transparent 22.5px) 0 0 / 40px 24px repeat-x,linear-gradient(#EAF8FD,#D3F0F9);}
+.bsg-foam .bsg-play > span{background:#FFD84D;border-radius:16px;color:#4A3500;box-shadow:0 3px 0 #D9A400;}
+.bsg-bub{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:2px 4px 0;} .bsg-bub > span{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:.88rem;line-height:1.15;}
+.bsg-bub .bsg-n{display:flex;align-items:center;justify-content:center;border-radius:50%;width:calc(44px + 66px * var(--s));height:calc(44px + 66px * var(--s));font-size:calc(.98rem + .95rem * var(--s));color:#0B4C68;
+  background:radial-gradient(circle at 30% 26%,#fff 0 9%,transparent 10%),radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 40%,#A8E3F3 74%,#F7C6E4 90%,#7CCBE4 100%);animation:bsg-bob 3s ease-in-out infinite;}
+.bsg-bub > span:nth-child(2) .bsg-n{animation-delay:-1s;} .bsg-bub > span:nth-child(3) .bsg-n{animation-delay:-2s;}
+@keyframes bsg-bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+
+/* 🏁 pace — the co-driver's pace notes: ringed pad, ruled lines, a checkered tape (Turbo Trail) */
+.bsg-pace{--bs-ink:#24201C;--bs-pop:#C62A1F;--bs-onpop:#fff;--bs-dim:rgba(52,26,8,.6);--bs-paper:#FFFBEA;}
+.bsg-note.bsg-pace{border-radius:4px;padding-left:20px;box-shadow:inset 0 0 0 2px #24201C,0 3px 0 #24201C;background:conic-gradient(#24201C 25%,#fff 0 50%,#24201C 0 75%,#fff 0) 2px 2px / 12px 12px repeat-y,#FFFBEA;}
+.bsg-card.bsg-pace{border-radius:6px;padding-top:44px;box-shadow:inset 0 0 0 3px #24201C,0 10px 30px rgba(40,18,4,.45);
+  background:radial-gradient(circle at 15px 15px,#4A2A12 5.5px,transparent 6px) 0 0 / 30px 30px repeat-x,conic-gradient(#24201C 25%,#fff 0 50%,#24201C 0 75%,#fff 0) 0 28px / 14px 14px repeat-x,#FFFBEA;background-clip:border-box;}
+.bsg-pace .bsg-hd{margin-top:8px;} .bsg-pace .bsg-x{top:50px;border-radius:8px;}
+.bsg-card.bsg-pace{background-size:30px 30px,14px 14px,auto;}
+.bsg-pace .bsg-play > span{background:#24201C;color:#FFD23F;border-radius:6px;box-shadow:inset 0 0 0 2px #24201C,inset 0 0 0 4px #FFD23F;padding:10px 12px;}
+.bsg-pace .bsg-rows{gap:0;} .bsg-pace .bsg-rows > div{border-bottom:1.5px solid #B9CFE0;padding:2px 4px;} .bsg-pace .bsg-rows .bsg-n{color:#C62A1F;}
+/* ===== 🗞️ bsg-p — the shared paper cut: a story strip along the top (--top, --th), an edge (--e), a corner (--r), the pick chip (--pb on --pc), the rows (--rb). Each story below sets its own. ===== */
+.bsg-p{--bs-dim:rgba(20,14,10,.62);--r:14px;--th:22px;--ts:auto;--rb:transparent;--rr:9px;--rl:0 solid transparent;--pr:12px;--ps:none;}
+.bsg-note.bsg-p{border-radius:var(--r);padding-top:12px;box-shadow:inset 0 0 0 2px var(--e),0 3px 0 var(--e);overflow:hidden;}
+.bsg-note.bsg-p::before,.bsg-card.bsg-p::before{content:'';position:absolute;left:0;right:0;top:0;height:var(--th);background:var(--top);pointer-events:none;} .bsg-note.bsg-p::before{height:min(var(--th),9px);}
+.bsg-card.bsg-p{border-radius:calc(var(--r) + 6px);padding-top:calc(var(--th) + 16px);box-shadow:inset 0 0 0 3px var(--e),0 10px 32px rgba(0,0,0,.4);} .bsg-p .bsg-x{top:calc(var(--th) + 12px);}
+.bsg-p .bsg-play > span{background:var(--pb);color:var(--pc);border-radius:var(--pr);box-shadow:var(--ps);} .bsg-p .bsg-rows > div{background:var(--rb);border-radius:var(--rr);border-bottom:var(--rl);} .bsg-p .bsg-rows .bsg-n{color:var(--rn,var(--bs-pop));}
+.bsg-p .bsg-bub .bsg-n{background:var(--bub);color:var(--bubc);border-radius:var(--bubr,50%);box-shadow:var(--bubs,none);}
+.gf-row.bsg-3 .bsg-note.bsg-p{padding-top:8px;} @media (max-height:430px){ .bsg-note.bsg-p{padding-top:9px;} .bsg-note.bsg-p::before{height:5px;} }
+@media (min-width:700px) and (max-height:560px){ .bsg-card.bsg-p{padding-top:calc(var(--th) + 8px);} .bsg-p .bsg-x{top:calc(var(--th) + 6px);width:34px;height:34px;line-height:34px;} }
+/* 🍬 candy shop awning + jar label (Sweet Swap) */
+.bsg-candy{--bs-ink:#5A1238;--bs-pop:#C2185B;--bs-onpop:#fff;--bs-paper:#FFF4F8;--e:#F48FB1;--r:18px;--th:26px;--top:radial-gradient(circle at 12px 13px,#F0508A 11.5px,transparent 12.5px) 0 0/48px 26px,radial-gradient(circle at 36px 13px,#fff 11.5px,transparent 12.5px) 0 0/48px 26px,repeating-linear-gradient(90deg,#F0508A 0 24px,#fff 24px 48px) 0 0/100% 13px no-repeat;--pb:#FFE08A;--pc:#5A1238;--ps:0 3px 0 #E0A93A;--rb:#FFE3EE;--rr:999px;}
+/* 🥐 floured table + chalk menu board, dough balls that rise (Double Up) */
+.bsg-dough{--bs-ink:#4A2A12;--bs-pop:#8A4B1C;--bs-onpop:#fff;--bs-paper:#FFF6E3;--e:#C98E57;--th:16px;--top:repeating-linear-gradient(90deg,#8A4B1C 0 3px,#C98E57 3px 40px);--pb:#2F3A35;--pc:#FFF6E3;--ps:inset 0 0 0 3px #A86A35;--pr:8px;--bub:radial-gradient(circle at 34% 26%,#FFF9EA 0 12%,#FFE2B0 34%,#EDB96E 80%,#C98638);--bubc:#4A2A12;--bubr:50% 50% 46% 46%/58% 58% 42% 42%;--bubs:0 4px 0 #C98638;}
+/* 🚧 the foreman's clipboard: hazard tape (Block Drop) */
+.bsg-site{--bs-ink:#1B2436;--bs-pop:#1B2436;--bs-onpop:#FFD23F;--bs-paper:#F4F1E6;--e:#1B2436;--r:6px;--th:18px;--top:repeating-linear-gradient(-45deg,#1B2436 0 14px,#FFC928 14px 28px);--pb:#FFC928;--pc:#1B2436;--pr:4px;--ps:inset 0 0 0 2px #1B2436;--rl:2px solid #C9CFDA;--rr:0;}
+/* 🐸 the jetty noticeboard, lily-pad picks (Dodgy Hopper) */
+.bsg-jetty{--bs-ink:#17402A;--bs-pop:#1E6B3A;--bs-onpop:#fff;--bs-paper:#F3FBE6;--e:#5C3D1E;--r:10px;--th:18px;--top:repeating-linear-gradient(90deg,#A8743F 0 46px,#5C3D1E 46px 48px);--pb:radial-gradient(circle at 100% 0,transparent 16px,#A9E08A 17px);--pc:#17402A;--pr:22px;--rb:#DDF3C8;}
+/* 📷 cream album page, washi tape, photo picks (Memories Match) */
+.bsg-album{--bs-ink:#4A3424;--bs-pop:#2F5D50;--bs-onpop:#fff;--bs-paper:#FBF4E4;--e:#2F5D50;--r:8px;--th:20px;--top:linear-gradient(90deg,transparent 0 30%,rgba(255,150,176,.9) 30% 70%,transparent 70%);--pb:#fff;--pc:#4A3424;--pr:3px;--ps:0 0 0 1px #E3D5B8,0 3px 8px rgba(70,45,20,.3);--rl:1.5px dashed #C9A97E;--rr:0;}
+/* 🧭 the explorer's book: ink border, ribbon (Maze) */
+.bsg-atlas{--bs-ink:#4A2F12;--bs-pop:#A32A20;--bs-onpop:#fff;--bs-paper:radial-gradient(ellipse at 50% 40%,#F8EBC6 55%,#E7CF97);--e:#6B4A26;--r:4px;--th:16px;--top:linear-gradient(90deg,transparent 26px,#A32A20 26px 46px,transparent 46px),linear-gradient(transparent 11px,#6B4A26 11px 13px,transparent 13px);--pb:#4A2F12;--pc:#FBEFCB;--pr:4px;--rl:1.5px solid #C9A668;--rr:0;}
+/* ⚙️ Toymaker Tock's plan: brass cog teeth on felt green (Maze 3D) */
+.bsg-tock{--bs-ink:#17362E;--bs-pop:#17594A;--bs-onpop:#FFE7A8;--bs-paper:#EAF4E8;--e:#A87B24;--r:12px;--th:18px;--top:repeating-linear-gradient(90deg,#D9A441 0 12px,transparent 12px 22px) 0 9px/100% 9px no-repeat,linear-gradient(#D9A441 9px,transparent 9px);--pb:#D9A441;--pc:#2A1C04;--ps:inset 0 0 0 2px #A87B24;--rb:#D3E8D6;}
+/* 🧸 painted ABC blocks (Stack It) */
+.bsg-blocks{--bs-ink:#4B2C10;--bs-pop:#1F62B0;--bs-onpop:#fff;--bs-paper:#FFF1D8;--e:#C98E55;--r:8px;--th:24px;--top:linear-gradient(transparent 21px,#8A5A2A 21px),repeating-linear-gradient(90deg,#E5484D 0 24px,#FFF1D8 24px 27px,#FFC928 27px 51px,#FFF1D8 51px 54px,#3D8BE0 54px 78px,#FFF1D8 78px 81px,#48A85A 81px 105px,#FFF1D8 105px 108px);--pb:#FFC928;--pc:#4B2C10;--pr:6px;--ps:inset 0 0 0 3px #C98E55;--rb:#FBE2B8;--rr:5px;}
+/* 📒 Grandpa Bo's stamp book (Stack It 3D) */
+.bsg-punch{--bs-ink:#23263A;--bs-pop:#A83222;--bs-onpop:#fff;--bs-paper:#F7E7C4;--e:#23263A;--r:6px;--th:14px;--top:repeating-linear-gradient(90deg,#23263A 0 9px,transparent 9px 20px) 0 4px/100% 6px no-repeat;--pb:#FFF6DD;--pc:#23263A;--pr:4px;--ps:0 0 0 2px #23263A;--rl:1.5px dashed #B49A6A;--rr:0;}
+.bsg-stamps{--bs-ink:#23344E;--bs-pop:#1D5C8F;--bs-onpop:#fff;--bs-paper:#F2F7FB;--e:#1D5C8F;--r:6px;--th:14px;--top:radial-gradient(circle at 7px 0,#1D5C8F 5px,transparent 5.6px) 0 0/14px 14px repeat-x;--pb:#FFF;--pc:#23344E;--pr:2px;--ps:0 0 0 2px #fff,0 0 0 4px #1D5C8F;--rl:1.5px dotted #7FA6C6;--rr:0;}
+/* 🤖 dot-matrix printout with tractor holes (Code the Robot) */
+.bsg-print{--bs-ink:#17304F;--bs-pop:#1F56C8;--bs-onpop:#fff;--bs-paper:repeating-linear-gradient(#FFFFFF 0 26px,#E8F3FF 26px 52px);--e:#8FB3DC;--r:2px;--th:16px;--top:radial-gradient(circle at 10px 8px,#8FB3DC 4px,transparent 4.6px) 0 0/20px 16px repeat-x,#fff;--pb:#FFE98A;--pc:#17304F;--pr:2px;--ps:2px 3px 0 rgba(23,48,79,.25);--rl:1px dashed #8FB3DC;--rr:0;}
+/* 🧺 Grandpa's porch: red gingham cloth (Checkers) */
+.bsg-gingham{--bs-ink:#4A2410;--bs-pop:#B3261E;--bs-onpop:#fff;--bs-paper:#FFF7E8;--e:#A8693A;--r:10px;--th:24px;--top:repeating-linear-gradient(90deg,rgba(200,40,34,.55) 0 12px,transparent 12px 24px),repeating-linear-gradient(rgba(200,40,34,.55) 0 12px,transparent 12px 24px),#fff;--pb:#B3261E;--pc:#fff;--pr:999px;--ps:inset 0 0 0 3px #B3261E,inset 0 0 0 5px rgba(255,255,255,.5);--rb:#F9E6C6;}
+/* 👑 the court's banner cloth, gold trim (Chess) */
+.bsg-court{--bs-ink:#2E2348;--bs-pop:#5A2A82;--bs-onpop:#FFE9A8;--bs-paper:#F7F2E4;--e:#C9A24A;--r:6px;--th:24px;--top:conic-gradient(from 135deg at 50% 0,#5A2A82 90deg,transparent 0) 0 0/28px 24px repeat-x;--pb:#5A2A82;--pc:#FFE9A8;--pr:4px;--ps:inset 0 0 0 2px #C9A24A;--rl:1.5px solid #DCC88C;--rr:0;}
+/* 🎡 bulb-lit pier marquee (Pinball) */
+.bsg-pier{--bs-ink:#123F52;--bs-pop:#B0231F;--bs-onpop:#fff;--bs-paper:#FFF6DC;--e:#123F52;--r:16px;--th:22px;--top:radial-gradient(circle at 11px 11px,#FFE9A0 4.5px,rgba(255,216,107,.45) 5px 7px,transparent 8px) 0 0/22px 22px,#B0231F;--pb:#123F52;--pc:#FFE9A0;--ps:inset 0 0 0 2px #FFD86B;--rb:#FBE6B4;}
+/* 🌕 Grandma Pell's Back Room: red curtain folds (Pinball 3D) */
+.bsg-pell{--bs-ink:#3B1420;--bs-pop:#8E1430;--bs-onpop:#FFE7B0;--bs-paper:#FFF3E2;--e:#8E1430;--r:12px;--th:26px;--top:radial-gradient(circle at 16px 4px,transparent 21px,#FFF3E2 22px) 0 0/32px 26px,repeating-linear-gradient(90deg,#6A0E24 0 5px,#B3203E 5px 12px,#8E1430 12px 16px);--pb:#8E1430;--pc:#FFE7B0;--ps:inset 0 0 0 2px #D9A441;--rb:#FBE2CB;}
+/* 🎫 a prize ticket with punched ends (Alignext) */
+.bsg-fair{--bs-ink:#5A2A00;--bs-pop:#B3212C;--bs-onpop:#fff;--bs-paper:#FFE9A3;--e:#D98E04;--r:10px;--th:20px;--top:repeating-linear-gradient(90deg,#E63946 0 22px,#FFF6E6 22px 44px);--pb:#FFF9E3;--pc:#5A2A00;--pr:4px;--ps:inset 0 0 0 2px #D98E04;--rl:2px dotted #C27C00;--rr:0;}
+/* 🎤 a gig poster under the neon (BeatCorner) */
+.bsg-gig{--bs-ink:#FFF1E0;--bs-pop:#FF7AB8;--bs-onpop:#2A0A1C;--bs-paper:linear-gradient(#3A1622,#240C16);--e:#FF7AB8;--r:8px;--th:10px;--top:linear-gradient(90deg,#FF7AB8,#FFD166,#5CE1E6);--pb:#FFD166;--pc:#2A0A1C;--pr:4px;--rb:rgba(255,255,255,.09);--rn:#FFD166;}
+/* 🏓 a striped beach towel (SlaBrall) */
+.bsg-towel{--bs-ink:#0F4653;--bs-pop:#B8391F;--bs-onpop:#fff;--bs-paper:#FFF8E9;--e:#1AA6A6;--r:10px;--th:24px;--top:linear-gradient(#FF8A5C 0 8px,#FFF8E9 8px 12px,#1AA6A6 12px 20px,#FFF8E9 20px);--pb:#1AA6A6;--pc:#06262E;--pr:999px;--rb:#FBE8BF;}
+/* 🥊 a stitched gym pillow (Brawl Buddies) */
+.bsg-pillow{--bs-ink:#17306B;--bs-pop:#A81E1E;--bs-onpop:#fff;--bs-paper:radial-gradient(ellipse at 50% 30%,#fff,#DCE8FF);--e:#5A86D8;--r:24px;--th:16px;--top:repeating-linear-gradient(90deg,#5A86D8 0 10px,transparent 10px 18px) 0 10px/100% 3px no-repeat;--pb:#C22B2B;--pc:#fff;--pr:20px;--ps:0 3px 0 #8A1717;--rb:#C9DBFF;--rr:14px;}
+/* 👻 a lantern-lit sign on mossy bricks (Soul Bopper) */
+.bsg-ghost{--bs-ink:#F6EEFF;--bs-pop:#FFB347;--bs-onpop:#2A1A05;--bs-paper:linear-gradient(#372E5C,#241D42);--e:#7FA65A;--r:10px;--th:20px;--top:radial-gradient(ellipse at 10px 0,#7FA65A 60%,transparent 63%) 0 0/20px 13px repeat-x,radial-gradient(ellipse at 22px 0,#5E8540 60%,transparent 63%) 0 0/31px 19px repeat-x;--pb:#FFB347;--pc:#2A1A05;--rb:rgba(255,255,255,.1);--rn:#FFC978;}
+/* 🌱 Grandma's seed packet (Snakize) */
+.bsg-seed{--bs-ink:#3A2A10;--bs-pop:#2F6B22;--bs-onpop:#fff;--bs-paper:#FBF3DA;--e:#6FA043;--r:6px;--th:20px;--top:linear-gradient(transparent 14px,#fff 14px 16px,transparent 16px),repeating-linear-gradient(90deg,#5E9437 0 6px,#7DB352 6px 12px);--pb:#2F6B22;--pc:#FBF3DA;--pr:6px;--rb:#EBDFB4;}
+/* 📐 the surveyor's blueprint + yellow tape (Polyplot) */
+.bsg-blueprint{--bs-ink:#F2F8FF;--bs-pop:#FFD84D;--bs-onpop:#10294A;--bs-paper:linear-gradient(rgba(255,255,255,.13) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,255,255,.13) 1px,transparent 1px) 0 0/22px 22px,#1F4E8C;--e:#DCEBFF;--r:3px;--th:18px;--top:repeating-linear-gradient(90deg,#10294A 0 2px,transparent 2px 20px) 0 0/100% 11px no-repeat,repeating-linear-gradient(90deg,#10294A 0 1.5px,transparent 1.5px 5px) 0 0/100% 6px no-repeat,#FFD84D;--pb:#FFD84D;--pc:#10294A;--pr:3px;--rl:1.5px dashed rgba(255,255,255,.55);--rr:0;}
+/* 🏅 stitched scout canvas (GeoScout) */
+.bsg-scout{--bs-ink:#3A3216;--bs-pop:#8F3806;--bs-onpop:#fff;--bs-paper:#EFE3BE;--e:#7A6A34;--r:12px;--th:18px;--top:repeating-linear-gradient(90deg,#E07B28 0 9px,transparent 9px 16px) 0 11px/100% 3px no-repeat;--pb:#2E5A34;--pc:#FFF3CC;--pr:999px;--ps:inset 0 0 0 3px #2E5A34,inset 0 0 0 5px #E9A24A;--rb:#E0D09C;}
+/* 🛣️ a green highway sign (GeoRead) */
+.bsg-road{--bs-ink:#FFFFFF;--bs-pop:#FFD23F;--bs-onpop:#17301C;--bs-paper:#12693A;--e:#FFFFFF;--r:14px;--th:18px;--top:none;--pb:#FFD23F;--pc:#17301C;--pr:8px;--ps:inset 0 0 0 2px #17301C;--rb:rgba(255,255,255,.13);--rn:#FFE48A;}
+.bsg-road.bsg-p::before{background:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 40px) 0 6px/100% 3px no-repeat,linear-gradient(#3F4148 15px,transparent 15px);}
+/* 🦉 a library index card (WisDeck) */
+.bsg-index{--bs-ink:#3A2414;--bs-pop:#8A5A17;--bs-onpop:#fff;--bs-paper:repeating-linear-gradient(transparent 0 29px,#C8DBE8 29px 30px),#FFFBEF;--e:#8A6A3C;--r:5px;--th:18px;--top:linear-gradient(transparent 14px,#D0473C 14px 16px,transparent 16px);--pb:linear-gradient(#E8C26A,#C9973B);--pc:#2C1A08;--pr:6px;--ps:inset 0 0 0 2px #8A5A17;--rr:0;}
+/* ⚡ Professor Neuro's LED read-out (Eyes Brain Riot) */
+.bsg-neuro{--bs-ink:#E8FBFF;--bs-pop:#31E5FF;--bs-onpop:#06202A;--bs-paper:linear-gradient(#17224A,#0E1530);--e:#31E5FF;--r:10px;--th:20px;--top:radial-gradient(circle at 10px 10px,#FF5CA8 3.5px,transparent 4.2px) 0 0/60px 20px,radial-gradient(circle at 30px 10px,#31E5FF 3.5px,transparent 4.2px) 0 0/60px 20px,radial-gradient(circle at 50px 10px,#C2FF4D 3.5px,transparent 4.2px) 0 0/60px 20px;--pb:#C2FF4D;--pc:#0E1530;--pr:6px;--rb:rgba(49,229,255,.11);--rn:#C2FF4D;}
+/* 🗺️ the quest map: sea edge, red dotted trail (Math Quest) */
+.bsg-quest{--bs-ink:#4A3010;--bs-pop:#A3271C;--bs-onpop:#fff;--bs-paper:#F6E7C1;--e:#2F6F8F;--r:12px;--th:22px;--top:radial-gradient(circle at 9px 20px,#A3271C 2.4px,transparent 3px) 0 0/16px 22px repeat-x,linear-gradient(#5BA4C4 13px,transparent 13px);--pb:#A3271C;--pc:#FFF1CF;--pr:999px;--ps:0 3px 0 #6E150E;--rl:2px dotted #C98D50;--rr:0;}
+/* 🧵 Grandma Dot's quilt patches (Digitinct) */
+.bsg-quilt{--bs-ink:#4A2B4F;--bs-pop:#7B3F86;--bs-onpop:#fff;--bs-paper:#FFF8F1;--e:#B98BC0;--r:12px;--th:24px;--top:conic-gradient(#F6B8C8 25%,#A9D8C6 0 50%,#FFE08A 0 75%,#B9C8F0 0) 0 0/48px 24px;--pb:#FFE08A;--pc:#4A2B4F;--pr:6px;--ps:inset 0 0 0 2px #fff,0 0 0 2px #B98BC0;--rb:#F4E3F2;--rr:6px;}
+/* ⚖️ the Weigh House ledger: brass ruler (Algebros) */
+.bsg-weigh{--bs-ink:#1E3A66;--bs-pop:#1E3A66;--bs-onpop:#F6DFA0;--bs-paper:#F6F1E2;--e:#C9973B;--r:8px;--th:18px;--top:repeating-linear-gradient(90deg,#5A3E0C 0 1.5px,transparent 1.5px 12px) 0 8px/100% 8px no-repeat,linear-gradient(#E8C26A,#C9973B);--pb:#1E3A66;--pc:#F6DFA0;--pr:6px;--ps:inset 0 0 0 2px #C9973B;--rl:1.5px solid #D8C48E;--rr:0;}
+/* 🖨️ a proof sheet of lead letters (Lettercraft) */
+.bsg-guild{--bs-ink:#23254A;--bs-pop:#A32C20;--bs-onpop:#fff;--bs-paper:#F6ECD6;--e:#7A4B2A;--r:6px;--th:22px;--top:linear-gradient(transparent 18px,#7A4B2A 18px 20px,transparent 20px),repeating-linear-gradient(90deg,#4A4E57 0 14px,#8D929C 14px 16px);--pb:#7A4B2A;--pc:#FFF3D8;--pr:4px;--ps:inset 0 0 0 2px #D9A441;--rl:1.5px solid #D5BE93;--rr:0;}
+/* 🖍️ a crayon drawing taped up (Mini Games) */
+.bsg-crayon{--bs-ink:#3B2A5A;--bs-pop:#6A35B0;--bs-onpop:#fff;--bs-paper:#FFFDF6;--e:#FF9EC0;--r:16px;--th:16px;--top:repeating-linear-gradient(100deg,#FF5C7A 0 26px,#FFC928 26px 52px,#4DB6FF 52px 78px,#64C466 78px 104px);--pb:#FFE36B;--pc:#3B2A5A;--pr:18px 12px 20px 10px;--rb:#EAF6FF;--rr:14px 9px 15px 8px;}
+/* ⚽ the coach's pitch board: mown stripes + chalk (BlasOff) */
+.bsg-pitch{--bs-ink:#FFFFFF;--bs-pop:#FFB52E;--bs-onpop:#2A1A00;--bs-paper:repeating-linear-gradient(90deg,#1F6B34 0 44px,#1B6030 44px 88px);--e:#FFFFFF;--r:8px;--th:20px;--top:repeating-linear-gradient(90deg,#D7263D 0 18px,#fff 18px 36px);--pb:#FFB52E;--pc:#2A1A00;--rl:2px solid rgba(255,255,255,.55);--rr:0;--rn:#FFE08A;}
+/* 🔥 the Pyra stone: carved blocks, ember line (PyraDive) */
+.bsg-pyra{--bs-ink:#4A230E;--bs-pop:#8A2604;--bs-onpop:#fff;--bs-paper:linear-gradient(#F3D3A0,#E3B476);--e:#8A4F22;--r:4px;--th:22px;--top:linear-gradient(90deg,#FF8A1F,#FFD23F,#FF8A1F) 0 18px/100% 4px no-repeat,repeating-linear-gradient(90deg,#C98F52 0 42px,#8A4F22 42px 44px);--pb:#4A230E;--pc:#FFD98A;--pr:3px;--ps:inset 0 0 0 2px #FF8A1F;--rb:rgba(255,240,210,.6);--rr:3px;}
+/* 🧪 grid-paper lab notebook, masking tape (Sciencetory) */
+.bsg-lab{--bs-ink:#16393C;--bs-pop:#0B6B5B;--bs-onpop:#fff;--bs-paper:linear-gradient(rgba(60,150,160,.18) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,rgba(60,150,160,.18) 1px,transparent 1px) 0 0/18px 18px,#FAFFFD;--e:#5E7C86;--r:6px;--th:20px;--top:linear-gradient(90deg,transparent 12%,#F2DC9A 12% 52%,transparent 52%);--pb:#6FE09A;--pc:#0B2E26;--pr:6px 6px 18px 18px;--ps:inset 0 0 0 2px #0B6B5B;--rl:1.5px solid #A9CDD0;--rr:0;}
+/* 🚂 a Letter Line train ticket (Typonster) */
+.bsg-train{--bs-ink:#1E2A44;--bs-pop:#A8242E;--bs-onpop:#fff;--bs-paper:#F7EFD9;--e:#1E2A44;--r:8px;--th:20px;--top:linear-gradient(#1E2A44 4px,transparent 4px 13px,#1E2A44 13px 16px,transparent 16px),repeating-linear-gradient(90deg,#8A5A32 0 8px,transparent 8px 20px) 0 0/100% 20px;--pb:#1E2A44;--pc:#FFE7B0;--pr:4px;--ps:inset 0 0 0 2px #C8323C;--rl:1.5px dashed #9AA3B8;--rr:0;}
+/* 🐙 shells + sea wave (Sortopus) */
+.bsg-shell{--bs-ink:#0E4048;--bs-pop:#9A2F6B;--bs-onpop:#fff;--bs-paper:#F0FBF8;--e:#1FB5A8;--r:18px;--th:22px;--top:radial-gradient(circle at 16px 22px,transparent 13px,#1FB5A8 13.6px 17px,#8FE3DA 17.6px) 0 0/32px 22px;--pb:#FFD6A0;--pc:#4A2A08;--pr:999px;--rb:#CFF1EA;--rr:999px;}
+/* 🚪 riveted steel + brass (Crackaword) */
+.bsg-vault{--bs-ink:#1C2333;--bs-pop:#7A4E08;--bs-onpop:#fff;--bs-paper:linear-gradient(115deg,#E4E9F0,#C6CFDB 45%,#E9EDF3);--e:#59657A;--r:10px;--th:20px;--top:radial-gradient(circle at 13px 10px,#8792A6 4px,#59657A 4.4px 5.4px,transparent 6px) 0 0/26px 20px;--pb:linear-gradient(#FFDE85,#D9A441);--pc:#2C1C02;--pr:6px;--ps:inset 0 0 0 2px #7A4E08;--rb:rgba(255,255,255,.55);--rr:5px;}
+/* 🐾 the scent map: cold → hot (Closecret) */
+.bsg-scent{--bs-ink:#4A2F12;--bs-pop:#B5310F;--bs-onpop:#fff;--bs-paper:#FFF3D6;--e:#C98A3A;--r:14px;--th:14px;--top:linear-gradient(90deg,#5AB6F0,#8ADBB0,#FFD23F,#FF8A1F,#E5342A);--pb:#FF9E3D;--pc:#3A1A00;--pr:999px;--bub:radial-gradient(circle at 34% 28%,#FFE9A0 0 16%,#FFB52E 52%,#F0641E);--bubc:#3A1A00;}
+/* 🏷️ a sticker-book page: dots + washi tape (ImaWord) */
+.bsg-sticker{--bs-ink:#4B3310;--bs-pop:#B93A2C;--bs-onpop:#fff;--bs-paper:radial-gradient(circle,rgba(150,120,80,.25) 1.2px,transparent 1.7px) 0 0/18px 18px,#FFF9EC;--e:#E0BF7E;--r:12px;--th:18px;--top:repeating-linear-gradient(-55deg,#FF8A7A 0 9px,#FFB3A6 9px 18px);--pb:#FFD23F;--pc:#4B3310;--pr:14px;--ps:0 0 0 3px #fff,0 3px 6px 3px rgba(80,50,10,.3);--rb:rgba(255,226,150,.55);}
+/* 🌀 cream letter tiles in a spell glow (Spellspin) */
+.bsg-spell{--bs-ink:#3A1F5C;--bs-pop:#6B2FA0;--bs-onpop:#fff;--bs-paper:#FFF9EA;--e:#8E6BD0;--r:16px;--th:18px;--top:radial-gradient(ellipse at 14px 9px,#4FA84A 5px,transparent 6px) 0 0/40px 18px,radial-gradient(circle at 30px 9px,#FF9EC8 4px,transparent 4.6px) 0 0/40px 18px,linear-gradient(transparent 8px,#4FA84A 8px 10px,transparent 10px);--pb:linear-gradient(100deg,#CDB2FF,#9AF0DC);--pc:#2A1444;--pr:14px;--rb:#EFE4FF;}
+/* 🎩 a trick card on wine velvet, gold fringe (GOpalm) */
+.bsg-trick{--bs-ink:#33101A;--bs-pop:#8E1430;--bs-onpop:#fff;--bs-paper:#FFFAEC;--e:#8E1430;--r:14px;--th:22px;--top:repeating-linear-gradient(90deg,#D9A441 0 3px,transparent 3px 6px) 0 13px/100% 9px no-repeat,linear-gradient(#8E1430 13px,transparent 13px);--pb:#1E1726;--pc:#FFE7A8;--pr:6px;--ps:inset 8px 0 0 #fff,inset -8px 0 0 #fff,0 0 0 1px #1E1726;--rl:1.5px solid #E6C9B0;--rr:0;}
+.bsg-trick .bsg-play > span{padding:8px 16px;}
+/* 🎨 the Captain's sea chart with a splat (Paintpult) */
+.bsg-splat{--bs-ink:#143A54;--bs-pop:#A92F0B;--bs-onpop:#fff;--bs-paper:radial-gradient(circle at 92% 96%,rgba(255,122,60,.45) 0 34px,transparent 35px),radial-gradient(circle at 80% 99%,rgba(255,122,60,.45) 0 14px,transparent 15px),#EAF5FB;--e:#9A6235;--r:5px;--th:22px;--top:radial-gradient(circle at 14px 0,#2B8FD6 15px,transparent 15.8px) 0 0/44px 22px,radial-gradient(circle at 34px 0,#FF7A3C 10px,transparent 10.8px) 0 0/44px 22px;--pb:#FF9E5C;--pc:#3A1600;--pr:22px 14px 24px 12px;--rb:#D2E8F5;}
+/* 🗝️ yosegi wood band + brass (Boxstery) */
+.bsg-yosegi{--bs-ink:#432411;--bs-pop:#7A4A12;--bs-onpop:#FFE9B4;--bs-paper:linear-gradient(#FBEBCB,#F1D6A3);--e:#8A5A2A;--r:8px;--th:20px;--top:conic-gradient(from 45deg at 50% 50%,#6B3A1C 90deg,#E8B96A 0 180deg,#A8622C 0 270deg,#F6DDA6 0) 0 0/20px 20px;--pb:linear-gradient(#F3D27E,#C9973B);--pc:#2E1A04;--pr:5px;--ps:inset 0 0 0 2px #7A4A12;--rb:rgba(255,250,232,.7);--rr:5px;}
+/* 🎏 party pennants (Dashboree) */
+.bsg-party{--bs-ink:#4A1240;--bs-pop:#B01E70;--bs-onpop:#fff;--bs-paper:#FFF5FB;--e:#39C6E8;--r:18px;--th:24px;--top:conic-gradient(from -27deg at 50% 100%,#FF5DA2 54deg,transparent 0) 0 0/66px 22px,conic-gradient(from -27deg at 50% 100%,#FFC928 54deg,transparent 0) 22px 0/66px 22px,conic-gradient(from -27deg at 50% 100%,#39C6E8 54deg,transparent 0) 44px 0/66px 22px;--pb:#FFC928;--pc:#4A1240;--pr:999px;--rb:#DFF6FC;--rr:999px;}
+/* 🎺 the herald's scroll, castle flags (Flingdom) */
+.bsg-herald{--bs-ink:#3C2408;--bs-pop:#1F5FA0;--bs-onpop:#fff;--bs-paper:#FBF0D0;--e:#B8863A;--r:8px;--th:22px;--top:repeating-linear-gradient(90deg,transparent 0 12px,#1F5FA0 12px 26px) 0 0/100% 22px,linear-gradient(#1F5FA0 9px,transparent 9px);--pb:#1F5FA0;--pc:#FFF3CC;--pr:4px;--ps:inset 0 0 0 2px #E8B94A;--rl:1.5px solid #DDBE7C;--rr:0;}
+/* 🌙 bedtime paper + crew glow bands (Taglight) */
+.bsg-dusk{--bs-ink:#1E2350;--bs-pop:#3A2F8F;--bs-onpop:#fff;--bs-paper:#FFFBF0;--e:#F2B632;--r:14px;--th:12px;--top:linear-gradient(90deg,#27D3F5 0 50%,#FF6FC0 50%);--pb:#1E2350;--pc:#FFE08A;--ps:0 0 0 3px #27D3F5;--rb:#FFF0C2;}
+/* 🎞️ a film strip (Pose Party) */
+.bsg-film{--bs-ink:#2A1418;--bs-pop:#8E1430;--bs-onpop:#fff;--bs-paper:#FFF9F0;--e:#2A1418;--r:6px;--th:20px;--top:linear-gradient(90deg,transparent 5px,#FFF9F0 5px 15px,transparent 15px) 0 5px/20px 10px repeat-x,#2A1418;--pb:#E8B94A;--pc:#2A1418;--pr:999px;--ps:inset 0 0 0 2px #8A5A10;--rb:#FCE7DA;--rr:4px;}
+/* 📚 a storybook page: red cover edge, gold corners (TD-Stories) */
+.bsg-tale{--bs-ink:#33205C;--bs-pop:#6A2FB0;--bs-onpop:#fff;--bs-paper:#FFFBF0;--e:#6A2FB0;--r:10px;--th:18px;--top:linear-gradient(45deg,transparent 50%,#E8B94A 50%) 100% 0/18px 18px no-repeat,linear-gradient(-45deg,transparent 50%,#E8B94A 50%) 0 0/18px 18px no-repeat,linear-gradient(#6A2FB0 8px,transparent 8px);--pb:#E8B94A;--pc:#33205C;--pr:6px;--rl:1.5px solid #D9CBF0;--rr:0;}
+/* 🛠️ the workshop blueprint, bolt heads (Artifactory) */
+.bsg-shop{--bs-ink:#EAF6FF;--bs-pop:#FFB52E;--bs-onpop:#2A1800;--bs-paper:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px,#1D5470;--e:#FFB52E;--r:6px;--th:18px;--top:radial-gradient(circle at 15px 9px,#FFE0A0 5px,#8A5A10 5.4px 6.4px,transparent 7px) 0 0/30px 18px,#C97F14;--pb:#FFB52E;--pc:#2A1800;--pr:4px;--rl:1.5px dashed rgba(255,255,255,.5);--rr:0;--rn:#FFD88A;}
+/* 🕵️ a case card on cork, red string (Pokadif) */
+.bsg-case{--bs-ink:#33241A;--bs-pop:#A8261C;--bs-onpop:#fff;--bs-paper:#FFFDF4;--e:#B98A56;--r:4px;--th:20px;--top:radial-gradient(circle at 50% 10px,#E5342A 6px,#8A1810 6.4px 7.4px,transparent 8px),linear-gradient(transparent 9px,#C0332A 9px 11px,transparent 11px);--pb:#F5DC8C;--pc:#33241A;--pr:2px;--ps:0 2px 5px rgba(60,40,20,.35);--rl:1.5px dotted #B98A56;--rr:0;}
+/* 🏰 the mayor's war table: royal banner, crown gold (AvataRealm) */
+.bsg-realm{--bs-ink:#3A2610;--bs-pop:#1F418F;--bs-onpop:#FFE7A0;--bs-paper:#F5E4BC;--e:#8A5A2A;--r:6px;--th:26px;--top:conic-gradient(from 135deg at 50% 62%,transparent 90deg,#1F418F 0) 0 0/40px 26px;--pb:#1F418F;--pc:#FFE7A0;--pr:4px;--ps:inset 0 0 0 2px #D9A441;--rb:#EAD29A;--rr:4px;}
+/* 🐘 Grandma's rattan journal (Avateer) */
+.bsg-rattan{--bs-ink:#2F3A1C;--bs-pop:#2C6A4A;--bs-onpop:#fff;--bs-paper:repeating-linear-gradient(transparent 0 27px,#D9D2B4 27px 28px),#FFFBEB;--e:#B5813E;--r:12px;--th:18px;--top:repeating-linear-gradient(45deg,#8A5A24 0 5px,#D9A860 5px 10px);--pb:#BFE6C4;--pc:#1C3A24;--pr:14px;--rr:0;}
+/* 📸 the inked field book (Creatursue) */
+.bsg-field{--bs-ink:#23331F;--bs-pop:#7A3B12;--bs-onpop:#fff;--bs-paper:#F4EFD8;--e:#4E6B3A;--r:8px;--th:20px;--top:linear-gradient(transparent 16px,#C9973B 16px 18px,transparent 18px),#4E6B3A;--pb:#4E6B3A;--pc:#FFF6D0;--pr:6px;--rl:1.5px solid #CBC398;--rr:0;}
+.bsg-field.bsg-p::before{height:18px;} .bsg-note.bsg-field.bsg-p::before{height:9px;}
+/* 🏮 moss + lantern light (Glowkeep) */
+.bsg-lantern{--bs-ink:#FFF4D8;--bs-pop:#FFC24A;--bs-onpop:#2C1B00;--bs-paper:radial-gradient(ellipse at 20% 0,#5A5A32,#26382C 70%);--e:#C98A2E;--r:12px;--th:18px;--top:radial-gradient(ellipse at 14px 0,#8FB84E 62%,transparent 65%) 0 0/28px 15px repeat-x;--pb:#FFC24A;--pc:#2C1B00;--rb:rgba(255,230,160,.13);--rn:#FFD88A;}
+/* 🛸 Mira's Great Chart, brass pin (Gridrone) */
+.bsg-rig{--bs-ink:#F4F9FF;--bs-pop:#FFD979;--bs-onpop:#4A2D0C;--bs-paper:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 16px),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 16px),#22557D;--e:#7A4C2A;--r:8px;--th:18px;--top:repeating-linear-gradient(105deg,#D2AC6E 0 9px,#8A6433 9px 12px) 0 4px/100% 9px no-repeat;--rb:#1B4769;--rr:8px;}
+.bsg-brew{--bs-ink:#2A1A14;--bs-pop:#9C3F1C;--bs-onpop:#fff;--bs-paper:radial-gradient(120% 80% at 20% 0,rgba(255,255,255,.55),transparent 60%),repeating-linear-gradient(94deg,rgba(156,63,28,.05) 0 2px,transparent 2px 9px),#F6E6C0;--e:#6D543B;--r:9px;--th:20px;--top:radial-gradient(circle at 13px 9px,#FFC83D 4px,#6D543B 4.6px 6px,transparent 6.6px) 0 0/26px 18px repeat-x,linear-gradient(#3A2A23 18px,transparent 18px);--rb:rgba(201,112,44,.14);--rr:7px 11px 8px 12px;}
+.bsg-chart{--bs-ink:#0F3D46;--bs-pop:#8A4B0C;--bs-onpop:#fff;--bs-paper:linear-gradient(rgba(31,122,140,.22) 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,rgba(31,122,140,.22) 1px,transparent 1px) 0 0/26px 26px,#F3F0DC;--e:#1F7A8C;--r:4px;--th:18px;--top:repeating-linear-gradient(90deg,#1F7A8C 0 26px,#F3F0DC 26px 52px) 0 0/100% 9px no-repeat,linear-gradient(transparent 9px,#1F7A8C 9px 11px,transparent 11px);--pb:#1F7A8C;--pc:#fff;--pr:4px;--ps:inset 0 0 0 2px #D9A441;--rl:1.5px solid #A9CDD0;--rr:0;}
+/* 🪵 the chalkboard on Knot's barn door (Nogshot) */
+.bsg-barn{--bs-ink:#F7F5E8;--bs-pop:#FFE08A;--bs-onpop:#23301F;--bs-paper:#2C4435;--e:#A8693A;--r:8px;--th:16px;--top:repeating-linear-gradient(90deg,#A8693A 0 58px,#6E4220 58px 60px);--pb:transparent;--pc:#FFE08A;--pr:10px;--ps:inset 0 0 0 2.5px #FFE08A;--rl:1.5px solid rgba(255,255,255,.35);--rr:0;}
+@media (min-width:700px) and (max-height:560px){ .bsg-card.bsg-pace{padding-top:42px;} .bsg-card.bsg-foam{padding-top:28px;} }
+@media (prefers-reduced-motion: reduce){ .bsg-sheet,.bsg-card,.bsg-bub .bsg-n{animation:none;} }
