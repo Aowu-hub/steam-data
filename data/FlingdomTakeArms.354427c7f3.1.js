@@ -1,0 +1,43 @@
+
+(function(){
+'use strict';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
+function make(H){ window.UISound && UISound.need && UISound.need(['bow', 'wood', 'body']); const snd = (c, old) => { try { if(window.UISound && UISound.sfx) return UISound.sfx(c, Object.assign({or: ''}, old)); } catch(e){} return false; };
+  const {K, T, PR, R, AU, J, bits} = H, M = K.M, TAKE = R.TAKE, WD = TAKE.wall, v3 = (x, y, z) => new T.Vector3(x, y, z), lam = (c, o) => new T.MeshLambertMaterial(Object.assign({color: c}, o || {}));
+  const A = {}, _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _s = v3(1, 1, 1), _p = v3(0, 0, 0), UP = v3(0, 1, 0);
+  const STONE = ['#A5A7A6', '#8F9293', '#C3C1B8', '#F2CF63'];
+
+  /* ================= on the deck ================= */
+  function build(O, D, DY){ const G = O.G, port = O.port, put = O.put; Object.assign(A, {O, D, tb: null, bl: null, rock: null, dart: [], arm: 0, men: [], tapes: new Map(), leaf: null});
+    if((D.shots || []).includes('treb')){ const s = port ? 0.62 : 0.8, g = new T.Group(); g.position.set(port ? 4.15 : 9.1, DY, port ? 3.4 : 3.0); g.rotation.y = Math.PI + (port ? 0.1 : 0.16); g.scale.setScalar(s); G.add(g);
+      put('fl-treb1', {part: 'frame', kg: 320}, 0, 0, 0, 0, 0, g); const arm = new T.Group(); arm.position.y = 4.2; g.add(arm); put('fl-treb1', {part: 'arm'}, 0, 0, 0, 0, 0, arm);
+      const w = put('fl-treb1', {part: 'weight', kg: 320}, 0, 0, 1.45, 0, 0, arm), s0 = put('fl-treb1', {part: 'sling', arm: 0, ammo: 'stone'}, 0, 0.05, -4.9, 0, 0, arm), s1 = put('fl-treb1', {part: 'sling', arm: 1}, 0, 0.05, -4.9, 0, 0, arm);
+      A.tb = {g, arm, w, s0, s1, a: 0, t: null, s}; O.shadow(g.position.x, DY + 0.03, g.position.z, 3.4 * s, 5 * s); }
+    if((D.shots || []).includes('ball')){ const s = port ? 0.7 : 0.9, g = new T.Group(); g.position.set(port ? 1.95 : 5.2, DY, port ? 6.2 : 4.2); g.rotation.y = Math.PI; g.scale.setScalar(s); G.add(g);
+      const d = [0.05, 0.35, 0.7, 1].map((k, i) => put('fl-ball1', {draw: k, spear: i > 2}, 0, 0, 0, 0, 0, g)); A.bl = {g, d, s}; O.shadow(g.position.x, DY + 0.03, g.position.z, 2.8 * s, 2.8 * s); }
+    /* 🔨 the mender sits on every gate of a mending day, out of sight until nobody knocks */
+    if(D.mend) D.lanes.forEach((L, i) => { if(L.k !== 'gate') return; const P = O.piece[i], g = new T.Group(); g.position.set(-1.15, L.H, 0.1); P.g.add(g); const b = put('fl-robot1', {col: '#5B3FB8', pose: 'stand'}, 0, 0, 0, 0, 1.15, g); const h = new T.Group(); h.position.set(0.42, 0.62, 0.42); g.add(h); const k = new K.Bld(); if(k.surf) k.surf('none'); k.add(new T.CylinderGeometry(0.045, 0.045, 0.8, 6), '#D9A866', M(0, 0.3, 0)); k.add(new T.BoxGeometry(0.42, 0.26, 0.26), '#8A5A33', M(0, 0.72, 0)); h.add(k.mesh()); g.visible = false; A.men.push({i, g, b, h, up: 0, t: 0}); });
+    /* 💨 leaves that go where the wind goes */
+    if(D.wind){ const n = 22, sh = new T.Shape(); sh.moveTo(0, -0.24); sh.quadraticCurveTo(0.17, 0, 0, 0.24); sh.quadraticCurveTo(-0.17, 0, 0, -0.24); const m = new T.InstancedMesh(new T.ShapeGeometry(sh, 5), new T.MeshBasicMaterial({color: '#ffffff', side: T.DoubleSide}), n); m.frustumCulled = false; m.userData.noShadow = true; const c = new T.Color(); A.leaf = {m, p: Array.from({length: n}, (_, i) => { m.setColorAt(i, c.set(['#F08A24', '#FFD24A', '#D8503F', '#9BD07A'][i % 4])); return {x: ((i * 7.31) % 17) - 8.5, y: 1 + (i * 1.7) % 5, z: -((i * 5.9) % WD), k: i * 1.3}; })}; G.add(m); } }
+
+  /* ================= shots ================= */
+  function dart(c){ const g = new T.Group(), k = new K.Bld(); if(k.surf) k.surf('none'); k.add(new T.CylinderGeometry(0.06, 0.06, 2, 7), '#E8C88F', M(0, 0, 0, Math.PI / 2)); k.add(new T.SphereGeometry(0.2, 10, 8), '#D8402F', M(0, 0, 1.05)); for(const r of [0, 1, 2]) k.add(new T.BoxGeometry(0.03, 0.42, 0.4), r ? '#2FA562' : '#FFF3D6', M(0, 0, -0.85, 0, 0, r * TAU / 6)); g.add(k.mesh()); g.userData.noSolid = true; A.O.G.add(g); const b = A.bl.g, at = R.standAt(c.L), a = v3(b.position.x, b.position.y + 1.8 * A.bl.s, b.position.z - 0.8), z = v3(at.x, at.h, -at.d); A.dart.push({c, g, a, z}); b.rotation.y = Math.PI + Math.atan2(-(z.x - a.x), a.z - z.z); snd('bow.shot') || AU.whoosh(0.9, 0.2); J.kick(0.06, 60, 2); }
+  function rock(c){ if(!A.tb) return; A.tb.t = 0; A.rock = {c, m: null}; snd('wood.creak') || AU.thump(70, 0.4, 0.5); }
+  const REL = 0.62;   /* the stone leaves the sling here, so it flies TAKE.treb.t − REL seconds */
+  function step(dt){ const S = H.GM().S, t = H.ST.t;
+    if(A.bl){ const i = S.bolt >= 1 ? 3 : clamp(Math.floor(S.bolt * 3), 0, 2); A.bl.d.forEach((m, k) => { m.visible = k === i; }); }
+    A.dart = A.dart.filter(q => { const f = clamp(q.c.t / q.c.T, 0, 1); q.g.position.lerpVectors(q.a, q.z, f); q.g.position.y += Math.sin(f * Math.PI) * 0.5; q.g.lookAt(_p.copy(q.z).setY(q.z.y - (f - 0.5) * 1.4)); if(!q.c.done) return true; A.O.G.remove(q.g); return false; });
+    const b = A.tb; if(b){ if(b.t != null) b.t = A.rock ? A.rock.c.t : b.t + dt; const k = b.t == null ? 0 : b.t; let a = 0; if(k > 0 && k < 0.3) a = -0.03 * Math.sin(k / 0.3 * Math.PI); else if(k >= 0.3 && k < 0.8) a = Math.pow((k - 0.3) / 0.5, 2); else if(k >= 0.8) a = 1 + 0.1 * Math.sin((k - 0.8) * 5) * Math.exp(-(k - 0.8) * 1.5); if(b.t == null && !S.stone) a = 1;
+      const ar = -1.05 + a * 2.4; b.arm.rotation.x = ar; b.w.rotation.x = b.s0.rotation.x = b.s1.rotation.x = -ar; const up = k >= REL || (b.t == null && !S.stone); b.s0.visible = !up; b.s1.visible = up; }
+    const q = A.rock; if(q){ if(q.c.t >= REL && !q.m){ q.m = A.O.put('fl-ammo1', {kind: 'stone'}, 0, 0, 0, 0, 2.1); q.a = b.arm.localToWorld(v3(0, 0.6, -4.9)); const L = q.c.L; q.z = v3(L.x, L.H - 0.3, -WD + 0.1); snd('wood.big') || AU.whoosh(1, 0.4); J.kick(0.09, 60, 2); }
+      if(q.m){ const f = clamp((q.c.t - REL) / (TAKE.treb.t - REL), 0, 1); q.m.position.lerpVectors(q.a, q.z, f); q.m.position.y += Math.sin(f * Math.PI) * 5.4; q.m.rotation.x -= dt * 4; } if(q.c.done){ if(q.m) A.O.G.remove(q.m); A.rock = null; } }
+    A.men.forEach(q => { const L = S.lanes[q.i], on = !!L.mend; q.up = clamp(q.up + (on ? dt * 3 : -dt * 3), 0, 1); q.g.visible = q.up > 0.01; q.g.position.y = L.H - (1 - q.up) * 1.3; if(!q.g.visible) return; q.t += dt; q.b.userData.act('stand', t); const c = (q.t * 1.6) % 1, a = c < 0.7 ? -0.5 * Math.sin(c / 0.7 * Math.PI / 2) : -0.5 + 1.9 * Math.pow((c - 0.7) / 0.3, 2); q.h.rotation.x = a; if(c < q.c && on){ snd('wood.tap') || AU.tick(240); bits(H.B().pl, v3(L.x - 0.8, L.H + 0.2, -WD + 0.5), 2, ['#D9A866', '#F2CF63'], {w: 1.2, up: 1.6}); } q.c = c; });
+    if(A.leaf){ const w = S.wind.y, L = A.leaf; L.p.forEach((p, i) => { p.z -= w * dt * 1.5; p.k += dt * (1 + Math.abs(w) * 0.6); p.y += Math.sin(p.k * 1.7) * dt * 0.7; if(p.z < -WD - 2) p.z = 1; if(p.z > 1.5) p.z = -WD - 1.5; p.y = clamp(p.y, 0.5, 6.5); L.m.setMatrixAt(i, _m.compose(_p.set(p.x + Math.sin(p.k) * 0.6, p.y, p.z), _q.setFromEuler(_e.set(p.k * 1.3, p.k * 0.7, p.k)), _s.setScalar(1))); }); L.m.instanceMatrix.needsUpdate = true; }
+    /* 📏 the yellow tape runs from our camp to the robot */
+    const seen = new Set(); S.bots.forEach(b => { if(b.st !== 'tape') return; seen.add(b.i); let m = A.tapes.get(b.i); if(!m){ m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({color: '#FFC83D', side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4})); m.renderOrder = 2; A.O.G.add(m); A.tapes.set(b.i, m); } const x0 = b.h.x, z0 = -b.h.d, x1 = b.x, z1 = -b.d, l = Math.max(0.01, Math.hypot(x1 - x0, z1 - z0)); m.position.set((x0 + x1) / 2, 0.09, (z0 + z1) / 2); m.rotation.set(-Math.PI / 2, 0, Math.atan2(-(x1 - x0), -(z1 - z0))); m.scale.set(0.14, l, 1); }); for(const [i, m] of A.tapes) if(!seen.has(i)){ A.O.G.remove(m); m.geometry.dispose(); m.material.dispose(); A.tapes.delete(i); } }
+  /* the stone hits: hay and stone fly, one row of the wall less */
+  function crash(L){ const B = H.B(), at = v3(L.x, L.H + 0.6, -WD + 0.4); bits(B.pl, at, 16, ['#B07A45', '#D9A866', '#8A5A33'], {w: 4, up: 4, sx: 3, vz: 2}); bits(B.bl, at, 40, STONE, {w: 4.4, up: 4.4, sx: 3, vz: 2}); snd('land.big') || AU.thump(60, 0.5, 1); J.kick(0.2, 60, 3); if(H.FX) H.FX.boom(at, true); }
+  function clear(){ A.dart.forEach(q => A.O.G.remove(q.g)); A.dart = []; if(A.rock && A.rock.m) A.O.G.remove(A.rock.m); A.rock = null; }
+  return {build, step, dart, rock, crash, clear, A}; }
+window.FlingdomTakeArms = {make, version: 'fl-s4b'};
+})();
