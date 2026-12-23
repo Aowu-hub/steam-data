@@ -1,0 +1,146 @@
+
+/* 🏠 NogshotClubhouse.html — Grandpa Knot's barn = the Club House (⛳ Golf chat · nog-r3-l look test 2026-12-07 → nog-r3b full room 2026-12-11 · pitch "Nogshot — nog-r3p clubs + Club House pitch.md" §📖 + §5).
+   One room, drawn in code, no scroll at the 7 sizes: 🗄️ club rack (‹ ›, 🔒 chalk clubs show their progress, 🐾 the raccoon's empty hook) · 🪵 Grandpa Knot (moods, talks, hops on an unwrap, swings his mallet on a test swing)
+   · 🪞 mirror (you + the club you picked) · 🏆 shelf from your real Nogshot feats + badges · 🪓 the cracked club · 🎒 the bag (5 slots, one per kind, saved to the server).
+   🎒 nog-cb-l (2026-12-18, Aowu 2026-12-13 19:22): My bag sits right under the rack (swapped with Knot) · THREE bags 🏌️ club → 🥏 disc → ⚽ ball · the rack follows the bag you pick
+   (no bag = every club / disc / ball, newest first) · tap a slot = the rack sorts that kind to the front (+ its plain one, to put it back) · 👕 Change clothes left the barn. */
+.nh{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;overflow:hidden;font-family:SPThai,'Fredoka',sans-serif;color:#2A1A0E;
+  background:radial-gradient(ellipse 55% 38% at 50% 62%,rgba(255,214,140,.5),transparent 72%),repeating-linear-gradient(90deg,#9C6233 0 2px,#B9773F 2px 58px,#AE6E3A 58px 60px,#C4834A 60px 118px),#B9773F;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;}
+.nh.nh-hide{display:none;}
+.nh *{box-sizing:border-box;}
+.nh-body{display:contents;}
+.nh-top{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 6px;}
+.nh-title{flex:1 1 auto;min-width:0;text-align:center;font:700 clamp(1rem,4.2vmin,1.5rem) 'Fredoka',sans-serif;color:#FFF4D6;background:#2A1A0E;border-radius:12px;padding:6px 10px;letter-spacing:.5px;
+  box-shadow:0 3px 0 #6B3E1A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nh-x{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:3px solid #2A1A0E;background:#FFF4D6;font:700 1.2rem 'Fredoka',sans-serif;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;}
+/* 🗄️ the rack: a dark wooden board on the back wall with pegs */
+.nh-rack{flex:1 1 42%;min-height:0;position:relative;margin:2px 10px 0;border:3px solid #2A1A0E;border-radius:14px;background:linear-gradient(#5A3418,#4A2A12);box-shadow:inset 0 6px 0 rgba(0,0,0,.18),0 4px 0 #2A1A0E;
+  display:flex;align-items:stretch;padding:8px 4px 6px;}
+.nh-rack::before{content:'';position:absolute;left:8px;right:8px;top:10px;height:6px;border-radius:3px;background:#2A1A0E;opacity:.55;}
+.nh-hooks{flex:1 1 auto;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;}
+.nh-pg{flex:0 0 auto;width:30px;align-self:center;height:56px;border-radius:10px;border:2.5px solid #2A1A0E;background:#FFF4D6;font:700 1.1rem 'Fredoka',sans-serif;cursor:pointer;box-shadow:0 3px 0 #2A1A0E;padding:0;}
+.nh-pg[disabled]{opacity:.3;cursor:default;}
+.nh-hook{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:2px 2px 4px;cursor:pointer;border:2.5px solid transparent;transition:transform .15s;}
+.nh-hook::before{content:'';width:12px;height:12px;border-radius:50%;background:#C9A14A;border:2px solid #2A1A0E;margin-top:2px;flex:0 0 auto;}
+.nh-hook canvas{flex:1 1 auto;min-height:0;width:100%;}
+.nh-hook.on{border-color:#FFD23F;background:rgba(255,210,63,.16);}
+.nh-hook.pick{background:rgba(255,244,214,.12);}
+.nh-hook.dim{opacity:.45;} .nh-hook.plain .nh-tag{background:#E8DCC0;}
+.nh-hook.soon .nh-n{color:#BFE0FF;}
+.nh-tag{flex:0 0 auto;max-width:100%;background:#FFF4D6;border:2px solid #2A1A0E;border-radius:8px;padding:2px 5px;font:700 clamp(.62rem,2.4vmin,.82rem)/1.1 'Fredoka',sans-serif;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nh-hook.lock .nh-tag,.nh-hook.paw .nh-tag{background:transparent;color:#F4ECD8;border:2px dashed rgba(255,255,255,.7);font-weight:600;}
+.nh-bar{flex:0 0 auto;width:86%;height:8px;margin-top:3px;border-radius:5px;background:rgba(0,0,0,.4);border:1.5px solid rgba(255,255,255,.55);overflow:hidden;}
+.nh-bar i{display:block;height:100%;background:linear-gradient(90deg,#FFD23F,#FF9F1C);}
+.nh-n{flex:0 0 auto;max-width:100%;font:600 clamp(.58rem,2.2vmin,.74rem) 'Fredoka',sans-serif;color:#F4ECD8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nh-lad{flex:0 0 auto;display:flex;gap:2px;margin-top:3px;font-size:clamp(.6rem,2.2vmin,.8rem);line-height:1;}
+.nh-lad i{font-style:normal;opacity:.3;filter:grayscale(1);} .nh-lad i.ok{opacity:1;filter:none;} .nh-lad i.goal{opacity:1;filter:none;background:rgba(255,210,63,.55);box-shadow:0 0 0 2px #FFD23F;border-radius:50%;}
+.nh-in{position:absolute;right:2px;top:0;font-size:.95rem;filter:drop-shadow(0 1px 0 #2A1A0E);}
+.nh-wrap{position:absolute;inset:16px 6px 26px;border-radius:10px;border:2.5px solid #2A1A0E;background:repeating-linear-gradient(45deg,#C99A5B 0 8px,#BF8E4F 8px 16px);display:flex;align-items:center;justify-content:center;
+  font:700 clamp(.66rem,2.4vmin,.86rem)/1.15 'Fredoka',sans-serif;color:#2A1A0E;text-align:center;padding:4px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:nh-gift 2.4s ease-in-out infinite;}
+.nh-wrap::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:8px;margin-left:-4px;background:#E8402F;}
+.nh-wrap b{position:relative;z-index:1;background:#FFF4D6;border:2px solid #2A1A0E;border-radius:8px;padding:2px 5px;}
+@keyframes nh-gift{0%,86%,100%{transform:rotate(0);}90%{transform:rotate(-2.5deg);}95%{transform:rotate(2.5deg);}}
+/* 🪵 the middle of the barn: Knot · his bubble · the 🪞 mirror · the 🏆 shelf (+ 🪓 the cracked club) — a grid, so every size keeps all four */
+.nh-mid{flex:1 1 34%;min-height:0;margin-bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.2fr);
+  grid-template-areas:"knot say" "mirror shelf";gap:6px 8px;padding:6px 10px 0;}
+.nh-knot{grid-area:knot;min-height:0;min-width:0;position:relative;cursor:pointer;}
+.nh-knot svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;}
+.nh-knot .kbob{animation:nh-bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%;}
+.nh-knot.hop .kbob{animation:nh-hop .7s cubic-bezier(.3,1.6,.5,1) 2;}
+.nh-knot .kmal{transform-box:view-box;transform-origin:0 0;}
+.nh-knot.swing .kmal{animation:nh-mal .5s ease-in-out 2;}
+.nh-knot .kmo{transform-box:fill-box;transform-origin:50% 30%;}
+.nh-knot.talk .kmo{animation:nh-talk .24s ease-in-out infinite alternate;}
+.nh-knot .kglow{animation:nh-flick 3.2s ease-in-out infinite;}
+@keyframes nh-bob{0%,100%{transform:translateY(0) rotate(-1deg);}50%{transform:translateY(-3px) rotate(1.5deg);}}
+@keyframes nh-hop{0%{transform:translateY(0) scale(1,1);}25%{transform:translateY(2px) scale(1.06,.92);}55%{transform:translateY(-16px) scale(.96,1.05);}100%{transform:translateY(0) scale(1,1);}}
+@keyframes nh-mal{0%,100%{transform:rotate(0);}40%{transform:rotate(-70deg);}70%{transform:rotate(25deg);}}
+@keyframes nh-talk{from{transform:scaleY(.25);}to{transform:scaleY(1);}}
+@keyframes nh-flick{0%,100%{opacity:.75;}40%{opacity:1;}55%{opacity:.6;}70%{opacity:.95;}}
+.nh-say{grid-area:say;min-width:0;min-height:0;align-self:center;position:relative;background:#FFF9EA;border:3px solid #2A1A0E;border-radius:16px;padding:8px 10px;font:600 clamp(.78rem,3vmin,1rem)/1.25 SPThai,'Fredoka',sans-serif;
+  box-shadow:0 4px 0 rgba(42,26,14,.5);max-height:100%;overflow:hidden;}
+.nh-say::before{content:'';position:absolute;left:-13px;top:40%;border:8px solid transparent;border-right:12px solid #2A1A0E;}
+.nh-say b{color:#B5401F;} .nh-say .nh-perk{display:block;margin-top:4px;font-size:.86em;color:#3B5A1E;} .nh-say .nh-trade{display:block;font-size:.86em;color:#8A3A12;}
+.nh-say .w{display:inline;animation:nh-w .28s ease-out both;}
+@keyframes nh-w{from{opacity:0;}to{opacity:1;}}
+.nh-try{margin-top:6px;border:2.5px solid #2A1A0E;border-radius:10px;background:#FFD23F;font:700 .9rem 'Fredoka',sans-serif;padding:4px 10px;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;}
+/* 🪞 the mirror: an arched frame on the wall, you inside it */
+.nh-mirror{grid-area:mirror;position:relative;min-height:0;min-width:0;border:4px solid #C9A14A;border-radius:48% 48% 12px 12px / 30% 30% 12px 12px;background:linear-gradient(160deg,#E8F6FF,#B9DDF2 60%,#DDF0FF);
+  box-shadow:0 0 0 3px #2A1A0E,0 4px 0 3px #2A1A0E;overflow:hidden;cursor:pointer;}
+.nh-mirror::after{content:'';position:absolute;left:12%;top:8%;width:18%;height:40%;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,0));transform:rotate(18deg);pointer-events:none;}
+.nh-mirror canvas{position:absolute;inset:0;width:100%;height:100%;}
+.nh-mirror .nm{position:absolute;left:0;right:0;top:4px;text-align:center;font:700 clamp(.6rem,2.2vmin,.8rem) 'Fredoka',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 18%;}
+.nh-dress{display:none;position:absolute;left:50%;bottom:5px;transform:translateX(-50%);white-space:nowrap;border:2.5px solid #2A1A0E;border-radius:10px;background:#FFF4D6;font:700 clamp(.6rem,2.3vmin,.82rem) 'Fredoka',sans-serif;
+  padding:3px 7px;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;z-index:2;}
+/* 🏆 the shelf: a plank with your trophies (real numbers), the cracked club hangs above it */
+.nh-shelfbox{grid-area:shelf;min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}
+.nh-crack{flex:0 1 26px;min-height:14px;cursor:pointer;display:flex;justify-content:center;}
+.nh-crack svg{height:100%;width:auto;max-width:100%;overflow:visible;}
+.nh-shelf{flex:0 0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:3px 4px 2px;background:linear-gradient(rgba(42,26,14,.28),rgba(42,26,14,.12));border-radius:10px 10px 0 0;
+  border-bottom:8px solid #6B3E1A;box-shadow:0 3px 0 #2A1A0E;}
+.nh-tro{min-width:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;border-radius:8px;padding:1px 0;}
+.nh-tro .em{font-size:clamp(1.05rem,4.4vmin,1.9rem);line-height:1.15;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3));}
+.nh-tro .v{max-width:100%;font:700 clamp(.52rem,2vmin,.74rem)/1.15 'Fredoka',sans-serif;background:#E9C46A;border:1.5px solid #2A1A0E;border-radius:5px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nh-tro.no .em{opacity:.3;filter:grayscale(1);} .nh-tro.no .v{background:#C9B48A;color:#5A4530;}
+.nh-tro.pop .em{animation:nh-pop .45s cubic-bezier(.2,1.6,.4,1);}
+/* 🎒 the bag: 5 slots on a leather strap */
+.nh-left{display:contents;}
+.nh-bag{flex:0 0 auto;margin:6px 10px 0;border:3px solid #2A1A0E;border-radius:18px;background:linear-gradient(#2F6B4A,#245A3C);box-shadow:inset 0 5px 0 rgba(255,255,255,.12),0 4px 0 #2A1A0E;
+  padding:5px 8px 6px;display:flex;flex-direction:column;gap:5px;}
+/* 🏷️ the 3 bag tags (club → disc → ball) + the starter button, on one strap */
+.nh-tabs{display:flex;gap:5px;align-items:stretch;}
+.nh-tab{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;border:2.5px solid #2A1A0E;border-radius:10px 10px 6px 6px;background:#1B4630;color:#FFF4D6;font:700 clamp(.66rem,2.5vmin,.88rem)/1.1 'Fredoka',sans-serif;
+  padding:4px 4px;cursor:pointer;box-shadow:0 3px 0 #10301F;white-space:nowrap;overflow:hidden;}
+.nh-tab .n{font-size:.82em;opacity:.8;} .nh-tab.on{background:#FFD23F;color:#2A1A0E;box-shadow:0 3px 0 #9C7A10;transform:translateY(-1px);} .nh-tab.on .n{opacity:1;}
+.nh-bag .nh-reset{flex:0 0 auto;width:auto;}
+/* 🏠 nog-cb3: the 3D barn (NogshotBarn) takes the rack's place · you stand IN the room, so the 🪞 mirror steps out · Knot + his bubble + the 🏆 shelf share one row under the bag */
+.nh.nh3d .nh-rack{display:none;} .nh.nh3d .nh-mirror{display:none;}
+.nh.nh3d .nh-mid{flex:0 0 auto;height:clamp(118px,21vh,210px);grid-template-columns:minmax(0,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"knot say" "knot shelf";}
+@media (min-aspect-ratio:4/3){ .nh.nh3d .nh-mid{grid-template-columns:clamp(84px,15vh,170px) minmax(0,1fr);grid-template-areas:"knot say" "knot shelf";} .nh.nh3d .nb{flex-basis:56%;} }
+@media (max-height:480px) and (min-aspect-ratio:4/3){ .nh.nh3d .nb{margin-right:4px;} .nh.nh3d .nh-mid{height:auto;flex:1 1 40%;grid-template-columns:minmax(0,30%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;} }
+/* 🗄️ nog-cb4 (Aowu 2026-12-21 11:23 "desktop move grandpa to the left and expand the my bag on the center · the badge stats make it 3 layer shelf"): the trophies stand in a 3-shelf case · wide screens: Knot left · My bag centre · the case right, the barn above all three */
+.nh-shelf{display:flex;flex-direction:column;gap:0;padding:4px 6px 0;border:4px solid #5A3418;border-bottom-width:7px;border-radius:12px 12px 5px 5px;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 14% 86%,rgba(0,0,0,.22)),repeating-linear-gradient(90deg,#8E5A2A 0 34px,#86542A 34px 36px);box-shadow:0 0 0 2.5px #2A1A0E,0 5px 0 2px #2A1A0E;}
+.nh-tier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-items:end;border-bottom:6px solid #C48A4E;box-shadow:0 2px 0 #4A2A12;margin:0 -2px;padding:2px 2px 1px;flex:1 1 0;min-height:0;} .nh-tier:last-child{border-bottom:0;box-shadow:none;}
+.nh-tro .c{display:none;}
+.nh.nh3d .nh-shelfbox{height:100%;} .nh.nh3d .nh-shelf{flex:1 1 auto;min-height:0;} .nh.nh3d .nh-crack{flex:0 0 14px;min-height:0;}
+.nh.nh3d .nh-tro .em{font-size:clamp(.95rem,6vmin,1.7rem);}
+.nh.nh3d .nh-mid{height:clamp(150px,22vh,220px);grid-template-columns:minmax(0,22%) minmax(0,1fr) minmax(0,32%);grid-template-rows:minmax(0,1fr);grid-template-areas:"knot say shelf";}
+@media (max-width:560px) and (max-aspect-ratio:4/3){ .nh.nh3d .nh-say{font-size:.78rem;padding:6px 8px;} }
+@media (min-aspect-ratio:4/3) and (min-height:481px){
+  .nh.nh3d .nh-body{display:grid;flex:1 1 auto;min-height:0;width:100%;max-width:none;grid-template-columns:clamp(130px,15vw,330px) minmax(0,1fr) clamp(210px,20vw,430px);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"barn barn barn" "knot say shelf" "knot bag shelf";gap:7px 14px;
+    padding:0 12px max(14px,env(safe-area-inset-bottom));}
+  .nh.nh3d .nh-left,.nh.nh3d .nh-mid{display:contents;} .nh.nh3d .nh-body > *{width:auto;margin:0;}
+  .nh.nh3d .nb{grid-area:barn;margin:2px 0 0;} .nh.nh3d .nh-bag{grid-area:bag;width:auto;margin:0 0 4px;padding:7px 92px 9px 98px;position:relative;} .nh.nh3d .nh-knot{min-height:0;} .nh.nh3d .nh-say{justify-self:stretch;max-width:none;align-self:end;}
+  .nh.nh3d .nh-bag .lbl{position:absolute;left:8px;top:0;bottom:0;width:82px;flex-direction:column;justify-content:center;font-size:1.02rem;line-height:1.15;} .nh.nh3d .nh-bag .lbl{gap:3px;} .nh.nh3d .nh-bag .lbl .em{font-size:2.1rem;}
+  .nh.nh3d .nh-bag .nh-reset{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:74px;padding:9px 4px;font-size:.86rem;}
+  .nh.nh3d .nh-slot{height:clamp(66px,11vh,128px);border-radius:14px;} .nh.nh3d .nh-slots.all .nh-slot{height:clamp(66px,11vh,128px);} .nh.nh3d .nh-slots{gap:7px;} .nh.nh3d .nh-slots.all{gap:6px;} .nh.nh3d .nh-slots.all small{display:block;} .nh.nh3d .nh-slot small{font-size:clamp(.62rem,.85vw,.86rem);}
+  .nh.nh3d .nh-tabs.all .nh-tab[data-b="club"]{flex-grow:5;} .nh.nh3d .nh-tabs.all .nh-tab[data-b="disc"]{flex-grow:3;} .nh.nh3d .nh-tabs.all .nh-tab[data-b="ball"]{flex-grow:2;} .nh.nh3d .nh-tab{font-size:clamp(.78rem,1vw,1.05rem);padding:7px 4px;}
+  .nh.nh3d .nh-shelfbox{justify-self:stretch;width:auto;height:auto;} .nh.nh3d .nh-crack{flex-basis:20px;}
+  .nh.nh3d .nh-tro{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"em c" "em v";column-gap:7px;align-items:center;justify-items:start;padding:1px 4px;} .nh.nh3d .nh-tro .em{grid-area:em;font-size:clamp(1.5rem,4.4vh,2.7rem);width:1.25em;text-align:center;}
+  .nh.nh3d .nh-tro .c{grid-area:c;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 clamp(.6rem,.8vw,.84rem) 'Fredoka',sans-serif;color:#FFF4D6;text-shadow:0 1px 0 #2A1A0E;} .nh.nh3d .nh-tro .v{grid-area:v;font-size:clamp(.62rem,.8vw,.86rem);padding:1px 7px;} }
+@media (max-height:480px) and (min-aspect-ratio:4/3){ .nh.nh3d .nh-mid{height:auto;flex:1 1 46%;margin-bottom:max(14px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"say say" "knot shelf";} .nh.nh3d .nh-say{align-self:stretch;} .nh.nh3d .nh-say::before{display:none;} .nh.nh3d .nh-left{margin-bottom:max(14px,env(safe-area-inset-bottom));} .nh.nh3d .nh-tro .em{font-size:1.4rem;} }
+.nh.nh3d .nh-slot small{bottom:0;padding:1px 0 2px;background:rgba(16,40,28,.8);}
+@media (max-width:420px){ .nh-bag .lbl .t{display:none;} .nh-tab{gap:2px;padding:4px 2px;} }
+
+.nh-bag .lbl{flex:0 0 auto;font:700 clamp(.7rem,2.6vmin,.9rem)/1.1 'Fredoka',sans-serif;color:#FFF4D6;text-align:center;display:flex;align-items:center;padding:0 2px;}
+.nh-slots{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+.nh-slots.all{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;} .nh-slots.all .nh-slot{height:clamp(40px,6.5vh,64px);} .nh-slots.all .nh-slot.g0{margin-left:6px;} .nh-slots.all small{display:none;}
+.nh-slot.sort{border-color:#FFFFFF;box-shadow:0 0 0 2px #FFD23F;}
+.nh-slot{position:relative;height:clamp(54px,8.5vh,90px);border:2.5px solid #2A1A0E;border-radius:12px;background:#1B4630;cursor:pointer;overflow:hidden;}
+.nh-slot canvas{position:absolute;inset:0;width:100%;height:100%;}
+.nh-slot small{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 clamp(.56rem,2.1vmin,.72rem) 'Fredoka',sans-serif;color:#FFF4D6;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;}
+.nh-slot.mine{border-color:#FFD23F;}
+.nh-slot.pop{animation:nh-pop .45s cubic-bezier(.2,1.6,.4,1);}
+.nh-reset{flex:0 0 auto;border:2.5px solid #2A1A0E;border-radius:10px;background:#FFF4D6;font:700 clamp(.62rem,2.3vmin,.8rem)/1.1 'Fredoka',sans-serif;padding:4px 6px;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;width:clamp(48px,13vmin,72px);}
+.nh-fx{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%;}
+@keyframes nh-pop{0%{transform:scale(.7);}100%{transform:scale(1);}}
+/* 🖥️ wide screens: Knot · bubble over the shelf · the mirror on the right */
+@media (min-aspect-ratio:4/3){ .nh-rack{flex-basis:44%;} .nh-mid{flex-basis:38%;grid-template-columns:clamp(84px,17vh,230px) minmax(0,1fr) clamp(110px,24vh,250px);grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"knot say mirror" "knot shelf mirror";} .nh-say{justify-self:start;max-width:640px;} .nh-tag{font-size:.74rem;padding:2px 3px;} .nh-tro .em{font-size:2.2rem;} .nh-shelfbox{justify-self:center;width:min(100%,560px);}
+  .nh > *,.nh-body > *{width:min(100%,1100px);margin-left:auto;margin-right:auto;} .nh-rack,.nh-bag{width:min(calc(100% - 20px),1080px);} }
+/* 📱 phone sideways: short — the rack and the middle sit side by side, the shelf goes 2 rows of 3 */
+@media (max-height:480px) and (min-aspect-ratio:4/3){ .nh-body{display:flex;flex:1 1 auto;min-height:0;width:100%;} .nh-left{display:flex;flex-direction:column;flex:1 1 54%;min-width:0;min-height:0;margin-bottom:max(14px,env(safe-area-inset-bottom));} .nh-left .nh-bag{width:auto;margin-right:4px;} .nh-rack{flex:1 1 auto;margin-right:4px;width:auto;}
+  .nh-mid{flex:1 1 46%;width:auto;padding:0 10px 0 4px;grid-template-columns:clamp(64px,19vh,110px) minmax(0,1fr) clamp(84px,26vh,130px);} .nh-say{font-size:.74rem;padding:5px 7px;align-self:start;margin-top:2px;}
+  .nh-shelf{grid-template-columns:repeat(3,minmax(0,1fr));} .nh-tro .em{font-size:1rem;} .nh-crack{flex-basis:16px;} .nh-slot{height:44px;} .nh-slots.all .nh-slot{height:36px;} .nh-top{padding-top:4px;padding-bottom:2px;} .nh-x{width:38px;height:38px;} .nh-bag{margin-top:4px;padding:4px 8px;} }
