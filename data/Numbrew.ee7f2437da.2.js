@@ -1,0 +1,461 @@
+
+/* ================= ① config + boot ================= */
+const GAME_ID = 'numbrew', GAME_NAME = 'Numbrew 24', GAME_ICON = '🧪', GAME_VERSION = '1.0';
+const GAME_GOAL = 'Mix four brews into one perfect 24!';
+const GAME_STEPS = ['understand', 'plan', 'improvise'];
+const MOOD_FAMILY = 'think';
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Waking up the cave café', 'a-bounce'];
+if(window.UI && UI.GAME_HELP) UI.GAME_HELP[GAME_ID] = ['Your 4 brews already stand in one equation. Tap a sign to put it in the glowing gap.',
+  'Tap 2 brews to swap them. Tap ( ), then 2 brews, to group what mixes first.',
+  'Not right? Change any one piece. Nothing else moves. Make 24 and Olmo smells pure gold!'];
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[3]) || null;
+const DURATION_MIN = Number(SP_TV[4]) || null;
+const HOUSE = {players: [], progress: {}, settings: {}, avatars: {}, player: '', numbrew: {}};   // everything the server told us
+const byId = id => document.getElementById(id);
+const IMG = {}, ART = ['menu', 'tall', 'cafe', 'scene', 'mural', 'drinks', 'more', 'cast', 'hall', 'door'].map(k => 'NumbrewArt_' + k);
+// the paintings arrive in 10 packs; each picture becomes one browser file, so a screen can be drawn again without decoding it again
+function paintings(){
+  const A = window.NumbrewArt || {};
+  Object.keys(A).forEach(k => { if(IMG[k]) return; IMG[k] = A[k];
+    try{ const b = atob(A[k].slice(A[k].indexOf(',') + 1)), u = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); IMG[k] = URL.createObjectURL(new Blob([u], {type: 'image/webp'})); }catch(e){} });
+}
+const artReady = names => new Promise(done => { const all = () => names.every(n => GameParts.has(n)); GameParts.need(names, ok => { paintings(); done(ok && all()); }); });
+function myAvatar(name){ const a = HOUSE.avatars[name || HOUSE.player]; return a ? fixAv(a) : defaultAvatar(name || HOUSE.player || GAME_ID); }
+function canPlay(i){ return i <= ((HOUSE.progress[HOUSE.player] || {}).unlocked || 0); }
+function renderPlayers(){
+  const box = byId('player-list'); box.innerHTML = '';
+  if(!HOUSE.players.length){ box.innerHTML = '<p>No players yet. Add one on the Dashboard first.</p>'; return; }
+  HOUSE.players.forEach(p => { const b = document.createElement('button'); b.className = 'pk'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 168; c.height = 200; b.appendChild(c); b.insertAdjacentHTML('beforeend', '<div>' + UI.esc(p.Name) + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function choosePlayer(name){
+  UI.rememberTheme(name, UI.applyTheme(UI.themeFor(HOUSE.settings, name), {kitOnly: true}));
+  HOUSE.player = name; byId('scr-player').classList.add('hidden'); byId('back-btn').classList.add('hidden'); openCover();
+}
+function changePlayer(){ renderPlayers(); byId('nbr').classList.add('hidden'); byId('scr-player').classList.remove('hidden'); byId('back-btn').classList.remove('hidden'); }
+
+/* ================= ② cover ================= */
+// the painted logo on the cover
+const NB_LOGO = {img: null, has: () => !!NB_LOGO.img, box: () => [NB_LOGO.img.naturalWidth, NB_LOGO.img.naturalHeight],
+  pic: (id, kind, look, w) => { const i = NB_LOGO.img, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(w * i.naturalHeight / i.naturalWidth)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c; }};
+const loadPic = k => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = IMG[k] || ''; });
+let Cover = null;
+function openCover(){
+  byId('nbr').classList.add('hidden');
+  if(Cover && Cover.who !== HOUSE.player){ Cover.destroy(); Cover = null; }
+  if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: HOUSE.player, players: HOUSE.players, avatarOf: myAvatar,
+      seats: {min: 1, max: 4}, steps: GAME_STEPS, acts: [GAME_ID + '.pour', GAME_ID + '.stir', GAME_ID + '.serve'], logoSrc: NB_LOGO.img ? NB_LOGO : undefined, logo: {kind: 'main', glow: '#ffcf6a'},
+      backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      onPlay: line => { if(ART.every(n => GameParts.has(n))) return goIn(line);
+        UI.loading(GAME_ID); artReady(ART).then(ok => { UI.loaded(); if(ok) goIn(line); else UI.toast('📡 The café paintings did not load. Check the internet, then tap ▶ Play again', 'err'); }); }}); Cover.who = HOUSE.player; }
+  Cover.show();
+}
+function goIn(line){ paintings(); Cover.hide(); NB.enter(line); }
+function startGame(i){ if(Cover) Cover.hide(); paintings(); NB.enter(); NB.start(i); }   // one round of Classic 24 on level i (tests + the shared harness)
+
+/* ================= ③ the score book (saveLevelResult, + a queue when the internet is away) ================= */
+const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
+function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
+function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWin(lvl, extra, tries, name){
+  tries = tries || 0; name = name || HOUSE.player;
+  const p = HOUSE.progress[name] || (HOUSE.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked || 0, lvl + 1);
+  const note = html => { const put = () => { const n = byId('save-note'); if(n) n.innerHTML = html; }; if(byId('save-note')) put(); else setTimeout(put, 600); };
+  google.script.run.withSuccessHandler(res => { const best = (p.best || []).slice(); if(res.best) best[lvl] = res.best; HOUSE.progress[name] = {unlocked: Math.max(res.unlocked || 0, p.unlocked || 0), tokens: res.tokens, best}; flushPending(); note(saveText(res)); })
+    .withFailureHandler(() => { if(tries < 1){ setTimeout(() => saveWin(lvl, extra, tries + 1, name), 1200); return; }
+      writePending(readPending().concat([{name, lvl, extra}])); note('⚠️ Could not save yet. It will be sent again next time.'); })
+    .saveLevelResult(GAME_ID, name, lvl, extra);
+}
+function saveText(res){
+  let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
+  const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
+  return h;
+}
+function sessionQuery(){ let q = ''; if(HOUSE.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(HOUSE.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
+function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID); return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
+
+/* ================= ④ the paint box + ⑤ the café ================= */
+(function(){
+const {F, show, is, RULE, magic, solve, amounts, evalE, wrap, SG, usedMagic, answers, toward, holds} = NumbrewEngine, CARDS = NumbrewCards;
+// Everything drawn in code: cave-painting icons, brew bottles, drinks and the wall.
+const P=(d,x='')=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="${x||4}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const ic=(b,v='0 0 48 48')=>`<svg viewBox="${v}" aria-hidden="true">${b}</svg>`;
+const I={
+ back:ic(P('M30 9 14 24l16 15',6)),
+ q:ic(P('M16 17c0-12 17-12 17-1 0 7-9 7-9 15',6)+'<circle cx="24" cy="41" r="4" fill="currentColor"/>'),
+ undo:ic(P('M17 9 7 19l10 9M8 19h20c16 0 16 21 0 21h-9',5)),
+ reset:ic(P('M39 14A18 18 0 1 0 42 27M40 5v11H29',5)),
+ lamp:ic(P('M17 14h14l5 9-3 16H15l-3-16zM19 14c0-9 10-9 10 0M14 43h20',4)+'<circle cx="24" cy="28" r="5" fill="currentColor"/>'),
+ skip:ic(P('M9 10l15 14L9 38M25 10l15 14-15 14',5)),
+ cart:ic(P('M6 12h36l-5 19H11zM3 45h42',4.4)+'<circle cx="16" cy="38" r="4.6" fill="currentColor"/><circle cx="32" cy="38" r="4.6" fill="currentColor"/>'),
+ lock:ic(P('M15 22v-6a9 9 0 0 1 18 0v6',5)+'<path d="M10 21h28l-2 21H12z" fill="currentColor"/>'),
+ tick:ic(P('M9 26l10 11L40 11',7)),
+ tip:ic('<circle cx="24" cy="24" r="17" fill="#d79a2b"/><circle cx="24" cy="24" r="12" fill="none" stroke="#8a5a12" stroke-width="3"/>')
+};
+const JC=['#ffc34d','#5fe0d0','#ff7f92','#b98cff'];
+// painted drinks and bottles are made by potion.js
+const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'_');
+const cup=k=>`<img class="glass" src="${IMG[k]}" alt="">`,drink=d=>cup('d_'+slug(d.n));
+// Magic light: one canvas over the café. Slow gold motes all the time, bursts and streams for the magic moments.
+const FX=(()=>{
+ const calm=matchMedia('(prefers-reduced-motion:reduce)'),cv=document.createElement('canvas'),g=cv.getContext('2d'),P=[],spr={};let W=0,H=0,on=0,last=0,motes=[];
+ cv.id='fx';document.getElementById('nbr').append(cv);
+ const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);motes=Array.from({length:W*H>5e5?20:13},()=>({x:Math.random()*W,y:Math.random()*H,s:.4+Math.random()*.7,p:Math.random()*6.3,c:Math.random()<.75?'#ffd98a':'#8ff0e4'}))};
+ const dot=c=>{if(spr[c])return spr[c];const s=document.createElement('canvas');s.width=s.height=48;const q=s.getContext('2d'),r=q.createRadialGradient(24,24,0,24,24,24);r.addColorStop(0,'#fff');r.addColorStop(.16,c);r.addColorStop(.42,c+'55');r.addColorStop(1,c+'00');q.fillStyle=r;q.fillRect(0,0,48,48);return spr[c]=s};
+ const draw=(c,x,y,r,a)=>{g.globalAlpha=a;g.drawImage(dot(c),x-r,y-r,r*2,r*2)};
+ const frame=t=>{on=requestAnimationFrame(frame);if(document.hidden||cv.parentNode.classList.contains('hidden')){last=t;return}const dt=Math.min(.05,(t-last)/1000);last=t;g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
+  for(const m of motes){m.y-=dt*7*m.s;m.x+=Math.sin(t/2600+m.p)*dt*6;if(m.y<-9){m.y=H+9;m.x=Math.random()*W}draw(m.c,m.x,m.y,5*m.s+1.5,.16+.28*(.5+.5*Math.sin(t/900+m.p*3)))}
+  for(let i=P.length;i--;){const p=P[i];p.t+=dt;if(p.t<0)continue;const k=p.t/p.d;if(k>=1){P.splice(i,1);continue}
+   if(p.to){const e=k*k*(3-2*k),u=1-e;p.px=u*u*p.x+2*u*e*p.cx+e*e*p.to[0]+Math.sin(k*9+p.w)*5*u;p.py=u*u*p.y+2*u*e*p.cy+e*e*p.to[1]}
+   else{p.vy+=p.g*dt;p.vx*=.975;p.x+=p.vx*dt;p.y+=p.vy*dt;p.px=p.x;p.py=p.y}
+   draw(p.c,p.px,p.py,p.r*(p.to?1:1-k*.5),Math.min(1,(1-k)*2.2)*(p.to?Math.min(1,k*7):1))}
+  g.globalAlpha=1};
+ const start=()=>{cancelAnimationFrame(on);if(calm.matches){g.clearRect(0,0,W,H);return}size();last=performance.now();on=requestAnimationFrame(frame)};
+ addEventListener('resize',start);calm.addEventListener('change',start);start();
+ const mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+ return{mid,
+  burst(e,c,n=16,v=120,r=9){if(calm.matches||!e)return;const[x,y]=Array.isArray(e)?e:mid(e);for(let i=0;i<n;i++){const a=Math.random()*6.3,s=v*(.35+Math.random()*.75);P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,g:130,t:0,d:.45+Math.random()*.5,r:r*(.5+Math.random()*.8),c:Array.isArray(c)?c[i%c.length]:c})}},
+  stream(e,to,c,wait=0,n=26){if(calm.matches||!e)return;const[x,y]=mid(e);for(let i=0;i<n;i++)P.push({x:x+(Math.random()-.5)*16,y:y-18,cx:(x+to[0])/2+(Math.random()-.5)*120,cy:Math.min(y,to[1])-40-Math.random()*70,to,w:Math.random()*6,t:-wait-i*.016,d:.55+Math.random()*.18,r:7+Math.random()*6,c:i%4?c:'#fff1b8'})}};
+})();
+const $=(s,r=document)=>r.querySelector(s),root=document.getElementById('nbr'),app=document.getElementById('app'),rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const guest=(c,mood,cls='',st='')=>`<img class="guest ${cls}" src="${IMG[CL[c][1]+'_'+mood]}" alt="${CL[c][0]}" style="${st}">`;
+// the café with its 4 stools: other friends sit there every day (x, y = middle of the seat, w = size, all in % of the painting)
+const SEATS=[[54,57.4,9.5],[63.4,61.2,11],[72.4,67.2,13],[78.8,77.2,16]];
+const hall=()=>{const k=Object.keys(CL),d=seed(S.today+S.mode);return `<div class="hall"><div class="room">${pic('hall')}${SEATS.map(([x,y,w],i)=>guest(k[(d+i*2)%7],i===d%4?'p':'h','sit',`left:${x}%;top:${y}%;width:${w}%;--d:${-i*1.3}s`)).join('')}</div></div>`};
+const pic=k=>`<img src="${IMG[k]}" alt="">`;
+const bg=k=>`background-image:url(${IMG[k]})`;
+// ---- the six levels: two strengths on each menu board ----
+const LV={
+ basic:{n:'Basic',b:0,R:'plain',pts:10,fast:0,st:5,hint:0,deck:'basic_1_13',ok:c=>c.g<3,guide:1,sub:'Olmo shows the next move'},
+ junior:{n:'Junior',b:0,R:'plain',pts:15,fast:5,st:5,hint:5,deck:'basic_1_13',ok:c=>c.g>1,sub:'On your own now'},
+ inter:{n:'Inter',b:1,R:'all',pts:20,fast:10,st:10,hint:5,deck:'inter_1_9',ok:c=>c.g<3,sub:'Four signs, friendly cards'},
+ hard:{n:'Hard',b:1,R:'all',pts:25,fast:10,st:10,hint:5,deck:'inter_1_9',ok:c=>c.g===3,sub:'Four signs, tricky cards'},
+ extreme:{n:'Extreme',b:2,R:'secret',pts:30,fast:15,st:15,hint:10,deck:'extreme_1_13',ok:()=>1,sub:'Magic signs allowed'},
+ hardcore:{n:'Hardcore',b:2,R:'secret',pts:40,fast:15,st:15,hint:10,deck:'extreme_1_13',ok:c=>c.g===4,sub:'Magic signs needed'}};
+const BOARD=[['Easy sips','จิบง่าย','+−'],['House specials','สูตรประจำร้าน','+−×÷'],['Secret Menu','เมนูลับ','√²^!']];
+const MODE={daily:['Today’s special','เมนูวันนี้'],classic:['Classic 24','ครบ 24'],surprise:['Surprise order','ออเดอร์เซอร์ไพรส์'],trav:['Mocktail menu','เมนูม็อกเทล'],sprint:['Morning rush','เช้าเร่งด่วน'],rush:['Café rush','คาเฟ่แข่งเร็ว']};
+const CL={K:['Karat','karat'],B:['Bumble','bumble'],M:['Madame Mango','mango'],H:['Hoppa','hoppa'],S:['Spiral','spiral'],T:['Thami','thami'],C:['Clawdia','clawdia']};
+const D=(n,th,s,c,t,w,who,f)=>({n,th,s,c:c.split(' '),t,w,who,f});
+const DR=[[
+ D('Quartz Pearl Tea','ชาไข่มุกควอตซ์','bubble','#b9a0dd #d8c8ef','pearls','hex','B','Quartz crystals grow with 6 sides.'),
+ D('Salt Cube Cocoa','โกโก้คริสตัลเกลือ','cube','#5d3524 #7c4a31','cubes','square','K','Salt crystals grow as tiny cubes.'),
+ D('Echo Oliang','โอเลี้ยงเสียงก้อง','tall','#2a1712 #4a2a1d','none','arc','M','Many bats find their way by listening to echoes.')],[
+ D('Stalactite Cocoa','โกโก้หินย้อย','cube','#6d3f2a #8a5439','foam','drop','B','Stalactites grow drop by drop over thousands of years.'),
+ D('Amethyst Thai Tea','ชาไทยอเมทิสต์','round','#e8772e #a45bc4','pearls','gem','M','Amethyst is purple quartz.'),
+ D('Fool’s Gold Durian','ทุเรียนทองปลอม','jug','#efe2a0 #e6cf72','cubes','square','K','Pyrite is called fool’s gold. Its crystals are often perfect cubes.')],[
+ D('Twin Magnet','แม่เหล็กแฝด','bubble','#6a3b8f #7a4a30','pearls','pearl','K','Magnetite is a natural magnet. The first compasses used it.'),
+ D('Night Bloom','เงาะราตรี','tulip','#dfe6ff #9fb6ff','star','moon','M','Fruit bats help forests grow by spreading seeds.')]];
+const STOP=[
+ [[24,'basic1_24',1,D('Gold Orange','ส้มทอง','short','#ff9d2e #ffc03d','orange','sun','K','24 karat means pure gold.')],
+  [25,'basic1_25',1,D('Lime Fizzy','มะนาวซ่า','tall','#9ed04a #d9ee8e','lime','drop','B','Some springs bubble by themselves with carbon dioxide gas.')],
+  [26,'basic1_26',1,D('Melon Splash','แตงโมปั่น','round','#ef4d5e #f77c86','melon','wedge','T','A clear calcite crystal makes you see everything twice.')],
+  [27,'basic1_27',1,D('Coco Cool','มะพร้าวชื่นใจ','round','#f7f0e2 #fffaf0','pearls','pearl','S','Cave pearls form when dripping water rolls a grain round and round.')],
+  [28,'basic1_28',1,D('Pine Sun','สับปะรดสดใส','jug','#ffc928 #ffe06b','leaf','cross','H','One pineapple is many small fruits joined together.')],
+  [30,'basic2_30',2,D('Blue Magic','อัญชันมะนาว','tall','#3552c9 #8a5ad0','flower','flower','T','Lime’s acid turns butterfly pea tea from blue to purple.')],
+  [32,'basic2_32',2,D('Rosella Red','กระเจี๊ยบแดง','tulip','#8f1231 #c02848','mint','waves','C','Roselle is a kind of hibiscus flower.')],
+  [34,'basic2_34',2,D('Longan Cloud','ลำไยปุยเมฆ','tall','#e4c27a #f1dcaa','foam','cloud','B','Gypsum flowers are real white crystals that curl out of cave walls.')],
+  [36,'basic2_36',2,D('Mango Two-Tone','มะม่วงสองสี','curvy','#e2364f #ffb52b','mango','arc','M','Sweeter juice is heavier, so it sinks and the layers stay apart.')]],
+ [[24,'inter1_24',3,D('Gold Orange, Cave Edition','ส้มทองฉบับถ้ำ','short','#ff8f1f #ffd45e','orange','sun','K','Gold never rusts. It stays shiny for thousands of years.')],
+  [36,'inter1_36',3,D('Mango Rainbow','มะม่วงสายรุ้ง','curvy','#e2364f #ffc02e #62b84a','mango','arc','M','“Fluorescent” comes from fluorite, which glows under UV light.')],
+  [48,'inter1_48',3,D('Lychee Rose','ลิ้นจี่กุหลาบ','tulip','#f3a9bd #fbd5df','flower','spiral','S','Rose quartz is quartz with a pink colour.')],
+  [60,'inter1_60',3,D('Pandan Coco','ใบเตยมะพร้าว','jug','#4c9f4b #f8f4e6','leaf','waves','H','Jade is so tough that early people made tools from it.')],
+  [72,'inter1_72',3,D('Dragon Pink','แก้วมังกรชมพู','bubble','#d92c84 #f35ba8','star','gem','C','Obsidian is natural glass, made when lava cools very fast.')],
+  [84,0,3,D('Tamarind Gem','มะขามอัญมณี','short','#8a4a1f #b56a30','cubes','pod','K','Cave bacon is the real name of a stripy stone curtain in caves.')],
+  [96,0,3,D('Passion Sparkle','เสาวรสประกาย','bubble','#f08a1d #ffc53a','star','sun','B','Opal has water locked inside it.')],
+  [108,0,3,D('Mangosteen Crown','มังคุดมงกุฎ','trophy','#5a2668 #f7f0f4','flower','flower','H','A stalactite and a stalagmite that meet make a column.')],
+  [120,0,3,D('Rainbow Tower','สายรุ้งสี่ชั้น','tall','#3d7be0 #ffd23b #f071a5 #5cb85a','melon','waves','T','Rimstone pools are stone rims that build up around cave water, like steps.')]],
+ [[144,0,3,D('Gold Trophy','ถ้วยทองคำ','trophy','#e9a21c #ffd45e','star','cup','K','144 = 12 × 12, called a gross.')]]];
+// what the café remembers: picks (device) + the family's wall (server: numbrewData_)
+const S={lvl:'basic',len:5,mode:'classic',board:0,seats:[],trav:[0,0,0],at:null,tally:0,hands:[],run:0,today:'',mine:null};
+const LVK=Object.keys(LV),lvIx=k=>LVK.indexOf(k),open=k=>canPlay(lvIx(k)),BOARD_LV=['basic','inter','extreme'];
+let G=null,tick=0,busy=0;
+
+// ---- the family's own avatars: a still picture for cards, a live one behind the counter ----
+const faces={};
+function face(p,pose){const k=p.name+'|'+(pose||'');if(!faces[k]){const c=document.createElement('canvas');c.width=176;c.height=210;try{drawPreviewCanvas(c,p.av,{name:p.name,t:1,pose:pose?{armL:2.9,armR:2.9,elbowL:1,elbowR:1,face:pose}:undefined});faces[k]=c.toDataURL()}catch(e){faces[k]=''}}return faces[k]}
+const esc=t=>UI.esc(t),me=()=>({name:HOUSE.player,av:myAvatar()}),who=()=>G&&G.mode==='rush'?S.seats[G.p]:me();
+const ACT={who:null,run:null,kind:'',raf:0,last:0,log:[]},clk=()=>performance.now()/1000;
+// every action is a 3 to 5 beat act (AvatarActs block 'numbrew'): pour a sign, stir a group, sniff at a wrong mix, serve the gold
+function act(kind){const id=GAME_ID+'.'+kind;if(typeof Acting==='undefined'||!Acting.play||!Acting.act(id)||!ACT.who)return;const t=clk(),prev=ACT.run&&ACT.run.last;
+ ACT.run=Acting.play(ACT.who,id,{t0:t,from:prev&&!prev.done?prev:undefined,onContact:()=>{ACT.log.push(kind);if(ACT.log.length>200)ACT.log.shift()}});ACT.kind=kind;ACT.run.at(t);paintMe()}
+function paintMe(){const c=$('canvas.me');if(!c)return;const g=c.getContext('2d'),t=clk(),k=c.height/128;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
+ const F=ACT.run&&ACT.run.at(t);
+ try{if(F&&!F.done)Acting.draw(g,ACT.who,c.width/2,c.height*.93,k,F,{t,keep:true});else{ACT.run=null;drawAvatar(g,ACT.who,c.width/2,c.height*.93,k,{t,still:FXoff()})}}catch(e){drawAvatar(g,ACT.who,c.width/2,c.height*.93,k,{t})}}
+function meLoop(now){ACT.raf=0;if(!$('canvas.me'))return;ACT.raf=requestAnimationFrame(meLoop);if(now-ACT.last<(FXoff()&&!ACT.run?600:30)||document.hidden)return;ACT.last=now;paintMe()}
+function meOn(){const p=who();if(!ACT.who||ACT.who.name!==p.name){ACT.who={name:p.name,av:p.av};ACT.run=null}paintMe();if(!ACT.raf)ACT.raf=requestAnimationFrame(meLoop)}
+const snd=n=>{try{UISound.play(n)}catch(e){}};
+// real sounds from the shared kit (UISound.sfx); old = the made-up one until the pack is there
+const sfx=(c,old,o)=>{try{if(UISound.sfx)UISound.sfx(c,Object.assign(old?{or:old}:{},o));else if(old)UISound.play(old)}catch(e){}};
+const OS={'+':['ui.drop','drop',{}],'-':['ui.drop','drop',{rate:.8}],'*':['pot.hit','whoosh',{v:.45,rate:1.3}],'/':['metal.tap','pop',{v:.6}],'^':['power.up','unlock',{v:.4}]};
+// ---- screens ----
+function menu(){
+ stop();stopMood();G=null;busy=0;S.at=null;
+ app.innerHTML=`<section class="scr menu" style="${bg(innerWidth>innerHeight?'cafe':'tall')}">
+ <button class="round stone exit" data-a="door" aria-label="Out of the café">${I.back}</button><button class="round stone help" data-a="help" aria-label="How to play">${I.q}</button>
+ <img class="logo" src="${IMG.logo}" alt="Numbrew 24"><div class="fill"></div>
+ <div class="rt"><button class="paper today" data-m="daily">${pic('t_daily')}<span><b>Today’s special</b><span class="sub">${S.mine?`Your handprint is on the wall!${S.run>1?` ${S.run} days in a row`:''}`:S.hands.length?`${S.hands.map(h=>esc(h.name)).slice(0,3).join(', ')} tasted it. Your turn!`:'One order a day, the same for the whole family'}</span></span><span class="go">${S.mine?'See it':'Taste it'}</span></button>
+ <div class="modes">${[['classic','Every order is 24'],['surprise','Each order asks for a new number'],['trav','24, then bigger and bigger'],['sprint','2 minutes. How many?']].map(([m,t])=>`<button class="stone mode" data-m="${m}">${pic('t_'+m)}<span><b>${MODE[m][0]}</b><span class="sub">${t}</span></span></button>`).join('')}
+ <button class="stone mode wide" data-m="rush">${pic('t_rush')}<span><b>Café rush</b><span class="sub">2 to 4 players, 1 minute each. Pass a hard order and its tip grows.</span></span></button></div><button class="tipline" data-a="best">${I.tip}How to get the best score</button></div></section>`;
+}
+// who can sit at the counter for Café rush: the family first, then guests
+const crew=()=>{const a=HOUSE.players.map(p=>({name:p.Name,av:myAvatar(p.Name)})).sort((x,y)=>(y.name===HOUSE.player)-(x.name===HOUSE.player)).slice(0,7);let n=1;while(a.length<4||n<2)a.push({name:'Guest '+n,av:defaultAvatar('Guest '+n++),guest:1});return a.slice(0,8)};
+function seat(i){const p=crew()[i],k=S.seats.findIndex(q=>q.name===p.name);if(k>=0){if(S.seats.length>2)S.seats.splice(k,1);else return UI.toast('Café rush needs 2 players')}else if(S.seats.length<4)S.seats.push(p);else return UI.toast('4 players is a full counter');setup('rush')}
+function setup(m){
+ S.mode=m;if(!open(S.lvl))S.lvl=LVK[Math.min(5,prog().unlocked||0)];if(m==='rush'&&S.seats.length<2)S.seats=crew().slice(0,2);const len=m==='classic'||m==='surprise';
+ app.innerHTML=`<section class="scr setup shade ${LV[S.lvl].b===2?'deepdoor':''}" ${LV[S.lvl].b===2?`style="${bg('door')}"`:''}>${LV[S.lvl].b===2?'':hall()}
+ <div class="bar"><button class="round stone" data-a="menu" aria-label="Back to menu">${I.back}</button><div class="mid">${MODE[m][0]}<small>${MODE[m][1]}</small></div><button class="round stone" data-a="help" aria-label="How to play">${I.q}</button></div>
+ <div class="cols" style="display:grid;gap:11px">${BOARD.map((b,i)=>`<div class="paper board ${i===2?'secret':''}"><h3><span>${b[0]}<small class="th">${b[1]}</small></span><span class="signs">${[...b[2]].map((s,k)=>`<i ${i===2?`style="--g:${['#dfe8f5','#7db4ff','#ff8a5c','#fff4c2'][k]}"`:''}>${i===2?['√','x²','xʸ','!'][k]:s}</i>`).join('')}</span></h3><div class="pair">${Object.entries(LV).filter(e=>e[1].b===i).map(([k,l])=>`<button class="pick ${open(k)?'':'shut'}" data-l="${k}" aria-pressed="${S.lvl===k}"><b>${l.n}${open(k)?(prog().unlocked||0)>lvIx(k)?`<em class="ok">${I.tick}</em>`:'':`<em>${I.lock}</em>`}</b><span>${open(k)?l.sub:`Clear ${LV[LVK[lvIx(k)-1]].n} to open it`}</span></button>`).join('')}</div></div>`).join('')}</div><div class="fill"></div>
+ <div class="low" style="display:grid;gap:12px">${len?`<div class="cups">${[[5,'Quick','z0'],[10,'Half','z1'],[20,'Full','z2']].map(([n,t,s])=>`<button class="stone cup" data-n="${n}" aria-pressed="${S.len===n}">${cup(s)}<b>${t}</b><span>${n} orders</span></button>`).join('')}</div>`:m==='rush'?`<div class="crew">${crew().map((p,i)=>`<button class="stone cup" data-s="${i}" aria-pressed="${S.seats.some(q=>q.name===p.name)}"><img src="${face(p)}" alt=""><b>${esc(p.name)}</b></button>`).join('')}</div>`:`<div class="paper" style="padding:12px 16px;font-weight:700">${m==='daily'?'One order, the same for everyone at home today. The clock starts when you ring the bell.':'2 minutes on the clock. Skipping costs 5 seconds (free on Easy sips).'}</div>`}
+ <button class="pool" data-a="start">Ring the bell</button></div></section>`;
+}
+function trav(){
+ stop();stopMood();G=null;const L=STOP[S.board],far=Math.min(S.trav[S.board],L.length-1),at=S.at===null||S.at>far?far:S.at;S.at=at;
+ const cols=innerWidth>innerHeight?5:3;
+ const cells=[];L.forEach((s,i)=>{const r=Math.floor(i/cols),c=i%cols;cells.push([s,i,r+1,(r%2?cols-c:c+1)])});
+ const rows=Math.ceil(L.length/cols);let d='';cells.forEach(([,,r,c],k)=>{d+=(k?'L':'M')+((c-.5)/cols*100)+' '+((r-.5)/rows*100)});
+ app.innerHTML=`<section class="scr trav shade ${S.board===2?'deepdoor':''}" style="${bg(S.board===2?'door':'wall')};gap:12px"><div class="bar"><button class="round stone" data-a="menu" aria-label="Back to menu">${I.back}</button><div class="mid">Mocktail menu<small>เมนูม็อกเทล</small></div><button class="round stone" data-a="help" aria-label="How to play">${I.q}</button></div>
+ <div class="tabs">${BOARD.map((b,i)=>`<button class="stone ${open(BOARD_LV[i])?'':'shut'}" data-b="${i}" aria-pressed="${S.board===i}">${b[0]}</button>`).join('')}</div>
+ <div class="track ${L.length===1?'one':''}"><svg class="rails" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" stroke="#1a0d08" stroke-width="13" opacity=".55"/><path d="${d}" stroke="#e9d3a4" stroke-width="7" stroke-dasharray="1 13" opacity=".8"/><path class="run" d="${d}" stroke="#fff3c4" stroke-width="4" stroke-dasharray="26 240"/></svg>
+ ${cells.map(([s,i,r,c])=>`<button class="stop ${i===at?'now':i>far?'lock':''}" ${i>far?'disabled':''} data-t="${i}" style="grid-row:${r};grid-column:${c}">${drink(s[3])}<b>${s[0]}</b><span>${i<=far?s[3].n:'?'}</span></button>`).join('')}</div>
+ <div class="end"><div class="paper" style="padding:10px 14px;font-weight:700;text-align:center">${at<S.trav[S.board]?'Painted already. Ride again':`Stop ${L[at][0]}`}: solve ${L[at][2]} ${L[at][2]>1?'cards':'card'} to paint ${L[at][3].n} on the wall.</div>
+ <button class="pool" data-a="start">Ride to ${L[at][0]}</button></div></section>`;
+}
+function help(){
+ const v=document.createElement('div');v.className='veil';
+ v.innerHTML=`<div class="paper card sheet"><div class="olmo"><img src="${IMG.olmo}" alt="Olmo"><p><b style="font-size:19px">Welcome! I am Olmo.</b><br>I cannot see, so I sniff. A perfect 24 smells like pure gold.</p></div>
+ <h3>How to brew<small class="th">วิธีชง</small></h3><ul><li>Your 4 brews already stand in the equation. Tap a sign to put it in the glowing gap.</li><li>Tap 2 brews to swap them. Tap <b>( )</b>, then 2 brews, to group what goes first.</li><li>Not right? Change any one piece. Nothing else moves.</li></ul>
+  <h3>Six levels<small class="th">หกระดับ</small></h3><p>Clear a level to open the next one: get 3 of every 5 orders right.</p><h3>Why 24?<small class="th">ทำไมต้อง 24</small></h3><p>Pure gold is 24 karat. Karat the miner digs for it.</p><button class="pool stick" data-a="shut">Got it</button></div>`;
+ app.append(v);
+}
+// ---- one game ----
+const L=()=>LV[G.lv],R=()=>RULE[L().R];
+const seed=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h>>>3};
+function begin(){
+ try{UISound.need&&UISound.need(['metal','wood','win','toy'])}catch(e){}
+ if(S.mode==='rush')return rush();
+ mood();const l=LV[S.lvl],tr=S.mode==='trav'?STOP[S.board][S.at]:null;
+ G={mode:S.mode,i:0,score:0,streak:0,log:[],right:0,skips:0,hints:0,best:0,magic:0,t:performance.now(),stop:tr,at:S.at,lv:tr?BOARD_LV[S.board]:S.lvl,mood:NBM};
+ const sm=S.mode==='sprint';G.total=tr?tr[2]:S.mode==='daily'?1:sm?999:S.len;
+ G.deck=shuffle(tr&&tr[1]?CARDS[tr[1]]:CARDS[l.deck].filter(l.ok));
+ if(S.mode==='daily'){const a=CARDS[l.deck].filter(l.ok);G.deck=[a[seed(S.today+S.lvl)%a.length]]}
+ if(sm)G.end=performance.now()+120000;
+ deal();clock();
+}
+function deal(card){
+ const c=card||G.deck[G.i%G.deck.length];G.card=c;const l=L();
+ G.nums=card||G.mode==='daily'?c.n:shuffle(c.n);G.want=G.stop?G.stop[0]:24;
+ if(G.stop&&!G.stop[1]){const got=find(RULE[l.R],G.stop[0]);if(got)G.nums=got}
+ if(G.mode==='surprise'){const o=[...amounts(G.nums.map(n=>F(n)),R().magic?RULE.all:R())].filter(n=>n>9&&n<61&&n!==24);G.want=o.length?o[rnd(o.length)]:24}
+ const a=DR[l.b];G.dr=G.stop?G.stop[3]:a[(G.i+(G.mode==='daily'?seed(S.today):0))%a.length];
+ G.n=G.n===undefined?G.mode==='daily'?seed(S.today):rnd(7):G.n+1;G.cl=G.stop?G.dr.who:'KHTBSCM'[G.n%7];   // the drinks menu says who orders on the Mocktail menu; everywhere else the 7 friends take turns
+ G.e={b:[0,1,2,3],op:['','',''],br:[],u:{}};G.hist=[];busy=0;G.sel=null;G.gap=0;G.arm=G.grp=null;G.ans=null;G.hinted=0;G.gold=0;G.show=0;G.t0=performance.now();G.say='';G.fresh=1;
+ play();
+}
+function find(R,t){for(let k=0;k<4000;k++){const v=[0,0,0,0].map(()=>1+rnd(13));if(solve(v.map(n=>F(n)),RULE.all,t))return v}}
+const OPS=[['+','+','pour in'],['-','−','scoop'],['*','×','shake'],['/','÷','split']];
+const MAG=[['r','√','grind','#dfe8f5'],['s','x²','double','#7db4ff'],['^','xʸ','boil','#ff8a5c'],['!','!','fizz','#fff4c2']];
+const nm=o=>[...OPS,...MAG].find(x=>x[0]===o),OC={'+':'#ffc34d','-':'#5fe0d0','*':'#ff7f92','/':'#b98cff',r:'#dfe8f5',s:'#7db4ff','^':'#ff8a5c','!':'#fff4c2'};
+const copy=e=>({b:[...e.b],op:[...e.op],br:e.br.map(r=>[...r]),u:{...e.u}});
+const lab=p=>{const t=G.e.b[p];return wrap(String(G.nums[t]),G.e.u[t])};
+const guide=()=>toward(G.e,G.ans||(G.ans=answers(G.nums,R(),G.want)));
+// the equation as text: open gaps show as a dot, magic colours stay on their own sign
+function line(){let s='';const e=G.e;for(let p=0;p<4;p++){const o=e.br.filter(r=>r[0]===p).sort((a,b)=>b[1]-a[1]),c=e.br.filter(r=>r[1]===p).sort((a,b)=>b[0]-a[0]);
+ s+=o.map(r=>(r[2].match(/r/)?'√':'')+'(').join('')+lab(p)+c.map(r=>')'+r[2].replace(/r/g,'').replace(/s/g,'²')).join('');if(p<3)s+=` ${e.op[p]?SG[e.op[p]]:'<i>?</i>'} `}return s}
+function hintText(g){if(!g)return'';const n=p=>lab(p);
+ return g.t==='swap'?`Swap the ${n(g.a)} and the ${n(g.b)}.`:g.t==='op'?`Put ${nm(g.o)[1]==='xʸ'?'^':nm(g.o)[1]} after the ${n(g.k)}.`:g.t==='br'?`Tap ( ), then the ${n(g.a)} and the ${n(g.b)}. They go first.`:g.t==='unbr'?'Tap the gold bracket to take it away.':g.t==='un'?`Tap the ${n(g.p)}, then ${nm(g.o)[1]}.`:`Tap ${nm(g.o)[1]}, then the gold bracket.`}
+const sceneHTML=()=>`<div class="scene"><div class="pan"><img src="${IMG.scene}" alt=""><img class="gold" src="${IMG.gold}" alt=""><img class="wake" src="${IMG.wake}" alt=""><b class="lamp" style="left:36.7%;top:14%"></b><b class="lamp big" style="left:76.6%;top:22%"></b><b class="lamp" style="left:93.5%;top:27%"></b><b class="puff" style="left:68.5%;top:50%"></b><b class="puff two" style="left:81.5%;top:74%"></b><b class="glasspt" style="left:37.3%;top:80%"></b></div><div class="say"></div><canvas class="me" width="300" height="340" role="img" aria-label="You, the helper barista"></canvas></div>`;
+function play(){
+ const l=L(),r=R(),rush=G.mode==='rush',e=G.e,res=evalE(e,G.nums),full=!res.open;
+ const g=!G.gold&&(l.guide||G.show)?guide():null,nx=(k,v)=>{if(!g)return'';let y=0;
+  if(g.t==='swap')y=k==='j'&&(G.sel===g.a?v===g.b:G.sel===g.b?v===g.a:v===g.a||v===g.b);
+  else if(g.t==='op')y=G.gap===g.k?k==='o'&&v===g.o:k==='g'&&v===g.k;
+  else if(g.t==='br')y=!G.grp?k==='o'&&v==='(':k==='j'&&v===(G.grp.a===null?g.a:G.grp.a===g.a?g.b:g.a);
+  else if(g.t==='un')y=G.sel===g.p||G.arm?k==='o'?!G.arm&&v===g.o:k==='j'&&v===g.p:k==='j'&&v===g.p;
+  else if(g.t==='unbr')y=k==='b'&&v===g.n;else y=G.arm?k==='b'&&v===g.n:k==='o'&&v===g.o;return y?'next':''};
+ let say=G.say;
+ if(!say)say=G.grp?G.grp.a===null?'Which brews mix first? Tap the first one.':'Now tap the last one of that group.':G.arm?`${nm(G.arm)[1]} is ready. Tap a brew or a gold bracket.`:g?hintText(g):full&&res.v?`That makes ${show(res.v)}. Change any piece!`:full?WHY[res.why](res.a?show(res.a):'',res.b?show(res.b):''):e.op.some(Boolean)?`Next sign, please. I need ${G.want}.`:`One ${G.dr.n}, please. Make it ${G.want}!`;
+ const total=G.mode==='sprint'?`${G.right} served`:rush?esc(who().name):G.total===1?'One order':`${G.i+1} of ${G.total}`;
+ let s=$('.play');
+ if(!s){app.innerHTML=`<section class="scr play" id="scr-play">${sceneHTML()}<div class="bar"></div><div class="counter"></div></section>`;s=$('.play')}
+ s.classList.toggle('won',!!G.gold);s.classList.toggle('new',!!G.fresh);
+ meOn();
+ const sb=$('.say');sb.classList.toggle('wick',!!g&&!!G.show);if(sb.textContent!==say){sb.textContent=say;if(sb.animate&&!FXoff())sb.animate([{transform:'scale(.94)'},{transform:'none'}],{duration:160})}
+ $('.bar').innerHTML=`<button class="round stone" data-a="pause" aria-label="Pause">${I.back}</button><div class="mid">${total}<small>${G.tip>1?`Tip ×${G.tip}`:G.streak?`Streak ${G.streak}`:l.n}</small></div>${G.end||(l.fast&&!G.stop)?`<div class="chip" id="clk"></div>`:''}<div class="chip" aria-label="Tips">${I.tip}${rush?G.pts[G.p]:G.score}</div>`;
+ const high=q=>1+Math.max(0,...e.br.filter(x=>x!==q&&holds(q,x)).map(high)),used=usedMagic(e),out=r.magic&&used>=r.magic;
+ const bot=p=>{const t=e.b[p],w=lab(p);return `<button class="jar b${t} ${G.sel===p||G.grp&&G.grp.a===p?'on':''} ${nx('j',p)}" data-sound="none" data-j="${p}" style="grid-column:${2*p+1};--d:${-p*.7-(performance.now()%4200)/1000}s" aria-label="Brew ${w}"><span class="bt"><img src="${IMG[(G.gold?'g':'b')+t]}" alt=""><i class="fz"></i><span class="num ${w.length>4?'l5':w.length>2?'l3':''}">${w}</span></span></button>`};
+ const gap=k=>`<button class="gap ${e.op[k]?'full':''} ${G.gap===k&&!G.gold?'on':''} ${nx('g',k)}" data-sound="none" data-g="${k}" style="grid-column:${2*k+2};--g:${OC[e.op[k]]||'#fff'}" aria-label="${e.op[k]?'Sign '+SG[e.op[k]]:'Empty gap'}"><i>${e.op[k]?SG[e.op[k]]:''}</i></button>`;
+ const brk=(q,n)=>{const h=high(q),v=evalE({...e,part:q},G.nums);return `<span class="brk h${Math.min(h,3)} ${G.born===n?'born':''}" style="grid-column:${2*q[0]+1}/${2*q[1]+2}"></span><button class="tag h${Math.min(h,3)} ${nx('b',n)}" data-sound="none" data-b2="${n}" style="grid-column:${2*q[0]+1}/${2*q[1]+2}" aria-label="Bracket ${v.v?show(v.v):''}, tap to remove">${q[2]?`<em>${wrap('( )',q[2])}</em>`:''}${v.v?show(v.v):'( )'}</button>`};
+ $('.counter').innerHTML=`<div class="paper order"><div class="want"><small>Make</small>${G.want}</div><div class="dr"><span class="who ${G.gold?'yum':full?'hm':''}">${guest(G.cl,G.gold?'h':'p')}</span><b>${G.dr.n}</b>for ${CL[G.cl][0]}</div>${drink(G.dr)}<div class="line ${G.gold?'ok':''}"><span>${line()}</span> <b>= ${full?res.v?show(res.v):'✗':'<i>?</i>'}</b></div></div>
+ <div class="eq ${e.br.some(q=>high(q)>1)?'deep':''}">${[0,1,2,3].map(bot).join('')}${[0,1,2].map(gap).join('')}${e.br.map(brk).join('')}</div>
+ <div class="signs4 ${r.magic?'six':''}" style="--n:${r.ops.length+1}">${OPS.filter(o=>r.ops.includes(o[0])).map(o=>`<button class="stone sign ${nx('o',o[0])}" data-sound="none" data-o="${o[0]}"><i>${o[1]}</i><span>${o[2]}</span></button>`).join('')}<button class="stone sign ${G.grp?'on':''} ${nx('o','(')}" data-sound="none" data-o="("><i>( )</i><span>group</span></button></div>
+ ${r.magic?`<div class="signs4 mags" style="--n:4">${MAG.map(o=>`<button class="stone sign mag ${G.arm===o[0]?'on':''} ${nx('o',o[0])}" style="--g:${o[3]}" data-sound="none" data-o="${o[0]}"><i>${o[1]}</i><span>${o[2]}</span></button>`).join('')}</div>`:''}
+ <div class="tools"><button class="tool" data-a="undo" ${G.hist.length?'':'disabled'}>${I.undo}Undo</button><button class="tool" data-a="reset" ${G.hist.length?'':'disabled'}>${I.reset}Clear</button><button class="tool" data-a="hint">${I.lamp}Hint</button>${rush?`<button class="tool cart" data-a="pass">${G.passes<2&&G.tip<4?I.cart+'Pass':I.skip+'Drop'}</button>`:`<button class="tool" data-a="skip" ${G.mode==='daily'?'disabled':''}>${I.skip}Skip</button>`}</div>`;
+ G.fresh=0;G.born=null;time();
+}
+const FXoff=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const speak=(t,sh)=>{G.say=t;play();if(sh){$('.eq').classList.add('shake');snd('error');act('oops')}};
+const WHY={zero:()=>'Nothing splits by 0. Change a piece.',pow:()=>'Boil works with a power of 1, 2 or 3.',root:a=>`${a} is not a perfect square. Grind works on 4, 9, 16…`,fact:()=>'Fizz only works on 3 or 4.',big:()=>'Whoa, too big for my glass!'};
+const ends=()=>{G.arm=G.grp=null;G.sel=null;G.say='';G.show=0};
+function change(f){G.hist.push(copy(G.e));f(G.e);ends();
+ const v=evalE(G.e,G.nums);if(v.v&&is(v.v,G.want))return win();play();if(!v.open&&JSON.stringify(G.e.op)!==JSON.stringify(G.hist[G.hist.length-1].op)){act('sniff');snd('bump')}}
+function win(){
+ const quick=G.mode==='rush'||G.mode==='sprint',me=G.e;G.gold=1;G.say=G.want===24?'Sniff sniff… pure gold!':'Sniff sniff… perfect!';play();busy=1;act('serve');sfx('star.steel','success');if(G.mood&&G.mood.lift)try{G.mood.lift()}catch(e){}
+ const to=FX.mid($('.glasspt')),k=quick?.45:1;document.querySelectorAll('.jar').forEach(b=>{const t=+b.className.match(/b(\d)/)[1];FX.burst(b,['#fff1b8',JC[t]],quick?6:12,90,8);FX.stream(b,to,JC[t],+b.dataset.j*.13*k,quick?12:28)});
+ setTimeout(()=>{if(G&&G.e===me)FX.burst(to,['#ffe08a','#fff6d0','#8ff0e4'],quick?14:46,quick?130:230,11)},quick?420:900);
+ setTimeout(()=>{if(!G||G.e!==me)return;busy=0;served()},quick?760:1750)}
+function addMagic(o,tile,n){
+ const e=G.e,cur=n===undefined?e.u[tile]||'':e.br[n][2];
+ if(cur.endsWith(o)&&!(o==='!'&&0))return change(e=>{if(n===undefined)e.u[tile]=cur.slice(0,-1);else e.br[n][2]=cur.slice(0,-1)});
+ if(usedMagic(e)>=R().magic){ends();return speak('Only 2 magic signs in one brew. Tap a magic one again to take it off.',1)}
+ const v=n===undefined?evalE({...e,part:[e.b.indexOf(tile),e.b.indexOf(tile),''],br:[]},G.nums):evalE({...e,part:e.br[n]},G.nums);
+ if(v.v){const m=magic(v.v,o);if(!m.v){ends();return speak(WHY[m.why](show(v.v)),1)}}
+ change(e=>{if(n===undefined)e.u[tile]=cur+o;else e.br[n][2]=cur+o});
+ sfx('power.up','unlock',{v:.4,rate:1.15});act('pour');FX.burst($(n===undefined?`.jar.b${tile}`:`[data-b2="${n}"]`),[OC[o],'#ffffff'],30,170,10)}
+function tapJar(p){
+ if(busy)return;
+ if(G.grp){if(G.grp.a===null){G.grp.a=p;G.say='';return play()}
+  const a=Math.min(G.grp.a,p),b=Math.max(G.grp.a,p);if(a===b){G.grp.a=null;return play()}
+  const same=G.e.br.findIndex(r=>r[0]===a&&r[1]===b);if(same<0&&a===0&&b===3&&!R().magic){ends();return speak('All 4 brews already mix. Group 2 or 3 of them.',1)}
+  change(e=>{if(same>=0)return e.br.splice(same,1);e.br=e.br.filter(r=>r[1]<a||r[0]>b||holds(r,[a,b])||holds([a,b],r));e.br.push([a,b,'']);G.born=e.br.length-1});
+  if(same<0){act('stir');snd('whoosh');FX.burst($(`[data-j="${a}"]`),'#ffd76a',9,80,7);FX.burst($(`[data-j="${b}"]`),'#ffd76a',9,80,7)}return}
+ if(G.arm)return addMagic(G.arm,G.e.b[p]);
+ if(G.sel===null||G.sel===p){G.sel=G.sel===p?null:p;G.say='';return play()}
+ const q=G.sel;change(e=>{[e.b[p],e.b[q]]=[e.b[q],e.b[p]]});snd('whoosh');if(!busy)act('stir');if(FXoff()||!$('.eq'))return;
+ const x=k=>$(`[data-j="${k}"]`),dx=x(p).getBoundingClientRect().left-x(q).getBoundingClientRect().left;
+ [[p,-dx,-34],[q,dx,20]].forEach(([k,d,y])=>x(k).animate([{transform:`translate(${d}px,0)`},{transform:`translate(${d/2}px,${y}px)`},{transform:'none'}],{duration:300,easing:'ease-in-out'}));
+}
+function tapGap(k){if(busy)return;if(G.gap===k&&G.e.op[k])return change(e=>{e.op[k]=''});G.gap=k;G.arm=G.grp=null;G.say='';play()}
+function tapTag(n){if(busy)return;if(G.arm)return addMagic(G.arm,null,n);change(e=>{e.br.splice(n,1)})}
+function tapOp(o){
+ if(busy)return;
+ if(o==='('){G.grp=G.grp?null:{a:null};G.arm=null;G.sel=null;G.say='';return play()}
+ if('rs!'.includes(o)){if(G.sel!==null)return addMagic(o,G.e.b[G.sel]);G.arm=G.arm===o?null:o;G.grp=null;G.say='';return play()}
+ if(o==='^'&&G.e.op[G.gap]!=='^'&&usedMagic(G.e)>=R().magic)return speak('Only 2 magic signs in one brew.',1);
+ const k=G.gap,e=copy(G.e);e.op[k]=o;const free=e.op.findIndex(x=>!x);
+ G.gap=free<0?k:free;change(e=>{e.op[k]=o});if(!busy&&!ACT.run)act('pour');if(!busy)sfx(...OS[o]);FX.burst($(`[data-g="${k}"]`),[OC[o],'#ffffff'],o==='^'?30:13,o==='^'?170:95,8);const el=$(`[data-g="${k}"]`);if(el)el.classList.add('pop')}
+function served(){
+ const l=L(),now=performance.now(),s=(now-G.t0)/1000;G.right++;G.streak=G.hinted?0:G.streak+1;S.tally++;G.best=Math.max(G.best||0,G.streak);if(usedMagic(G.e))G.magic=(G.magic||0)+1;
+ if(G.mode==='rush'){const p=l.pts*G.tip;G.pts[G.p]+=p;G.solved[G.p]++;G.tips[G.p]=Math.max(G.tips[G.p],G.tip);return nextRush()}
+ const fast=(G.mode==='classic'||G.mode==='surprise'||G.mode==='daily')?Math.round(l.fast*Math.max(0,Math.min(1,(60-s)/45))):0,st=G.streak&&G.streak%3===0?l.st:0,h=G.hinted?l.hint:0,p=l.pts+fast+st-h;
+ G.score+=p;G.log.push([G.dr.n,p,G.cl]);
+ if(G.mode==='sprint'){G.i++;return deal()}
+ stop();const v=document.createElement('div');v.className='veil';const last=G.i+1>=G.total;
+ v.innerHTML=`<div class="paper card serve"><div class="prize"><i class="rays"></i>${drink(G.dr)}${guest(G.cl,'h','cheer')}</div><h2>${G.want===24?'Pure gold!':'Perfect!'}</h2><p style="font-weight:700">${G.dr.n}<br><span class="th">${G.dr.th}</span></p><div class="eqok">${line()} = ${G.want}</div><div class="pts"><span>Order <b>+${l.pts}</b></span>${fast?`<span>Fast <b>+${fast}</b></span>`:''}${st?`<span>3 in a row <b>+${st}</b></span>`:''}${h?`<span>Hint <b>−${h}</b></span>`:''}</div>${G.dr.f?`<div class="fact">${pic('w_'+G.dr.w)}<span>${G.dr.f}</span></div>`:''}<button class="pool" data-a="next">${last?'See my wall':'Next order'}</button></div>`;
+ app.append(v);FX.burst($('.prize'),['#ffe08a','#fff6d0','#8ff0e4','#ffb3c0'],40,210,10);
+}
+function next(){$('.veil')?.remove();G.i++;if(G.i>=G.total)return result();deal();clock()}
+function skip(){G.log.push([G.dr.n,0,G.cl]);G.streak=0;G.skips++;if(G.mode==='sprint'&&!L().guide&&S.lvl!=='junior')G.end-=5000;G.i++;if(G.i>=G.total)return result();deal()}
+// ---- clocks ----
+function stop(){clearInterval(tick);tick=0}
+function clock(){stop();tick=setInterval(()=>{time();if(G&&G.end&&performance.now()>=G.end&&!busy){if(G.mode==='rush')endTurn();else result()}},200)}
+function time(){const e=$('#clk');if(!e||!G)return;const n=performance.now(),s=G.end?Math.max(0,Math.ceil((G.end-n)/1000)):Math.floor((n-G.t0)/1000);const h=`${I.lamp}${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(e.dataset.t!==String(s)){e.dataset.t=s;e.innerHTML=h;e.style.color=G.end&&s<=10?'#ff9c7d':''}}
+// ---- pass-around rush ----
+function rush(){mood();const l=LV[S.lvl];const n=S.seats.length,z=()=>Array(n).fill(0);G={mode:'rush',lv:S.lvl,i:0,p:0,round:1,pts:z(),solved:z(),tips:z(),deck:shuffle(CARDS[l.deck].filter(l.ok)),carts:Array.from({length:n},()=>[]),streak:0,mood:NBM};ready()}
+function ready(){
+ stop();const q=G.carts[G.p];
+ app.innerHTML=`<section class="scr hand" id="scr-play" style="${bg('wall')}"><div class="bar" style="width:100%"><button class="round stone" data-a="menu" aria-label="Back to menu">${I.back}</button><div class="mid" style="text-align:left">Café rush<small>Round ${G.round} of 2</small></div>${G.pts.map((p,i)=>i===G.p?'':`<div class="chip" style="font-size:16px">${esc(S.seats[i].name)} ${p}</div>`).slice(0,2).join('')}</div>
+ <div class="fill"></div><img class="av" src="${face(who())}" alt=""><h2>${G.p===0&&G.round===1?`${esc(who().name)}, you start!`:`Pass the phone to ${esc(who().name)}`}</h2>
+ ${q.length?`<div class="cartrow"><img class="cartin" src="${IMG.cart}" alt="The minecart"><b style="font-size:16px">Waiting at your counter</b>${q.map(c=>`<div class="paper wait"><span style="color:var(--ochre);width:36px">${I.cart}</span>${c.c.n.map(n=>`<i>${n}</i>`).join('')}<em>×${c.tip}</em></div>`).join('')}</div>`:`<p style="max-width:300px;font-size:17px">Make as many 24s as you can in 1 minute.</p>`}
+ <div class="fill"></div><button class="pool" style="width:min(100%,360px)" data-a="turn">Ring the bell</button></section>`;
+}
+function turn(){sfx('bell.big','success',{v:.5});G.passes=0;G.end=performance.now()+60000;nextRush();clock()}
+function nextRush(){const c=G.carts[G.p].shift();G.tip=c?c.tip:1;const k=c?c.c:G.deck[G.i++%G.deck.length];deal(k)}
+function pass(){if(G.passes<2&&G.tip<4){G.passes++;G.carts[(G.p+1)%G.pts.length].push({c:{n:G.nums},tip:G.tip+1});nextRush();return roll()}nextRush()}
+// a passed order rides away on the minecart
+function roll(){sfx('wood.creak','whoosh',{v:.8});sfx('bell.big','',{v:.25,rate:1.5,delay:.12});const s=$('.scene');if(!s)return;const i=document.createElement('img');i.className='rollcart';i.src=IMG.cart;i.alt='';s.append(i);setTimeout(()=>i.remove(),FXoff()?500:1300)}
+function endTurn(){stop();busy=0;G.end=0;if(++G.p>=G.pts.length){G.p=0;G.round++}if(G.round>2)return result();ready()}
+// ---- result: the family wall ----
+const ML=['M-20 330C120 210 250 330 400 268S640 170 760 262 900 350 1030 250','M-20 640C110 560 230 690 380 622S640 560 760 640 920 640 1030 560','M-20 1010C140 930 300 1040 480 980S800 940 1030 1010'];
+function wall(n,h){
+ h=Math.min(5,h);let s='';const T=n?(n-1)%40+1:0;
+ for(let g=0;g*5<T;g++)s+=`<img src="${IMG['k'+Math.min(5,T-g*5)]}" alt="" style="left:${4+g*11.6}%;top:86.5%;width:11%">`;
+ for(let i=0;i<h;i++)s+=`<img src="${IMG['h'+i]}" alt="" class="${i===h-1?'new':''}" style="left:${1+i*16}%;top:${[63,61.5,64,62,63][i]}%;width:19%;rotate:${[-7,5,-3,7,-5][i]}deg">`;
+ return `<div class="rock" style="${bg('mural')}">${s}<img src="${IMG['w_'+(G.dr?G.dr.w:'sun')]}" alt="" style="left:82%;top:66%;width:15%"><svg viewBox="0 0 1000 1060" aria-hidden="true">${ML.map((d,i)=>`<path d="${d}" pathLength="100" style="animation-delay:${-i*2.3}s"/>`).join('')}</svg></div>`}
+// one finished game → the score book (same call as every level game) + the family wall
+const KIND={classic:'Classic 24',surprise:'Surprise order',sprint:'Morning rush',trav:'Mocktail menu',rush:'Café rush',daily:'☕ Today’s special'};
+function save(){
+ const m=G.mode,ix=lvIx(G.lv),n=G.log.length,fam=S.hands,was=prog().unlocked||0,t=Math.max(1,Math.round((performance.now()-G.t)/1000));
+ const clear=m==='sprint'?G.right>=5:m==='trav'?G.right>=G.stop[2]:m==='daily'?G.right>0:n>=G.total&&G.right>=n*.6,opens=clear&&(m==='classic'||m==='surprise'||m==='sprint')&&ix>=was&&ix<5?LVK[ix+1]:'';
+ if(!G.right||G.saved)return{clear,opens};G.saved=1;
+ const stats={brews:G.right,bestStreak:G.best||0,magic:G.magic||0,games:1};let theme=KIND[m];
+ if(m==='classic'||m==='surprise')theme+=' · '+G.total;
+ if(m==='trav'){theme+=' · '+G.stop[0];if(clear){S.trav[S.board]=Math.max(S.trav[S.board],G.at+1);stats['trav'+S.board]=S.trav[S.board]}}
+ if(m==='daily'){theme+=' '+S.today;if(!S.mine){S.mine={name:HOUSE.player,sec:t,score:G.score};fam.push(S.mine);S.run++;stats.daily=1}}
+ saveWin(ix,{timeSec:t,stars:clear?(G.right===n&&!G.hints&&!G.skips?3:G.right>=n*.8?2:1):0,score:G.score,theme,cleared:clear&&(m==='classic'||m==='surprise'||m==='sprint'),stats});
+ return{clear,opens}}
+function saveRush(){S.seats.forEach((p,i)=>{if(!p.guest&&G.solved[i])saveWin(lvIx(G.lv),{timeSec:120,stars:1,score:G.pts[i],theme:KIND.rush,cleared:false,stats:{brews:G.solved[i],tip:G.tips[i],games:1}},0,p.name)})}
+const prog=()=>HOUSE.progress[HOUSE.player]||{unlocked:0};
+let NBM=null;const mood=()=>{stopMood();NBM=startMood()},stopMood=()=>{if(NBM&&NBM.stop)try{NBM.stop()}catch(e){}NBM=null};
+// today's special is done: look at the family wall again
+function today(){
+ G={mode:'daily',dr:DR[0][seed(S.today)%3]};
+ app.innerHTML=`<section class="scr res" style="gap:14px;background:#33251f"><div class="wallbox">${wall(S.tally,S.hands.length)}</div>
+ <div class="side"><div class="olmo"><img src="${IMG.olmo}" alt="Olmo"><p style="font:400 22px/1.15 var(--nf-d)">Today’s special is served. A new one comes tomorrow!</p></div>
+ <div class="paper slip"><b style="font:400 20px var(--nf-d)">On the wall today</b>${S.hands.map(h=>`<div class="ln"><span>${esc(h.name)}</span><span>${Math.floor(h.sec/60)}:${String(h.sec%60).padStart(2,'0')}</span></div>`).join('')}</div>
+ <button class="pool" data-a="menu">Café menu</button></div></section>`;G=null}
+function result(){
+ stop();stopMood();const rush=G.mode==='rush',got=rush?0:save();let line='Every order tasted like gold!',next='';
+ if(G.stop){const N=STOP[S.board][G.at+1];if(!got.clear)line='So close! Solve every order to paint this drink.';else if(N){line=`${G.stop[3].n} is on the wall. Next stop: ${N[0]}!`;next=1;S.at=G.at+1}else line=`${G.stop[3].n} is on the wall. You reached the end of this track!`}
+ else if(got.opens==='extreme'){line='The Secret Menu door is open!';sfx('wood.creak','unlock');sfx('power.up','',{v:.5,delay:.35})}
+ else if(got.opens)line=`You opened ${LV[got.opens].n}! Olmo saved you a seat.`;
+ else if(G.mode==='sprint')line=`${G.right} drinks in 2 minutes!`;else if(G.skips)line='Good brewing. Try the skipped ones next time!';
+ else if(G.mode==='daily')line=S.run>1?`Your handprint joins the family wall. ${S.run} days in a row!`:'Your handprint joins the family wall.';
+ const rank=rush?G.pts.map((p,i)=>[p,i]).sort((a,b)=>b[0]-a[0]):0;if(rush)line=rank[0][0]===rank[1][0]?'A tie! Two gold noses.':`${esc(S.seats[rank[0][1]].name)} wins the rush!`;if(rush)saveRush();
+ const shown=rush?rank.map(([p,i])=>`<div class="ln"><span>${esc(S.seats[i].name)}, ${G.solved[i]} served</span><span>${p}</span></div>`).join(''):G.log.length>5?`<div class="ln"><span>Orders served</span><span>${G.right} of ${G.log.length}</span></div>`:G.log.map(([n,p,c])=>`<div class="ln"><span>${c?guest(c,p?'h':'p','mini'):''}${n}</span><span>${p?'+'+p:'skipped'}</span></div>`).join('');
+ app.innerHTML=`<section class="scr res" style="gap:14px;background:#33251f"><div class="wallbox">${got.opens==='extreme'?`<div class="doorpic" style="${bg('door')}">${guest('M','h','cheer')}</div>`:wall(S.tally,S.hands.length)}</div>
+ <div class="side"><div class="olmo"><img src="${IMG.olmo}" alt="Olmo"><p style="font:400 22px/1.15 var(--nf-d)">${line}</p><img src="${face(rush?S.seats[rank[0][1]]:me(),'joy')}" alt="Your avatar" style="border:0;border-radius:0;width:64px;height:76px;object-fit:contain;margin-left:auto"></div>
+ <div class="paper slip"><div style="display:flex;justify-content:space-between;align-items:end"><b style="font:400 20px var(--nf-d)">${MODE[G.mode][0]}<small class="th">${MODE[G.mode][1]}</small></b>${rush?'':`<span class="tot">${G.score}</span>`}</div>${shown}<div id="save-note" class="note">${rush||G.right?'Writing it on the wall…':''}</div></div>
+ <div class="row"><button class="ghost" data-a="menu">Café menu</button><button class="pool" data-a="${G.mode==='trav'?'trav':G.mode==='daily'?'menu':got.opens?'up':'start'}">${next?'Ride on':G.mode==='trav'?(got.clear?'Back to the track':'Try again'):G.mode==='daily'?'Done':got.opens?`Try ${LV[got.opens].n}`:'Brew again'}</button></div></div></section>`;
+}
+let held=0;
+function pause(){if(!G||!$('.eq')||$('.veil')||busy)return;if(G.mood&&G.mood.pause)G.mood.pause(true);held=performance.now();stop();const v=document.createElement('div');v.className='veil';v.innerHTML=`<div class="paper card"><h2>Back in a minute</h2><p>The café is waiting. Your order is safe.</p><button class="pool" data-a="resume">Keep brewing</button><button class="stone wide" data-a="sound">Music and sounds</button><button class="ghost" data-a="leave">Leave the café</button></div>`;app.append(v)}
+function resume(){const d=performance.now()-held;G.t0+=d;if(G.end)G.end+=d;$('.veil').remove();G.t+=d;if(G.mood&&G.mood.pause)G.mood.pause(false);clock()}
+function leave(){if(G&&G.mode!=='rush'&&G.mode!=='daily'&&G.right)save();menu()}
+function hint(){if(busy)return;const g=guide();if(!g)return speak(`Tap Clear and try again.`);if(!L().guide){if(!G.hinted)G.hints=(G.hints||0)+1;G.hinted=1;G.streak=0}G.sel=G.arm=G.grp=null;G.show=1;sfx('soft.string','pop',{v:.6});speak(hintText(g))}
+const A={sound(){try{UISound.music.sheet($('[data-a=sound]'))}catch(e){}},menu,help,leave,door:()=>openCover(),best:()=>window.BestGuide&&BestGuide.open(GAME_ID),up:()=>{S.lvl=LVK[Math.min(5,lvIx(S.lvl)+1)];keep();setup(S.mode)},start:()=>{sfx('bell.big','success',{v:.5});begin()},trav,next,pause,resume,hint,turn,skip,pass,shut:()=>$('.veil').remove(),undo:()=>{const h=G.hist.pop();if(h){G.e=h;ends();G.gap=Math.max(0,h.op.findIndex(x=>!x));play()}},reset:()=>{if(G.hist.length){G.hist.push(copy(G.e));G.e={b:[0,1,2,3],op:['','',''],br:[],u:{}};G.gap=0;ends();play()}}};
+const shut=k=>{snd('error');UI.toast(`Clear ${LV[LVK[lvIx(k)-1]].n} first to open this one`)};
+const keep=()=>{try{localStorage.setItem('sp_numbrew_pick:'+HOUSE.player,JSON.stringify([S.lvl,S.len]))}catch(e){}};
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.j)return tapJar(+d.j);if(d.o)return tapOp(d.o);if(d.g)return tapGap(+d.g);if(d.b2)return tapTag(+d.b2);
+ if(d.m){if(d.m==='daily'&&S.mine)return today();if(d.m==='trav'){S.mode='trav';return trav()}return setup(d.m)}
+ if(d.b){if(!open(BOARD_LV[+d.b]))return shut(BOARD_LV[+d.b]);S.board=+d.b;S.at=null;return trav()}
+ if(d.t){S.at=+d.t;return trav()}
+ if(d.s)return seat(+d.s);
+ if(d.l||d.n){if(d.l){if(!open(d.l))return shut(d.l);S.lvl=d.l}if(d.n)S.len=+d.n;keep();return setup(S.mode)}
+ if(busy)return;if(d.a)A[d.a]()});
+addEventListener('keydown',e=>{if(!G||root.classList.contains('hidden')||!$('.eq')||$('.veil')||e.metaKey||e.ctrlKey)return;const k=e.key;if('1234'.includes(k))tapJar(+k-1);else if('+-*/'.includes(k)&&R().ops.includes(k)){e.preventDefault();tapOp(k)}else if(k==='('||k==='b')tapOp('(');else if(k==='z'||k==='Backspace')A.undo();else if(k==='h')hint()});
+root.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+let ar=innerWidth>innerHeight;addEventListener('resize',()=>{const n=innerWidth>innerHeight;if(n!==ar){ar=n;if($('.menu')&&!$('.veil'))menu();if($('.track'))trav()}});
+// the door from the cover: data = the server's numbrewData_, line = the players picked on the cover
+function enter(line){
+ ['stone','paper'].forEach(k=>root.style.setProperty('--x'+k,`url(${IMG['x'+k]})`));root.style.setProperty('--wick',`url(${IMG.wick})`);
+ const n=HOUSE.numbrew||{},p=HOUSE.player;S.today=n.today||new Date().toLocaleDateString('en-CA');S.hands=(n.fam||[]).slice();S.mine=S.hands.find(h=>h.name===p)||null;S.run=(n.runs||{})[p]||0;S.tally=n.brews||0;S.trav=((n.trav||{})[p]||[0,0,0]).slice();
+ S.lvl=LVK[Math.min(5,prog().unlocked||0)];try{const[a,b]=JSON.parse(localStorage.getItem('sp_numbrew_pick:'+p)||'[]');if(LV[a]&&open(a))S.lvl=a;if([5,10,20].includes(b))S.len=b}catch(e){}
+ S.seats=(line||[]).filter(q=>q&&q.name).map(q=>({name:q.name,av:q.av||myAvatar(q.name),guest:HOUSE.players.some(x=>x.Name===q.name)?0:1})).slice(0,4);
+ root.classList.remove('hidden');menu();if(line&&line.length>1)setup('rush')}
+window.NB={enter,pause,start:i=>{S.lvl=LVK[i];S.mode='classic';begin()},ACT,auto(){let g,n=0;while(!G.gold&&(g=guide())&&n++<20){const t=g.t;if(t==='swap'){tapJar(g.a);tapJar(g.b)}else if(t==='op'){if(G.gap!==g.k)tapGap(g.k);tapOp(g.o)}else if(t==='br'){tapOp('(');tapJar(g.a);tapJar(g.b)}else if(t==='unbr')tapTag(g.n);else if(t==='un'){tapJar(g.p);tapOp(g.o)}else{tapOp(g.o);tapTag(g.n)}}},S,get G(){return G},set G(v){G=v},begin,deal,play,tapJar,tapOp,tapGap,tapTag,trav,setup,result,ready,menu,help,guide};
+})();
+
+/* ================= boot: the server and the first two packs together, then the cover ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  const first = artReady(ART.slice(0, 3)).then(() => Promise.all([loadPic('logo'), loadPic('cafe'), loadPic('tall')])).then(p => { NB_LOGO.img = p[0]; window.NumbrewCover = {wide: p[1]}; });
+  const wait = Promise.race([first, new Promise(r => setTimeout(r, 6000))]);   // slow internet: the cover opens with its drawn cave
+  const go = f => wait.then(() => { UI.loaded(); f(); artReady(ART); });
+  google.script.run.withSuccessHandler(d => { ['players', 'progress', 'settings', 'avatars', 'numbrew'].forEach(k => { if(d[k]) HOUSE[k] = d[k]; });
+      UISound.applySettings(HOUSE.settings);
+      const lockOn = !(HOUSE.settings.ScreenTimeLockEnabled === 'FALSE' || HOUSE.settings.ScreenTimeLockEnabled === false);
+      UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: () => NB.pause()});
+      flushPending(); go(() => { if(CURRENT_PLAYER && HOUSE.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else changePlayer(); });
+    }).withFailureHandler(() => go(() => { UI.toast('Could not load players. Check the connection', 'err'); changePlayer(); }))
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+boot();
