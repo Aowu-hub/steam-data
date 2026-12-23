@@ -1,0 +1,130 @@
+
+(function(){
+  'use strict';
+  if(window.SfxKit || !window.UISound) return;
+  const U = window.UISound, play0 = U.play;
+  const BUF = {}, SRC = {}, WAIT = {}, LAST = {}, MAX = 8;   // BUF = code → [AudioBuffer]
+  let live = [], dec = null;   // live = when each playing sound ends (a clock, not 'ended' events: iPhones can drop those after a call)
+  const MUSIC = /^(ui|win|star|soft|glass\.note|sparkle|drumroll|bell)\b/;   // messages: always heard, may be a quick tune
+  let starts = [];   // when the last sounds began
+  const SHARED = {tap: 'ui.tap', pop: 'ui.pop', key: 'ui.tick', nav: 'ui.open', drop: 'ui.drop', bump: 'ui.bump', success: 'ui.good', error: 'ui.no', unlock: 'ui.unlock'};
+  const FREE = /^(frog|gull|box|pillow|mochi|geta|feather|wood|plank|metal|plate|tin|latch|pot|body|land|cloth|bag|swing|blade|ball|shuttle|golf|splat|bite|water|pin|bow|arrow|type\.(key|back)|saw|sanding|ratchet|dog|card|pack|chip|coins|dice|page|book|pen|step|dig|belt|stone|glass\.(tap|break)|door|slime|boat)\b/;   // knocks: a little different in pitch each time, like real ones (never notes or bells)
+
+  function bytes(b64){ const s = atob(b64), a = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
+  // decoded off-line, so loading never wakes the page's own audio before the first tap
+  function decode(b64){
+    return new Promise((ok, no) => {
+      if(!dec){ const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if(!C) return no(new Error('no audio')); dec = new C(1, 1, 44100); }
+      const p = dec.decodeAudioData(bytes(b64), ok, no); if(p && p.catch) p.catch(no);
+    });
+  }
+  const RAW = {};   // 🎶 snd-2s: songs stay packed (MP3 bytes) until SongKit plays one
+  function pack(fam, sounds){
+    if(/^song/.test(fam)){ RAW[fam] = bytes(sounds[fam][0]); if(WAIT[fam]) WAIT[fam].ok(true); return Promise.resolve(true); }
+    return Promise.all(Object.keys(sounds).map(code => Promise.all(sounds[code].map(b => decode(b).catch(() => null)))
+      .then(takes => { takes = takes.filter(Boolean); if(takes.length) BUF[code] = takes; })))   // a code is playable only once all its takes are settled
+      .then(() => { if(WAIT[fam]) WAIT[fam].ok(true); Object.keys(ON).forEach(k => ON[k].wake()); return true; });
+  }
+  function tag(u, sri, bad){ const s = document.createElement('script'); s.src = u; s.charset = 'utf-8'; if(sri){ s.integrity = sri; s.crossOrigin = 'anonymous'; } s.onerror = bad; document.head.appendChild(s); }
+  function fromSite(f, bad){ tag(f.src, f.integrity, () => f.alt ? tag(f.alt, f.integrity, bad) : bad()); }
+  function fromServer(fam, bad){
+    if(!(window.google && google.script && google.script.run)) return bad();
+    google.script.run.withFailureHandler(bad).withSuccessHandler(r => {
+      if(r && r.src) return fromSite(r, bad);
+      const m = /SfxKit\.pack\(\s*"([a-z]+)"\s*,\s*(\{[\s\S]*\})\s*\)/.exec(String(r || ''));   // read as data, never run
+      if(!m) return bad();
+      try{ pack(m[1], JSON.parse(m[2])); }catch(e){ bad(); }
+    }).getSfxPack(fam);
+  }
+  function one(fam){
+    if(WAIT[fam]) return WAIT[fam].p;
+    const w = WAIT[fam] = {}; w.p = new Promise(ok => { w.ok = ok; });
+    const bad = () => { w.ok(false); if(WAIT[fam] === w) delete WAIT[fam]; };   // no net: the old sounds go on; the next need() tries again
+    const late = setTimeout(bad, 20000); w.p.then(() => clearTimeout(late));   // never waits for ever
+    if(SRC[fam]) fromSite(SRC[fam], bad); else fromServer(fam, bad);
+    return w.p;
+  }
+  function need(list){ return Promise.all([].concat(list || []).map(one)).then(r => r.every(Boolean)); }
+
+  function sfx(code, o){
+    o = o || {};
+    if(!U.isOn()) return true;   // 🔇 nothing to play, and no stand-in either
+    const list = Kit.on && BUF[code];
+    if(!list || !list.length){ if(o.or) play0.call(U, o.or); return false; }
+    const L = LAST[code] || (LAST[code] = {t: -1, i: -1}), now = performance.now() + (o.delay || 0) * 1000;
+    if(Math.abs(now - L.t) < (MUSIC.test(code) ? 40 : 120) && L.t >= 0) return true;
+    starts = starts.filter(t => t > now - 400); if(!MUSIC.test(code) && starts.filter(t => Math.abs(t - now) < 50).length >= 2) return true;   // 📏 two at one moment is the most: a third is only noise
+    const real = performance.now(); live = live.filter(t => t > real);
+    try{
+      const c = U.ctx(), out = U.out(); if(!c || !out) throw 0;
+      if(live.length >= (c.state && c.state !== 'running' ? 2 : MAX)) return true;   // asleep (before the first tap, after a call): don't pile sounds up for later
+      let i = Math.floor(Math.random() * list.length); if(list.length > 1 && i === L.i) i = (i + 1) % list.length;
+      L.t = now; L.i = i; starts.push(now);
+      const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (o.delay || 0);
+      s.buffer = list[i]; s.playbackRate.value = (o.rate || 1) * (FREE.test(code) ? 0.96 + Math.random() * 0.08 : 1);
+      g.gain.value = o.v == null ? 1 : o.v; s.connect(g);
+      if(o.pan && c.createStereoPanner){ const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); p.connect(out); } else g.connect(out);
+      s.start(t); live.push(now + s.buffer.duration / s.playbackRate.value * 1000);
+      try{ U.tone(40, 0.02, {gain: 0.0001, delay: o.delay}); }catch(e){}   // silent: UiKit's own tone is what ducks the music
+      return true;
+    }catch(e){ if(o.or) play0.call(U, o.or); return false; }
+  }
+
+  // 🔁 loops: a loop clip is [.15 s of its end][whole seconds][.15 s of its start]; only the whole seconds repeat, so MP3 padding never makes a gap
+  const LOOPS = ['fire', 'sizzle', 'sea.waves', 'car.engine', 'train.chug', 'drone', 'clock.run', 'machine', 'rocket', 'jungle', 'wind', 'night', 'frogs', 'rain', 'storm', 'stream', 'falls', 'market', 'temple'], ON = {};
+  const num = x => typeof x === 'number' && isFinite(x);
+  function loop(code, o){
+    o = o || {};
+    let h = ON[code]; if(h){ if(num(o.v)) h.v(o.v); if(num(o.rate)) h.rate(o.rate); h.wake(); return h; }
+    let vol = num(o.v) ? o.v : 1, rate = num(o.rate) ? o.rate : 1, s = null, g = null, c = null, done = false, asked = -1e9;
+    const go = (to, sec) => { if(!g) return; const t = c.currentTime; try{ g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(to, t + sec); }catch(e){ g.gain.value = to; } };
+    h = ON[code] = {code,
+      playing: () => !!s && !done,
+      v(x){ if(!done && num(x)){ vol = x; go(document.hidden ? 0 : vol, 0.1); h.wake(); } return h; },   // after stop() nothing changes any more: a late call never brings the sound back
+      rate(x){ if(!done && num(x)){ rate = x; if(s) s.playbackRate.value = x; h.wake(); } return h; },
+      hush(on){ go(on ? 0 : vol, 0.2); },
+      stop(sec){ if(done) return; done = true; if(ON[code] === h) delete ON[code]; if(!s) return; sec = num(sec) ? sec : 0.25; go(0, sec); try{ s.stop(c.currentTime + sec + 0.05); }catch(e){} },
+      wake(){   // starts as soon as the clip is there; no net → asks again, at most every 5 s
+        if(done || s) return;
+        const b = Kit.on && BUF[code] && BUF[code][0], fam = FAM[code.split('.')[0]];
+        if(!b){ if(Kit.on && fam && !BUF[code] && performance.now() - asked > 5000){ asked = performance.now(); need(fam); } return; }   // pack() wakes it
+        let n = null;
+        try{ c = U.ctx(); const out = U.out(); if(!c || !out) return;
+          n = c.createBufferSource(); g = c.createGain(); n.buffer = b; n.playbackRate.value = rate; n.loop = true;
+          if(LOOPS.includes(code)){ n.loopStart = 0.1; n.loopEnd = 0.1 + Math.floor(b.duration); }
+          g.gain.value = 0; n.connect(g); g.connect(out); n.start(c.currentTime, n.loopStart || 0); s = n; go(document.hidden ? 0 : vol, num(o.fade) ? o.fade : 0.25);
+        }catch(e){ try{ n.stop(); }catch(e2){} s = g = null; }
+      }};
+    h.wake(); return h;
+  }
+  document.addEventListener('visibilitychange', () => { const l = Object.keys(ON); l.forEach(k => ON[k].hush(document.hidden));
+    if(l.length && !document.hidden) try{ const c = U.ctx(); if(c && c.state !== 'running'){ const p = c.resume(); if(p && p.catch) p.catch(() => {}); } }catch(e){} });   // iPhone: a call or the lock screen leaves the audio 'interrupted'
+
+  const Kit = window.SfxKit = {on: true, pack, need, sfx, loop, SHARED, LOOPS, raw: fam => RAW[fam] || null,
+    sources(m){ Object.assign(SRC, m); },
+    ready: fam => fam ? Object.keys(BUF).some(c => FAM[c.split('.')[0]] === fam) : Object.keys(BUF),
+    has: code => !!(BUF[code] && BUF[code].length)};
+  const FAM = {ui: 'ui', box: 'box', pillow: 'box', bird: 'isle', monkey: 'isle', mochi: 'isle', geta: 'isle', feather: 'isle', frog: 'pond', gull: 'pond', wood: 'wood', plank: 'wood', bell: 'metal', metal: 'metal', plate: 'metal', tin: 'metal', pot: 'metal', latch: 'metal', win: 'win', star: 'win', soft: 'win',
+    body: 'body', land: 'body', cloth: 'body', bag: 'body', swing: 'body', jump: 'toy', power: 'toy', zap: 'toy', boom: 'toy', blade: 'toy',
+    ball: 'sport', golf: 'sport', shuttle: 'sport', whistle: 'sport', crowd: 'crowd', confetti: 'party', party: 'party', drumroll: 'party', fireworks: 'party', sparkle: 'party', till: 'party',
+    boing: 'toon', slide: 'toon', squeak: 'toon', splat: 'toon', bite: 'toon', bubble: 'toon', water: 'toon', pin: 'pin', bow: 'bow', arrow: 'bow', car: 'road', train: 'road',
+    type: 'desk', camera: 'desk', clock: 'desk', dog: 'beast', roar: 'beast', baby: 'beast', parrot: 'beast', saw: 'work', sanding: 'work', drill: 'work', ratchet: 'work',
+    fire: 'heat', sizzle: 'heat', steam: 'heat', quake: 'heat', sea: 'sea', drone: 'sky', radio: 'sky',
+    card: 'card', pack: 'card', chip: 'card', dice: 'card', coins: 'card', page: 'page', book: 'page', pen: 'page', step: 'step', dig: 'step', belt: 'step', stone: 'stone', glass: 'stone', door: 'stone',
+    laser: 'space', shield: 'space', slime: 'space', hatch: 'space', computer: 'space', machine: 'space', rocket: 'space', elephant: 'wild', gibbon: 'wild', rooster: 'wild', boat: 'wild',
+    jungle: 'day', wind: 'day', night: 'night', frogs: 'night', rain: 'rain', storm: 'storm', thunder: 'storm', stream: 'river', falls: 'river', market: 'town', temple: 'town',
+    songhome: 'songhome', songplay: 'songplay', songwell: 'songwell'};
+  Kit.FAM = FAM;
+  U.sfx = sfx; U.need = need; U.loop = loop;
+  /* 🔇 rel-1 (Aowu 2026-12-23 17:34 "sound SFX really need a rule"): a page that calls UISound.hold() keeps its old sounds (`or`) and loads no new packs, until its picks pass the sound rule
+     → then take that page's one `UISound.hold` line out. The shared taps (UISound.play) and the songs are not touched. */
+  U.hold = function(){
+    const mute = {playing: () => false, v: () => mute, rate: () => mute, hush(){}, stop(){}, wake(){}};
+    U.held = true; U.need = () => Promise.resolve(false); U.loop = Kit.loop = () => mute;
+    U.sfx = Kit.sfx = (code, o) => { if(!U.isOn()) return true; if(o && o.or) U.play(o.or); return false; };
+  };
+  U.play = function(name){ if(SHARED[name] && Kit.on && BUF[SHARED[name]]) return void sfx(SHARED[name], {or: name}); return play0.call(U, name); };
+  // the shared names on every page with the kit: fetched after the page is up
+  const start = () => setTimeout(() => need('ui'), 300);
+  if(document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();

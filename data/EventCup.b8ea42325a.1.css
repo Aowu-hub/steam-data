@@ -1,0 +1,35 @@
+
+/* 🏆 WEEKEND CUP (🧱 b5d) — the Cup sheet: sports day on the floating island. Uses the 🎪 sheet's own shell (.ev-sheet / .ev-card) + evc- classes. */
+.ev-cup{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:3px 10px 3px 6px;border:0;border-radius:12px;cursor:pointer;text-align:left;
+  font-family:SPThai,var(--font-body,'Nunito',sans-serif);font-weight:800;font-size:.82rem;line-height:1.15;color:#6A3A00;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(100deg,#FFE9A8,#FFD166);box-shadow:inset 0 0 0 2px #E8A200,0 2px 0 rgba(120,70,0,.22);}
+.ev-cup canvas{flex:none;width:28px;height:28px;}
+.ev-cup span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ev-cup i{flex:none;font-style:normal;font-size:1.1rem;opacity:.7;}
+.ev-cup:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #E8A200;}
+.evc-body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px;min-height:0;}
+.ev-card > .evc-body{flex:1 1 auto;}
+.evc-scene{display:block;width:100%;height:clamp(150px,46vh,400px);border-radius:16px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);}
+.evc-side{display:flex;flex-direction:column;gap:7px;min-width:0;}
+.evc-list{display:flex;flex-direction:column;gap:5px;margin:0;padding:0;list-style:none;}
+.evc-list li{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 10px 4px 5px;border-radius:14px;background:rgba(255,255,255,.88);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,#fff);
+  font-weight:800;font-size:.86rem;color:#4A3366;}
+.evc-list li.me{background:#FFF7DA;box-shadow:inset 0 0 0 2.5px var(--c);}
+.evc-list canvas{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c);}
+.evc-list .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.evc-list .how{flex:none;font-size:.74rem;color:#6B5A7E;white-space:nowrap;}
+.evc-list .pt{flex:none;min-width:1.5em;text-align:right;font-family:SPThai,var(--font-display,'Fredoka',sans-serif);font-weight:700;font-size:1.12rem;color:#8A4B00;}
+.evc-list .md{flex:none;width:1.4em;text-align:center;font-size:1.1rem;}
+.evc-list li.zero{background:rgba(255,255,255,.5);color:#7A6A8C;}
+.evc-how{margin:0;padding:7px 10px;border-radius:12px;background:#FFF1C9;color:#6A3A00;font-weight:700;font-size:.8rem;line-height:1.3;}
+.evc-how b{font-weight:900;}
+.evc-side .ev-row{margin-top:auto;}
+.evc-side .ev-play{--g-a:#FFB703;--g-b:#E5484D;}
+.ev-card.evc.f1 .evc-how .more{display:none;}
+.ev-card.evc.f2 .ev-alt{display:none;}
+.ev-card.evc.f3 .ev-feel{display:none;}
+.ev-card.evc.f4 .evc-list li{padding-top:1px;padding-bottom:1px;} .ev-card.evc.f4 .evc-list canvas{width:24px;height:24px;} .ev-card.evc.f4 .evc-scene{height:clamp(130px,34vh,260px);} .ev-card.evc.f4 .ev-gift{display:none;}
+.ev-card.evc.f5 .evc-how{display:none;}
+@media (max-width:640px){ .evc-body{grid-template-columns:minmax(0,1fr);} .evc-scene{height:clamp(150px,34vh,330px);} }
+@media (max-height:520px){ .evc-scene{height:calc(100vh - 118px);} .ev-card.evc.f4 .evc-scene{height:calc(100vh - 100px);} .evc-how{padding:4px 8px;font-size:.74rem;} .evc-side{gap:4px;} .evc-list{gap:3px;} .evc-list li{padding:2px 8px 2px 4px;font-size:.8rem;} .evc-list canvas{width:24px;height:24px;} .ev-card.evc .ev-feel{display:none;} }
+@media (max-width:400px) and (min-height:521px){ .ev-card.evc::before{height:108px;} }   /* narrow phones: the game name takes its own line */
