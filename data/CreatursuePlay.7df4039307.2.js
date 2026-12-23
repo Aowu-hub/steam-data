@@ -1,0 +1,388 @@
+
+(function(){
+'use strict';
+if(window.CreatursuePlay) return;
+const HOME = CreatursueCast.HOME;   /* where each one likes to be (🫥 World hides · 'trunk' = on the bark · 'perch' = on a bough · 'open') */
+const CALLS = CreatursueCast.CALL;
+const GOES = {elephant: 'walks on', pangolin: 'runs to its den', beetle: 'buzzes off', tokay: 'runs round the trunk', flylizard: 'glides away', atlasmoth: 'flutters off', firefly: 'drifts away', flyfrog: 'leaps away', hornbill: 'flies off', gibbon: 'swings away', loris: 'creeps off'};
+const SAYS = {behind: ['Something is in the way!', 'Leaves or bark cover it — move a little'], almost: ['Almost!', 'Only a bit of it shows — move a little'], none: ['Nothing in the frame', 'Look for a rustle, a ripple or eye-shine'],
+  small: ['Too small', 'Turn the lens ring to zoom in'], edge: ['Off to the side', 'Put it in the middle'], far: ['Too far for this lens', 'Creep closer, quietly']};
+const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+function boot(o){
+  return ThreeKit.boot({canvas: o.canvas, root: o.root, store: 'creatursue', kind: ['🔭', 'Walking into the rainforest', 'bob'], kindKey: 'creatursue3d', player: o.player || '', page: 'Creatursue', meter: false, shade: 'rich', props: ['cr', 'cs', 'rf']})   /* 🌤️ cs-look1: Rich Soft (Aowu ok 2026-12-18, 3DKit 3d-pick1) · 🗂️ cs-r3a: only the pool families the cast uses */
+    .then(K => { const P = make(K, o); const wait = P.cast ? Promise.race([P.cast.ready(), new Promise(r => setTimeout(r, 9000))]) : null; return wait ? wait.then(() => P) : P; });
+}
+
+function make(K, o){
+  const {T, scene} = K, E = window.CreatursueEngine, CH = ThreeChibi.make(K), CAM = CreatursueCamera.make(K), CC = window.CreatursueCreatures;
+  if(CC && CC.use) CC.use(K);
+  const CAST = window.CreatursueCast ? CreatursueCast.make(K) : null;   /* 🐾 cs-r3a: every animal through one door (CreatursueCast) */
+  const root = o.root, cv = o.canvas;
+  const cam = new T.PerspectiveCamera(55, 1, 0.08, 400);
+  const VF = CreatursueCamera.viewfinder(root);
+  /* 🧭 HUD (story UI: brass + leather + field-book paper) */
+  const hud = document.createElement('div'); hud.className = 'csp-hud';
+  hud.innerHTML = '<div class="csp-roam"><div class="csp-comp"><div class="csp-rose"><span style="top:15%">N</span><span style="top:85%">S</span><span style="left:15%">W</span><span style="left:85%">E</span></div><div class="csp-clue off"><i></i></div><em></em></div>'
+    + '<div class="csp-move">🚶 Walk<u>🍃🍃</u></div><button class="csp-crouch" aria-label="Crouch">🧎</button><button class="csp-cam" aria-label="Lift the camera"><i></i><b>CAMERA</b></button>'
+    + '<button class="csp-jeep" aria-label="Jeep"><big>🚙</big><span>Get in</span></button><button class="csp-key" aria-label="Engine"><big>🔑</big><span>Engine off</span></button></div>'
+    + '<div class="csp-page"><big>📖</big><div><span class="csp-pn">Field book</span><s class="csp-pg"></s></div></div><div class="csp-stick"><i></i></div><div class="csp-go"></div>';
+  root.appendChild(hud);
+  const q = c => hud.querySelector(c), stickEl = q('.csp-stick'), knob = q('.csp-stick i');
+  let R = null, SLEEP = true, PAUSED = false, W = null, M = null;   /* M = 🐾 CreatursueMoves on this map */
+  const _v = new T.Vector3(), _f = new T.Vector3(), OUT = {p: new T.Vector3(), q: new T.Quaternion()};
+  const IN = {kx: 0, kz: 0, sx: 0, sz: 0, sm: 0, run: 0, tip: 0, look: 0, lookV: 0, stick: null, drag: null, tap: null};
+
+  /* ================= 🌴 a trip = a new map + creatures ================= */
+  const SOLID = K.solid || null;   /* 🧱 3d-solid1 */
+  function trip(c){
+    stop(); SLEEP = false; PAUSED = false;
+    const lvl = Math.max(0, Math.min(2, c.level | 0)), L = E.LEVELS[lvl], size = c.size === 'm' ? 'm' : 's', seed = (c.seed >>> 0) || 7, time = L.times.includes(c.time) ? c.time : L.times[0];
+    W = CreatursueWorld.build(K, {type: 'rainforest', size, seed, time}); scene.add(W.root); W.apply(scene); if(SOLID) W.solids = W.solid(SOLID);   /* 🧱 3d-solid1 */
+    if(window.CreatursueAir){ W.air = CreatursueAir.build(K, W, {time, seed}); W.root.add(W.air.group); }   /* 🌫️ cs-r5 */
+    const rnd = E.rng(seed ^ 0x51a7);
+    const A = CH.makeAvatar({preset: 'adv', main: 'none', off: 'none'}, Object.assign({look: CH.lookOf ? CH.lookOf(c.avatar || {}) : undefined}, CH.baseOf ? CH.baseOf(c.avatar || {}, c.player) : {})); scene.add(A.root);   /* 🧍 cs-r3a: the family Tripo body (3d-base1) */
+    const eye = (() => { const bb = new T.Box3().setFromObject(A.root); const hh = bb.max.y - bb.min.y; return hh > 0.6 && hh < 2.2 ? hh * 0.9 : 1.3; })();   /* 👁️ the lens sits at the explorer's own eyes (Tripo ≈ 1.27 m → 1.15 m) */
+    const me = {x: W.camp.x + 1, z: W.camp.z - 10, yaw: 0, pitch: -0.12, vy: 0, crouch: false, A, move: 'walk', speed: 0, eye, ride: null};
+    M = CreatursueMoves.make({T, W, S: SOLID && W.solids ? SOLID : null, rnd: E.rng(seed ^ 0x3c1d)}); W.trunks = CreatursueMoves.trunkSpots(M, W, E.rng(seed ^ 0x7a11));   /* 🐾 cs-r6 */
+    /* 🔊 noise ring on the grass (see-through → the ID pass never counts it) */
+    const ring = new T.Mesh(new T.RingGeometry(0.94, 1, 48), new T.MeshBasicMaterial({color: 0xFFF2C0, transparent: true, opacity: 0.35, depthWrite: false, fog: false}));
+    ring.rotation.x = -Math.PI / 2; ring.userData.csSkip = true; scene.add(ring);
+    const ids = CAST ? E.draw(c.book, {type: 'rainforest', size, seed, time, only: CAST.ids, all: L.all}).ids : [];
+    const out = [];
+    const per = size === 'm' && !L.all ? 3 : 2;
+    ids.forEach((id, k) => { for(let n = 0; n < per; n++){
+      const g = CAST.make(id); if(!g) continue; const h = new T.Group(); h.add(g); scene.add(h);
+      const cr = {id, g, h, tier: E.ALL[id].tier, acts: (g.userData.acts || ['idle']).filter(a => a !== 'idle' && a !== 'hide'), state: 'out', t: 0, act: 'idle', actT: 0, spot: null, next: 4 + rnd() * 8, roam: (0.4 + rnd()) * L.roam[1], calm: 0, n: out.length};
+      out.push(cr); } });
+    /* 🐘 first 10 s (spine §1b When): one big calm creature in view of base camp */
+    R = {c, lvl, L, size, seed, time, rnd, A, me, ring, out, jeep: jeepUp(), clueT: 9, ping: null, puffs: [], t: 0, photos: 0, stars: 0, actions: 0, lens: false, zoom: 1.5, mt: 0, last: null, planT: 1, keep: [],
+      noiseT: 0, chunkT: 0, done: false, seen: {}, pageId: null};
+    const firstEle = out.find(cr => cr.id === 'elephant');
+    out.forEach(cr => { if(cr === firstEle) place(cr, {x: me.x + 3, z: me.z - 12, kind: 'open', fx: -0.3, fz: 1}); else place(cr, pickSpot(cr, true)); });
+    if(W.forest){ const R0 = R; keepTrees(); W.forest.keep((x, z) => R0.keep.some(t => t.x === x && t.z === z)); }
+    VF.setZoom(R.zoom).time(time).say('', '').show(false); hud.classList.remove('lens'); q('.csp-cam').classList.add('glow');
+    q('.csp-crouch').classList.remove('on'); page(firstEle ? 'elephant' : ids[0]);
+    K.fogFor(cam, true); W.update(me.x, me.z); placeMe(0); camRoam(1);
+    try{ const w = K.warm([cam]); K.PERF.warmMs = w.ms; }catch(e){}   /* 🔥 every shader is built behind the loader, none in play */
+    say(L.hints ? 'Lift the 📷 camera — something big is by the trail!' : 'No hints here. Trust your eyes and go softly 🐾');
+    return R;
+  }
+  const others = cr => R ? R.out.filter(o2 => o2 !== cr).map(o2 => o2.trip && o2.trip.end || o2.spot).filter(Boolean) : [];
+  function pickSpot(cr, start){
+    const used = others(cr), list = spotsFor0(cr.id).filter(s => !used.some(u => Math.hypot(u.x - s.x, u.z - s.z) < 1.3)), me = R ? R.me : {x: 0, z: 0, yaw: 0};
+    if(!start) return E.spawnSpot(list, {x: me.x, z: me.z, yaw: -me.yaw, fov: 70}, R.rnd, {rmin: 14, rmax: 46});   /* null = every free place is in view: wait, never pop up in front of the player */
+    const far = list.filter(p => Math.hypot(p.x - me.x, p.z - me.z) > 16), L2 = far.length ? far : list; return L2[Math.floor(R.rnd() * L2.length)];
+  }
+  function spotsFor0(id){ const kinds = HOME[id] || ['open'];
+    return [].concat(kinds.includes('perch') || kinds.includes('trunk') ? M.spots(id) : [], W.hides.filter(h => h.kind !== 'perch' && kinds.includes(h.kind)).map(h => ({x: h.x, z: h.z, y: h.y, fx: h.fx, fz: h.fz, kind: h.kind})),
+      kinds.includes('open') ? W.spots.filter(s => s.zone === 'ground').map(s => ({x: s.x, z: s.z, kind: 'open'})) : []); }
+  const grounded = s => !!s && !/trunk|perch|air/.test(s.kind);
+  function place(cr, s){
+    if(!s) return; body(cr, false); if(SOLID && s.kind === 'open'){ const p = SOLID.free(s.x, s.z, 1.2, {y: W.h(s.x, s.z), any: true, max: 10}); if(p) s = Object.assign({}, s, p); }   /* 🧱 never born inside a tree or a rock */
+    cr.spot = s; cr.trip = null; M.place(cr.h, cr.id, s); cr.h.visible = true; cr.state = 'out'; cr.t = 0; cr.act = 'idle'; cr.actT = 0; cr.shot = false; cr.roam = roamIn(); cr.g.userData.act('idle', 0); body(cr, grounded(s));
+  }
+  const roamIn = () => R ? R.L.roam[0] + R.rnd() * (R.L.roam[1] - R.L.roam[0]) : 10;
+  /* 🌳 trees with an animal on them (or flying to them) keep their full shape, so feet and bark meet from far away too */
+  function keepTrees(){ if(!R || !W.forest) return; W.forest.keepR(R.lens && R.zoom > 1.6 ? 62 : 36); const L = []; R.out.forEach(cr => { if(!cr.h.visible) return; [cr.spot, cr.trip && cr.trip.from, cr.trip && cr.trip.end].forEach(s => { const t = s && s.tree != null && W.trees[s.tree]; if(t && !L.includes(t)) L.push(t); }); });
+    if(L.length !== R.keep.length || L.some(t => !R.keep.includes(t))){ R.keep = L; W.forest.touch(); W.update(cam.position.x, cam.position.z); } }
+  /* 🧱 3d-solid1: an animal on the ground is solid (small ones under 25 cm are not); its box walks with it */
+  function body(cr, on){ if(cr.sol){ SOLID.drop(cr.sol); cr.sol = null; } if(!on || !SOLID || !W.solids) return; const h = cr.h;
+    if(cr.bb === undefined){ const q = h.quaternion.clone(); h.quaternion.identity(); h.updateMatrixWorld(true); const b = new T.Box3().setFromObject(cr.g), p = h.position; h.quaternion.copy(q); h.updateMatrixWorld(true); const sx = b.max.x - b.min.x, sz = b.max.z - b.min.z;
+      cr.bb = !(sx > 0 && sx < 8 && sz < 8) || Math.max(sx, sz) < 0.4 || b.max.y - b.min.y < 0.25 ? null : {x: (b.min.x + b.max.x) / 2 - p.x, z: (b.min.z + b.max.z) / 2 - p.z, hx: sx * 0.42, hz: sz * 0.45, y0: b.min.y - p.y - 0.3, y1: b.max.y - p.y}; }
+    const b = cr.bb; if(!b) return; cr.sol = SOLID.box(h.position.x, h.position.z, b.hx, b.hz, {ry: 0, y0: h.position.y + b.y0, y1: h.position.y + b.y1, tag: cr.id, cam: false}); bodyAt(cr); }
+  function bodyAt(cr){ if(!cr.sol) return; const b = cr.bb, p = cr.h.position; _v.set(0, 0, 1).applyQuaternion(cr.h.quaternion); const ry = Math.atan2(_v.x, _v.z), c = Math.cos(ry), n = Math.sin(ry); SOLID.at(cr.sol, p.x + b.x * c + b.z * n, p.z - b.x * n + b.z * c, ry, p.y + b.y0); }
+  function stop(){
+    SLEEP = true; if(!R && !W) return;
+    if(R){ R.out.forEach(cr => { body(cr, false); scene.remove(cr.h); if(cr.g.userData.dispose) cr.g.userData.dispose(); if(cr.g.userData.kind !== 'glb') dispose(cr.h); else cr.h.remove(cr.g); }); R.puffs.forEach(p => { scene.remove(p.g); dispose(p.g); }); scene.remove(R.A.root); try{ CH.disposeAvatar && CH.disposeAvatar(R.A); }catch(e){} scene.remove(R.ring); dispose(R.ring); }
+    if(W){ if(SOLID && W.solids) SOLID.drop(W.solids); scene.remove(W.root); if(W.air) W.air.dispose(); if(W && W.dispose) W.dispose(); dispose(W.root); } R = null; W = null; M = null; VF.show(false); hud.classList.remove('lens'); stickEl.classList.remove('on');
+  }
+  function dispose(g){ g.traverse(x => { if(x.geometry) x.geometry.dispose(); }); }
+  const say = t => { if(R && R.c.on && R.c.on.say) R.c.on.say(t); };
+  function page(id){ if(!R || !id) return; R.pageId = id; const s = E.pageState(R.c.book, id), sp = E.ALL[id];
+    q('.csp-page big').textContent = sp.em; q('.csp-pn').textContent = sp.name.split(' ').slice(-1)[0]; q('.csp-pg').textContent = '●'.repeat(Math.min(s.g, s.spots)) + '○'.repeat(Math.max(0, s.spots - s.g)); }
+
+  /* ================= 🕹️ input ================= */
+  const box = () => cv.getBoundingClientRect();
+  cv.style.touchAction = 'none';
+  /* 🕹️ js-1 (cs-r4b): the shared floating stick (UiKitTouch UI.stickFloat) — dead zone for a resting thumb, the ring trails a finger past its rim and stays whole on screen */
+  const SF = UI.stickFloat({R: 54, box: () => { const r = box(); return {l: 12, t: 12, r: r.width - 12, b: r.height - 28}; }});
+  const stickDraw = s => { IN.sm = s.m; IN.sx = s.x; IN.sz = s.y; stickEl.style.left = s.cx + 'px'; stickEl.style.top = s.cy + 'px'; const k = Math.min(1, 46 / (Math.hypot(s.dx, s.dy) || 1)); knob.style.transform = 'translate(' + s.dx * k + 'px,' + s.dy * k + 'px)'; };
+  cv.addEventListener('pointerdown', e => {
+    if(SLEEP || PAUSED || !R) return; const r = box(), x = e.clientX - r.left, left = x < r.width * 0.45 && !R.lens;
+    if(left && e.pointerType !== 'mouse' && IN.stick == null){ IN.stick = {id: e.pointerId}; stickDraw(SF.start(x, e.clientY - r.top)); stickEl.classList.add('on'); }
+    else if(IN.drag == null){ IN.drag = {id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now()}; }
+    try{ cv.setPointerCapture(e.pointerId); }catch(x2){} e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => {
+    if(!R) return;
+    if(IN.stick && e.pointerId === IN.stick.id){ const r = box(); stickDraw(SF.at(e.clientX - r.left, e.clientY - r.top)); }
+    else if(IN.drag && e.pointerId === IN.drag.id){ const k = R.lens ? 0.0042 / R.zoom : 0.0065; R.me.yaw -= (e.clientX - IN.drag.x) * k; R.me.pitch = Math.max(-0.9, Math.min(0.75, R.me.pitch - (e.clientY - IN.drag.y) * k)); IN.drag.x = e.clientX; IN.drag.y = e.clientY; }
+  });
+  const up = e => {
+    if(IN.stick && e.pointerId === IN.stick.id){ IN.stick = null; IN.sx = IN.sz = IN.sm = 0; stickEl.classList.remove('on'); }
+    if(IN.drag && e.pointerId === IN.drag.id){ const d = IN.drag; IN.drag = null;
+      if(R && R.L.tapGo && !R.lens && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8 && performance.now() - d.t0 < 350) tapGo(e.clientX, e.clientY); }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const letGo = () => { IN.stick = null; IN.drag = null; IN.sx = IN.sz = IN.sm = 0; stickEl.classList.remove('on'); for(const k in KEYS) KEYS[k] = 0; };   /* js-1: phone turned / left the page = nobody walks (or drives) on */
+  let land0 = innerWidth > innerHeight; addEventListener('blur', letGo); addEventListener('resize', () => { const l = innerWidth > innerHeight; if(l !== land0){ land0 = l; letGo(); } }); document.addEventListener('visibilitychange', () => { if(document.hidden) letGo(); });
+  cv.addEventListener('wheel', e => { if(R && R.lens){ zoomTo(R.zoom - Math.sign(e.deltaY) * 0.25); e.preventDefault(); } }, {passive: false});
+  const KEYS = {};
+  addEventListener('keydown', e => { if(SLEEP || !R || R.done) return; const k = e.code; KEYS[k] = 1;
+    if(k === 'KeyJ' && !e.repeat) jeepGo(); else if(k === 'KeyK' && !e.repeat) engine(); else if(k === 'KeyC' && !e.repeat) crouch(); else if((k === 'Space' || k === 'KeyF') && !e.repeat) lens(!R.lens); else if(k === 'Enter' && R.lens && !e.repeat) snap();
+    else if(k === 'Equal' || k === 'NumpadAdd') zoomTo(R.zoom + 0.25); else if(k === 'Minus' || k === 'NumpadSubtract') zoomTo(R.zoom - 0.25); else if(k === 'Escape' && R.lens) lens(false);
+    if(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault(); });
+  addEventListener('keyup', e => { KEYS[e.code] = 0; });
+  q('.csp-cam').onclick = () => lens(true); q('.csp-crouch').onclick = () => crouch(); q('.csp-jeep').onclick = () => jeepGo(); q('.csp-key').onclick = () => engine();
+  VF.onSnap(() => snap()).onLower(() => lens(false));
+  VF.onZoom(z => zoomTo(z));
+  function crouch(){ if(!R || R.me.ride) return; R.me.crouch = !R.me.crouch; q('.csp-crouch').classList.toggle('on', R.me.crouch); }
+  function zoomTo(z){ if(!R) return; R.zoom = Math.max(1, Math.min(4, z)); VF.setZoom(R.zoom); }
+  function lens(on){ if(!R || R.done) return; if(on && R.me.ride && R.me.ride.engine){ say('🔑 Turn the engine off first — the jeep shakes and its noise scares them'); return; } R.lens = !!on; VF.show(R.lens); hud.classList.toggle('lens', R.lens); q('.csp-cam').classList.remove('glow');
+    stickEl.classList.remove('on'); IN.stick = null; IN.sx = IN.sz = IN.sm = 0;
+    if(R.lens){ VF.say('Frame it, then SNAP', '', R.L.hints === 2 ? 'The two circles turn green when it is clear' : ''); R.me.pitch = Math.max(-0.35, Math.min(0.6, R.me.pitch + 0.12)); } else VF.say('', ''); }
+  function tapGo(cx, cy){ const r = box(), nx = (cx - r.left) / r.width * 2 - 1, ny = -((cy - r.top) / r.height) * 2 + 1;
+    const ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2(nx, ny), cam); const pl = new T.Plane(new T.Vector3(0, 1, 0), -W.h(R.me.x, R.me.z)), hit = new T.Vector3();
+    if(!ray.ray.intersectPlane(pl, hit)) return; R.go = {x: hit.x, z: hit.z}; const gEl = q('.csp-go'); gEl.style.left = (cx - r.left) + 'px'; gEl.style.top = (cy - r.top) + 'px'; gEl.style.display = 'block'; setTimeout(() => { gEl.style.display = 'none'; }, 600); }
+
+  /* ================= 🚶 the explorer ================= */
+  function moveKind(){ const me = R.me; if(me.ride) return me.ride.engine ? 'jeep' : 'jeepOff'; const kb = (KEYS.KeyW || KEYS.ArrowUp || KEYS.KeyS || KEYS.ArrowDown || KEYS.KeyA || KEYS.KeyD) ? 1 : 0;
+    const mag = IN.stick ? IN.sm : kb ? 1 : R.go ? 0.7 : 0;
+    if(!mag) return me.crouch ? 'crouch' : 'still';
+    if(me.crouch) return 'crouch'; if(R.lens) return 'tiptoe';
+    if(KEYS.ShiftLeft || KEYS.ShiftRight || (IN.stick && mag < 0.45)) return 'tiptoe';
+    if(KEYS.KeyR || (IN.stick && mag > 0.96)) return 'run'; return 'walk'; }
+  function placeMe(dt){
+    const me = R.me; let ix = 0, iz = 0;
+    if(KEYS.KeyA) ix -= 1; if(KEYS.KeyD) ix += 1; if(KEYS.KeyW || KEYS.ArrowUp) iz -= 1; if(KEYS.KeyS || KEYS.ArrowDown) iz += 1;
+    if(KEYS.ArrowLeft) me.yaw += dt * 1.9; if(KEYS.ArrowRight) me.yaw -= dt * 1.9;
+    if(IN.stick){ ix = IN.sx; iz = IN.sz; }
+    let mv = moveKind(); me.move = mv;
+    if(R.go && !IN.stick && !ix && !iz){ const dx = R.go.x - me.x, dz = R.go.z - me.z, d = Math.hypot(dx, dz); if(d < 0.4) R.go = null; else { const wy = Math.atan2(-dx, -dz); me.yaw += ang(wy - me.yaw) * Math.min(1, dt * 4); iz = -1; } }
+    else if(ix || iz) R.go = null;
+    const M = E.MOVES[mv === 'still' ? 'walk' : mv] || E.MOVES.walk, spd = mv === 'still' ? 0 : M.spd * (mv === 'crouch' && !ix && !iz ? 0 : 1) * (mv === 'jeep' && !onTrail(me.x, me.z) ? 0.55 : 1);   /* 🚙 fast on the trail, slow in the bush */
+    const l = Math.hypot(ix, iz); let vx = 0, vz = 0;
+    if(l > 0.05 && spd > 0){ const s = Math.sin(me.yaw), c = Math.cos(me.yaw), fx = ix / Math.max(1, l), fz = iz / Math.max(1, l);
+      vx = (fx * c + fz * s) * spd; vz = (-fx * s + fz * c) * spd; }
+    me.speed = Math.hypot(vx, vz);
+    let nx = me.x + vx * dt, nz = me.z + vz * dt; const H = W.half - 2; nx = Math.max(-H, Math.min(H, nx)); nz = Math.max(-H, Math.min(H, nz));
+    if(SOLID && W.solids){   /* 🧱 3d-solid1: trunks and roots, rocks, logs, tent, table, jeep and animals all stop you; you slide along them */
+      const ox = me.x, oz = me.z; me.r = me.ride ? 1.6 : 0.3; me.h = me.ride ? 1.8 : me.crouch ? 0.8 : 1.3; me.y = W.h(me.x, me.z); me.own = me.ride ? R.jeep.g : me.A.root; for(const cr of R.out) if(cr.sol && !cr.h.visible) body(cr, false); SOLID.move(me, nx, nz); nx = me.x; nz = me.z; me.x = ox; me.z = oz;
+      if(R.go && me.speed > 0 && Math.hypot(nx - ox, nz - oz) < me.speed * dt * 0.2){ R.goT = (R.goT || 0) + dt; if(R.goT > 0.5){ R.go = null; R.goT = 0; } } else R.goT = 0; }
+    else { const body = me.ride ? 1.5 : 0.35; for(const tr of W.trees){ const dx = nx - tr.x, dz = nz - tr.z, d = Math.hypot(dx, dz), rr = tr.r + body; if(d < rr && d > 1e-4){ nx = tr.x + dx / d * rr; nz = tr.z + dz / d * rr; } }
+    if(W.big){ const dx = nx - W.big.x, dz = nz - W.big.z, d = Math.hypot(dx, dz), rr = (W.big.r || 2.6) + 0.4; if(d < rr && d > 1e-4){ nx = W.big.x + dx / d * rr; nz = W.big.z + dz / d * rr; } } }
+    me.x = nx; me.z = nz;
+    const A = me.A, gy = W.h(me.x, me.z);
+    if(me.ride){ jeepTick(dt, vx, vz); placeMeTail(mv, gy, dt); return; }
+    A.root.position.set(me.x, gy, me.z); A.baseY = gy;
+    if(me.speed > 0.05) A.root.rotation.y += ang(Math.atan2(vx, vz) - A.root.rotation.y) * Math.min(1, dt * 10); else if(R.lens) A.root.rotation.y = me.yaw + Math.PI;
+    const pose = R.lens ? (me.crouch ? 'crouch' : 'look') : me.crouch ? 'crouch' : me.speed > 3.5 ? 'run' : me.speed > 0.05 ? 'walk' : 'idle';
+    try{ CH.poseAvatar(A, pose, R.t, dt); }catch(e){}
+    A.root.visible = !R.lens;
+    placeMeTail(mv, gy, dt);
+    jeepNear();
+  }
+  function placeMeTail(mv, gy, dt){ const me = R.me;
+    const nr = mv === 'still' ? 0 : E.noiseR(mv, R.lvl); R.noise = nr;
+    R.ring.position.set(me.x, gy + 0.06, me.z); const cur = R.ring.scale.x || 0.01, want = Math.max(0.01, nr); R.ring.scale.setScalar(cur + (want - cur) * Math.min(1, dt * 6)); R.ring.visible = nr > 0.3 && !R.lens;
+  }
+  const eyeY = () => R.me.ride ? 1.5 : R.me.crouch ? R.me.eye * 0.58 : R.me.eye;
+  function camRoam(dt){
+    const me = R.me, gy = W.h(me.x, me.z), d = me.ride ? 7.5 : me.crouch ? 3.4 : 4.4, cp = Math.cos(me.pitch * 0.6 - 0.32), sp = Math.sin(me.pitch * 0.6 - 0.32);
+    let tx = me.x + Math.sin(me.yaw) * d * cp, tz = me.z + Math.cos(me.yaw) * d * cp; let ty = gy + 1.3 - sp * d + (me.crouch ? -0.3 : 0);
+    ty = Math.max(ty, W.h(tx, tz) + 0.5);
+    if(SOLID && W.solids){ const hy = gy + (me.ride ? 2 : me.crouch ? 0.9 : 1.3), q = ThreeSolid.camEase(R, SOLID.cam(me.x, hy, me.z, tx, ty, tz, 0.25), dt); tx = me.x + (tx - me.x) * q; ty = hy + (ty - hy) * q + (1 - q) * 0.45; tz = me.z + (tz - me.z) * q; }   /* 🎥 3d-solid1: never inside a trunk */
+    const k = Math.min(1, dt * 8); cam.position.x += (tx - cam.position.x) * k; cam.position.y += (ty - cam.position.y) * k; cam.position.z += (tz - cam.position.z) * k;
+    /* the camera sits BEHIND (+ yaw back) → look at the explorer's shoulder, a little ahead */
+    const lx = me.x - Math.sin(me.yaw) * 2.2, lz = me.z - Math.cos(me.yaw) * 2.2;
+    cam.lookAt(lx, gy + 1.15 + me.pitch * 2.2, lz); cam.fov = 55; cam.updateProjectionMatrix();
+  }
+  function camLens(){
+    const me = R.me, gy = W.h(me.x, me.z); cam.position.set(me.x, gy + eyeY(), me.z);
+    cam.rotation.order = 'YXZ'; cam.rotation.set(me.pitch, me.yaw, 0); cam.fov = CAM.lens(R.zoom).fov; cam.updateProjectionMatrix();
+  }
+
+
+  /* ================= 🚙 the safari jeep (pitch §0b: loud + fast · 🔑 engine off = quiet, photos from the seat) ================= */
+  function jeepUp(){
+    const J = W.jeep; let front = -1, seat = new T.Vector3(-0.42, 1.0, 0.25), wheels = [];
+    const PR = window.ThreeProps && ThreeProps.make ? ThreeProps.make(K) : null;
+    if(PR && PR.LIB && PR.LIB.has('cs-jeep1')){   /* 🧊 3d-cs2 pool jeep (front +z, 'seat' child = driver hip) replaces the World's box jeep */
+      const m = PR.make('cs-jeep1', {}); while(J.children.length){ const c0 = J.children[0]; J.remove(c0); c0.traverse(x => { if(x.geometry) x.geometry.dispose(); }); } J.add(m); front = 1;
+      const st = m.getObjectByName('seat'); if(st){ m.updateMatrixWorld(true); seat = J.worldToLocal(st.getWorldPosition(new T.Vector3())); }
+      m.traverse(x => { if(/wheel/i.test(x.name || '')) wheels.push(x); }); }
+    return {g: J, front, seat, wheels, near: false, spin: 0};
+  }
+  const onTrail = (x, z) => Math.abs(x - W.trailX(z)) < 3.2;
+  function jeepNear(){ const J = R.jeep; if(!J) return; const d = Math.hypot(J.g.position.x - R.me.x, J.g.position.z - R.me.z), near = d < 4.2 && !R.lens;
+    if(near !== J.near){ J.near = near; q('.csp-jeep').classList.toggle('on', near); q('.csp-jeep span').textContent = 'Get in'; } }
+  function jeepGo(){ if(!R || R.done || R.lens || !R.jeep) return; const me = R.me, J = R.jeep;
+    if(me.ride){   /* get out on the driver's side */
+      const a = J.g.rotation.y, sx = Math.cos(a), sz = -Math.sin(a); me.x = J.g.position.x - sx * 1.6; me.z = J.g.position.z - sz * 1.6; me.ride = null; if(SOLID && W.solids){ const p = SOLID.free(me.x, me.z, 0.32, {y: W.h(me.x, me.z), max: 5}); if(p){ me.x = p.x; me.z = p.z; } } hud.classList.remove('ride');
+      q('.csp-key').classList.remove('on'); q('.csp-jeep span').textContent = 'Get in'; J.near = true; say('🐾 Out on foot — slow and quiet now'); return; }
+    if(!J.near) return; me.ride = {engine: true}; me.crouch = false; q('.csp-crouch').classList.remove('on'); hud.classList.add('ride');
+    me.x = J.g.position.x; me.z = J.g.position.z; me.yaw = J.g.rotation.y + (J.front < 0 ? 0 : Math.PI);
+    q('.csp-jeep span').textContent = 'Get out'; q('.csp-key').classList.add('on'); q('.csp-key').classList.remove('off'); q('.csp-key span').textContent = 'Engine off';
+    say('🚙 Vroom! Fast — but every animal hears you. 🔑 Engine off to sneak a photo');
+  }
+  function engine(){ if(!R || !R.me.ride || R.lens) return; const r = R.me.ride; r.engine = !r.engine; const kb = q('.csp-key');
+    kb.classList.toggle('off', !r.engine); q('.csp-key span').textContent = r.engine ? 'Engine off' : 'Engine on'; try{ window.UISound && UISound.play && UISound.play(r.engine ? 'pop' : 'tick'); }catch(e){}
+    say(r.engine ? '🚙 Engine on — loud!' : '🔑 Engine off — quiet. Lift the 📷 camera from the seat'); }
+  function jeepTick(dt, vx, vz){ const me = R.me, J = R.jeep, A = me.A, sp = Math.hypot(vx, vz), g = J.g;
+    g.position.set(me.x, W.h(me.x, me.z), me.z);
+    if(sp > 0.3){ const want = Math.atan2(vx, vz) + (J.front < 0 ? Math.PI : 0); g.rotation.y += ang(want - g.rotation.y) * Math.min(1, dt * 3); }
+    J.spin += sp * dt / 0.42; J.wheels.forEach(w => { w.rotation.x = J.spin; });
+    g.updateMatrixWorld(true); const st = g.localToWorld(J.seat.clone());
+    A.root.position.set(st.x, st.y - 0.45, st.z); A.root.rotation.y = g.rotation.y + (J.front < 0 ? Math.PI : 0); A.baseY = st.y - 0.45;
+    try{ CH.poseAvatar(A, 'sit', R.t, dt); }catch(e){} A.root.visible = !R.lens;
+    if(R.lens) A.root.visible = false;
+  }
+
+  /* ================= 🐣 clues: 🧭 Guided = the needle points all the time + calls you can hear · 🐾 Tracker = a rustle now and then, the needle points for 3 seconds · 🌿 Wild = nothing ================= */
+  const DIRS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  function clueTick(dt){
+    const hints = R.L.hints; if(!hints || R.lens) return; R.clueT -= dt; if(R.clueT > 0) return; R.clueT = hints === 2 ? 9 + R.rnd() * 6 : 20 + R.rnd() * 10;
+    const me = R.me, cands = R.out.filter(cr => cr.state === 'out' && Math.hypot(cr.h.position.x - me.x, cr.h.position.z - me.z) < 45); if(!cands.length) return;
+    const cr = cands[Math.floor(R.rnd() * cands.length)], dx = cr.h.position.x - me.x, dz = cr.h.position.z - me.z, dir = DIRS[((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8];
+    if(!/trunk|perch/.test(cr.spot && cr.spot.kind)) puff(cr); R.ping = {cr, t: 3};
+    const how = hints === 2 ? 'call' : 'rustle';
+    if(how === 'call') say('🔊 You hear ' + (CALLS[cr.id] || 'something') + ' — from the ' + dir);
+    else say('🍃 Something rustles to the ' + dir + '…');
+    if(R.c.on && R.c.on.clue) R.c.on.clue({id: cr.id, how, dir});
+  }
+  const PUFF_M = new T.MeshBasicMaterial({color: 0x7FB34E, side: T.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false});
+  function puff(cr){ const g = new T.Group(); g.userData.csSkip = true; const p0 = cr.h.position;
+    for(let k = 0; k < 9; k++){ const m = new T.Mesh(new T.PlaneGeometry(0.16, 0.09), PUFF_M); m.userData.csSkip = true; m.userData.v = [(R.rnd() - 0.5) * 1.4, 0.8 + R.rnd() * 1.2, (R.rnd() - 0.5) * 1.4]; m.rotation.set(R.rnd() * 3, R.rnd() * 3, 0); g.add(m); }
+    g.position.set(p0.x, p0.y + 0.4, p0.z); scene.add(g); R.puffs.push({g, t: 0}); }
+  function puffTick(dt){ for(let i = R.puffs.length - 1; i >= 0; i--){ const P2 = R.puffs[i]; P2.t += dt;
+      P2.g.children.forEach(m => { const v = m.userData.v; m.position.x += v[0] * dt; m.position.y += (v[1] - P2.t * 2.2) * dt; m.position.z += v[2] * dt; m.rotation.x += dt * 4; });
+      if(P2.t > 1.4){ scene.remove(P2.g); P2.g.traverse(x => { if(x.geometry) x.geometry.dispose(); }); R.puffs.splice(i, 1); } } }
+  /* 📸 a small JPEG of a counted shot (for the book's "My photo" slot) — read right after a render, same task */
+  function shot(){ try{ K.render(cam); const w = 200, h = Math.round(w * cv.height / Math.max(1, cv.width)), c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+      const sw = Math.min(cv.width, cv.height * 4 / 3), sh = sw * 3 / 4; c2.height = 150; c2.getContext('2d').drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, 0, 0, 200, 150); void h; return c2.toDataURL('image/jpeg', 0.72); }catch(e){ return null; } }
+
+  /* ================= 🐾 creatures: idle · trait shows · their own walks · leave when it is loud or after a photo · land somewhere else (paths = CreatursueMoves) ================= */
+  /* how 'roam' = its own little trip · 'away' = from the player → false when there is no safe way */
+  function go(cr, how, pace){ const U = cr.g.userData, sp = U.speed || {}, G = M.GO[cr.id]; if(!cr.spot || !G) return false; body(cr, false);
+    const tr = M.plan(cr.id, cr.spot, {how, from: how === 'away' ? R.me : null, pace: R.L.pace * (pace || 1), taken: others(cr), base: sp[G.act], hop: sp.hop, climb: sp.climb});
+    if(!tr){ body(cr, grounded(cr.spot)); return false; }
+    cr.trip = tr; cr.tt = 0; cr.state = 'go'; cr.away = how === 'away'; cr.act = 'idle'; cr.hold = 0; (cr.q0 || (cr.q0 = new T.Quaternion())).copy(cr.h.quaternion); if(tr.kind === 'walk') body(cr, true); return true; }
+  /* 🐘 a walking elephant waits when the explorer, the jeep or another elephant stands in its way */
+  function blocked(cr){ if(!cr.sol) return false; const p = cr.h.position, me = R.me; _f.set(0, 0, 1).applyQuaternion(cr.h.quaternion); const hit = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); return d < r && dx * _f.x + dz * _f.z > d * 0.2; };
+    return hit(me.x, me.z, me.ride ? 4.6 : 2.9) || hit(R.jeep.g.position.x, R.jeep.g.position.z, 4.4) || R.out.some(o2 => o2 !== cr && o2.sol && hit(o2.h.position.x, o2.h.position.z, 3.6)); }
+  function goTick(cr, dt){ const tr = cr.trip, U = cr.g.userData;
+    if(tr.kind === 'walk' && blocked(cr)){ cr.hold += dt; cr.actT += dt; U.act('idle', cr.actT, dt); if(cr.hold > 4){ M.at(tr, cr.tt, OUT); _f.set(0, 0, 1).applyQuaternion(cr.h.quaternion); land(cr, {kind: 'open', x: cr.h.position.x, z: cr.h.position.z, fx: _f.x, fz: _f.z}); } return; }
+    cr.hold = 0; cr.tt += dt; M.at(tr, cr.tt, OUT); const k = Math.min(1, cr.tt / 0.4); cr.h.position.copy(OUT.p); cr.h.quaternion.copy(OUT.q); if(k < 1) cr.h.quaternion.slerpQuaternions(cr.q0, OUT.q, k);   /* it always starts from the way it really sits */
+    if(cr.act !== OUT.act){ cr.act = OUT.act; cr.actT = 0; } cr.actT += dt * OUT.k; U.act(cr.act, cr.actT, dt); bodyAt(cr);
+    if(!OUT.done) return; if(!tr.end){ cr.state = 'gone'; cr.h.visible = false; cr.t = 0; cr.back = 6 + R.rnd() * 6; cr.spot = null; cr.trip = null; body(cr, false); return; } land(cr, tr.end); }
+  function land(cr, s){ cr.spot = s; cr.trip = null; cr.state = 'out'; cr.act = 'idle'; cr.actT = 0; cr.shot = false; cr.away = false; cr.next = 1.5 + R.rnd() * 5; cr.roam = roamIn(); cr.calm = R.L.scare === 'step' ? 6 : 2; body(cr, grounded(s)); }
+  /* 📱 an animal past 75 m is lost in the mist: not drawn · its shadow counts only within 20 m */
+  function thin(cr, d){ const v = d < (cr.g.visible ? 78 : 75); if(v !== cr.g.visible) cr.g.visible = v; const s = d < (cr.shade ? 21 : 19); if(s !== cr.shade){ cr.shade = s; cr.g.traverse(x => { if(x.isMesh){ if(x.userData.cs0 === undefined) x.userData.cs0 = x.castShadow; x.castShadow = s && x.userData.cs0; } }); } }
+  const duck = cr => { cr.state = 'duck'; cr.act = 'hide'; cr.actT = 0; };
+  function creatures(dt){
+    const me = R.me; R.planT -= dt;
+    R.out.forEach(cr => { const U = cr.g.userData;
+      cr.t += dt; if(cr.calm > 0) cr.calm -= dt;
+      if(cr.state === 'gone'){ if(cr.t > cr.back){ const s = pickSpot(cr, false); if(s) place(cr, s); else cr.t = cr.back - 2; } return; }
+      const d = cam.position.distanceTo(cr.h.position); if(U.lod) U.lod(R.lens ? d / R.zoom : d); thin(cr, d);
+      if(cr.state === 'go') return goTick(cr, dt);
+      if(cr.state === 'show'){ cr.actT += dt; U.act(cr.act, cr.actT, dt); if(cr.actT > 2.6 && !go(cr, 'away', 0.8)) duck(cr); return; }
+      if(cr.state === 'duck'){ cr.actT += dt; U.act('hide', Math.min(cr.actT, 1.2), dt); if(cr.actT > 3){ cr.state = 'out'; cr.act = 'idle'; cr.actT = 0; cr.shot = false; cr.calm = 4; } return; }
+      /* out: idle, and now and then a trait act on its own (a snap during it = 🎬 action shot) */
+      if(cr.act !== 'idle'){ cr.actT += dt; U.act(cr.act, cr.actT, dt); if(cr.actT > 2.2){ cr.act = 'idle'; cr.actT = 0; cr.next = 5 + R.rnd() * 9; } return; }
+      cr.actT += dt; U.act('idle', cr.actT, dt); cr.next -= dt; cr.roam -= dt;
+      if(cr.next < 0 && cr.acts.length){ cr.act = cr.acts[Math.floor(R.rnd() * cr.acts.length)]; cr.actT = 0; }
+      else if(cr.roam < 0 && R.planT < 0 && !R.done){ R.planT = 0.3; if(d > 60 || !go(cr, 'roam')) cr.roam = 3 + R.rnd() * 5; }
+    });
+    clueTick(dt); puffTick(dt);
+    R.noiseT -= dt; if(R.noiseT > 0) return; R.noiseT = 0.25; keepTrees();
+    const mv = me.move === 'still' ? null : me.move;
+    if(!mv || R.done) return;
+    R.out.forEach(cr => { const strolls = cr.state === 'go' && !cr.away && cr.trip.kind === 'walk'; if((cr.state !== 'out' && !strolls) || cr.calm > 0) return; const d = Math.hypot(cr.h.position.x - me.x, cr.h.position.z - me.z), h = E.hears(cr.tier, d, mv, R.lvl);
+      if(!h) return; if(R.c.on && R.c.on.noise) R.c.on.noise({id: cr.id, how: h, move: mv}); const nm = E.ALL[cr.id].em + ' ';
+      if(strolls){ _f.set(0, 0, 1).applyQuaternion(cr.h.quaternion); land(cr, {kind: 'open', x: cr.h.position.x, z: cr.h.position.z, fx: _f.x, fz: _f.z}); }
+      if(!go(cr, 'away', h === 'step' ? 0.7 : 1)){ duck(cr); say(nm + 'heard you and keeps very still 🤫'); }
+      else say(h === 'step' ? nm + 'heard you and ' + GOES[cr.id] + '. Follow softly 🐾' : nm + 'heard you and ' + GOES[cr.id] + '! Tiptoe 🐾 or crouch 🧎'); });
+  }
+
+  /* ================= 📷 lens: measure · snap ================= */
+  /* 🐞 cs-r3: the ID pass has 8 colours (Camera IDC) — with 11 kinds out (up to ~22 animals) only the 8 closest to the middle of the lens go in, else two share a colour and a photo names the wrong animal */
+  function seenList(){ cam.getWorldDirection(_f); const half = (cam.fov * Math.PI / 180) * 0.75;
+    return R.out.filter(cr => cr.h.visible && cr.g.visible && cr.state !== 'gone').map(cr => { cr.g.getWorldPosition(_v).sub(cam.position); const d = _v.length(); return {cr, d, a: d < 2.5 ? 0 : Math.acos(Math.max(-1, Math.min(1, _v.dot(_f) / (d || 1))))}; })
+      .filter(x => x.a < half + 0.35).sort((p, q) => p.a - q.a).slice(0, 8).map(x => ({id: x.cr.n, root: x.cr.g, cr: x.cr})); }
+  function measure(){ const L2 = CAM.lens(R.zoom), list = seenList(); if(!list.length) return null;
+    const ms = CAM.measure(cam, list, {range: L2.range}); const m = ms && ms[0]; if(!m) return null; const it = list.find(x => x.id === m.id) || list[m.i | 0]; m.cr = it ? it.cr : null;
+    if(m.cr){ const sz = CreatursueCast.SIZE[m.cr.id]; m.minPct = sz === 'tiny' ? 0.3 : sz === 'small' ? 0.7 : 1; }   /* 🐞 cs-r3: true-size bugs (6 cm beetle, 7 mm firefly) pass at a smaller share of the frame — close + 4× still needed */
+    return m; }
+  function lensTick(dt){
+    R.mt -= dt; if(R.mt > 0) return; R.mt = 0.12;
+    const m = measure(); R.last = m;
+    if(!m || !(m.shown > 0)){ VF.focus(0); return; }
+    const v = CAM.verdict(m, R.lvl); VF.focus(v.ok ? 1 : Math.min(0.85, m.shown));
+  }
+  function snap(){
+    if(!R || R.done || !R.lens) return;
+    camLens(); const m = measure(), v = m ? CAM.verdict(m, R.lvl) : {ok: false, why: 'none'};
+    VF.snapFx(); try{ window.UISound && UISound.play && UISound.play(v.ok ? 'pop' : 'tick'); }catch(e){}
+    if(!v.ok || !m.cr){ const w = SAYS[v.why] || SAYS.none; VF.say(w[0], 'no', w[1]); if(R.c.on && R.c.on.miss) R.c.on.miss({why: v.why}); return; }
+    const cr = m.cr, sp = E.ALL[cr.id];
+    if(cr.shot){ VF.say('You have this one!', 'ok', 'Let it move on, then try again'); return; }
+    const moving = cr.state === 'go', action = moving || cr.act !== 'idle', stars = v.stars || E.photoStars(m, action), st = action ? 3 : stars;
+    const res = E.photo(R.c.book, cr.id, {stars: st, action});
+    R.photos++; R.stars += st; if(action) R.actions++; R.seen[cr.id] = (R.seen[cr.id] || 0) + 1; cr.shot = true;
+    /* it shows its next trait, then goes on its way; one that is already on the move just keeps going */
+    const tr = cr.acts.length ? cr.acts[(res.gauge - 1 + cr.acts.length) % cr.acts.length] : 'idle'; if(!moving){ cr.state = 'show'; cr.act = tr; cr.actT = 0; } else cr.away = true;
+    page(cr.id);
+    VF.say('Got it! ' + '⭐'.repeat(st) + (action ? ' 🎬' : ''), 'ok', res.full ? 'Tokay: the ' + sp.name + ' page is full — 🎯 fact challenge ready!' : 'Tokay: the page is redrawing… ' + res.gauge + '/' + res.spots);
+    if(R.c.on && R.c.on.photo) R.c.on.photo({id: cr.id, stars: st, action, moving, gauge: res.gauge, spots: res.spots, full: res.full, tick: res.tick, trait: tr, trip: E.tripStars(R.photos), up: E.GOALS.includes(R.photos), pic: shot()});
+  }
+  /* 🏕️ the player goes back to camp: the only way a trip ends (photos are unlimited) */
+  function finish(){ if(!R || R.done) return null; const n = E.tripStars(R.photos), sum = {cleared: n > 0, tripStars: n, photos: R.photos, stars: R.stars, actions: R.actions, t: R.t, seen: R.seen, level: R.lvl, size: R.size};
+    lens(false); R.done = true; if(R.c.on && R.c.on.end) R.c.on.end(sum); return sum; }
+
+  /* ================= 🔁 frame ================= */
+  K.loop((rdt) => {
+    if(SLEEP || !R) return; const dt = PAUSED ? 0 : Math.min(0.05, rdt) * (P.speed || 1); R.t += dt;
+    if(dt > 0 && !R.done){ placeMe(dt); creatures(dt); } else if(dt > 0) creatures(dt);
+    if(R.lens) camLens(); else camRoam(dt);
+    R.chunkT -= dt; if(R.chunkT <= 0){ R.chunkT = 0.5; W.update(cam.position.x, cam.position.z); }
+    const under = W.under(scene, cam); if(W.air){ W.air.group.visible = !under; W.air.step(R.t, cam); }
+    compass();
+    K.render(cam);
+    if(R.lens && !R.done && dt > 0) lensTick(dt);
+  });
+  function compass(){
+    const me = R.me; q('.csp-rose').style.transform = 'rotate(' + (me.yaw * 180 / Math.PI) + 'deg)';
+    const mvEl = q('.csp-move'), M = me.move, lab = {still: '🧍 Still', tiptoe: '🐾 Tiptoe', walk: '🚶 Walk', run: '🏃 Run', crouch: '🧎 Crouch'}[M] || M, leaves = M === 'run' ? '🍂🍂🍂' : M === 'walk' ? '🍃🍃' : M === 'still' ? '' : '🍃';
+    if(mvEl.__m !== M){ mvEl.__m = M; mvEl.innerHTML = lab + '<u>' + (leaves || '🤫') + '</u>'; }
+    const clue = q('.csp-clue'); if(R.ping){ R.ping.t -= 1 / 60; if(R.ping.t <= 0) R.ping = null; }
+    if(R.ping && R.ping.cr.h.visible){ const pc = R.ping.cr; clue.classList.remove('off'); const a0 = Math.atan2(pc.h.position.x - me.x, -(pc.h.position.z - me.z)) + me.yaw; clue.style.transform = 'rotate(' + (a0 * 180 / Math.PI) + 'deg)'; return; }
+    if(R.L.hints !== 2){ clue.classList.add('off'); return; }
+    let best = null, bd = 1e9; R.out.forEach(cr => { if(cr.state === 'gone') return; const d = Math.hypot(cr.h.position.x - me.x, cr.h.position.z - me.z); if(d < bd){ bd = d; best = cr; } });
+    if(!best){ clue.classList.add('off'); return; } clue.classList.remove('off');
+    const a = Math.atan2(best.h.position.x - me.x, -(best.h.position.z - me.z)) + me.yaw; clue.style.transform = 'rotate(' + (a * 180 / Math.PI) + 'deg)';
+  }
+  K.onResize && K.onResize(() => {});
+
+  const P = {K, VF, CH, cast: CAST, trip, stop, jeep(){ return R && R.jeep ? {in: !!R.me.ride, engine: !!(R.me.ride && R.me.ride.engine), near: R.jeep.near, x: R.jeep.g.position.x, z: R.jeep.g.position.z} : null; }, jeepGo: () => jeepGo(), engine: () => engine(), pause(on){ PAUSED = !!on; }, state(){ if(!R) return null; return {t: R.t, photos: R.photos, trip: E.tripStars(R.photos), lens: R.lens, zoom: R.zoom, move: R.me.move, done: R.done, hints: R.L.hints,
+      me: {x: R.me.x, z: R.me.z, yaw: R.me.yaw, crouch: R.me.crouch, ride: !!R.me.ride, eye: R.me.eye}, time: R.time, out: R.out.map(cr => ({id: cr.id, x: cr.h.position.x, y: cr.h.position.y, z: cr.h.position.z, state: cr.state, act: cr.act, way: cr.trip && cr.trip.kind, kind: cr.spot && cr.spot.kind}))}; },
+    lens, finish, snap: () => snap(), zoom: zoomTo, crouch,
+    test: {
+      /* stand d m in front of a creature (out of its hide's face), look at it, lens up */
+      lookAt(i, d, o){ o = o || {}; const cr = typeof i === 'number' ? R.out[i] : R.out.find(c2 => c2.id === i && c2.state === 'out'); if(!cr) return false;
+        const s = cr.spot || {}, fx = s.fx != null ? s.fx : 0, fz = s.fz != null ? s.fz : 1, l = Math.hypot(fx, fz) || 1; d = d || 4;
+        R.me.x = cr.h.position.x + fx / l * d; R.me.z = cr.h.position.z + fz / l * d; R.me.crouch = !!o.crouch;
+        const ey = W.h(R.me.x, R.me.z) + eyeY(), ty = cr.h.position.y + (o.ty != null ? o.ty : 0.3);
+        if(o.zoom) zoomTo(o.zoom); lens(true);   /* 🐞 cs-r3: lens up FIRST (raising it tilts +0.12) — then aim, so small true-size animals sit in the centre */
+        R.me.yaw = Math.atan2(-(cr.h.position.x - R.me.x), -(cr.h.position.z - R.me.z)); R.me.pitch = Math.atan2(ty - ey, Math.hypot(cr.h.position.x - R.me.x, cr.h.position.z - R.me.z));
+        camLens(); return true; },
+      teleport(x, z, yaw){ R.me.x = x; R.me.z = z; if(yaw != null) R.me.yaw = yaw; },
+      measure(){ camLens(); const m = measure(); return m ? Object.assign({}, m, {cr: m.cr ? m.cr.id : null, verdict: CAM.verdict(m, R.lvl)}) : null; },
+      key(code, on){ KEYS[code] = on ? 1 : 0; }, speed(k){ P.speed = k; }, R: () => R, W: () => W, cam: () => cam, clue(){ if(R){ R.clueT = 0; clueTick(0.01); return R.ping ? R.ping.cr.id : null; } return null; },
+      go(i, how){ const cr = typeof i === 'number' ? R.out[i] : R.out.find(c2 => c2.id === i && c2.state === 'out'); return cr ? go(cr, how || 'away') && cr.trip : null; }, moves: () => M, place: (i, s) => place(R.out[i], s), keep: () => R.keep, step(dt){ creatures(dt); },
+      toJeep(){ if(!R) return false; R.me.x = R.jeep.g.position.x + 2; R.me.z = R.jeep.g.position.z; jeepNear(); return R.jeep.near; }}};
+  return P;
+}
+window.CreatursuePlay = {version: 'cs-r6', boot, HOME};
+})();
