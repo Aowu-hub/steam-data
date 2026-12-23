@@ -1,0 +1,76 @@
+
+/* 🎬 Cover_stellore — 📏 b6a: the "stellore" cover, born as its own file by 🧱 new_game.py (st-r0).
+   It runs after GameCovers on GameCovers._K (the kit's helpers) and keeps its own Z (the cover logo's spot, 🏷️ 24j-e):
+   the kit hands it over before every still / live / spots call, away() measures against it. */
+(function(K){
+  'use strict';
+  if(!K) return;
+  const {clamp, lerp, rng, hx, mix, shade, poly, sparkle, cloud, persp, pick3, root} = K;
+  let Z = null;
+  const away = (x, y, w, h, W, H, opt) => K.awayIn(Z, x, y, w, h, W, H, opt);
+  const add = (id, def) => K.add(id, def, z => { Z = z; });
+  // 🎬 COVER stellore START — ☄️ Stellore (st-r0h): the star flower floating in space, six coloured petals round the glowing Power Core; little lost
+  // Astrolings walk the road, a ringed world and a comet-ice tower shine at them and one after the other flies home; champions stand on Prisma's moon ledge.
+  (function(){
+    const PET = [['#D9534A', '#8E2A2C'], ['#4B8BE6', '#22508F'], ['#3FAE6A', '#1D6A40'], ['#E3B93A', '#8F6E14'], ['#EE8433', '#954612'], ['#9A5BD6', '#552A86']], K2 = 0.46;
+    const geo = (W, H) => { const land = W > H, r = Math.min(W * 0.47, H * (land ? 0.74 : 0.62)); return {cx: W * (land ? 0.52 : 0.5), cy: H * (land ? 0.55 : 0.53), r, hy: H * (land ? 0.86 : 0.88), m: Math.min(W, H)}; };
+    const at = (o, a, d) => [o.cx + Math.cos(a) * d * o.r, o.cy + Math.sin(a) * d * o.r * K2];
+    const petal = (g, o, i, dy, col) => { const [x, y] = at(o, -Math.PI / 2 + i * Math.PI / 3, 0.56); g.fillStyle = col; g.beginPath(); g.ellipse(x, y + dy, o.r * 0.37, o.r * 0.37 * (K2 + 0.1), 0, 0, 7); g.fill(); };
+    const blob = (g, x, y, r, c0, c1) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    // a little lost star: round five-point body, two eyes, feet that step
+    function kid(g, x, y, r, col, t, happy){
+      const b = Math.abs(Math.sin(t * 6)) * r * 0.18; g.fillStyle = 'rgba(8,10,30,.4)'; g.beginPath(); g.ellipse(x, y + r * 0.1, r * 0.8, r * 0.26, 0, 0, 7); g.fill();
+      g.save(); g.translate(x, y - r - b); g.rotate(Math.sin(t * 6) * 0.1); g.lineJoin = 'round'; g.lineWidth = r * 0.42; g.strokeStyle = g.fillStyle = col; g.beginPath();
+      for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.5 : r * 0.86; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.stroke(); g.fill();
+      g.fillStyle = '#1A1F45'; for(const s of [-1, 1]){ g.beginPath(); g.ellipse(s * r * 0.27, -r * 0.02, r * 0.11, r * 0.17, 0, 0, 7); g.fill(); }
+      g.strokeStyle = '#1A1F45'; g.lineWidth = Math.max(1, r * 0.09); g.beginPath(); if(happy) g.arc(0, r * 0.2, r * 0.16, 0.2, 2.9); else g.arc(0, r * 0.42, r * 0.13, 3.5, 5.9); g.stroke(); g.restore();
+    }
+    // the road: once round over all six petals, then in to the Core
+    const road = (o, u) => { const k = Math.min(1, u / 0.8), a = -2.7 + k * Math.PI * 2, d = u < 0.8 ? 0.62 + 0.09 * Math.sin(k * 18) : 0.62 * (1 - (u - 0.8) / 0.2) + 0.12; return at(o, a, d); };
+    const T1 = o => at(o, 2.5, 0.42), T2 = o => at(o, 0.35, 0.44);
+    add('stellore', {
+      still(g, W, H){
+        const o = geo(W, H), {r, hy, m} = o; let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0C0E24'); gr.addColorStop(0.55, '#1C1C4E'); gr.addColorStop(1, '#3A2160'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        blob(g, W * 0.85, H * 0.2, m * 0.6, 'rgba(154,91,214,.4)', 'rgba(154,91,214,0)'); blob(g, W * 0.08, H * 0.62, m * 0.55, 'rgba(75,139,230,.3)', 'rgba(75,139,230,0)');
+        const R = rng(11); for(let i = 0; i < 150; i++){ g.fillStyle = 'rgba(255,241,214,' + (0.2 + R() * 0.7) + ')'; g.beginPath(); g.arc(R() * W, R() * H, 0.5 + R() * 1.6, 0, 7); g.fill(); }
+        // the flower floats: rock below, petals above, each with a darker edge and a few paving lines
+        g.fillStyle = '#2B2D4C'; g.beginPath(); g.moveTo(o.cx - r * 0.78, o.cy + r * 0.1); g.quadraticCurveTo(o.cx - r * 0.4, o.cy + r * 0.62, o.cx - r * 0.05, o.cy + r * 0.78); g.quadraticCurveTo(o.cx + r * 0.45, o.cy + r * 0.55, o.cx + r * 0.78, o.cy + r * 0.1); g.fill();
+        for(let i = 0; i < 6; i++) petal(g, o, i, r * 0.075, PET[i][1]); g.fillStyle = '#4A4D6B'; g.beginPath(); g.ellipse(o.cx, o.cy + r * 0.05, r * 0.4, r * 0.4 * K2, 0, 0, 7); g.fill();
+        for(const i of [0, 1, 5, 2, 4, 3]) petal(g, o, i, 0, PET[i][0]);
+        for(let i = 0; i < 6; i++){ const a = -Math.PI / 2 + i * Math.PI / 3; g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = Math.max(1, m * 0.004); for(const d of [0.72, 0.84]){ g.beginPath(); for(let q = -5; q <= 5; q++) g.lineTo(...at(o, a + q * 0.055, d)); g.stroke(); }
+          for(let q = -2; q <= 2; q++){ const [x, y] = at(o, a + q * 0.17, 0.915 - Math.abs(q) * 0.045), s = r * (0.05 - Math.abs(q) * 0.008); poly(g, [[x - s * 0.8, y], [x - s * 0.7, y - s * 0.8], [x - s * 0.1, y - s * 1.7], [x, y]]); g.fillStyle = shade(PET[i][0], 0.55); g.fill(); poly(g, [[x, y], [x - s * 0.1, y - s * 1.7], [x + s * 0.7, y - s * 0.9], [x + s * 0.75, y]]); g.fillStyle = shade(PET[i][0], 0.2); g.fill(); } }
+        g.fillStyle = '#7A7E9C'; g.beginPath(); g.ellipse(o.cx, o.cy, r * 0.36, r * 0.36 * K2, 0, 0, 7); g.fill(); g.strokeStyle = '#A8E05A'; g.lineWidth = Math.max(1.4, m * 0.006); for(let i = 0; i < 6; i++){ const a = i * Math.PI / 3; g.beginPath(); g.moveTo(...at(o, a, 0.1)); g.lineTo(...at(o, a + 0.13, 0.2)); g.lineTo(...at(o, a - 0.04, 0.33)); g.stroke(); }
+        // the road, dotted
+        g.fillStyle = 'rgba(255,241,214,.85)'; for(let i = 0; i < 92; i++){ const [x, y] = road(o, i / 92); g.beginPath(); g.ellipse(x, y, m * 0.0052, m * 0.0036, 0, 0, 7); g.fill(); }
+        // tower 1: a ringed world on a stone · tower 2: comet ice
+        const stone = (x, y, s) => { g.fillStyle = '#343759'; g.beginPath(); g.ellipse(x, y, s, s * 0.5, 0, 0, 7); g.fill(); g.fillStyle = '#8E92B4'; g.beginPath(); g.ellipse(x, y - s * 0.3, s * 0.86, s * 0.42, 0, 0, 7); g.fill(); };
+        const s = r * 0.12, [ax, ay] = T1(o), [bx, by] = T2(o); stone(ax, ay, s); stone(bx, by, s);
+        poly(g, [[bx - s * 0.7, by - s * 0.3], [bx - s * 0.8, by - s * 1.5], [bx - s * 0.1, by - s * 2.7], [bx + s * 0.1, by - s * 0.2]]); g.fillStyle = '#E2F6FF'; g.fill(); poly(g, [[bx + s * 0.1, by - s * 0.2], [bx - s * 0.1, by - s * 2.7], [bx + s * 0.65, by - s * 1.4], [bx + s * 0.6, by - s * 0.35]]); g.fillStyle = '#7FC4EA'; g.fill();
+        // Prisma's ledge in front, where the champions stand
+        gr = g.createLinearGradient(0, hy - H * 0.04, 0, H); gr.addColorStop(0, '#8A8EB2'); gr.addColorStop(1, '#3B3E62'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, H); g.lineTo(0, hy); g.quadraticCurveTo(W * 0.25, hy - H * 0.05, W * 0.5, hy - H * 0.012); g.quadraticCurveTo(W * 0.78, hy + H * 0.02, W, hy - H * 0.03); g.lineTo(W, H); g.fill();
+        const C = rng(5); for(let i = 0; i < 9; i++){ const x = C() * W, y = hy + H * 0.03 + C() * (H - hy) * 0.7, q = m * (0.012 + C() * 0.02); g.fillStyle = 'rgba(30,32,64,.4)'; g.beginPath(); g.ellipse(x, y, q * 1.6, q * 0.6, 0, 0, 7); g.fill(); }
+      },
+      live(g, W, H, t){
+        const o = geo(W, H), {r, m} = o, s = r * 0.12, beat = 0.5 + 0.5 * Math.sin(t * 2.2);
+        // the Core: the glow that feels like home
+        blob(g, o.cx, o.cy - r * 0.06, r * (0.3 + beat * 0.04), 'rgba(255,226,120,.85)', 'rgba(255,200,80,0)'); blob(g, o.cx, o.cy - r * 0.07, r * 0.085, '#FFFDF0', '#FFD23E');
+        // tower 1's world floats and turns its ring
+        const [ax, ay] = T1(o), wy = ay - s * (1.55 + Math.sin(t * 1.7) * 0.12), ring = f => { g.strokeStyle = '#FFE0A0'; g.lineWidth = s * 0.2; g.beginPath(); g.ellipse(ax, wy, s * 1.5, s * 0.42, -0.3, f ? 0 : Math.PI, f ? Math.PI : 7 - 0.72); g.stroke(); }; ring(0); blob(g, ax, wy, s * 0.95, '#F6A55C', '#C4552E'); ring(1);
+        // the Astrolings on the road; the one in the light gets calm and flies home
+        const COL = ['#FFE27A', '#9FE3FF', '#FFB3D1', '#C9F28A', '#FFC48A'], N = 9, L = []; for(let i = 0; i < N; i++) L.push([(t * 0.022 + i / N) % 1, i]); L.map(q => [road(o, q[0]), q]).sort((a, b) => a[0][1] - b[0][1]).forEach(([p, q]) => { if(q[0] < 0.94) kid(g, p[0], p[1], m * 0.026, COL[q[1] % 5], t + q[1], false); });
+        const c = t % 3.2, n = Math.floor(t / 3.2) % 2, from = n ? T2(o) : [ax, wy + s * 1.4], fy = from[1] - s * 1.6, e = road(o, n ? 0.44 : 0.93 - 0.2);
+        if(c < 0.9){ g.lineCap = 'round'; for(const [w, a] of [[0.05, 0.25], [0.022, 0.9]]){ g.strokeStyle = (n ? 'rgba(190,240,255,' : 'rgba(255,214,120,') + a * Math.sin(c / 0.9 * Math.PI) + ')'; g.lineWidth = m * w; g.beginPath(); g.moveTo(from[0], fy); g.lineTo(e[0], e[1] - m * 0.03); g.stroke(); } kid(g, e[0], e[1], m * 0.03, '#FFF1B8', t, true); }
+        else { const k = (c - 0.9) / 2.3, x = e[0] + (n ? 1 : -1) * k * W * 0.1, y = e[1] - m * 0.03 - k * k * H * 0.9; for(let i = 1; i < 7; i++) sparkle(g, x - (n ? 1 : -1) * i * m * 0.006, y + i * m * 0.034 * k * 2, m * 0.022 * (1 - i / 8), 0.7 - i * 0.09, '#FFE9A0'); kid(g, x, y + m * 0.03, m * 0.03 * (1 - k * 0.3), '#FFF1B8', 0, true); }
+        // a comet now and then
+        const q = (t * 0.11) % 1, a = away(W * 0.62, H * 0.04, m * 0.3, m * 0.2, W, H), x = a.x + W * 0.34 - q * W * 0.7, y = a.y + q * H * 0.3, f = Math.sin(Math.min(1, q * 1.25) * Math.PI); if(f > 0.02){ g.save(); g.globalAlpha = f; const tr = g.createLinearGradient(x, y, x + m * 0.32, y - m * 0.14); tr.addColorStop(0, 'rgba(255,170,80,.9)'); tr.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = tr; g.beginPath(); g.moveTo(x - m * 0.008, y - m * 0.022); g.lineTo(x + m * 0.32, y - m * 0.15); g.lineTo(x + m * 0.012, y + m * 0.022); g.fill(); blob(g, x, y, m * 0.026, '#FFF6D0', '#E07B2E'); g.restore(); }
+      },
+      spots(W, H){
+        const {hy} = geo(W, H), cands = [];
+        for(let i = 0; i <= 20; i++){ const x = W * (0.06 + i / 20 * 0.88); for(let j = 0; j < 3; j++) cands.push({x, y: hy + (H - hy) * (0.3 + j * 0.22), s: 1}); }
+        return pick3(cands, W, H, () => clamp(Math.min(H, W * 1.15) / 470, 0.4, 0.95));
+      }
+    });
+  })();
+  // 🎬 COVER stellore END
+  K.loaded('stellore', 'st-r0h');
+})(window.GameCovers && window.GameCovers._K);
