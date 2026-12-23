@@ -1,0 +1,998 @@
+
+/* 🧳 Avateer — the game shell (av-s1a + av-s1b): screens · loop · HUD · input · talk · save. World + walkers + 🦘 gates = AvateerWorld · talk rows = AvateerStory_il1 · Pudding = CreatureElephant ·
+   🧑 creation = AvateerMake · 🃏 battles = AvateerBattle (av-s1b: Main 2 · 🐾 i3 tame · 🧭 r1 Tara's pet duel · map monsters · ⇄ two weapons · Lv + XP) ·
+   🔑 the village + Main 3 = AvateerVillage (av-s1c: 🔔 brain chest · 🌉 gap · 🥭 chest · 🏨 i1 · 🛒 i2 · 🪵 i4 · ⚒️ i5 · 🛁 s5 · 🛒 s10 · 📅 dailies) · 💾 3 files + 🎬 cover (GameFrame) ·
+   🐾 pets = AvateerPets (av-pet1: Main 1b "Three Little Friends" · ❤️ friend-meter taming · i3 on the map · 🎥 peek / 📍 Show me / 🔒 story lock). */
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const SAVE_KEY = 'sp_avateer_s1:' + (CURRENT_PLAYER || 'guest'), AK = 0.62 * 1.55;   // avatar draw scale per zoom (the R0a2 sheet size)
+const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* 🌐 page words (StoryKit has its own) — ONE language at a time */
+const WORDS = {
+  en: {act: 'Act', a_talk: 'Talk', a_quest: 'Quest', a_handin: 'Hand in', a_shop: 'Shop', a_pound: 'Pound', a_rest: 'Rest', a_open: 'Open', a_look: 'Look', a_ring: 'Ring', a_sow: 'Plant', a_water: 'Water', a_pick: 'Pick', a_grow: 'Look', a_fish: 'Fish', a_boat: 'Board', a_dock: 'Back to the dock', a_wait: 'Wait…', a_reel: 'Reel!', a_keep: 'Keep', a_free: 'Let go', a_net: 'Throw the net', a_netgo: 'Let go!', a_trap: 'Set the trap', a_trapwait: 'Trap…', a_lift: 'Lift the trap', a_yo: 'Lower the lift net', a_yolift: 'Lift!', a_dip: 'Scoop', a_light: 'Light', a_potset: 'Lower the pot', a_potup: 'Lift the pot', a_sum: 'Plunge the basket', a_feel: 'Feel inside', a_sumwait: 'Watch the ripples…', a_shoo: 'Shoo', a_pet: 'Pet', a_pud: 'Ask', a_call: 'Call', agg1: '❗ It saw you! Walk away — or ⚔️ hit it first!', grr: 'grr!', a_give: 'Give', a_shake: 'Shake', a_knock: 'Knock', a_forge: 'Forge', a_board: 'Board', a_go: 'Go', nothing: '✋ Nothing to do here — walk up to someone or something', fightHere: '⚔️ Tap Fight!', mobName: 'Mangobble',
+    load: 'Packing for Elephant Jungle…', loadW: 'Building the islets…', loadT: 'Learning the island\'s stories…', jump: 'Jump', emote: 'Emote', swing: 'Swing',
+    nameH: 'Name your traveller', nameP: 'Up to 10 letters — Grandma Noi will call you this!', nameGo: '✅ Let\'s go!', nameBad: 'Try another name 🙂',
+    hop: '🦘 Hop over the puddles', hopStone: '🦘 Hop the stones', tapJump: 'Tap 🦘 to hop!', wave: '👋 Wave to Grandma Noi', talkNoi: '💬 Talk to Grandma Noi', inn: '🚶 Go to the inn',
+    mango: '🥭 Follow the sand bar to Mango Grove', saved: '💾 Your journey is saved!', soon: '⚔️ Battles come next — soon!', soonGap: '🌉 The bridge to the camps opens soon!',
+    slip: '💦 Whoops — slippery! Back to the start.', tooDeep: 'Too deep!', toot: 'pfrrt-TOOT!', zzz: 'zzz…', yay: 'Yay!', bag: 'Bag', w_wave: 'Wave', w_dance: 'Dance', w_breathe: 'Breathe', w_splash: 'Splash',
+    breathe: '🫁 In… and out.', back: 'Back', pond: 'Pudding\'s Bath',
+    wake: '☀️ Morning at Grandma\'s house! The garden is waiting.', goMango: '🥭 Go to Mango Grove — find Pudding', findPud: '🐘 Find Pudding in the grove', beat3: '⚔️ Beat the Mangobbles', mangoes: '🥭 Pick up the mangoes', noiPath: '💬 Grandma Noi is on the path',
+    swap2: '⇄ Swap weapons + beat 2 Mangobbles', toStream: '🚶 Follow Pudding to the stream', tame1: '🐾 Befriend a Mangobble (🍖 treat first!)', backNoi: '💬 Go back to Grandma Noi', duel: '🧭 Tara wants a pet duel!',
+    newW: '🗡️ New weapon! Tap ⇄ in a battle to swap.', lv: 'Lv', lvup: '⭐ Level up! Lv', treats: '🍖 Treats', petHome: '🏠 Your new friend lives in the pet house', moreMobs: '⚔️ More Mangobbles!',
+    trySwap: '⇄ Use the swap this time — Grandma is watching!', soonCamps: '🌉 The camps are getting ready — come back soon!', soonPlank: '🪵 The ferryman is fixing his plank — come back soon!', soonFerry: '⛴️ No ferry yet — the ferryman is fixing his boat!', soonCloud: '☁️ The cloud stones are still asleep…', soonRide: '🐉 The river is too wild to ride — for now!', soonParade: '🐘 The Parade waits for the bells to sing!', a_ride: 'Ride', a_sign: 'Sign', rideFerry: 'Ferry', rideNaga: 'Naga river', rideGo: '⛴️ Off we go!', rideNagaGo: '🐉 Hold on tight!', skip: '⏩ tap to skip', quiet: '🍃 The grove is quiet for a bit…', rollAway: 'pfrrt-TOOT! It rolled away!', rare: '✨ Rare!', elite: '⭐ Elite!', crow: 'Ko-ke-kokoo!', pinch: 'Pinch-pinch! Sorry!', fight: 'Fight', gentle: '🕊️ Be gentle — walk slowly into its circle!'},
+  th: {act: 'ทำ', a_talk: 'คุย', a_quest: 'เควสต์', a_handin: 'ส่งงาน', a_shop: 'ร้าน', a_pound: 'ตำ', a_rest: 'พัก', a_open: 'เปิด', a_look: 'ดู', a_ring: 'ตีระฆัง', a_sow: 'ปลูก', a_water: 'รดน้ำ', a_pick: 'เก็บ', a_grow: 'ดู', a_fish: 'ตกปลา', a_boat: 'ขึ้นเรือ', a_dock: 'กลับท่าเรือ', a_wait: 'รอก่อน…', a_reel: 'ดึง!', a_keep: 'เก็บ', a_free: 'ปล่อย', a_net: 'ทอดแห', a_netgo: 'ปล่อย!', a_trap: 'วางไซ', a_trapwait: 'รอไซ…', a_lift: 'ยกไซ', a_yo: 'วางยอ', a_yolift: 'ยก!', a_dip: 'ช้อน', a_light: 'จุดไฟ', a_potset: 'หย่อนหม้อ', a_potup: 'ยกหม้อ', a_sum: 'ครอบสุ่ม', a_feel: 'ล้วงคลำ', a_sumwait: 'ดูวงน้ำ…', a_shoo: 'ไล่', a_pet: 'ลูบ', a_pud: 'ขอช่วย', a_call: 'เรียก', agg1: '❗ มันเห็นเธอแล้ว! เดินหนี — หรือ ⚔️ ตีก่อนเลย!', grr: 'แฮ่!', a_give: 'ให้', a_shake: 'เขย่า', a_knock: 'เคาะ', a_forge: 'ตีเหล็ก', a_board: 'บอร์ด', a_go: 'ไป', nothing: '✋ ตรงนี้ไม่มีอะไรให้ทำ — เดินไปใกล้ ๆ คนหรือสิ่งของ', fightHere: '⚔️ แตะ สู้!', mobName: 'แมงโกบเบิล',
+    load: 'กำลังเก็บกระเป๋าไปป่าช้าง…', loadW: 'กำลังสร้างเกาะ…', loadT: 'กำลังเรียนรู้เรื่องราวของเกาะ…', jump: 'กระโดด', emote: 'ท่าทาง', swing: 'ฟัน',
+    nameH: 'ตั้งชื่อนักเดินทาง', nameP: 'ไม่เกิน 10 ตัวอักษร — ยายน้อยจะเรียกเธอแบบนี้!', nameGo: '✅ ไปกันเลย!', nameBad: 'ลองชื่ออื่นนะ 🙂',
+    hop: '🦘 กระโดดข้ามแอ่งน้ำ', hopStone: '🦘 กระโดดข้ามก้อนหิน', tapJump: 'แตะ 🦘 เพื่อกระโดด!', wave: '👋 โบกมือให้ยายน้อย', talkNoi: '💬 คุยกับยายน้อย', inn: '🚶 ไปที่โรงเตี๊ยม',
+    mango: '🥭 เดินตามสันทรายไปสวนมะม่วง', saved: '💾 บันทึกการเดินทางแล้ว!', soon: '⚔️ การต่อสู้มาเร็ว ๆ นี้!', soonGap: '🌉 สะพานไปค่ายเปิดเร็ว ๆ นี้!',
+    slip: '💦 อุ๊ย ลื่น! กลับไปเริ่มใหม่นะ', tooDeep: 'ลึกไป!', toot: 'ปู๊ด-ตู๊ด!', zzz: 'คร่อก…', yay: 'เย้!', bag: 'กระเป๋า', w_wave: 'โบกมือ', w_dance: 'เต้น', w_breathe: 'หายใจ', w_splash: 'สาดน้ำ',
+    breathe: '🫁 หายใจเข้า… ออก', back: 'กลับ', pond: 'บ่ออาบน้ำพุดดิ้ง',
+    wake: '☀️ เช้าแล้วที่บ้านยาย! สวนรออยู่นะ', goMango: '🥭 ไปสวนมะม่วง — ตามหาพุดดิ้ง', findPud: '🐘 หาพุดดิ้งในสวน', beat3: '⚔️ ชนะแมงโกบเบิล', mangoes: '🥭 เก็บมะม่วง', noiPath: '💬 ยายน้อยอยู่ที่ทางเดิน',
+    swap2: '⇄ สลับอาวุธ ชนะแมงโกบเบิล 2 ตัว', toStream: '🚶 ตามพุดดิ้งไปลำธาร', tame1: '🐾 ผูกมิตรกับแมงโกบเบิล (ให้ขนมก่อน!)', backNoi: '💬 กลับไปหายายน้อย', duel: '🧭 ธาราอยากดวลสัตว์เลี้ยง!',
+    newW: '🗡️ อาวุธใหม่! แตะ ⇄ ตอนสู้เพื่อสลับ', lv: 'Lv', lvup: '⭐ เลเวลอัป! Lv', treats: '🍖 ขนม', petHome: '🏠 เพื่อนใหม่อยู่ที่บ้านสัตว์เลี้ยง', moreMobs: '⚔️ แมงโกบเบิลมาอีก!',
+    trySwap: '⇄ คราวนี้ลองสลับอาวุธนะ — ยายดูอยู่!', skip: '⏩ แตะเพื่อข้าม', soonCamps: '🌉 ค่ายกำลังเตรียมตัว — มาใหม่เร็ว ๆ นี้นะ!', soonPlank: '🪵 คนแจวเรือกำลังซ่อมสะพานไม้ — มาใหม่เร็ว ๆ นี้นะ!', soonFerry: '⛴️ ยังไม่มีเรือข้ามฟาก — คนแจวกำลังซ่อมเรืออยู่!', soonCloud: '☁️ ก้อนหินเมฆยังหลับอยู่…', soonRide: '🐉 แม่น้ำยังเชี่ยวเกินจะขี่ — ตอนนี้นะ!', soonParade: '🐘 ขบวนแห่รอให้ระฆังร้องเพลงก่อน!', a_ride: 'ขี่', a_sign: 'ป้าย', rideFerry: 'เรือข้ามฟาก', rideNaga: 'แม่น้ำพญานาค', rideGo: '⛴️ ออกเรือ!', rideNagaGo: '🐉 จับแน่น ๆ นะ!', quiet: '🍃 ตอนนี้ป่าเงียบไปพักหนึ่ง…', rollAway: 'ปู๊ด-ตู๊ด! มันกลิ้งหนีไปแล้ว!', rare: '✨ หายาก!', elite: '⭐ ตัวเก่ง!', crow: 'เอ้กอี๊เอ้กเอ้ก!', pinch: 'หนีบ ๆ! ขอโทษ!', fight: 'สู้', gentle: '🕊️ ใจเย็น ๆ — ค่อย ๆ เดินเข้าวงของมัน!'}};
+const G = {lang: 'en', t: 0, ready: false, talking: false, save: null, W: null, V: null, H: null, P: null, J: null, ST: null, items: [], people: [], loop: null, lastTalk: {}, pending: null, act: null, pact: null,
+  hint: null, played: [], foot: null, footT: 0, tootT: 8 + Math.random() * 8, saveT: 0, playSec: 0, flags: {}, intro: false, near: {}, mobs: [], critters: [], battle: null, Q: null, drops: []};
+const FARMONLY = !/[?&]rpg=1/.test(location.search);   /* 🌱 av-farm3 (pitch av-farm0p: no fights): ⚔️ Fight + Lv hidden · a monster is 🍃 shooed with ✋ (Pudding toots it away) and the quest counts it · &rpg=1 = the old RPG for tests */
+if(FARMONLY){ Object.assign(WORDS.en, {beat3: '🍃 Shoo the Mangobbles away', moreMobs: '🍃 More Mangobbles to shoo!', fightHere: '✋ Tap Shoo!', newW: '🧺 A new tool for the garden!', soon: '🌱 Walk up to things and tap ✋', agg1: '❗ It saw you! Tap ✋ Shoo!'});
+  Object.assign(WORDS.th, {beat3: '🍃 ไล่แมงโกบเบิลไป', moreMobs: '🍃 แมงโกบเบิลมาอีก ไล่ไปเลย!', fightHere: '✋ แตะ ไล่!', newW: '🧺 ได้เครื่องมือใหม่ไว้ทำสวน!', soon: '🌱 เดินไปใกล้ ๆ แล้วแตะ ✋', agg1: '❗ มันเห็นเธอแล้ว! แตะ ✋ ไล่!'}); }
+const w = k => (WORDS[G.lang] && WORDS[G.lang][k]) || WORDS.en[k] || k;
+function toast(s, ms){ const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2200); }
+function sticker(x, y, text, col){ const el = document.createElement('div'); el.className = 'stk'; el.textContent = text; if(col) el.style.color = col; el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; $('scr-play').appendChild(el); setTimeout(() => el.remove(), 1500); }
+function sound(k){ try { if(window.UISound) UISound.play(k); } catch(e){} }
+function tone(f, d, o){ try { if(window.UISound && UISound.tone) UISound.tone(f, d, o || {}); } catch(e){} }
+function tootSound(){ tone(196, 0.09, {type: 'sawtooth', gain: 0.08, slide: 330}); setTimeout(() => tone(330, 0.16, {type: 'triangle', gain: 0.1, slide: 262}), 90); }
+
+/* ---------- 💾 save — av-s1c: 3 files (GF.saves): device copy at once 'sp_save:avateer:<Name>:<slot>' = {meta, data, at} · the server file of the same slot at the inn + when you leave; a newer copy wins.
+   The S1a / S1b device key 'sp_avateer_s1:<Name>' moves into file 1 once (never lost). ---------- */
+const ME = CURRENT_PLAYER || 'guest', FK = slot => 'sp_save:' + GAME_ID + ':' + ME + ':' + slot, LAST_KEY = 'sp_avateer_slot:' + ME;
+function metaOf(s){ const two = (s.isle || 'il1') === 'il2'; return {title: two ? '🌸 Cherry Mountain' : '🇹🇭 Elephant Jungle', chapter: G.lang === 'th' ? (two ? 'บทที่ 2' : 'บทที่ 1') : (two ? 'Ch. 2' : 'Ch. 1'), level: FARMONLY ? '' : 'Lv ' + (s.lv || 1), name: s.name, playSec: s.playSec, born: s.born || 0, quest: (G.ST && G.ST.tracked()) || '', av: G.heroDressed || (typeof lookAv === 'function' ? lookAv() : null) || G.heroBase || null}; }   /* 🔧 av-fix1: the file card = this file's traveller */
+/* 🧳 av-farm7 (Aowu 2026-12-23 "Old adventure only, keep the farm"): this device's 3 files lose the old adventure half once (gen 2); a file with nothing of the farm in it goes. The Sheet's copy: Code.gs avFarmSweep_ (same rule). */
+const FARM_GEN = 2;
+function farmClean(file){ const d = file && file.data; if(!d || typeof d !== 'object' || +d.gen >= FARM_GEN) return file;
+  const KEYS = ['lv', 'xp', 'coins', 'job', 'pet', 'pet2', 'pets', 'petName', 'help', 'look', 'lk', 'sets', 'set', 'treats', 'yard', 'snacks', 'pudHome', 'allies', 'story', 'star', 'xpInit'];
+  const some = v => Array.isArray(v) ? v.some(some) : v && typeof v === 'object' ? (typeof v.s === 'number' && 'w' in v ? v.s >= 0 : Object.keys(v).some(k => k !== 'v' && some(v[k]))) : typeof v === 'number' ? v > 0 : !!v;   /* a bed {s, w} counts once something is planted (s ≥ 0) */
+  const farm = f => !!f && typeof f === 'object' && Object.keys(f).some(k => ['v', 'day', 'tool'].indexOf(k) < 0 && some(f[k]));
+  if(!farm(d.farm) && !Object.keys(d.isles || {}).some(k => some(d.isles[k]))) return null;
+  KEYS.forEach(k => { delete d[k]; }); d.gen = FARM_GEN; const m = file.meta || {}; file.meta = {title: m.title, name: m.name, playSec: m.playSec}; return file; }
+function farmSweep(){ if(!FARMONLY) return; let old = false; for(let k = 1; k <= 3; k++){ try { const f = JSON.parse(localStorage.getItem(FK(k)) || 'null'); if(!f || !f.data || +f.data.gen >= FARM_GEN) continue; old = true; const c = farmClean(f); if(c) localStorage.setItem(FK(k), JSON.stringify(c)); else localStorage.removeItem(FK(k)); } catch(e){} }
+  try { if(localStorage.getItem(SAVE_KEY)){ localStorage.removeItem(SAVE_KEY); old = true; } if(old) localStorage.removeItem('sp_avateer_bag:' + (CURRENT_PLAYER || 'guest')); } catch(e){} }
+function migrate(){ try { if(!localStorage.getItem(FK(1))){ const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if(o && o.v === 1) localStorage.setItem(FK(1), JSON.stringify({meta: {title: '🇹🇭 Elephant Jungle', chapter: 'Ch. 1', level: 'Lv ' + (o.lv || 1), name: o.name, playSec: o.playSec || 0}, data: o, at: o.at || 1})); } } catch(e){} farmSweep(); }
+function peekLang(){ for(let k = 1; k <= 3; k++){ try { const f = JSON.parse(localStorage.getItem(FK(k)) || 'null'); if(f && f.data && f.data.lang) return f.data.lang; } catch(e){} } return null; }
+function blank(){ return {v: 1, gen: FARMONLY ? FARM_GEN : 0, name: '', lang: (navigator.language || '').toLowerCase().indexOf('th') === 0 ? 'th' : 'en', pos: null, story: null, flags: {}, moves: ['jump'], at: 0, playSec: 0,
+  lv: 1, xp: 0, coins: 0, job: null, pet: null, help: 'guide', look: 'me', lk: {}, sets: null, set: 0, pets: [], treats: 0, petName: '', yard: [], snacks: {}, pudHome: false, allies: []}; }   /* 🤝 av-party1: people who join your battles (≤ 2) */   /* 🐾 av-pet2: 🏠 Pudding stays home (the 🎒 switch) */   /* 🐾 av-pet1: your pet's name · the yard · favourite snacks */   /* av-s1b: 🧑 creation + ⭐ level + 🐾 pets */
+function loadLocal(slot){ try { const f = JSON.parse(localStorage.getItem(FK(slot || G.slot || 1)) || 'null'), s = f && f.data; if(s && s.v === 1) return Object.assign(blank(), s); } catch(e){} return null; }
+/* 🗑 avui-10: a deleted file = an empty one marked `gone` with the time it went, on this device + on the server through the normal save. A file knows when it was started (data.born):
+   one that is older than the mark can't come back, not even from another device that still has it open (Code.gs saveGameFile answers kept: 'deleted'). No internet: the mark waits on this device and is sent when the files are listed. */
+function devFile(slot){ try { return JSON.parse(localStorage.getItem(FK(slot)) || 'null'); } catch(e){ return null; } }
+function goneAt(slot, f){ f = f || devFile(slot); return f && f.meta && f.meta.gone ? Number(f.at) || 0 : 0; }
+function markGone(slot, at){ try { localStorage.setItem(FK(slot), JSON.stringify({meta: {gone: 1}, data: {gen: FARM_GEN}, at})); } catch(e){} }
+function sendGone(slot, at){ return new Promise(res => { if(!CURRENT_PLAYER || !window.google || !google.script || !google.script.run) return res(); setTimeout(res, 6000); try { google.script.run.withSuccessHandler(() => res()).withFailureHandler(() => res()).saveGameFile(CURRENT_PLAYER, GAME_ID, slot, JSON.stringify({meta: {gone: 1}, data: {gen: FARM_GEN}, at})); } catch(e){ res(); } }); }
+function deleteFile(slot, fileAt){ const at = Math.max(Date.now(), (Number(fileAt) || 0) + 1); markGone(slot, at); return sendGone(slot, at); }
+/* the 3 files, the newer of device + server; a deleted one is empty */
+function mergeFiles(list, dev){ return list.map(f => { const sv = f.sv, dv = dev[f.slot - 1], sg = sv ? goneAt(0, sv) : 0, dg = dv ? goneAt(0, dv) : 0, gone = Math.max(sg, dg), alive = x => x && !(x.meta && x.meta.gone) && !(gone && Number((x.data && x.data.born) || (x.meta && x.meta.born) || 0) <= gone);
+    const d = alive(dv) ? dv : null, v = alive(sv) ? sv : null, w = d && (!v || Number(d.at) > Number(v.at)) ? d : v;
+    return {slot: f.slot, empty: !w, meta: w ? w.meta || {} : {}, at: w ? Number(w.at) || 0 : 0, gone, tell: dg > sg && !!sv && !v, mark: !w && gone && gone !== dg}; }); }
+function listFiles(){ return new Promise(res => { const no = () => res([]); if(!CURRENT_PLAYER || !window.google || !google.script || !google.script.run) return no(); setTimeout(no, 8000); try { google.script.run.withSuccessHandler(d => res((d && d.files) || [])).withFailureHandler(no).getGameFiles(CURRENT_PLAYER, GAME_ID); } catch(e){ no(); } })
+  .then(sv => mergeFiles([1, 2, 3].map(slot => ({slot, sv: sv.find(f => f.slot === slot && !f.empty) || null})), [1, 2, 3].map(devFile)).map(f => { if(f.mark) markGone(f.slot, f.gone); if(f.tell) sendGone(f.slot, f.gone); return f; })); }
+/* this file was deleted on another device while it is open here: stop saving, say so, back to the cover */
+function fileGone(at){ if(G.fileGone) return; G.fileGone = true; markGone(G.slot || 1, Number(at) || Date.now()); toast(G.lang === 'th' ? 'สมุดเล่มนี้ถูกลบจากอีกเครื่องแล้ว' : 'This journal was deleted on another device.', 3400); setTimeout(() => location.reload(), 3500); }
+function snapshot(){ const s = G.save; s.lang = G.lang; s.flags = G.flags; s.playSec = Math.round(G.playSec); if(G.H) s.pos = {x: +G.H.x.toFixed(2), y: +G.H.y.toFixed(2)}; if(G.ST) s.story = G.ST.toJSON(); s.at = Date.now(); return s; }
+function saveLocal(){ if(!G.save || G.fileGone) return; try { const s = snapshot(); localStorage.setItem(FK(G.slot || 1), JSON.stringify({meta: metaOf(s), data: s, at: s.at})); localStorage.setItem(LAST_KEY, String(G.slot || 1)); } catch(e){} }
+function saveServer(why){ if(!G.save || G.fileGone || !CURRENT_PLAYER || !window.google || !google.script || !google.script.run) return; const s = snapshot();
+  const file = {meta: Object.assign(metaOf(s), {why: why || ''}), data: s, at: s.at};
+  try { google.script.run.withSuccessHandler(r => { if(r && r.kept === 'deleted') fileGone(r.at); }).withFailureHandler(() => {}).saveGameFile(CURRENT_PLAYER, GAME_ID, G.slot || 1, JSON.stringify(file)); } catch(e){} }
+function pullServer(slot){ return new Promise(res => { if(!CURRENT_PLAYER || !window.google || !google.script || !google.script.run) return res(null); let done = false; const end = v => { if(!done){ done = true; res(v); } }; setTimeout(() => end(null), 6000);
+  try { google.script.run.withSuccessHandler(f => { if(FARMONLY && f) f = farmClean(f); end(f && f.data && f.data.v === 1 ? f.data : null); }).withFailureHandler(() => end(null)).loadGameFile(CURRENT_PLAYER, GAME_ID, slot || G.slot || 1); } catch(e){ end(null); } }); }
+
+/* ---------- 🏷️ name your traveller (≤ 10 letters, kid-safe; the login name to start) ---------- */
+const BAD = ['poop', 'butt', 'stupid', 'idiot', 'kill', 'dead', 'hate', 'sex', 'fuck', 'shit', 'damn', 'ควย', 'เหี้ย', 'สัส', 'มึง', 'โง่', 'ตาย', 'ฆ่า'];
+function cleanName(s){ s = String(s || '').replace(/[^\p{L}\p{M}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim(); const a = Array.from(s); return a.slice(0, 10).join('').trim(); }
+function okName(s){ const l = s.toLowerCase(); return s.length > 0 && !BAD.some(b => l.indexOf(b) >= 0); }
+/* 💌 av-farm8: the first landing = Grandma Noi's letter over the living garden (AvateerWelcome) */
+const farmPic = k => window.AvFarmUI && AvFarmUI.art ? AvFarmUI.art(k) || '' : '';
+async function welcome(again){ for(let i = 0; i < 80 && !G.v3w && !DEV.v2; i++) await new Promise(r => setTimeout(r, 150)); const V = G.v3w, C = V && V.CAM, keep = C && {d: C.distT, y: C.yawT, p: C.pitchT}; G.H.lock = true; { const h = G.W.spot('home'), q = h && G.W.freeNear(h.x + 2.6, h.y + 2.4, 2); if(q){ G.P.x = G.P.px = q.x; G.P.y = G.P.py = q.y; G.P.hold = true; } }   /* 🐘 she waits in the open for her picture */
+  const at = {home: ['home', 0, 0, 10, -2.36, 0.62], garden: ['home', -1, 6, 8.5, -2.6, 0.74], pud: [null, 0, 0, 3.6, -2.36, 0.4], spring: ['home', 6, 3, 11, -2.1, 0.66]}, spot = G.W.spot('home') || G.H;
+  const look = k => { if(!V || !C) return; const q = k && at[k]; if(!q){ G.camAt = null; Object.assign(C, {distT: keep.d, yawT: keep.y, pitchT: keep.p}); return; } const c = q[0] ? {x: spot.x + q[1], y: spot.y + q[2]} : G.P; G.camAt = {x: V.TX(c.x), y: -0.4 - q[3] * 0.16, z: V.TZ(c.y)}; Object.assign(C, {distT: q[3], yawT: q[4], pitchT: q[5]}); if(k === 'pud') pAct('toot', {again: true, on: tootSound}); };
+  const r = await AvWelcome.letter({lang: G.lang, name: again ? G.save.name : CURRENT_PLAYER || '', again, okName, clean: cleanName, look, pic: farmPic, sound: k => sound(k)}); G.H.lock = false; G.P.hold = false; return r.name; }
+function basket(){ const F = farmOf(), src = window.AvFishBook && AvFishBook.src ? AvFishBook.src() : null, fish = src ? src.secs.flatMap(s => s.cells).filter(c => (F.bag || {})[c.k] > 0) : [];
+  AvWelcome.basket(Object.assign(pagesD(), {bag: F.bag || {}, fish})); }
+/* 📖 av-farm8b: Me · To-do · Journal behind the basket's four tags + the first steps */
+const pagesD = () => ({lang: G.lang, pic: islePic, sound: k => sound(k), go: {bag: basket, map: mapPage, me: mePage, todo: todoPage, book: bookPage}});
+/* 🗺️ av-map1: Grandma's map · 🌸 av-map2: Hana's map of Cherry Mountain. A place is painted once you have been there (farm.places); on Island 2 the next job on Hana's list is already picked when the map opens */
+const map2 = () => G.isle === 'il2' && window.AvMap && AvMap.SHEET.il2, islePic = k => { const A = map2(); return (A && A.face(k, farmPic)) || farmPic(k); };
+function mapPage(){ if(G.talking || !window.AvMap) return; const F = farmOf(), V = G.v3w, H = G.H, A = map2(), z = placeSeen() || nearIsle(H.x, H.y); let face = '', X; try { face = V && V.bodyPic ? V.bodyPic(V.body() || 'fem', 300, 410) : ''; } catch(e){}
+  if(A){ const met = isleBlock().met || {}, T = window.AvTerr, list = T ? T.list(F, met, G.lang) : [], moon = !!(T && T.friends2 && T.friends2.fullMoon && T.friends2.fullMoon(F)); X = {isle: 'il2', farm: F, moon, look: A.look(F, moon), done: list.filter(q => q.state === 'done').length, total: list.length, next: T ? T.goal(F, met, G.lang).id : null, jobs: list.map(q => Object.assign({}, q, {t: q.name, art: q.id}))}; }
+  else { if(window.AvQuests) AvQuests.check(F); X = {raft: il2Open(), jobs: window.AvQuests ? AvQuests.list(F).map(q => Object.assign({}, q, {t: q.name, art: QART[q.id]})) : []}; }
+  AvMap.open(Object.assign(pagesD(), {island: G.W.I, links: G.W.links, shapeOf: AvWorld.shapeOf, seen: F.places || {}, me: {x: H.x, y: H.y, face}, zone: z}, X)); }
+const nearIsle = (x, y) => G.W.I.islets.map(L => [Math.hypot(L.cx - x, L.cy - y) - L.r, L.id]).sort((a, b) => a[0] - b[0])[0][1];   /* on a bridge or a sand bar: the closest place */
+function placeSeen(){ const z = G.W && G.H ? G.W.zoneAt(G.H.x, G.H.y) : null, F = z && farmOf(), A = map2(); if(!z || z === 'bar') return null; const P = F.places || (F.places = G.isle === 'il2' ? (A ? A.seen(F) : {}) : {camps: 1}); if(!P[z]) P[z] = 1; return z; }
+const QART = {Q1: 'book', Q2: 'keep', Q3: 'hae', Q4: 'sai', Q5: 'babies', Q6: 'limebfly', Q7: 'guard', Q8: 'rare', Q9: 'naga', Q10: 'crabbank', L1: 'ladybird', L2: 'loghive', L3: 'weaverant', L7: 'atlasmoth', L4: 'mango', L5: 'banana', L6: 'lemongrass', L8: 'kingfisher', L9: 'krathong', L10: 'mango'};
+function todoPage(){ if(G.talking) return; const il2 = G.isle === 'il2', F = farmOf(); let list = []; if(il2){ if(!window.AvTerr) return; list = AvTerr.list(F, isleBlock().met || {}, G.lang); } else { if(!window.AvQuests) return; AvQuests.check(F); list = AvQuests.list(F); }
+  list = list.map(q => Object.assign({}, q, {t: q.name, art: il2 ? q.id : QART[q.id]})); const land = list.filter(q => q.side === 'land'), water = list.filter(q => q.side !== 'land');
+  AvWelcome.todo(Object.assign(pagesD(), {title: il2 ? ['Hana’s to-do', 'งานที่ยายฮานะฝาก'] : ['Grandma’s to-do', 'งานที่ยายฝากไว้'], sides: [{k: 'water', n: ['Water', 'งานในน้ำ'], list: water}, {k: 'land', n: ['Land', 'งานบนบก'], list: land.some(q => q.state !== 'later') ? land : []}]})); }
+function mePage(){ if(G.talking) return; const F = farmOf(), H = G.save.farm || F, b = H.book || {}, V = G.v3w, S = H.stamps || {}, done = window.AvQuests ? AvQuests.list(H).filter(q => q.state === 'done').length : 0; let face = ''; try { face = V && V.bodyPic ? V.bodyPic(V.body() || 'fem', 300, 410) : ''; } catch(e){}
+  AvWelcome.me(Object.assign(pagesD(), {name: G.save.name, face, got: [{pic: 'todo', v: done, n: ['jobs done', 'งานเสร็จแล้ว']}, {pic: 'pole', v: Object.keys(b).filter(k => b[k] && b[k].c).length, n: ['kinds of fish met', 'ชนิดปลาที่เจอ']}, {pic: 'ladybird', v: Object.keys((H.land || {}).seen || {}).length, n: ['garden friends seen', 'เพื่อนในสวนที่เห็น']}, {pic: 'home', v: H.nights || 0, n: ['nights at Grandma’s', 'คืนที่นอนบ้านยาย']}],
+    stamps: [{pic: 'guard', on: !!S.guardian, n: ['River Guardian', 'ผู้พิทักษ์แม่น้ำ']}, {pic: 'seakeep', on: !!S.seakeeper, n: ['Sea Keeper', 'ผู้พิทักษ์ทะเล']}], act: {body: () => bodyCard(true), letter: () => { letterAgain(); }, steps: () => firstSteps(true)}})); }
+function bookPage(){ if(G.talking) return; if(G.isle === 'il2' && window.AvTerr && AvTerr.journal2) AvTerr.journal2(farmOf()); else if(window.AvLand3D && AvLand3D.journal) AvLand3D.journal(G.save.farm); else if(window.AvFishBook) AvFishBook.open();
+  if(!document.querySelector('#fj-book') && window.AvFarmUI && AvFarmUI.landBook){ const S = ((G.save.farm || {}).land || {}).seen || {}, of = k => { const o = {}; (AvFarmUI.PAGES || []).forEach(p => { if(p.kind === k && S[p.k]) o[p.k] = S[p.k]; }); return AvFarmUI.landBook(k, o); }; AvFarmUI.journal({kind: 'bug', bug: of('bug'), bird: of('bird'), plant: of('plant')}); }   /* 🌸 Island 2 has no garden module: Grandma's book still opens */
+  const b = document.querySelector('#fj-book'); if(b) AvWelcome.tags(b, 'book', pagesD()); }
+async function letterAgain(){ await welcome(true); }
+function firstSteps(all){ const F = farmOf(), old = !all && !!(Object.keys(F.book || {}).length || Object.keys(F.bag || {}).length), key = matchMedia('(pointer:fine)').matches; let x0, y0, hit = 0, tap = ''; const q = s => () => document.querySelector(s), on = (sel, k) => () => { const b = document.querySelector(sel); if(b) b.addEventListener('click', () => { tap = k; }, {once: true}); };
+  const act = () => { const b = document.querySelector('#avpad .b.a'); if(!b) return; const f = () => { if(b.classList.contains('on')) hit = 1; }; b.addEventListener('pointerdown', f, true); addEventListener('keydown', e => { if(e.code === 'KeyE') f(); }, true); };   /* capture = before the press changes the button */
+  const steps = [{k: 'walk', at: q('#avpad .st'), start: () => { x0 = G.H.x; y0 = G.H.y; }, done: () => Math.hypot(G.H.x - x0, G.H.y - y0) > 2.2, t: key ? ['Hold and drag the bell to walk. The arrow keys work too.', 'กดค้างที่กระดิ่งแล้วลากเพื่อเดิน ใช้ปุ่มลูกศรก็ได้'] : ['Push the bell to walk. Push it hard to run.', 'ดันกระดิ่งเพื่อเดิน ดันแรง ๆ เพื่อวิ่ง']},
+    {k: 'act', at: q('#avpad .b.a'), start: act, done: () => !!hit, t: ['This button changes with what is near you. Walk up to Pudding and press it.', 'ปุ่มนี้เปลี่ยนตามสิ่งที่อยู่ใกล้ เดินไปหาพุดดิ้งแล้วกดดู']},
+    {k: 'bag', at: q('#b-bag'), start: on('#b-bag', 'bag'), done: () => tap === 'bag', t: ['Everything you pick goes in my basket. Open it.', 'ของที่เก็บได้อยู่ในตะกร้าของยาย ลองเปิดดู']},
+    {k: 'todo', at: q('#b-quest'), start: on('#b-quest', 'todo'), done: () => tap === 'todo', t: ['My jobs for you are here. Each one you finish makes a plant bloom.', 'งานที่ยายฝากอยู่ตรงนี้ เสร็จหนึ่งงาน ต้นไม้บานหนึ่งต้น']},
+    {k: 'goal', at: q('#goal'), t: ['Lost? This line always says what to do next.', 'ถ้าหลงทาง บรรทัดนี้จะบอกว่าทำอะไรต่อ'], ok: ['I’m ready', 'พร้อมแล้ว']}];
+  G.coach = AvWelcome.coach({lang: G.lang, steps: old ? steps.slice(2) : steps, sound: k => sound(k), keep: ['#avpad .st', '#avpad .b.e'], busy: () => !!(G.talking || G.arr || AvWelcome.isOpen() || document.querySelector('.fj2,#bdy-card,#wl') || document.body.classList.contains('wl-on')), end: () => { G.coach = null; F.tut = 1; saveLocal(); }}); }
+function firstStepsSoon(){ if(!FARMONLY || !window.AvWelcome || G.isle !== 'il1' || farmOf().tut || /[?&]tut=0/.test(location.search)) return; const go = () => { if(farmOf().tut || G.coach) return; if(!document.querySelector('#avpad') || !heroBuild() || G.talking || G.arr || document.querySelector('.fj2,#bdy-card,#wl')){ setTimeout(go, 500); return; } firstSteps(); }; setTimeout(go, 1500); }
+function askName(){ return new Promise(res => { const box = $('nm'), inp = $('nm-in'); $('nm-h').textContent = w('nameH'); $('nm-p').textContent = w('nameP'); $('nm-go').textContent = w('nameGo'); $('nm-bad').textContent = '';
+  inp.value = cleanName(G.save.name || CURRENT_PLAYER || ''); box.classList.remove('hidden');
+  const c = $('nm-av'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); try { drawAvatar(g, {av: G.heroBase, name: inp.value || 'You', dir: 1}, 96, 206, 2.3, {t: 1, still: true, pose: {face: 'happy'}}); } catch(e){}
+  const go = () => { const n = cleanName(inp.value); if(!okName(n)){ $('nm-bad').textContent = w('nameBad'); sound('nope'); return; } box.classList.add('hidden'); sound('tap'); res(n); };
+  $('nm-go').onclick = go; inp.onkeydown = e => { if(e.key === 'Enter') go(); }; setTimeout(() => { try { inp.focus(); inp.select(); } catch(e){} }, 60); }); }
+
+/* ---------- 🌐 language ---------- */
+function setLang(l){ G.lang = l === 'th' ? 'th' : 'en'; Story.lang(G.lang); document.body.classList.toggle('th', G.lang === 'th'); document.documentElement.lang = G.lang; if(G.PAD && G.PAD.lang) G.PAD.lang();
+  $('b-lang').innerHTML = G.lang === 'th' ? '<b>ไทย</b><span>EN</span>' : '<span>ไทย</span><b>EN</b>'; const bl = $('back-btn').querySelector('.bl'); if(bl) bl.textContent = w('back');
+  if(G.padReady) dressPads(); drawTracker(); updateGoal(true); }   /* the pad dress resets the petal ring → lay it out again */
+
+/* ---------- 🧑 the hero, 🐘 Pudding, the villagers ---------- */
+/* 🧍 av-tripo1: the 3D hero's body — 'fem' | 'masc' (Tripo) or null (the old chibi). ?body=fem|masc|chibi overrides (look tests). */
+function heroBuild(ch){ const q = (location.search.match(/[?&]body=(fem|masc|chibi)/) || [])[1]; if(q) return q === 'chibi' ? null : q; let b = null; try { const C = ch || (G.v3w && G.v3w.CH); b = C && C.baseGet ? C.baseGet(baseAv(), CURRENT_PLAYER) : null; } catch(e){ b = null; }
+  const own = b === 'fem' || b === 'masc'; if(own && G.save) G.save.build = b; else b = G.save && G.save.build;   /* 🧍 av-own1: the family-wide body (CH.baseGet) wins; this save's own copy only helps while there is none */
+  return b === 'fem' || b === 'masc' ? b : null; }
+/* 🧑 av-own1 (Aowu 2026-12-23 19:05 "Avateer use Avatar room Avatar? so player can play them self and changing avatar also change look automatically"): the kid IS their Avatar Room avatar.
+   pullAvatar asks the server on every open and when the page comes back into view; sp_av:<player> only keeps the last answer (slow net, first frame). */
+const AV_KEY = 'sp_av:' + CURRENT_PLAYER;
+function baseAv(){ let av = null; try { const s = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); if(s && typeof s === 'object') av = s; } catch(e){} av = av || defaultAvatar(CURRENT_PLAYER || 'Traveller'); return typeof fixAv === 'function' ? fixAv(av) : av; }
+function pullAvatar(){ return new Promise(res => { if(!CURRENT_PLAYER || !window.google || !google.script || !google.script.run) return res(false); let late = false; const end = v => { late = true; res(v); }; setTimeout(() => end(false), 5000);
+  try { google.script.run.withSuccessHandler(av => { let ch = false; if(av && typeof av === 'object'){ const t = JSON.stringify(av); try { ch = localStorage.getItem(AV_KEY) !== t; localStorage.setItem(AV_KEY, t); if(av.b3 === 'fem' || av.b3 === 'masc') localStorage.setItem('sp_b3:' + CURRENT_PLAYER, av.b3);   /* the server's body pick is the newest (made on another device) */ } catch(e){} } if(late && ch) wearAvatar(); end(ch); }).withFailureHandler(() => end(false)).getMyAvatar(CURRENT_PLAYER); } catch(e){ end(false); } }); }
+function wearAvatar(){ if(!G.heroBase) return; G.heroBase = baseAv(); if(G.redress) G.redress(); else armHero(); try { if(G.v3w && G.v3w.rehero) G.v3w.rehero(heroBuild()); } catch(e){ console.warn('🧑 avatar', e); } }
+function who(){ return {av: G.heroAv, name: G.save.name || 'You', dir: G.H.dir}; }
+function drawHero(g, sx, sy, k){ if(G.arr && G.arr.seat) return;   /* 🛶 av-boat: in the boat */
+  const H = G.H, J = G.J, sc = k * AK, air = J && J.on ? J.air : (H.hop >= 0 ? Math.sin(Math.min(1, H.hop / 0.5) * Math.PI) : 0);
+  if(air > 0.02){ g.fillStyle = 'rgba(30,40,20,.18)'; g.beginPath(); g.ellipse(sx, sy, 16 * k * (1 - air * 0.4), 6 * k * (1 - air * 0.4), 0, 0, 7); g.fill(); }
+  const lift = air * 34 * k;
+  if(G.act && !G.act.run.done){ Acting.draw(g, who(), sx, sy - lift, sc, G.act.run.at(G.t), {t: G.t}); if(G.act.key === 'avateer.breathe') balloon(g, sx + H.dir * 15 * k, sy - 50 * k, k, (G.t - G.act.t0) * 1000); return; }
+  if(G.act && G.act.run.done) G.act = null;
+  const crouch = J && J.on ? J.crouch : 0, land = J && J.on ? J.land : 0;
+  let pose = null; if(air > 0.02) pose = {face: 'joy', armL: 2.2, armR: 2.4, kneeL: 0.9, kneeR: 0.5, legL: -0.4, legR: 0.3}; else if(crouch > 0.05 || land > 0.05){ const c = Math.max(crouch, land * 0.8); pose = {face: 'focused', kneeL: c * 0.9, kneeR: c * 0.9, bend: c * 0.18, armL: -0.4 * c, armR: -0.4 * c, dy: c * 3}; }
+  drawAvatar(g, {av: G.heroAv, name: G.save.name, dir: H.dir, walkT: H.moving && !(J && J.on) ? H.walkT : 0}, sx, sy - lift, sc, pose ? {t: G.t, still: true, pose} : {t: G.t}); }
+function balloon(g, x, y, k, ms){ const r = ms < 80 ? 0 : ms < 1280 ? 4 + 14 * (ms - 80) / 1200 : ms < 1680 ? 18 : ms < 2880 ? 18 - 15 * (ms - 1680) / 1200 : 0; if(r < 1) return;
+  g.save(); g.fillStyle = '#FFB7C9'; g.strokeStyle = '#2A1C14'; g.lineWidth = 2 * k; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(x - r * k * 0.35, y - r * k * 0.35, r * k * 0.22, r * k * 0.14, -0.6, 0, 7); g.fill(); g.restore(); }
+function pudView(P){ const away = P.view === 'NW'; return P.dir > 0 ? (away ? 'NE' : 'SE') : (away ? 'NW' : 'SW'); }
+function drawPudding(g, sx, sy, k){ const P = G.P, o = {view: pudView(P), t: G.t};
+  if(G.pact){ const ms = (G.t - G.pact.t0) * 1000, tot = Creatures.ELEPHANT.total(G.pact.k); if(ms > tot && !G.pact.hold) G.pact = null; else { o.eact = G.pact.k; o.ems = ms; if(!G.pact.fired && ms >= Creatures.ELEPHANT.contactAt(G.pact.k)){ G.pact.fired = true; if(G.pact.on) G.pact.on(); } } }
+  if(!o.eact && P.moving) o.walk = P.walkT;
+  Creatures.draw(g, 'pudding', sx, sy, 62 * k * AK, o); }
+function pAct(k, o){ o = o || {}; if(G.pact && G.pact.k === k && !o.again) return; G.pact = {k, t0: G.t, fired: false, hold: !!o.hold, on: o.on || null}; }
+function pudSays(text){ const p = G.V.toScreen(G.P.it.x, G.P.it.y, G.P.it.z); sticker(p.x, p.y - 70 * G.V.zoom * AK, text); }
+function heroAct(key, o){ o = o || {}; if(!Acting.get('act', key) && !(Acting.T && Acting.T.acts[key])) return false; const run = Acting.play(who(), key, {t0: G.t, onContact: o.onContact}); G.act = {key, run, t0: G.t}; G.played.push(key); if(G.played.length > 20) G.played.shift(); return true; }
+function personItem(id, at){ const p = Story.person(id) || {}, av = Object.assign({}, defaultAvatar(p.av || p.name || id), p.look || {}); const full = Story.rid(id);
+  const top = Story.headTop('av1:' + full, (q, x, y) => drawAvatar(q, {av, name: p.av || id, dir: -1}, x, y, 1, {t: 0, still: true}), 120);   /* 📏 the mark follows the real head (av-r0e4b) */
+  const it = {x: at.x, y: at.y, z: G.W.M.heightAt(Math.floor(at.x), Math.floor(at.y)), pid: full, id, dir: -1, face: 'happy',
+    draw(g, sx, sy, k){ const sc = k * AK; drawAvatar(g, {av, name: p.av || id, dir: it.dir, walkT: it.walkT || 0}, sx, sy, sc, it.walkT ? {t: G.t} : {t: G.t, still: true, pose: Object.assign({face: it.face}, it.pose || {})}); const m = G.ST.markerFor(full); if(m) Story.markerOver(g, sx, sy, top * sc, Story.sizes(80 * sc).marker, m, G.t); }};
+  return it; }
+
+/* ---------- 🗺️ boot: kits → islets → story → save → name → play ---------- */
+async function boot(){ const avNow = pullAvatar(); const lb = (p, txt) => { $('load-bar').style.width = Math.round(p * 100) + '%'; if(txt) $('load-text').textContent = txt; };
+  migrate(); G.lang = peekLang() || blank().lang; Story.lang(G.lang); document.body.classList.toggle('th', G.lang === 'th'); lb(0.05, w('load'));
+  G.isle = pickIsle(); const I = AvWorld.ISL[G.isle]; await Props.need(I.needs || []); lb(0.25, w('loadT'));   /* 🗾 av-farm6a: the island of the file you play (il1 · il2) */
+  await AvWorld.need(['story_il1'].concat(AvWorld.lookKeys ? AvWorld.lookKeys(G.isle) : [])); lb(0.4, w('loadW'));   /* 🦴 il1-shell: the 6 islet looks come with the story (lazy, in parallel) — one joined map needs all 6 */
+  G.W = AvWorld.build(G.isle, {moves: ['jump']}); lb(0.55);   /* av-s1c: the world first (the same for every file) → 🎬 cover → the file */
+  G.vo = {bg: 'none', shadow: false, min: 0.45, max: 2.6, pad: {t: 70, b: 40}, dprCap: phoneCap()}; G.V = Iso.view($('iso'), G.W.M, G.vo); G.V.resize();
+  addEventListener('resize', () => { const c = phoneCap(); if(c !== G.vo.dprCap){ G.vo.dprCap = c; G.V.resize(); } });   /* 🐢 av-int1: the cap follows the window size */
+  { const tall = G.V.H > G.V.W * 1.2, d = G.V.dpr || 1; G.V.zoom = Iso.stepFor((tall ? 1 : G.V.W > 1000 ? 1.5 : 1) * d) / d; }   /* the baked zoom step (the cover shot + the game use it) */
+  { const pics0 = G.W.items.map(p => p.pic).filter(Boolean); await Iso.warm(pics0, G.V, {onProgress: f => lb(0.55 + f * 0.4)}); }
+  $('loading').style.opacity = 0; setTimeout(() => $('loading').classList.add('hidden'), 350);   /* the cover comes next */
+  G.slot = await pickFile(); try { localStorage.setItem(LAST_KEY, String(G.slot)); } catch(e){}
+  G.save = loadLocal(G.slot) || Object.assign(blank(), {born: Math.max(Date.now(), goneAt(G.slot) + 1)}); if(!G.save.lang) G.save.lang = G.lang; G.lang = G.save.lang; Story.lang(G.lang); document.body.classList.toggle('th', G.lang === 'th');
+  const srv = await pullServer(G.slot); if(srv && Number(srv.at || 0) > Number(G.save.at || 0) && !(goneAt(G.slot) && Number(srv.born || 0) <= goneAt(G.slot))) G.save = Object.assign(blank(), srv);
+  if(DEV.il) G.save.isle = G.isle; else if((G.save.isle || 'il1') !== G.isle && AvWorld.ISL[G.save.isle || 'il1']){ islandReload(); return; }   /* 🗾 av-farm6a: this file is on the other island → open the page there (🚪 &il=il2 dev door: this file moves here) */
+  if(G.save.pos && (G.save.mapV || 1) < 2) G.save.pos = AvWorld.fromV1(I, G.save.pos); G.save.mapV = 2;   /* 📏 av-s2a: islets 1.5× bigger — an old save's spot moves once */
+  if(FARMONLY && G.W.spot('home')){ const sp0 = G.W.spot; G.W.spot = k => sp0(k === 'noi' && sp0('noihome') ? 'noihome' : k); }   /* 👵 av-farm4b: in the farm game Grandma Noi lives in her stilt house (farm lore) */
+  G.flags = Object.assign({}, G.save.flags || {}); G.playSec = G.save.playSec || 0; if(G.flags['camps.open']) G.W.unlock('bridge'); shellFlags();
+  G.ST = Story.state(G.save.story || {}, {lv: 1, ch: 1}); G.ST.onStep = onStep;
+  await avNow; G.heroBase = baseAv(); G.heroAv = G.heroBase;
+  const st = G.save.arrive && G.W.spot('start') ? G.W.spot('start') : G.save.pos && G.W.M.walk(Math.floor(G.save.pos.x), Math.floor(G.save.pos.y)) ? G.save.pos : G.W.spot(FARMONLY && G.W.spot('home') ? 'home' : 'start');   /* ⛵ av-farm6a: a raft trip lands you at the pier */   /* 🛏️ av-farm4b: the farm wakes at Grandma's home */
+  G.H = AvWorld.walker(G.W, {x: st.x, y: st.y, dir: -1}); G.H.hop = -1; G.H.it = {x: G.H.x, y: G.H.y, z: G.H.z, draw: drawHero};
+  const pAt = G.ST.status('il1.m1') === 'open' && !FARMONLY ? G.W.spot('pudding') : G.W.freeNear(st.x - 1.4, st.y + 0.9, 2);
+  G.P = AvWorld.follower(G.W, G.H, {x: pAt.x, y: pAt.y, gap: 1.75, space: 1.35, on: FARMONLY || G.ST.status('il1.m1') !== 'open'}); G.P.it = {x: G.P.x, y: G.P.y, z: G.P.z, draw: drawPudding};
+  G.J = AvWorld.hopper(G.W, G.H, {onLand, onDone: () => { G.P.wait = null; updateGoal(); }, onSlip});
+  G.people = Object.keys(I.people || {}).map(k => personItem(I.people[k], G.W.spot(k)));
+  G.items = G.W.items.concat(G.people, [G.P.it, G.H.it]);
+  lb(0.7);
+  const tall = G.V.H > G.V.W * 1.2, d = G.V.dpr || 1; G.V.zoom = Iso.stepFor((tall ? 1 : G.V.W > 1000 ? 1.5 : 1) * d) / d; G.V.follow(G.H.it); G.V.centerOn(G.H.x, G.H.y);
+  controls(); lwStart(); setLang(G.lang);
+  document.body.classList.toggle('farmonly', FARMONLY); if(FARMONLY) [['b-bag', 'bag'], ['b-tool', 'pole'], ['b-fbook', 'book'], ['b-quest', 'todo']].forEach(([id, k]) => { const u = farmPic(k); if(u) $(id).innerHTML = '<img alt="" src="' + u + '">'; }); $('b-fbook').onclick = bookPage;   /* 🐞 av-farm5c: + the bug ribbon */ $('b-tool').onclick = () => { if(G.talking) return; if(window.AvFarmTools) AvFarmTools.open(); };
+  if(FARMONLY && G.isle === 'il2'){ $('b-quest').onclick = () => { sound('pop'); todoPage(); };   /* 🌾 av-farm6b: 📜 = Hana's to-do (T1–T6) */
+    setInterval(() => { if(G.save && !G.talking && window.AvTerr){ const k = AvTerr.key(farmOf(), isleBlock().met || {}); if(k !== G.qk){ G.qk = k; updateGoal(); } } }, 1500); }
+  if(FARMONLY && window.AvQuests && G.isle === 'il1'){ AvQuests.init({lang: () => G.lang, toast: (m, ms) => toast(m, ms), sound: k => sound(k), onChange: () => { saveLocal(); drawTracker(); updateGoal(); } }); $('b-quest').onclick = () => { sound('pop'); todoPage(); };   /* 📜 av-farm5a: Grandma's to-do */
+    setInterval(() => { if(G.save && !G.talking){ const F = G.save.farm || (G.save.farm = {}); AvQuests.check(F); const g = AvQuests.goal(F), k = g ? g.id + g.text + g.n : ''; if(k !== G.qk){ G.qk = k; updateGoal(); } } }, 1500); }   /* 🧰 av-farm3e */   /* 📖 av-farm3b */ G.ready = true; G.loop = Iso.loop({update: step, render, idle: () => !!G.battle || !!G.v3on});
+  if(!DEV.v2) v3World();   /* 🏝️ av-3d3a (⭐ av-3d3p): Avateer is 3D from the start — no 🧊 chip · &view=2d = the hidden 2.5D test door · 🛕 av-3d3a-f: &view=3d = the same world, on ④ */
+  if(!G.save.name){ const n = FARMONLY && window.AvWelcome ? await welcome() : await askName(); G.save.name = n; saveLocal(); }
+  Story.vars({name: G.save.name}); firstStepsSoon();
+  if(!G.save.job && !FARMONLY) await create();   /* 🧑 av-s1b: weapon · pet · help (an S1a save gets it once, the quest stays where it was) */
+  if(!FARMONLY && G.flags['il1.m1'] && !G.save.xpInit){ G.save.xpInit = 1; G.save.xp += 30; G.save.coins += 20; }   /* Main 1's reward, now that ⭐ XP exists */
+  PETS = window.AvPets ? AvPets.install(petApi()) : null;   /* 🐾 av-pet1: before setupS1b — Noi's spot follows her to the yard */
+  if(G.isle === 'il1'){ setupS1b(); VIL = AvVillage.install(villageApi()); VIL.boot(); if(PETS) PETS.boot(); } else { PETS = null; drawLv(); }   /* 🗾 av-farm6a: Island 1's people, village + pets stay on Island 1 */
+  if(G.isle !== 'il1'){ drawTracker(); updateGoal(); il2Arrive(); }   /* 🌸 av-farm6a: Island 2 — the raft lands at Petal Harbor */
+  else if(G.ST.status('il1.m1') === 'open' && FARMONLY){ G.flags['seen.isle.camps'] = 1; G.flags['seen.isle.landing'] = 1; drawTracker(); updateGoal(); setTimeout(() => toast(w('wake'), 3200), 600); }   /* 🛏️ av-farm4b: no boat intro — you wake at Grandma's */
+  else if(G.ST.status('il1.m1') === 'open') intro(); else { drawTracker(); updateGoal(); }
+  if(DEV.isle && G.W.I.islets.some(L => L.id === DEV.isle)){ const go = () => { if(G.arr || G.talking){ setTimeout(go, 300); return; } goIsle(DEV.isle); }; go(); }   /* 🚪 il1-shell dev door &isle=<id> */
+}
+/* ---------- 🎬 av-s1c: the cover (GF.cover) — the Landing islet as the art (baked from the real map), ▶ Play = your last file · ⏩ Continue · 📂 3 files ---------- */
+function coverShot(){ try { const c = $('iso'); G.V.follow(null); const cs = AvWorld.fromV1(G.W.I, {x: 15.5, y: 41.5}); G.V.centerOn(cs.x, cs.y);
+    Iso.frame(G.V, {items: G.W.items, t: 0}); const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; drawCones(true); const cc = $('cone'); if(cc) s.getContext('2d').drawImage(cc, 0, 0); s.getContext('2d').drawImage(c, 0, 0); G.coneKey = ''; c.getContext('2d').clearRect(0, 0, c.width, c.height); return s; } catch(e){ return null; } }
+function coverArt(shot){ const sky = (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7CCBFF'); gr.addColorStop(0.62, '#D6F0FF'); gr.addColorStop(1, '#FFE8C2'); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+  const fit = (W, H) => { if(!shot) return null; const k = Math.max(Math.min(W / shot.width, H / shot.height) * 1.3, Math.max(W / shot.width, H / shot.height) * 0.92); return {k, x: (W - shot.width * k) / 2, y: (H - shot.height * k) / 2 + H * 0.06}; };
+  window.AV_COVER = {still(g, W, H){ sky(g, W, H); g.save(); g.globalAlpha = 0.8; g.fillStyle = '#fff'; [[0.1, 0.18, 46], [0.86, 0.14, 58], [0.62, 0.3, 34]].forEach(([x, y, r]) => { r *= Math.max(0.6, W / 1300); [[0, 0, 1], [-0.9, 0.25, 0.7], [0.9, 0.25, 0.75]].forEach(q => { g.beginPath(); g.arc(W * x + q[0] * r, H * y + q[1] * r, r * q[2], 0, 7); g.fill(); }); }); g.restore();
+      const f = fit(W, H); if(f) g.drawImage(shot, f.x, f.y, shot.width * f.k, shot.height * f.k); },
+    live(g, W, H, t){ const s = Math.max(0.6, Math.min(W, H) / 700), x = W * 0.2, y = H * 0.9, ms = (t * 1000) % 5200; const o = {view: 'SE', t}; if(ms < Creatures.ELEPHANT.total('toot')){ o.eact = 'toot'; o.ems = ms; }
+      try { Creatures.draw(g, 'pudding', x, y, 120 * s, o); } catch(e){} if(ms > 300 && ms < 1500){ const k = (ms - 300) / 1200; g.save(); g.globalAlpha = 1 - k; g.fillStyle = '#9B5DE5'; g.font = '800 ' + Math.round(30 * s) + 'px SPThai,Fredoka, sans-serif'; g.fillText('♪', x + 50 * s + k * 60 * s, y - 120 * s - k * 40 * s); g.restore(); } },
+    spots(W, H){ const k = Math.max(0.4, Math.min(0.8, H / 1000)); return [{x: W * 0.5, y: H * 0.86, k}, {x: W * 0.62, y: H * 0.9, k: k * 0.95, from: 1, dir: -1}, {x: W * 0.74, y: H * 0.88, k: k * 0.9, from: 1, dir: -1}]; }}; }
+function pickFile(){ return new Promise(res => { const last = +(localStorage.getItem(LAST_KEY) || 1) || 1, q = new URLSearchParams(location.search);
+    { let go = null; try { go = sessionStorage.getItem('av.go'); sessionStorage.removeItem('av.go'); } catch(e){} if(go){ res(+go || last); return; } }   /* ⛵ av-farm6a: back from the raft trip = the same file, no cover */
+    if(q.get('cover') === '0' || window.AV_NOCOVER || !window.GF){ res(+(q.get('slot') || last) || 1); return; }
+    coverArt(coverShot()); const files = GF.saves({game: GAME_ID, me: ME, slots: 3}); files.list = listFiles; let cover = null, done = false; const go = slot => { if(done) return; done = true; const el = $('av-files'); if(el) el.remove(); cover.hide(); res(slot); };
+    const lastFile = list => { const f = list.find(x => x.slot === last && !x.empty) || list.filter(x => !x.empty).sort((a, b) => b.at - a.at)[0]; return f ? f.slot : (list.find(x => x.empty) || {slot: 1}).slot; };
+    const PLACE = m => /Cherry/.test(m.title || '') ? ['Cherry Mountain', 'ภูเขาซากุระ'] : ['Elephant Jungle', 'ป่าช้าง'];
+    const faceOf = m => { try { const c = document.createElement('canvas'); c.width = 144; c.height = 184; drawPreviewCanvas(c, m.av || baseAv(), {name: m.name || ME, t: 1}); return c.toDataURL(); } catch(e){ return ''; } };
+    const openFiles = () => { if(window.AvWelcome && AvWelcome.files){ AvWelcome.files({lang: G.lang, sound: k => sound(k), pick: go, remove: deleteFile, changed: showLoad, list: () => files.list().then(l => l.map(f => f.empty ? f : {slot: f.slot, at: f.at, name: f.meta.name || CURRENT_PLAYER || 'Avateer', place: PLACE(f.meta), playSec: f.meta.playSec, face: faceOf(f.meta)}))}); return; }
+      let el = $('av-files'); if(el) el.remove(); el = document.createElement('div'); el.id = 'av-files'; el.innerHTML = '<div class="avf-card"><div class="avf-hd"><b>📂 ' + (G.lang === 'th' ? 'ไฟล์การเดินทาง' : 'Your travel files') + '</b><button class="sp-btn sp-secondary" id="avf-x" data-sound="tap">✕</button></div><div id="avf-box"></div></div>';
+      document.body.appendChild(el); $('avf-x').onclick = () => el.remove(); files.screen($('avf-box'), {onPick: slot => go(slot), onNew: slot => go(slot)}); };
+    cover = GF.cover(document.body, {game: GAME_ID, title: 'Avateer', icon: '🧳', version: '1.0', me: ME, players: [], avatarOf: () => baseAv(), story: G.lang === 'th' ? 'เดินทางเกาะลอยฟ้ากับพุดดิ้ง ลูกช้างตัวน้อย' : 'Travel the floating islands with Pudding the baby elephant',
+      c1: '#FFB21A', c2: '#2E9E6A', seats: {min: 1, max: 1}, btns: 'centre', acts: ['beat.wave', 'beat.cheer'], onPlay: () => files.list().then(list => go(lastFile(list))).catch(() => go(last))});
+    G.cover = cover; G.files = files; cover.show();
+    const showLoad = list => { if(done) return; const any = list.some(f => !f.empty); cover.saves(any ? {has: true, onContinue: () => go(lastFile(list)), onLoad: openFiles} : null); }; files.list().then(showLoad).catch(() => {}); }); }
+
+/* 🛶 the boat lands → Noi + Pudding peeking → Main 1 starts */
+function intro(){ G.intro = true; G.flags['seen.isle.landing'] = 1;   /* the boat intro IS Landing's first look */
+ if(arrive(() => { tone(523, 0.12, {type: 'sine', gain: 0.08}); setTimeout(() => talkTo('noi', true), 350); })) return;   /* 🛶 av-boat: row in from the clouds */
+ const b = G.W.spot('boat'); G.V.follow(null); G.V.centerOn(b.x, b.y); pAct('peek', {hold: false});
+  setTimeout(() => { G.V.follow(G.H.it); tone(523, 0.12, {type: 'sine', gain: 0.08}); setTimeout(() => talkTo('noi', true), 700); }, calm ? 200 : 1300); }
+
+/* ---------- 🛶 av-boat: the first arrival — you ROW the little boat in out of the clouds (plan: slice plan §⟳🛶 av-turn1p B, Aowu 2026-11-28 "go") ----------
+   ☁️ glide out of a cloud at the bay's open rim → 🛶 splash-down + row → 🐘 the reveal (the sleeping temple elephant + the Landing card) → 🪢 bonk at the dock
+   (Noi hurries down, Pudding peeking) → 🦘 hop out, Pudding toots, Noi waves → her first line. ≈ 7 s · story lock (HUD hidden) · ⏩ tap = skip · once per file.
+   🛶 av-boat2 (ip-14 LIVE): the boat + the dock are IsoProps' own pieces now — the village dock goes Props.setState 'empty' while you are away, the 🛶 `rowboat`
+   rows the curve with Props.rowboat.at (nearest of 16 ways, its own oar frames, bob, bow wave) and Props.rowboat.rider paints you IN it; at the bonk it ties up
+   at Props.rowboat.berth(dock) ('moored'), and when you hop out it is dropped and the dock goes back to 'moored' (the same hull at the same berth = seamless).
+   The scene keeps its own ☁️ clouds, splash-down + bonk splashes, the long wake V, the 🪢 rope and the ⭐ bonk star (arrUnder / arrOver). */
+const ARR_T = [1.3, 1.7, 2.1, 1.4, 0.9];   // ☁️ glide · 🛶 row · 🐘 reveal · 🪢 bonk · 🦘 hop (s)
+function arrive(done){
+  const d = G.W.items.find(it => it.prop === 'dock'), st = G.W.spot('start'), mk = G.W.marks && G.W.marks.landing, noi = G.people.find(p => p.id === 'noi'), R = window.Props && Props.rowboat;
+  if(calm || !d || !st || !noi || !R || !Props.DEFS.rowboat || !(Props.DEFS.dock.states || []).includes('empty')) return false;
+  const B = R.berth(d), P1 = {x: B.x, y: B.y};   // where the dock ties its boat (hull middle + heading)
+  let boat = null; try { boat = Props.item('rowboat', P1.x - 0.5, P1.y - 0.5, {v: d.v, state: 'rowing', z: d.z || 0}); } catch(e){ return false; }
+  // ☁️ start just past the bay's open rim, in the sky (the island floats)
+  const P0 = {x: P1.x + 10.35, y: P1.y - 3.4}, C = {x: P1.x + 1.05, y: P1.y + 3.5};   /* 🔧 av-fix1: in from the RIGHT, sideways along the rim (broadside on screen), then a turn into the dock — never bow-on */
+  const at = u => ({x: (1 - u) * (1 - u) * P0.x + 2 * (1 - u) * u * C.x + u * u * P1.x, y: (1 - u) * (1 - u) * P0.y + 2 * (1 - u) * u * C.y + u * u * P1.y});
+  let wet = 0.42; for(let u = 0.05; u < 0.95; u += 0.01){ const q = at(u), cell = G.W.M.get(Math.floor(q.x), Math.floor(q.y)); if(cell && cell.t === 'water'){ wet = u + 0.02; break; } }   // touch down on the first water cell
+  const meet = G.W.freeNear(st.x - 2.0, st.y - 0.3, 1.5), noiHome = {x: noi.x, y: noi.y}, pudHome = {x: G.P.x, y: G.P.y};
+  const A = G.arr = {t: 0, beat: 0, u: 0, lift: 72, rowing: false, bump: 0, bonk: 0, rope: 0, seat: true, splash: [], done, d, B, P0, C, P1, at, wet, meet, noiHome, pudHome, mk, cam: null, card: null, dips: -1, cx: P0.x, cy: P0.y, head: 0, z0: d.z || 0};
+  A.boat = boat; A.rider = R.rider(boat, arrRider);
+  A.under = {get x(){ return A.cx; }, get y(){ return A.cy; }, get z(){ return A.z0; }, get depth(){ return boat.x + boat.y + 0.99 + A.lift * 0.0002; }, draw: arrUnder};   // shadow · wake · splashes — under the hull
+  A.over = {get x(){ return A.cx; }, get y(){ return A.cy; }, get z(){ return A.z0; }, get depth(){ return boat.x + boat.y + 1.004; }, draw: arrOver};        // 🪢 rope · ⭐ bonk — over you
+  arrPlace(A, 0); Props.setState(d, 'empty', G.W.M); G.items.push(A.under, boat, A.rider, A.over);
+  G.talking = true; document.body.classList.add('talking'); G.H.stop(); G.H.lock = true; closeEmotes(); G.V.follow(null);
+  A.cam = {x: P0.x * 0.65 + 34 * 0.35, y: P0.y * 0.65 + 119 * 0.35}; G.V.centerOn(A.cam.x, A.cam.y);
+  const chip = document.createElement('div'); chip.id = 'arr-skip'; chip.className = 'arr-skip'; chip.textContent = w('skip'); $('scr-play').appendChild(chip); A.chip = chip;
+  A.skip = e => { if(e && e.type === 'keydown' && !/^( |Enter|Escape)$/.test(e.key)) return; if(e){ e.preventDefault(); e.stopPropagation(); } arrEnd(); };
+  addEventListener('pointerdown', A.skip, true); addEventListener('keydown', A.skip, true);
+  pAct('peek', {hold: true}); return true; }
+/* 🛶 put the rowboat on the curve: heading = the curve's own direction (eased onto the berth's heading as it pulls in) · the bonk rocks it back a little ·
+   it sinks out of the sky (z) while it glides · rowing → 'moored' at the bonk (tied up at the berth = the dock's own boat picture) */
+function arrPlace(A, t){ const R = Props.rowboat, u = Math.min(1, A.u), a0 = A.at(Math.max(0, Math.min(0.99, u) - 0.01)), a1 = A.at(Math.min(1, Math.max(0.01, u) + 0.01));
+  let a = Math.atan2(a1.y - a0.y, a1.x - a0.x); const tie = Math.max(0, Math.min(1, (u - 0.8) / 0.2)), da = ((A.B.a - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; a += da * tie * tie * (3 - 2 * tie);
+  const q = A.at(u), back = A.bump * A.bump * 0.16, x = q.x - Math.cos(a) * back, y = q.y - Math.sin(a) * back, moored = !!A.bonked;
+  A.cx = moored ? A.B.x - Math.cos(A.B.a) * back : x; A.cy = moored ? A.B.y - Math.sin(A.B.a) * back : y; A.head = moored ? A.B.a : a;
+  A.boat.z = A.z0 + A.lift / 16 + A.bump * 0.12; R.at(A.boat, A.cx, A.cy, A.head, {state: moored ? 'moored' : 'rowing'}); Props.tick([A.boat], G.t || 0); }
+function arrStep(dt){ const A = G.arr; if(!A) return; A.t += dt; const t = A.t, T = ARR_T, b0 = T[0], b1 = b0 + T[1], b2 = b1 + T[2], b3 = b2 + T[3], b4 = b3 + T[4];
+  const ease = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, outE = u => 1 - Math.pow(1 - u, 3), cl = u => Math.max(0, Math.min(1, u)), lerp = (a, b, f) => ({x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f});
+  A.beat = t < b0 ? 1 : t < b1 ? 2 : t < b2 ? 3 : t < b3 ? 4 : 5;
+  // the boat: glide down to the water (u 0 → wet), row on (wet → 0.86 by the end of the reveal), ease in to the dock
+  if(t < b0){ const f = ease(t / b0); A.u = A.wet * f; A.lift = 72 * (1 - f); }
+  else { if(A.lift > 0 || !A.wetDone){ A.lift = 0; A.wetDone = 1; A.splash.push({x: A.at(A.wet).x, y: A.at(A.wet).y, t0: t, seed: 1.1}); tone(330, 0.1, {type: 'sine', gain: 0.07, slide: 220}); }
+    A.u = t < b2 ? A.wet + (0.86 - A.wet) * (t - b0) / (b2 - b0) : 0.86 + 0.14 * outE(cl((t - b2) / (T[3] * 0.6))); }
+  A.rowing = t >= b0 && t < b2 + T[3] * 0.55; if(A.rowing){ const n = Props.rowboat.stroke(G.t || 0).n; if(A.dips < 0) A.dips = n; if(n > A.dips){ A.dips = n; tone(392, 0.05, {type: 'sine', gain: 0.045}); } }   // a soft dip tone a stroke (the rowboat's own oar frames)
+  if(!A.bonked && t >= b2 + T[3] * 0.6){ A.bonked = 1; A.bonk = 1; A.bump = 1; A.splash.push({x: A.P1.x + 0.5, y: A.P1.y + 0.3, t0: t, seed: 0.4}); tone(196, 0.12, {type: 'triangle', gain: 0.09}); }
+  A.bonk = Math.max(0, A.bonk - dt * 1.6); A.bump = Math.max(0, A.bump - dt * 1.4); A.splash = A.splash.filter(s => t - s.t0 < 0.9);
+  arrPlace(A, t); const q = {x: A.cx, y: A.cy};
+  // 🐘 the reveal: the Landing card + a look up the main path at the sleeping temple elephant, then back
+  if(t >= b1 && !A.card && A.mk){ A.card = isleCard(A.mk); }
+  if(t >= b2 - 0.35 && A.card && !A.cardGone){ A.cardGone = 1; const c = A.card; c.classList.remove('on'); setTimeout(() => c.remove(), 400); }
+  // Noi hurries down to the dock's land end (Pudding peeking behind her) and waves; Pudding toots as you hop out
+  const nf = cl((t - b2 + 0.4) / (T[3] + 0.2)), noi = G.people.find(p => p.id === 'noi');
+  if(noi && t >= b2 - 0.4){ const p = lerp(A.noiHome, A.meet, ease(nf)); noi.x = p.x; noi.y = p.y; noi.z = G.W.M.heightAt(Math.floor(p.x), Math.floor(p.y)); noi.walkT = nf < 1 ? (noi.walkT || 0) + dt * 1.6 : 0; noi.dir = A.meet.x > A.noiHome.x ? 1 : -1;
+    noi.pose = nf >= 1 ? {armR: 2.7 + Math.sin(t * 12) * 0.35, face: 'joy'} : null;
+    const pp = lerp(A.pudHome, {x: A.meet.x - 0.35, y: A.meet.y - 1.05}, ease(cl(nf * 1.1))); G.P.x = G.P.px = pp.x; G.P.y = G.P.py = pp.y; G.P.moving = nf > 0 && nf < 0.95; if(G.P.moving) G.P.walkT = (G.P.walkT || 0) + dt * 1.6; }
+  if(t >= b3 && A.seat){ A.seat = false; A.rope = 1; arrTie(A); G.H.x = G.H.px = G.H.it.x = A.P1.x - 0.25; G.H.y = G.H.py = G.H.it.y = A.P1.y; G.H.hop = 0; G.H.dir = -1; tone(523, 0.08, {type: 'sine', gain: 0.07}); }
+  if(!A.seat){ const f = cl((t - b3) / 0.5), s = G.W.spot('start'), p = lerp({x: A.P1.x - 0.25, y: A.P1.y}, s, f); G.H.x = G.H.px = p.x; G.H.y = G.H.py = p.y; }
+  if(t >= b3 + 0.3 && !A.tooted){ A.tooted = 1; pAct('toot', {again: true, on: tootSound}); }
+  // 🎥 the camera: the boat → up the path to the elephant → back to the dock
+  const dock = lerp(A.P1, A.meet, 0.4), el = A.mk ? {x: A.mk.x - (innerHeight < 500 ? 3.6 : 2.6), y: A.mk.y - (innerHeight < 500 ? 3.6 : 2.6)} : dock;
+  let aim = t < b1 ? lerp(q, {x: 34, y: 119}, 0.3) : t < b2 ? (t < b2 - 0.5 ? el : dock) : dock; const k = 1 - Math.exp(-dt * (t >= b1 && t < b2 ? 2.6 : 3.4));
+  A.cam.x += (aim.x - A.cam.x) * k; A.cam.y += (aim.y - A.cam.y) * k; G.V.centerOn(A.cam.x, A.cam.y);
+  if(t >= b4) arrEnd(); }
+/* 🪢 you hop out → the dock ties its OWN boat again (Props.setState 'moored' = the same hull at the same berth) and the rowboat + rider go; the rope + splashes stay */
+function arrTie(A){ G.items = G.items.filter(x => x !== A.boat && x !== A.rider); if(A.d.state !== 'moored') Props.setState(A.d, 'moored', G.W.M); }
+function arrEnd(){ const A = G.arr; if(!A) return; G.arr = null; removeEventListener('pointerdown', A.skip, true); removeEventListener('keydown', A.skip, true);
+  if(A.chip) A.chip.remove(); if(A.card){ A.card.remove(); }
+  arrTie(A); G.items = G.items.filter(x => x !== A.under && x !== A.over);   // the rowboat goes, the dock ties its own boat again
+  const s = G.W.spot('start'); G.H.x = G.H.px = G.H.it.x = s.x; G.H.y = G.H.py = G.H.it.y = s.y; G.H.hop = -1; G.H.dir = -1;
+  const noi = G.people.find(p => p.id === 'noi'); if(noi){ noi.x = A.meet.x; noi.y = A.meet.y; noi.z = G.W.M.heightAt(Math.floor(A.meet.x), Math.floor(A.meet.y)); noi.walkT = 0; noi.pose = null; noi.dir = 1; G.noiBack = {from: {x: A.meet.x, y: A.meet.y}, to: A.noiHome, t: -1}; }
+  G.P.x = G.P.px = A.meet.x - 0.35; G.P.y = G.P.py = A.meet.y - 1.05; G.P.moving = false; G.pact = null;
+  G.V.follow(G.H.it); G.talking = false; G.H.lock = false; document.body.classList.remove('talking'); const cb = A.done; if(cb) cb(); }
+/* after the welcome talks, Noi walks back up to her spot (the Main 1 pins point there) */
+function noiBackStep(dt){ const B = G.noiBack; if(!B || G.talking || G.arr) return; if(B.t < 0){ if(G.ST.status('il1.m1') !== 'active' || stepIs(0)) return; B.t = 0; }
+  const noi = G.people.find(p => p.id === 'noi'); if(!noi){ G.noiBack = null; return; } B.t += dt / 1.8; const f = Math.min(1, B.t), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+  noi.x = B.from.x + (B.to.x - B.from.x) * e; noi.y = B.from.y + (B.to.y - B.from.y) * e; noi.z = G.W.M.heightAt(Math.floor(noi.x), Math.floor(noi.y)); noi.dir = B.to.x > B.from.x ? 1 : -1; noi.walkT = f < 1 ? (noi.walkT || 0) + dt * 1.6 : 0;
+  if(f >= 1){ noi.walkT = 0; noi.dir = -1; G.noiBack = null; } }
+/* 🧑 you, sitting IN the rowboat (Props.rowboat.rider clips you above the near rim) — arms pull with the boat's own oar frames */
+function arrRider(g, o){ const A = G.arr; if(!A || !A.seat) return; const pull = o.pull || 0;
+  drawAvatar(g, {av: G.heroAv, name: G.save.name, dir: o.dir}, o.x, o.y + 19 * o.zoom, o.zoom * AK, {t: G.t, still: true, pose: {face: A.beat >= 4 ? 'joy' : 'focused', armL: 1.0 + pull * 0.7, armR: 1.0 + pull * 0.7, bend: -0.1 * pull, kneeL: 1.4, kneeR: 1.4, legL: -1.2, legR: -1.1, dy: 6}}); }
+/* 🌊 under the hull: the shadow on the water while it sinks out of the sky · the long wake V while you row · the splash-down + bonk splashes */
+function arrUnder(g, sx, sy, k){ const A = G.arr; if(!A) return; const a = A.head, P = (du, dv) => [sx + (du - dv) * 32 * k, sy + (du + dv) * 16 * k];
+  const ripple = (x, y, r, al) => { g.save(); g.globalAlpha = al; g.strokeStyle = '#FFFFFF'; g.lineWidth = 2 * k; g.beginPath(); g.ellipse(x, y, r * k, r * 0.5 * k, 0, 0, 7); g.stroke(); g.restore(); };
+  if(A.lift > 1){ g.fillStyle = 'rgba(20,40,60,' + (0.2 * (1 - A.lift / 72)).toFixed(3) + ')'; g.beginPath(); g.ellipse(sx, sy, 40 * k, 14 * k, 0, 0, 7); g.fill(); }
+  if(A.rowing && !A.lift) for(let i = 1; i <= 4; i++){ const q = P(-Math.cos(a) * (0.5 + i * 0.42), -Math.sin(a) * (0.5 + i * 0.42)); ripple(q[0], q[1], 9 + i * 6, 0.5 - i * 0.1); }
+  A.splash.forEach(s => { const f = (A.t - s.t0) / 0.9, q = P(s.x - A.cx, s.y - A.cy); for(let r = 0; r < 2; r++) ripple(q[0], q[1], 6 + f * 18 + r * 7, (1 - f) * 0.8);
+    g.fillStyle = 'rgba(255,255,255,' + (1 - f).toFixed(3) + ')'; for(let n = 0; n < 6; n++){ const an = n * 1.05 + s.seed, rr = f * 14 * k; g.beginPath(); g.arc(q[0] + Math.cos(an) * rr, q[1] - Math.abs(Math.sin(an)) * rr * 1.4 - f * (1 - f) * 30 * k, 2.6 * k, 0, 7); g.fill(); } }); }
+/* 🪢 over you: the rope from the bow ring round the dock post · the ⭐ bonk star at the bow */
+function arrOver(g, sx, sy, k, V){ const A = G.arr; if(!A || !V) return; const ca = Math.cos(A.head), sa = Math.sin(A.head), bw = A.boat.aim, z0 = A.z0;
+  const bow = bw ? V.toScreen(bw.x, bw.y, bw.z) : V.toScreen(A.cx + ca * 0.8, A.cy + sa * 0.8, z0 + 0.75);
+  if(A.rope){ const post = V.toScreen(A.cx - ca * 1.0 - sa * 0.45, A.cy - sa * 1.0 + ca * 0.45, z0 + 1); g.strokeStyle = '#C9A06A'; g.lineWidth = 2.2 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(bow.x, bow.y); g.quadraticCurveTo((bow.x + post.x) / 2, Math.max(bow.y, post.y) + 10 * k, post.x, post.y); g.stroke(); }
+  if(A.bonk > 0){ g.save(); g.globalAlpha = Math.min(1, A.bonk * 1.5); g.translate(bow.x + 8 * k, bow.y - 16 * k); g.scale(0.7 + A.bonk * 0.4, 0.7 + A.bonk * 0.4); g.fillStyle = '#FFD23F'; g.strokeStyle = '#2B2D42'; g.lineWidth = 2; g.beginPath();
+    for(let i = 0; i < 10; i++){ const r = i % 2 ? 7 * k : 15 * k, an = i * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.closePath(); g.fill(); g.stroke(); g.restore(); } }
+/* ☁️ a few soft clouds at the bay's open rim while the boat glides out of them */
+function arrClouds(g, V){ const A = G.arr; if(!A || A.t > ARR_T[0] + ARR_T[1]) return; const fade = A.t < ARR_T[0] ? 0.92 : 0.92 * (1 - (A.t - ARR_T[0]) / ARR_T[1]);
+  [[1.1, 0.2, 1], [-0.6, 1.6, 0.8], [2.2, -1.6, 0.75], [-2.0, 3.0, 0.6]].forEach(([dx, dy, r]) => { const q = V.toScreen(A.P0.x + dx - 0.9, A.P0.y + dy - 0.6, 1.4), R = 60 * r * V.zoom; g.save(); g.globalAlpha = fade; g.fillStyle = '#FFFFFF';
+    [[0, 0, 1], [-0.8, 0.2, 0.72], [0.85, 0.25, 0.78], [0.2, -0.35, 0.7]].forEach(c => { g.beginPath(); g.arc(q.x + c[0] * R, q.y + c[1] * R, R * c[2] * 0.62, 0, 7); g.fill(); }); g.restore(); }); }
+window.AvArrive = {state: () => G.arr ? {beat: G.arr.beat, t: G.arr.t, u: G.arr.u, seat: G.arr.seat, dock: G.arr.d.state, boat: G.arr.boat.state, head: G.arr.head, z: G.arr.boat.z} : null, skip: () => arrEnd()};   /* tests */
+/* 🐢 av-lag1: phones draw the map at 1.5× (the frame is GPU-bound at 2×; same look at phone size) — tablets + desks keep IsoKit's own cap */
+function phoneCap(){ try { const coarse = matchMedia('(pointer: coarse)').matches, short = Math.min(screen.width || innerWidth, screen.height || innerHeight); if(coarse && short < 600) return 1.5;
+    const d = devicePixelRatio || 1, q = new URLSearchParams(location.search); if(q.get('sharp') === 'full') return undefined;   /* 🐢 av-int1 ①: &sharp=full = the old full sharpness (device check) */
+    return !coarse && d > 1.5 && innerWidth * innerHeight * d * d > 3e6 ? 1.5 : undefined; } catch(e){ return undefined; } }
+/* ---------- 🌟 av-s2a: an islet's first-visit reveal ---------- */
+/* 🪧 the islet's first-visit card (title + hook) — isleReveal + the 🛶 arrival (av-boat) */
+function isleCard(mk){
+  if(!$('isle-css')){ const st = document.createElement('style'); st.id = 'isle-css'; st.textContent = '.isle-card{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-8px) scale(.96);opacity:0;z-index:58;pointer-events:none;text-align:center;max-width:min(92vw,560px);'
+    + 'background:linear-gradient(#FFFDF6,#FFF1D6);border-radius:22px;padding:12px 22px 14px;box-shadow:0 8px 0 rgba(160,110,40,.25),0 16px 34px rgba(0,0,0,.22);transition:opacity .35s,transform .35s;font-family:SPThai,Fredoka,var(--th,Sarabun),sans-serif;color:#2B2D42;}'
+    + '.isle-card.on{opacity:1;transform:translate(-50%,0) scale(1);}.isle-card b{display:block;font-family:SPThai,"Baloo 2",Fredoka,var(--th,Sarabun),sans-serif;font-size:clamp(1.3rem,4.6vw,2rem);line-height:1.1;}'
+    + '.isle-card i{display:block;font-style:normal;font-weight:600;font-size:clamp(.95rem,3.2vw,1.15rem);margin-top:4px;color:#5B6178;}@media (max-height:430px){.isle-card{top:8px;padding:6px 14px 8px;}}'; document.head.appendChild(st); }
+  const L = G.lang === 'th' ? 1 : 0, card = document.createElement('div'); card.className = 'isle-card'; card.innerHTML = '<b></b><i></i>'; card.querySelector('b').textContent = (mk.title || [''])[L] || ''; card.querySelector('i').textContent = (mk.hook || [''])[L] || '';
+  $('scr-play').appendChild(card); requestAnimationFrame(() => card.classList.add('on')); tone(523, 0.12, {type: 'sine', gain: 0.07}); setTimeout(() => tone(784, 0.16, {type: 'sine', gain: 0.07}), 140);
+  return card; }
+
+function isleReveal(z, mk){ G.flags['seen.isle.' + z] = 1; saveLocal(); G.talking = true; document.body.classList.add('talking'); G.H.stop(); G.H.lock = true; closeEmotes();
+  const card = isleCard(mk);
+  const fast = calm || window.AV_FAST, T = fast ? [0.3, 0.7, 0.3] : [1.1, 1.6, 0.9], a = {x: G.H.x, y: G.H.y}, b = {x: mk.x - (mk.big ? 2.6 : 1.8), y: mk.y - (mk.big ? 2.6 : 1.8)}, t0 = performance.now(), ease = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  G.V.follow(null); G.reveal = z;
+  const tick = () => { const t = (performance.now() - t0) / 1000; let p;
+    if(t < T[0]) p = ease(t / T[0]); else if(t < T[0] + T[1]) p = 1; else if(t < T[0] + T[1] + T[2]) p = 1 - ease((t - T[0] - T[1]) / T[2]); else p = -1;
+    if(p < 0){ G.reveal = null; card.classList.remove('on'); setTimeout(() => card.remove(), 400); G.V.follow(G.H.it); G.talking = false; G.H.lock = false; document.body.classList.remove('talking'); drawTracker(); updateGoal(); return; }
+    G.V.centerOn(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); }
+
+/* ---------- 💬 talk ---------- */
+function talkBox(){ let b = $('av-talk'); if(!b){ b = document.createElement('div'); b.id = 'av-talk'; $('scr-play').appendChild(b); } return b; }   /* avui-10: the talk's own box, inside the safe area */
+function talkTo(id, force){ if(G.talking) return Promise.resolve(null); const full = Story.rid(id), p = G.people.find(x => x.pid === full);
+  G.talking = true; document.body.classList.add('talking'); G.H.stop(); G.H.lock = true; closeEmotes(); if(p) p.dir = G.H.x < p.x ? -1 : 1; if(p) emote3('hi', {force: true, at: p});   /* 👋 av-emo1 */ if(PETS && p) PETS.lock({x: (p.x + G.H.x) / 2, y: (p.y + G.H.y) / 2});   /* 🔒 av-pet1: the talk frames the speaker + you */
+  return Story.meet(talkBox(), full, G.ST, {me: G.save.name, meAv: G.heroAv, basic: false, onLine}).then(r => { G.talking = false; G.H.lock = false; document.body.classList.remove('talking'); G.lastTalk[full] = G.t; if(PETS) PETS.free();
+    if(p) p.face = 'happy'; if(r && r.go === 'none' && VIL && VIL.place(id)) return r; afterTalk(full, r || {}); drawTracker(); updateGoal(); saveLocal(); return r; }); }
+function onLine(n){ const p = G.people.find(x => x.pid === n.who); if(p && n.face) p.face = n.face;
+  if(n.who === 'avateer.pudding' && n.act){ if(/toot/.test(n.act)) pAct('toot', {again: true, on: tootSound}); else if(/peek/.test(n.act)) pAct('peek', {again: true}); else if(/hug|trunk round/.test(n.act)) pAct('hug', {again: true}); else if(/doz|sleep|zzz/i.test(n.act)) pAct('sleep', {hold: true}); }
+  if(n.who === 'avateer.pudding' && !n.act && n.face) { const f = Creatures.ELEPHANT.FACE[n.face]; if(f) pAct(f[0], {again: true}); } }
+function afterTalk(full, r){ const q = r.quest;
+  if(q === 'il1.m1' && r.mode === 'start' && r.go === 'accept'){ G.P.on = true; G.P.x = G.W.spot('pudding').x; G.pact = null; setTimeout(() => { if(G.ST.trackerInfo() && G.ST.status('il1.m1') === 'active') talkTo('noi'); }, 500); }
+  if(r.go && String(r.go).indexOf('gest:') === 0){ const k = r.go.slice(5); setTimeout(() => doEmote(k, true), 250); }
+  afterTalkS1b(full, r); if(VIL) VIL.afterTalk(full, r); if(PETS) PETS.afterTalk(full, r);
+}
+function onStep(r){ if(r.id !== 'il1.m1') return onStepS1b(r); const a = G.ST.data.q['il1.m1'], k = a ? a[0] : 5;
+  if(r.stepDone && r.step === 1){ setTimeout(() => talkLine('t.il1.m1.step2'), 650); }
+  if(r.ready){ setTimeout(innEnd, 300); }
+  drawTracker(); updateGoal(); saveLocal(); }
+function talkLine(id){ if(G.talking) return; G.talking = true; document.body.classList.add('talking'); G.H.stop();
+  Story.talk($('scr-play'), id, {state: G.ST, who: 'avateer.noi', me: G.save.name, meAv: G.heroAv, onLine}).then(() => { G.people.forEach(p => p.face = 'happy'); G.talking = false; document.body.classList.remove('talking'); drawTracker(); updateGoal(); }); }
+/* 🛏️ step ⑤ at the inn: Tum's welcome = 💾 the first save · the ⭐-clip photo · Pudding falls asleep → QUEST DONE */
+function innEnd(){ if(G.talking) return setTimeout(innEnd, 400); G.talking = true; document.body.classList.add('talking'); G.H.stop();
+  Story.talk($('scr-play'), 't.il1.m1.end', {state: G.ST, who: 'avateer.noi', me: G.save.name, meAv: G.heroAv, label: '📖 ' + Story.qtitle(Story.get('il1.m1')), quest: 'il1.m1', onLine: n => { onLine(n); if(n.who === 'avateer.tum' && /save/.test(n.act || '')){ G.flags['seen.save'] = 1; saveLocal(); saveServer('inn'); toast(w('saved')); sound('win'); } if(/photo/.test(n.act || '')) G.flags['seen.taraPhoto'] = 1; }})
+    .then(() => { const res = G.ST.turnIn('il1.m1'); G.flags['il1.m1'] = 1; G.flags['map.half'] = 1; G.flags['emote.breathe'] = 1; saveLocal(); saveServer('m1');
+      return res ? Story.done($('scr-play'), 'il1.m1', {reward: res.reward}) : null; })
+    .then(() => { G.talking = false; document.body.classList.remove('talking'); pAct('sleep', {hold: true}); G.P.hold = true; setTimeout(() => { G.P.hold = false; G.pact = null; pAct('cheer'); }, 3500); placePeople(); if(PETS) PETS.sync(); drawTracker(); updateGoal(); }); }   /* 🐾 av-pet1: Noi goes home to her yard */
+
+/* ---------- 🦘 hops ---------- */
+function onLand(k, it, J){ sound('pop'); const def = Props.DEFS[it.prop] || {}, target = it.prop === 'gate_jump_puddles' ? 'puddle' : it.prop === 'gate_jump_stones' ? 'stone' : it.prop === 'gate_jump_gap' ? 'gap' : 'stone';
+  const over = k === (J.dir > 0 ? J.hops.length - 1 : 0), res = target === 'gap' && !over ? [] : G.ST.event({do: 'move', move: 'jump', target}); if(Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 4) pAct('cheer', {again: true, on: () => tone(660, 0.06, {type: 'triangle', gain: 0.06})});
+  if(!res.length){ updateGoal(); } }
+function onSlip(it){ sound('nope'); const p = G.V.toScreen(G.H.it.x, G.H.it.y, G.H.it.z); sticker(p.x, p.y - 60 * G.V.zoom, '💦'); toast(w('slip')); pAct('toot', {again: true, on: tootSound}); }
+function jumpPress(){ if(G.talking) return; const J = G.J; if(J.on){ if(J.busy){ G.pending = 'hop'; return; } J.press(); return; }   /* a press while a hop is still landing is kept for the next hop (kids press early) */
+  const g = AvWorld.gateNear(G.W, G.H, 1.25); if(g){ rideStop(); J.start(g); G.pending = 'hop'; if(G.P && Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 5){ const s = g.hops[g.n]; G.P.wait = G.W.freeNear(s.x - (g.dir > 0 ? 0.6 : -0.6), s.y + 0.5, 1.5); } return; }
+  const grey = G.W.gates.find(it => it.state === 'grey' && Props.hops(it).length && Math.hypot(Props.hops(it)[0].x - G.H.x, Props.hops(it)[0].y - G.H.y) < 1.6); if(grey){ toast(w('soonGap')); return; }
+  if(G.H.hop < 0 && !(G.ride && G.ride.ph !== 'on')){ G.H.hop = 0; sound('pop'); if(G.ride) pAct('toot', {again: true, on: () => tootSound()}); } }
+
+/* ---------- 🎭 emotes ---------- */
+const EMOTE_ACT = {wave: 'beat.wave', dance: 'dance', breathe: 'avateer.breathe', splash: 'avateer.splash'};
+function emoteList(){ const L = ['wave', 'dance']; if(G.flags['emote.breathe'] || stepIs(3)) L.push('breathe'); if(nearPond()) L.push('splash'); return L; }
+function openEmotes(){ const box = $('emotes'); if(!box.classList.contains('hidden')) return closeEmotes(); box.innerHTML = '';
+  const IC = {wave: '👋', dance: '💃', breathe: '🫁', splash: '💦'}; emoteList().forEach(k => { const b = document.createElement('button'); b.className = 'candy'; b.setAttribute('data-sound', 'tap'); b.dataset.k = k; b.innerHTML = IC[k] + '<small>' + w('w_' + k) + '</small>'; b.onclick = e => { e.stopPropagation(); closeEmotes(); doEmote(k); }; box.appendChild(b); });
+  box.classList.remove('hidden'); const r = $('b-emote').getBoundingClientRect(), bw = box.getBoundingClientRect(); box.style.left = Math.max(8, Math.min(innerWidth - bw.width - 8, r.left + r.width / 2 - bw.width / 2)) + 'px'; box.style.top = Math.max(60, r.top - bw.height - 10) + 'px'; }
+function closeEmotes(){ $('emotes').classList.add('hidden'); if(G.PAD && G.PAD.closeEmotes) G.PAD.closeEmotes(); }
+/* 🎭 av-emo1: the button and the Q key open the SAME strip (Q used to open the old hidden one) */
+function padEmotes(){ if(G.talking) return; if(!G.PAD) return openEmotes(); if(G.PAD.emotesOpen()) return G.PAD.closeEmotes(); G.PAD.emotes(emoteList(), k => { G.PAD.closeEmotes(); doEmote(k); }); }
+/* 🎭 av-emo1: the 3D traveller does the move (before, only the old 2.5D figure did) · on Pudding's back / in the boat your hands are busy → Pudding answers for you */
+function emote3(k, o){ return !!(G.v3w && G.v3w.emote && G.v3w.emote(k, o)); }
+function doEmote(k, fromTalk){ G.H.stop(); G.H.moving = false; if(G.v3w && G.v3on !== false){ if(!emote3(k)){ if(G.P.on && !G.talking && !G.H.lock) pAct(k === 'wave' ? 'flap' : 'cheer', {again: true}); return; } } else if(!heroAct(EMOTE_ACT[k])) return; sound('tap');
+  const noi = G.people.find(p => p.id === 'noi'), d = noi ? Math.hypot(noi.x - G.H.x, noi.y - G.H.y) : 99;
+  if(k === 'wave' && d < 4.5){ if(noi) noi.dir = G.H.x < noi.x ? -1 : 1; G.ST.event({do: 'gesture', what: 'wave', who: 'noi'}); }
+  if(k === 'breathe'){ G.flags['emote.breathe'] = 1; toast(w('breathe'), 2600); if(Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 4) setTimeout(() => pAct('breathe', {again: true}), 300); }
+  if(k === 'splash'){ G.flags['seen.splash'] = 1; pAct('splash', {again: true}); }
+  if(k === 'dance' && Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 4) pAct('cheer', {again: true});
+  if(k === 'wave' && G.P.on && Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 4) setTimeout(() => pAct('flap', {again: true}), 250);   /* 🐘 av-pet2: Pudding waves back with his ears */
+  G.ST.event({do: 'gesture', what: k}); drawTracker(); updateGoal(); }
+const nearPond = () => { const s = G.W.spot('pond'); return s && Math.hypot(s.x - G.H.x, s.y - G.H.y) < 3; };
+
+/* ---------- 📖 tracker · goal pill · the 🌱 Basic guide ---------- */
+function stepIs(k){ const a = G.ST && G.ST.data.q['il1.m1']; return !!a && a[0] === k; }
+function drawTracker(){ if(G.isle && G.isle !== 'il1'){ $('trk').innerHTML = ''; placeGoal(); return; }
+  if(FARMONLY && window.AvQuests){ $('trk').innerHTML = ''; placeGoal(); return; }   /* 📜 av-farm5a: the farm game shows Grandma's to-do in the goal pill, not the old boat quest */
+  if(!G.ST) return; const host = $('trk'); Story.tracker(host, G.ST, {slim: innerHeight < 460}); placeGoal(); }
+function goalNow(){ if(G.isle && G.isle !== 'il1') return il2Goal();
+  if(FARMONLY && window.AvQuests){ const g = AvQuests.goal(G.save && G.save.farm); return g ? {text: g.text, n: g.n, of: g.of} : null; }
+  if(!G.ST) return null; const m1 = G.ST.status('il1.m1'); if(m1 === 'open' || m1 === 'hidden') return null;
+  if(m1 === 'done'){ if(PETS){ const pg = PETS.goal(); if(pg !== undefined) return pg; }   /* 🐾 av-pet1: Main 1b + i3 first */
+    if(G.ST.status('il1.m2') === 'done' && VIL){ const v = VIL.goal(); if(v !== undefined) return v; } const g2 = goalS1b(); if(g2 !== undefined) return g2;
+    if(VIL){ const s = VIL.suggest(); if(s !== undefined) return s; } const z = G.W.zoneAt(G.H.x, G.H.y); return z === 'landing' && !G.flags['seen.mango'] ? {text: w('mango'), target: G.W.spot('mango')} : null; }
+  const a = G.ST.data.q['il1.m1']; if(!a) return null; const s = a[0], noi = G.W.spot('noi');
+  if(s === 0) return {text: w('talkNoi'), target: noi};
+  if(s === 1){ const g = G.W.gate('g.puddles'); return {text: w('hop'), n: a[1], of: 3, target: Props.hops(g)[0], gate: g}; }
+  if(s === 2) return {text: w('wave'), target: noi, emote: true};
+  if(s === 3) return {text: w('talkNoi'), target: noi};
+  if(s === 4) return {text: w('inn'), target: G.W.spot('inn')};
+  return null; }
+function updateGoal(force){ const el = $('goal'), q = goalNow(); G.hint = q; if(!q){ el.classList.add('hidden'); camPad(); return; }
+  const html = q.text + (q.of ? '<i>' + q.n + ' / ' + q.of + '</i>' : '') + (PETS ? PETS.showBtn(q) : ''); if(force || el.innerHTML !== html) el.innerHTML = html; el.classList.remove('hidden'); placeGoal(); if(PETS) PETS.autoShow(q); }   /* 📍 av-pet1: Show me */
+function placeGoal(){ const el = $('goal'), t = $('top').getBoundingClientRect(), tr = $('trk').getBoundingClientRect(), nav = topNav(), nb = nav ? nav.getBoundingClientRect().bottom : 0; el.style.top = Math.round(Math.max(t.bottom, tr.bottom, nb) + 8) + 'px'; camPad(); }
+function guide(){ const q = G.hint, hand = $('hand'); let show = false;
+  if(q && q.gate && !G.talking){ const J = G.J, near = J.on || AvWorld.gateNear(G.W, G.H, 1.25); if(near && !(J.on && J.busy)){ const r = $('b-jump').getBoundingClientRect(); hand.style.left = (r.left - 30) + 'px'; hand.style.top = (r.top + r.height * 0.35) + 'px'; hand.style.transform = 'rotate(70deg)'; show = true; } }
+  if(q && q.emote && !G.talking && $('emotes').classList.contains('hidden')){ const noi = G.W.spot('noi'); if(Math.hypot(noi.x - G.H.x, noi.y - G.H.y) < 4.5){ const r = $('b-emote').getBoundingClientRect(); hand.style.left = (r.left - 30) + 'px'; hand.style.top = (r.top + r.height * 0.3) + 'px'; hand.style.transform = 'rotate(70deg)'; show = true; } }
+  if(q && q.emote && !$('emotes').classList.contains('hidden')){ const b = $('emotes').querySelector('[data-k="wave"]'); if(b){ const r = b.getBoundingClientRect(); hand.style.left = (r.left + r.width * 0.45) + 'px'; hand.style.top = (r.bottom - 6) + 'px'; hand.style.transform = 'rotate(0deg)'; show = true; } }
+  const basic = (G.save && G.save.help || 'guide') === 'guide', bA = $('b-act'), bS = $('b-swing'); let gA = false, gS = false;
+  if(!show && basic && !G.talking && !G.battle && G.reach && !G.flags['int.used']){ const r = bA.getBoundingClientRect(); hand.style.left = (r.left - 30) + 'px'; hand.style.top = (r.top + r.height * 0.35) + 'px'; hand.style.transform = 'rotate(70deg)'; show = gA = true; }
+  if(!show && basic && !G.talking && !G.battle && G.fightNear && G.fightNear.tag !== 'T' && !G.flags['int.fight']){ const r = bS.getBoundingClientRect(); hand.style.left = (r.left - 30) + 'px'; hand.style.top = (r.top + r.height * 0.35) + 'px'; hand.style.transform = 'rotate(70deg)'; show = gS = true; }
+  if(bA) bA.classList.toggle('pz-glow', gA); if(bS) bS.classList.toggle('pz-glow', gS);   /* ✋ ⚔️ av-int1 */
+  hand.classList.toggle('hidden', !show); $('b-jump').classList.toggle('pz-glow', !!(q && q.gate) && show && !gA && !gS); }
+/* 👣 footsteps to the goal (recomputed twice a second, never every frame) */
+function footsteps(){ const q = G.hint; if(!q || !q.target || G.talking){ G.foot = null; return; } const d = Math.hypot(q.target.x - G.H.x, q.target.y - G.H.y); if(d < 2.2 || G.J.on){ G.foot = null; return; }
+  const p = Iso.path(G.W.M, {x: G.H.x, y: G.H.y}, G.W.freeNear(q.target.x, q.target.y, 2)); G.foot = p && p.length > 2 ? p.slice(1, 14) : null; }
+
+/* ---------- 🃏 av-s1b: 🧑 creation · ⚔️ weapons on the hero · ⭐ Lv + XP · 🐾 pet follows · 👾 map monsters · Main 2 · 🐾 i3 · 🧭 r1 ---------- */
+const JOB = () => AvBattle.JOBS[G.save.job] || AvBattle.JOBS.knight;
+function lookAv(){ const av = Object.assign({}, G.heroBase); if(G.save && G.save.look === 'new') Object.keys(G.save.lk || {}).forEach(k => { const R = AvMake.LOOKS[k]; if(R) av[R.key] = G.save.lk[k]; }); return av; }
+function curSets(){ const J = JOB(); return G.flags['swap.got'] ? [[J.w, J.off], [J.w2]] : [[J.w, J.off]]; }
+function armHero(){ G.heroAv = G.heroDressed || G.heroBase; if(!G.save || !G.save.job || !window.AvWeapons) return; const sets = curSets(), set = sets[G.save.set || 0] || sets[0];
+  try { G.heroAv = AvWeapons.arm(G.heroAv, AvWeapons.design(AvWeapons.idx(set[0], 0)), set[1] ? AvWeapons.design(AvWeapons.idx(set[1], 0)) : null); } catch(e){} }
+async function create(){ document.body.classList.add('battling'); const r = await AvMake.open($('scr-play'), {lang: G.lang, name: G.save.name, av: G.heroBase, pick: G.save.job ? {job: G.save.job, pet: G.save.pet, help: G.save.help, look: G.save.look, lk: G.save.lk} : null});
+  document.body.classList.remove('battling'); Object.assign(G.save, {job: r.job, pet: r.pet || G.save.pet, help: r.help, look: r.look, lk: r.lk});   /* 🐾 av-pet1: the pet comes from Main 1b now */ if(G.redress) G.redress(); if(G.padReady) dressPads(); saveLocal(); saveServer('make'); sound('win'); }
+/* ⭐ XP to the next level (plan §17i: 30 + 12·L + 2·L²) */
+const xpNeed = L => 30 + 12 * L + 2 * L * L;
+function gainXp(n, coins){ const s = G.save; s.xp += n || 0; s.coins += coins || 0; let up = false; while(s.xp >= xpNeed(s.lv)){ s.xp -= xpNeed(s.lv); s.lv++; up = true; } if(up){ setTimeout(() => toast(w('lvup') + ' ' + s.lv + '!', 2600), 300); sound('win'); pAct('cheer', {again: true}); } drawLv(); return up; }
+function drawLv(){ const b = $('lv'); if(!b || !G.save) return; const k = G.save.xp / xpNeed(G.save.lv); b.innerHTML = '<b>' + w('lv') + ' ' + G.save.lv + '</b><i><u style="width:' + Math.round(k * 100) + '%"></u></i>' + (G.save.treats ? '<small>🍖' + G.save.treats + '</small>' : ''); }
+/* the quest step a quest is on (−1 = not active) */
+function qStep(id){ const a = G.ST && G.ST.data.q[id]; return G.ST && G.ST.status(id) === 'active' && a ? a[0] : -1; }
+const near = (a, b, r) => a && b && Math.hypot(a.x - b.x, a.y - b.y) < r;
+function freeSpot(k){ const s = G.W.spot(k); return s ? G.W.freeNear(s.x, s.y, 2) : null; }
+/* 🐾 your pet follows a little behind Pudding (levels with you, §17w-3) */
+function drawPetOf(Q, id, g, sx, sy, k){ let o = {t: G.t, face: Q.dir > 0 ? 'right' : 'left', pet: true}; if(Q.moving && Creatures.walkPose) o.pose = Creatures.walkPose(Q.walkT);
+  if(PETS && PETS.petLook) o = PETS.petLook(Q, id, o);   /* 🫧 av-pet2: 🎬 alive (breath · blink · gait) + family / signature idle gimmicks */
+  const sz = 88 * k * AK * 0.62; let an = null; try { an = Creatures.drawFor(g, id, sx, sy, sz, o); } catch(e){} if(PETS && PETS.petFx) PETS.petFx(g, Q, id, an, o, sx, sy, sz); }
+function drawPet(g, sx, sy, k){ drawPetOf(G.Q, G.save.pet, g, sx, sy, k); }
+function drawPet2(g, sx, sy, k){ drawPetOf(G.Q2, G.save.pet2, g, sx, sy, k); }   /* 🐾 av-bag1: the 2nd pet slot */
+/* 👾 monsters you can see (touch one = a battle — never a surprise battle, §16c) */
+function mobItem(m){ const it = {x: m.x, y: m.y, z: G.W.M.heightAt(Math.floor(m.x), Math.floor(m.y)), mob: m,
+    draw(g, sx, sy, k){ if(m.agg && m.agg.s === 'warn'){ sx += Math.sin(G.t * 38) * 2.5 * k; sy += 2 * k; }   /* ⚔️ av-party1: the crouch-wiggle before a charge */ const L = m.list, n = L.length, sp = 15 * k * AK, face = G.H.x < m.x ? 'left' : 'right';
+      for(let i = n - 1; i >= 0; i--){ const f = L[i], ox = (i - (n - 1) / 2) * sp * (n > 3 ? 1.25 : 1.6), oy = (i % 2) * sp * 0.5 - (n > 3 && i % 3 === 2 ? sp * 0.45 : 0), b = Math.abs(Math.sin(G.t * 3 + i * 1.7)) * 4 * k, x = sx + ox, y = sy + oy - b;
+        if(f.elite) AvWorld.eliteGlow(g, x, y, 88 * k * AK * 0.62, G.t);
+        try { Creatures.drawFor(g, AvWorld.monsterDef(f), x, y, 88 * k * AK * 0.62 * (f.elite ? 1.15 : 1), {t: G.t + i, face}); } catch(e){}
+        if(f.rare || f.el && /^(star|dark)$/.test(f.el)) AvWorld.sparkle(g, x, y - 30 * k * AK, k, G.t + i);
+        if(f.el && f.home && f.el !== f.home) AvWorld.elBadge(g, x + 12 * k * AK, y - 44 * k * AK, 7 * k * AK, f.el); }
+      const y0 = sy - 70 * k * AK, wob = Math.sin(G.t * 4) * 3 * k;
+      if(m.tag && m.tag !== 'roam'){ g.save(); g.font = '700 ' + Math.round(20 * k) + 'px SPThai,sans-serif'; g.textAlign = 'center'; g.fillText(m.tag === 'T' ? '🐾' : '⚔️', sx, y0 + wob); g.restore(); }
+      else if(m.agg && (m.agg.s === 'warn' || m.agg.s === 'charge')){ g.save(); g.fillStyle = '#FF4B3E'; g.strokeStyle = '#2A1C14'; g.lineWidth = 3 * k; g.font = '900 ' + Math.round(28 * k) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.strokeText('!', sx, y0 + wob * 2); g.fillText('!', sx, y0 + wob * 2); g.restore(); }   /* ⚔️ av-party1: a red ❗ = it is coming */
+      else if((G.save.help || 'guide') === 'guide' && aggBold(m)){ g.save(); g.font = Math.round(18 * k) + 'px SPThai,sans-serif'; g.textAlign = 'center'; g.fillText('😤', sx + 16 * k * AK, y0 + 8 * k + wob); g.restore(); }   /* 🌱 the bold ones show it */
+      else if(m.notice > 0.05){ g.save(); g.globalAlpha = Math.min(1, m.notice); g.fillStyle = '#FFE14D'; g.strokeStyle = '#2A1C14'; g.lineWidth = 2.5 * k; g.font = '900 ' + Math.round(22 * k) + 'px SPThai,Fredoka, sans-serif'; g.textAlign = 'center'; g.strokeText('!', sx, y0 + wob); g.fillText('!', sx, y0 + wob); g.restore(); } }};
+  return it; }
+function setMob(tag, key, n, spot, o){ o = o || {}; if(!o.many && G.mobs.some(m => m.tag === tag)) return; const s = o.at || freeSpot(spot); if(!s) return; const lv = o.lv || 2, list = o.list || Array.from({length: n}, () => ({id: key, lv}));
+  const m = {tag, id: list[0].id, n: list.length, list, lv, x: s.x, y: s.y, home: {x: s.x, y: s.y}, wt: Math.random() * 3, roam: o.roam || 0.8, notice: 0, slot: o.slot || null}; m.it = mobItem(m); G.mobs.push(m); G.items.push(m.it); return m; }
+/* 👾 av-s2a — islet spawn tables (Aowu 2026-11-27): slots spread by AvWorld.spawnSpots · a group = AvWorld.rollGroup (size 1–5 by your level · mixed species by rarity ·
+   ⭐ elite · rolled element) · respawn 45 s after a win, only when you are ≥ 9 tiles from the slot (nothing pops in in front of you) · 4 wins in 3 min on one islet → 90 s ("the grove is quiet") */
+function syncSpawns(){ const I = G.W.I; G.spawn = G.spawn || {}; (I.spawns || []).forEach((T, ti) => { if(T.need && !G.flags[T.need] && G.ST.status(T.need) !== 'done') return;
+    const S = G.spawn[T.zone] || (G.spawn[T.zone] = {slots: AvWorld.spawnSpots(G.W, T.zone, {n: T.n, minD: T.minD || 7, away: T.away || 5, edge: T.edge || 0, seed: 101 + ti * 17}).map(p => ({x: p.x, y: p.y, at: 0})), wins: []});
+    S.slots.forEach((sl, k) => { if(G.mobs.some(m => m.slot === sl)) return; if(G.t < sl.at) return; const first = !sl.used; if(!first && Math.hypot(sl.x - G.H.x, sl.y - G.H.y) < 9) return; if(first && Math.hypot(sl.x - G.H.x, sl.y - G.H.y) < 4) return;
+      sl.used = 1; const list = AvWorld.rollGroup(T, G.save.lv || 1, G.flags, s => G.ST.status(s), Math.random); setMob('roam', null, 0, null, {at: sl, slot: sl, list, many: true, roam: 2.5, lv: list[0].lv}); }); }); }
+function spawnWin(m){ const sl = m.slot; if(!sl) return; const z = G.W.zoneAt(sl.x, sl.y), S = G.spawn && G.spawn[z]; let wait = 45; if(S){ S.wins = S.wins.filter(t => G.t - t < 180); S.wins.push(G.t); if(S.wins.length >= 4){ wait = 90; if(S.wins.length === 4) setTimeout(() => toast(w('quiet'), 2400), 900); } } sl.at = G.t + wait; }
+function dropMob(m){ G.mobs = G.mobs.filter(x => x !== m); G.items = G.items.filter(x => x !== m.it); }
+function syncMobs(){ const m2 = qStep('il1.m2'), keep = {};
+  if(m2 === 2){ const left = 3 - ((G.ST.data.q['il1.m2'] || [0, 0])[1] || 0), have = G.mobs.filter(m => m.tag === 'A').length;   /* 👾 av-s2a: 3 single Mangobbles, spread out (the 3rd = Pudding's toot rolls it away) */
+    if(have < left && G.t >= (G.backA || 0)){ const S = G.spotsA || (G.spotsA = AvWorld.spawnSpots(G.W, 'mango', {n: 3, minD: 5, away: 2.5, seed: 31, near: G.W.spot('mobsA'), within: 11}));
+      for(let k = 0; k < S.length && G.mobs.filter(m => m.tag === 'A').length < left; k++) if(!G.mobs.some(m => m.tag === 'A' && m.home.x === S[k].x && m.home.y === S[k].y)) setMob('A', 'mangobble', 1, null, {at: S[k], many: true, roam: 1.4}); } keep.A = 1; }
+  if(m2 === 5){ setMob('B', 'mangobble', 2, 'mobsB'); keep.B = 1; }
+  if(qStep('il1.i3') === 2){ setMob('T', 'mangobble', 1, 'tamemob'); keep.T = 1; }   /* 🐾 av-pet1: the gentle Mangobble waits for step ③ (🕊️ walk slowly · 🥭 · 🎵) */
+  if(qStep('il1.d1') === 0 && G.ST.status('il1.m2') === 'done'){ if(!(G.t < (G.goneD1 || 0))) setMob('D1', 'mangobble', 2, 'herbs'); keep.D1 = 1; }   /* 📅 d1 the herb patch (av-s1c) */
+  if(m2 >= 3 || G.ST.status('il1.m2') === 'done'){ syncSpawns(); keep.roam = 1; }   /* 👾 av-s2a: every islet's spawn table (AvWorld.SPAWN), no more 2 fixed roamers */
+  G.mobs.slice().forEach(m => { if(!keep[m.tag]) dropMob(m); }); }
+/* 🥭 mangoes on the ground (m2 ④) */
+function mangoItem(s, i){ return {x: s.x, y: s.y, z: G.W.M.heightAt(Math.floor(s.x), Math.floor(s.y)), drop: i, draw(g, sx, sy, k){ const b = Math.sin(G.t * 3 + i) * 3 * k, r = 7 * k;
+    g.save(); g.globalAlpha = 0.5 + 0.3 * Math.sin(G.t * 4 + i); g.fillStyle = '#FFE14D'; g.beginPath(); g.ellipse(sx, sy - 2, r * 2.2, r * 0.8, 0, 0, 7); g.fill(); g.restore();
+    g.save(); g.translate(sx, sy - r * 1.6 + b); g.rotate(-0.4); g.fillStyle = '#2A1C14'; g.beginPath(); g.ellipse(0, 0, r * 1.15 + 1.5, r * 0.9 + 1.5, 0, 0, 7); g.fill();
+    const gr = g.createLinearGradient(-r, -r, r, r); gr.addColorStop(0, '#FFE14D'); gr.addColorStop(0.6, '#FFB21A'); gr.addColorStop(1, '#FF7A2E'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r * 1.15, r * 0.9, 0, 0, 7); g.fill();
+    g.fillStyle = '#4CB13A'; g.beginPath(); g.ellipse(r * 0.6, -r * 0.95, r * 0.5, r * 0.22, -0.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(-r * 0.4, -r * 0.35, r * 0.3, r * 0.16, -0.6, 0, 7); g.fill(); g.restore(); }}; }
+function syncDrops(){ const on = qStep('il1.m2') === 3, have = G.drops.length; if(on && !have){ const done = (G.ST.data.q['il1.m2'] || [0, 0])[1] || 0; ['mg1', 'mg2', 'mg3'].slice(done).forEach((k, i) => { const s = freeSpot(k); if(s){ const it = mangoItem(s, i); G.drops.push(it); G.items.push(it); } }); }
+  if(!on && have){ G.items = G.items.filter(x => G.drops.indexOf(x) < 0); G.drops = []; } }
+/* 🐔🦀 Landing critters (home base: no fights, S19) — they just potter about */
+function critter(id, spot, say){ const s = freeSpot(spot); if(!s) return; const c = {id, x: s.x, y: s.y, home: s, dir: -1, t: Math.random() * 4, say}; c.it = {x: c.x, y: c.y, z: G.W.M.heightAt(Math.floor(s.x), Math.floor(s.y)),
+    draw(g, sx, sy, k){ try { Creatures.drawFor(g, id, sx, sy, 88 * k * AK * 0.62, {t: G.t + c.t, face: c.dir > 0 ? 'right' : 'left'}); } catch(e){} }}; G.critters.push(c); G.items.push(c.it); }
+/* 👥 who stands where (Noi on the path in m2 ⑤ · Tara in the grove for r1) */
+function placePeople(){ const noi = G.people.find(p => p.id === 'noi'); if(noi && !G.noiBack){   /* 🛶 av-boat: she walks back up from the dock by herself */ const s = qStep('il1.m2') === 4 ? freeSpot('noipath') : G.W.spot('noi'); if(s){ noi.x = s.x; noi.y = s.y; noi.z = G.W.M.heightAt(Math.floor(s.x), Math.floor(s.y)); } }
+  const st = G.ST.status('il1.r1'), want = (st === 'open' || st === 'active') && !G.flags['rival.il1.r1'];
+  let tara = G.people.find(p => p.id === 'tara'); if(want && !tara){ tara = personItem('tara', freeSpot('tara')); G.people.push(tara); G.items.push(tara); }
+  if(!want && tara){ G.people = G.people.filter(p => p !== tara); G.items = G.items.filter(x => x !== tara); } }
+/* 🐘 Pudding ran off to Mango Grove (m2 ① ②) */
+function placePudding(){ const s = qStep('il1.m2'); if(s === 0 || s === 1){ const p = freeSpot('pudgrove'); G.P.on = false; G.P.x = G.P.px = p.x; G.P.y = G.P.py = p.y; } else if(G.flags['il1.m1']) G.P.on = true; }
+function petFollow(){ const s = G.save; if(s.pet && !G.Q){ const p = G.W.freeNear(G.H.x - 1, G.H.y + 1, 2); G.Q = AvWorld.follower(G.W, G.H, {x: p.x, y: p.y, gap: 1.75, on: true}); G.Q.it = {x: G.Q.x, y: G.Q.y, z: G.Q.z, draw: drawPet}; G.items.push(G.Q.it); }
+  if(s.pet2 && G.Q && !G.Q2){ const p = G.W.freeNear(G.Q.x - 1, G.Q.y + 1, 2); G.Q2 = AvWorld.follower(G.W, G.H, {x: p.x, y: p.y, gap: 2.8, on: true}); G.Q2.it = {x: G.Q2.x, y: G.Q2.y, z: G.Q2.z, draw: drawPet2}; G.items.push(G.Q2.it); } }   /* 🐾 av-bag1: pet 2 walks a little further back on your trail (a follower follows the hero's trail) */
+function petsRefresh(){ const drop = q => { if(!q) return; const i = G.items.indexOf(q.it); if(i >= 0) G.items.splice(i, 1); }; drop(G.Q2); G.Q2 = null; if(G.Q && G.Q.pid !== G.save.pet){ drop(G.Q); G.Q = null; } petFollow(); if(G.Q) G.Q.pid = G.save.pet; }
+function petList(){ const s = G.save, ids = []; [s.pet, s.pet2].concat((s.pets || []).map(x => x.id)).forEach(id => { if(id && ids.indexOf(id) < 0) ids.push(id); }); const nm = id => (id === s.pet && s.petName) ? s.petName : ((AvBattle.PETS[id] || {}).names || [id])[0]; return ids.map(id => ({id, name: nm(id)})); }
+function setupS1b(){ const s = G.save; drawLv(); petFollow();
+  if(!G.critters.length){ critter('kaikai', 'kaikai', 'crow'); critter('paddypinch', 'paddy', 'pinch'); }
+  placePudding(); placePeople(); syncMobs(); syncDrops(); dressPads(); }
+/* ⚔️ the ⚔️ button: next to a monster = fight · otherwise a practice swing */
+function swingPress(){ if(FARMONLY) return; if(G.talking || G.battle || G.swinging) return; if(!G.save.job){ toast(w('soon')); sound('nope'); return; } const m = fightTarget(); if(m && m.tag === 'T'){ toast(w('gentle'), 2400); sound('nope'); return; }
+  G.flags['int.fight'] = 1; const mv = heroMove(); if(m){ G.H.dir = m.x >= G.H.x ? 1 : -1; G.H.stop(); }
+  /* ⚔️ av-int1 (Q10 ⭐ A): one move per weapon TYPE — the swing plays on the map, a monster in reach = the battle opens on the CONTACT beat */
+  const go = () => { G.swinging = false; if(m && G.mobs.indexOf(m) >= 0 && !G.battle && !G.talking) fight(m, aggFirst(m)); };   /* ⚡ av-party1: your hit landed first = First strike */
+  G.swinging = !!m; if(!heroAct(mv.key, {onContact: () => { sound(mv.hit === 'slash' ? 'tap' : 'pop'); swingFx(mv, m); if(m) setTimeout(go, 160); }})){ heroAct('beat.punch'); if(m) setTimeout(go, 300); }
+  if(!m){ const c = G.critters.find(x => near(x, G.H, 1.6)); if(c){ const p = G.V.toScreen(c.it.x, c.it.y, c.it.z); sticker(p.x, p.y - 50 * G.V.zoom, w(c.say)); } }
+  setTimeout(() => { G.swinging = false; }, 2600); }
+function heroMove(){ const s = G.save, sets = s.job ? curSets() : null, set = sets ? (sets[s.set || 0] || sets[0]) : null; return AvBattle.moveFor ? AvBattle.moveFor(set ? set[0] : 'sword', s.job) : {key: 'beat.throw', hit: 'slash'}; }
+function fightTarget(){ let b = null, bd = 1.8; G.mobs.forEach(x => { const d = Math.hypot(x.x - G.H.x, x.y - G.H.y); if(d < bd){ bd = d; b = x; } }); return b; }
+/* 💥 the swing's contact on the map: a 🌱 sprout (watering can) · a ⭐ bonk (pan) · a little dust on the ground (greatsword) — stickers, no extra canvas work */
+function swingFx(mv, m){ const at = m ? m.it : G.H.it, p = G.V.toScreen(at.x + (m ? 0 : G.H.dir * 0.9), at.y, at.z), z = G.V.zoom;
+  if(mv.fx === 'sprout') sticker(p.x, p.y - 30 * z, '🌱', '#22A867'); else if(mv.fx === 'flip') sticker(p.x, p.y - 60 * z, '⭐', '#FF8A2A'); else if(mv.fx === 'thud'){ sticker(p.x, p.y - 20 * z, '💥', '#8A5A2B'); try { if(G.V.shake) G.V.shake(4); } catch(e){} } }
+async function fight(m, o){ if(G.battle || G.talking) return; o = o || {};
+  if(FARMONLY){ G.battle = true; G.H.stop(); closeEmotes(); heroAct('use'); pAct('toot', {again: true, on: tootSound});   /* 🍃 av-farm3: no battle — Pudding toots it away, the quest counts it like a win */
+    try { const p = G.V.toScreen(m.it.x, m.it.y, m.it.z); sticker(p.x, p.y - 60 * G.V.zoom, w('rollAway')); } catch(e){} await new Promise(r => setTimeout(r, 900)); G.battle = false;
+    const r = {res: m && m.tag === 'T' ? 'tamed' : 'win', xp: 0, coins: 0, swapUsed: true}; if(m && m.tag) await afterFight(m, r); if(VIL) try { VIL.afterFight(m, r); } catch(e){} drawTracker(); updateGoal(); saveLocal(); return r; } G.battle = true; G.H.stop(); closeEmotes(); document.body.classList.add('battling'); const s = G.save, J = JOB(), sets = curSets();
+  const cfg = {lang: G.lang, hero: {name: s.name, av: G.heroDressed || G.heroBase, lv: s.lv, job: s.job, set: Math.min(s.set || 0, sets.length - 1), sets}, heroAv: G.heroAv, pet: s.pet ? {id: s.pet, lv: s.lv, name: s.petName || undefined} : null, pet2: s.pet2 && s.pet2 !== s.pet && s.pet2 !== 'pudding' ? {id: s.pet2, lv: s.lv} : null, allies: partyAllies(), start: o.start || null,   /* ⚔️ av-party1: 2 pets · ≤ 2 allies · ⚡ / ⚠️ */
+    befriend: !!G.flags['pet.house'] && !!m && m.tag === 'roam' && o.mode !== 'duel', snacks: s.snacks || {}, charm: s.charm || 0,   /* 🐾 av-pet1: once i3 is done, the last foe can sit down tired → ❤️ the friend meter */
+    foes: o.foes || (m.list || Array.from({length: m.n}, () => ({id: m.id, lv: m.lv}))).map(f => ({id: f.id, lv: f.lv, el: f.el && f.el !== f.home ? f.el : undefined, elite: !!f.elite, rare: !!(f.rare || /^(star|dark)$/.test(f.el || ''))})), help: s.help, tame: m.tag === 'T', treats: s.treats, mode: o.mode, rival: o.rival,
+    script: {toot: 0, swapGlow: m.tag === 'B'}, title: o.title, xpFrom: s.xp / xpNeed(s.lv)};
+  if(o.mode === 'duel') cfg.xp = 15; if(VIL && o.mode !== 'duel') VIL.battleCfg(cfg);
+  const r = await AvBattle.start($('scr-play'), cfg); G.battle = false; G.aggCalm = G.t + 3;   /* ⚔️ av-party1: no new charge right after a battle */ document.body.classList.remove('battling'); s.set = AvBattle.last ? AvBattle.last.E.set : s.set; armHero();
+  if(typeof r.treats === 'number') s.treats = r.treats; if(r.snackUsed && window.AvPets){ const k = AvPets.FAV[r.tamed || (m && m.id)]; if(k){ s.snacks = s.snacks || {}; s.snacks[k] = Math.max(0, (s.snacks[k] || 0) - r.snackUsed); } }
+  if(r.res === 'ko'){ const b = freeSpot('mango'); G.H.x = G.H.px = b.x; G.H.y = G.H.py = b.y; pAct('toot', {again: true, on: tootSound}); saveLocal(); return r; }
+  if(o.mode !== 'duel') gainXp(r.xp, r.coins);
+  if(m && m.tag) await afterFight(m, r); if(VIL) VIL.afterFight(m, r); drawTracker(); updateGoal(); saveLocal(); return r; }
+async function afterFight(m, r){
+  if(m.tag === 'A'){ if(r.res === 'win'){ dropMob(m); G.ST.event({do: 'beat', what: 'mangobble', n: 1}); } else G.backA = G.t + 3; }
+  else if(m.tag === 'B'){ if(r.swapUsed){ dropMob(m); G.flags['swap.taught'] = 1; G.ST.event({do: 'beat', what: 'mangobble', n: 2}); } else { toast(w('trySwap'), 3200); } }
+  else if(m.tag === 'T' && r.res === 'tamed'){ dropMob(m); G.save.pets.push({id: 'mangobble', lv: G.save.lv}); G.ST.event({do: 'tame', what: 'mangobble'}); }
+  else if(m.tag === 'roam'){ if(r.res === 'tamed' && r.tamed){ G.save.pets.push({id: r.tamed, lv: G.save.lv}); toast(w('petHome'), 2600); } if(r.res === 'win' || r.res === 'tamed'){ dropMob(m); spawnWin(m); if(r.elite || r.rare){ const p = G.V.toScreen(G.H.it.x, G.H.it.y, G.H.it.z); sticker(p.x, p.y - 80 * G.V.zoom, r.rare ? w('rare') : w('elite')); } } }
+  else if(m.tag === 'D1' && r.res === 'win'){ dropMob(m); G.goneD1 = G.t + 12; } }
+/* 💬 the talks this round drives */
+function talkP(id, o){ return new Promise(res => { G.talking = true; document.body.classList.add('talking'); G.H.stop(); closeEmotes();
+  if(PETS){ const near1 = G.people.concat([G.P]).filter(x => x && Math.hypot(x.x - G.H.x, x.y - G.H.y) < 4).sort((a, b) => Math.hypot(a.x - G.H.x, a.y - G.H.y) - Math.hypot(b.x - G.H.x, b.y - G.H.y))[0]; if(near1) PETS.lock({x: (near1.x + G.H.x) / 2, y: (near1.y + G.H.y) / 2}); }   /* 🔒 av-pet1 */
+  Story.talk($('scr-play'), id, Object.assign({state: G.ST, who: 'avateer.noi', me: G.save.name, meAv: G.heroAv, onLine}, o || {})).then(go => { G.people.forEach(p => p.face = 'happy'); G.talking = false; document.body.classList.remove('talking'); if(PETS) PETS.free(); drawTracker(); updateGoal(); res(go); }); }); }
+function afterTalkS1b(full, r){ const q = r.quest;
+  if(q === 'il1.m2' && r.mode === 'start' && r.go === 'accept'){ placePudding(); toast(w('goMango'), 2600); }
+  if(q === 'il1.i3' && r.mode === 'start' && r.go === 'accept'){ G.save.treats += 3; drawLv(); syncMobs(); }
+  if(q === 'il1.i3' && r.mode === 'end' && r.result){ G.save.treats += 5; gainXp(20); G.flags['pet.house'] = 1; toast(w('petHome'), 2800); }
+  if(q === 'il1.r1' && r.mode === 'start' && r.go === 'accept') setTimeout(duelTara, 300);
+  syncMobs(); placePeople(); }
+function onStepS1b(r){ if(r.id === 'il1.m2'){
+    if(r.stepDone && r.step === 1){ G.flags['pudding.follows'] = 1; G.P.on = true; setTimeout(() => toast(w('beat3'), 2200), 300); }
+    if(r.stepDone && r.step === 2){ setTimeout(() => talkP('t.il1.m2.step3').then(() => { syncDrops(); updateGoal(); }), 500); }
+    if(r.stepDone && r.step === 3){ placePeople(); }
+    if(r.stepDone && r.step === 4){ G.flags['swap.got'] = 1; armHero(); setTimeout(() => toast(w('newW'), 3200), 300); sound('win'); }
+    if(r.ready) setTimeout(m2End, 300); }
+  if(VIL) VIL.onStep(r); if(PETS) PETS.onStep(r); syncMobs(); syncDrops(); placePeople(); drawTracker(); updateGoal(); saveLocal(); }
+async function m2End(){ if(G.talking || G.battle) return setTimeout(m2End, 400); G.P.hold = true; await talkP('t.il1.m2.end', {label: '📖 ' + Story.qtitle(Story.get('il1.m2')), quest: 'il1.m2'});
+  const res = G.ST.turnIn('il1.m2'); Object.assign(G.flags, {'il1.m2': 1, 'swap.taught': 1, 'pudding.follows': 1}); if(res && res.reward) gainXp(res.reward.xp || 0, res.reward.coins || 0);
+  G.P.hold = false; placePeople(); syncMobs(); saveLocal(); saveServer('m2'); if(res){ G.talking = true; await Story.done($('scr-play'), 'il1.m2', {reward: res.reward}); G.talking = false; } drawTracker(); updateGoal(); }
+async function duelTara(){ const s = G.save, mine = s.pet || 'emberpup', theirs = AvBattle.COUNTER[mine], tp = Story.person('tara') || {}, tav = Object.assign({}, defaultAvatar(tp.av || 'Tara'), tp.look || {});
+  const r = await fight({tag: 'R', n: 1}, {mode: 'duel', foes: [{id: theirs, lv: s.lv, name: 'Tara\'s ' + AvBattle.PETS[theirs].names[0]}], rival: {name: 'Tara', av: tav, pet: theirs}, title: '🧭 Tara'});
+  G.flags['tara.pet'] = theirs; G.flags['tara.island'] = 1; G.flags['rival.il1.r1'] = r.res === 'win' ? 'won' : 'lost'; G.ST.event({do: 'beat', what: 'tara'});
+  await talkP(r.res === 'win' ? 't.il1.r1.end2' : 't.il1.r1.end', {label: '🧭 ' + Story.qtitle(Story.get('il1.r1')), quest: 'il1.r1'});
+  const res = G.ST.turnIn('il1.r1'); if(res && res.reward) gainXp(res.reward.xp || 0); if(r.res === 'win') { G.save.treats += 1; drawLv(); }
+  placePeople(); saveLocal(); saveServer('r1'); if(res){ G.talking = true; await Story.done($('scr-play'), 'il1.r1', {reward: res.reward}); G.talking = false; } drawTracker(); updateGoal(); }
+/* 🎯 goals for this round's quests (the tracker shows the quest; the pill says what to do now) */
+function goalS1b(){ const m2 = G.ST.status('il1.m2'), s = qStep('il1.m2');
+  if(s === 0) return {text: w('goMango'), target: G.W.spot('mango')};
+  if(s === 1) return {text: w('findPud'), target: {x: G.P.x, y: G.P.y}};
+  if(s === 2){ const m = G.mobs.find(x => x.tag === 'A'); return {text: w('beat3'), target: m}; }
+  if(s === 3){ const d = G.drops[0]; return {text: w('mangoes'), n: (G.ST.data.q['il1.m2'] || [0, 0])[1] || 0, of: 3, target: d}; }
+  if(s === 4) return {text: w('noiPath'), target: G.people.find(p => p.id === 'noi')};
+  if(s === 5){ const m = G.mobs.find(x => x.tag === 'B'); return {text: w('swap2'), target: m}; }
+  if(s === 6) return {text: w('toStream'), target: G.W.spot('stream')};
+  if(m2 === 'open' || m2 === 'hidden') return {text: w('talkNoi'), target: G.people.find(p => p.id === 'noi')};
+  const i3 = G.ST.status('il1.i3'), r1 = G.ST.status('il1.r1');
+  if(qStep('il1.i3') === 0){ const m = G.mobs.find(x => x.tag === 'T'); return {text: w('tame1'), target: m}; }
+  if(i3 === 'turnin') return {text: w('backNoi'), target: G.people.find(p => p.id === 'noi')};
+  if(r1 === 'open' && G.W.zoneAt(G.H.x, G.H.y) === 'mango') return {text: w('duel'), target: G.people.find(p => p.id === 'tara')};
+  if(i3 === 'open') return {text: w('talkNoi'), target: G.people.find(p => p.id === 'noi')};
+  return undefined; }
+/* ⏱️ each tick: Pudding found · mangoes · the stream · touching a monster · critters potter */
+function stepS1b(dt){ if(G.Q) G.Q.step(dt); if(G.Q2) G.Q2.step(dt); if(G.talking || !G.ST || G.isle !== 'il1') return; const H = G.H, s = qStep('il1.m2');
+  if(s === 0 && G.W.zoneAt(H.x, H.y) === 'mango') G.ST.event({do: 'go', what: 'mango'});
+  /* (✋ av-int1: m2 ② "find Pudding" = a ✋ Talk on her — reachList) */
+  if(s === 3){ const d = G.drops.find(x => near(x, H, 0.9)); if(d){ G.drops = G.drops.filter(x => x !== d); G.items = G.items.filter(x => x !== d); sound('pop'); const p = G.V.toScreen(d.x, d.y, d.z); sticker(p.x, p.y - 30 * G.V.zoom, '🥭'); G.ST.event({do: 'collect', what: 'mango'}); return; } }
+  if(s === 6 && near(G.W.spot('stream'), H, 2.8)){ G.ST.event({do: 'go', what: 'stream'}); return; }
+  /* ⚔️ av-int1: touching a monster no longer starts a battle by itself — ⚔️ Fight (F) lights up when one is in reach (stepInt) */
+  if(s === 2 && !G.rolling){ const left = 3 - ((G.ST.data.q['il1.m2'] || [0, 0])[1] || 0), a = G.mobs.find(x => x.tag === 'A' && near(x, H, 3.2)); if(left === 1 && a && near(G.P, H, 4)) { G.rolling = a; a.roll = 0; pAct('toot', {again: true, on: tootSound}); const p = G.V.toScreen(a.it.x, a.it.y, a.it.z); sticker(p.x, p.y - 60 * G.V.zoom, w('rollAway')); } }
+  if(G.rolling){ const a = G.rolling; a.roll += dt; a.x += (a.x - G.H.x) * dt * 1.6; a.it.x = a.x; if(a.roll > 0.9){ G.rolling = null; dropMob(a); G.ST.event({do: 'beat', what: 'mangobble', n: 1}); } return; }
+  if(aggro(dt)) return;   /* ⚔️ av-party1: monsters that charge you (by the help setting) */
+  G.mobs.forEach(x => { if(x.agg && x.agg.s !== 'rest') return; const dH = Math.hypot(x.x - H.x, x.y - H.y); x.notice += ((dH < 3.6 ? 1 : 0) - x.notice) * Math.min(1, dt * 5);
+    x.wt -= dt; if(x.wt < 0){ x.wt = 2 + Math.random() * 3; const a = Math.random() * 7, rr = (x.roam || 0.8) * (0.4 + Math.random() * 0.6), nx = x.home.x + Math.cos(a) * rr, ny = x.home.y + Math.sin(a) * rr; if(dH < 3.6){ x.wt = 1.5; x.tx = null; return; } if(G.W.M.walk(Math.floor(nx), Math.floor(ny)) && G.W.zoneAt(nx, ny) === G.W.zoneAt(x.home.x, x.home.y)){ x.tx = nx; x.ty = ny; } }
+    if(x.tx != null){ const dx = x.tx - x.x, dy = x.ty - x.y, d = Math.hypot(dx, dy); if(d < 0.05){ x.tx = null; } else { x.x += dx / d * Math.min(d, dt * 0.6); x.y += dy / d * Math.min(d, dt * 0.6); } x.it.x = x.x; x.it.y = x.y; } });
+  G.critters.forEach(c => { c.t += dt; if(Math.sin(c.t * 0.7) > 0.96 && !c.go){ c.go = 1; const a = Math.random() * 7; c.tx = c.home.x + Math.cos(a) * 1.2; c.ty = c.home.y + Math.sin(a) * 1.2; }
+    if(c.go){ const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy); if(d < 0.05 || !G.W.M.walk(Math.floor(c.tx), Math.floor(c.ty))) c.go = 0; else { c.dir = dx > 0 ? 1 : -1; c.x += dx / d * Math.min(d, dt * 0.9); c.y += dy / d * Math.min(d, dt * 0.9); c.it.x = c.x; c.it.y = c.y; } } }); }
+
+/* ---------- ⚔️ av-party1 · monsters charge you, by the help setting (Aowu 18:47 + 21:4x "go" = B1–B4 ⭐) ----------
+   only the wild ones (tag 'roam'): 🌱 guide = the BOLD ones (1 in 4, they wear a 😤) · ❗ + a crouch-wiggle 1.5 s (walk away and it stops) · notice 2.2 tiles · slow, never past its home ring
+   💡 tips = most (3 in 4) · ❗ 0.8 s · 3.0 tiles · 1 tile past home · 🦁 none = all · no warning · 4.0 tiles · fast · 2 tiles past home.
+   It reaches you (≤ 0.8 tile) = ⚠️ Ambush (AvBattle cfg.start 'ambush') · your ⚔️ / F lands first (roam · d1 herbs) = ⚡ First strike ('first'). 🐘 Pudding toots at the ❗ on 🌱 · your pets growl. */
+const AGG = {guide: {bold: 0.25, warn: 1.5, ring: 2.2, sp: 1.5, leash: 0}, tips: {bold: 0.75, warn: 0.8, ring: 3.0, sp: 2.1, leash: 1}, none: {bold: 1, warn: 0, ring: 4.0, sp: 2.8, leash: 2}};
+function aggSet(){ return AGG[G.save && G.save.help] || AGG.guide; }
+function aggBold(m){ if(!m || m.tag !== 'roam') return false; if(m.boldR == null) m.boldR = Math.random(); return m.boldR < aggSet().bold; }
+function aggFirst(m){ return m && (m.tag === 'roam' || m.tag === 'D1') ? {start: 'first'} : undefined; }
+function aggAlarm(m){ const A = aggSet(), p = G.V.toScreen(m.it.x, m.it.y, m.it.z), z = G.V.zoom; sticker(p.x, p.y - 80 * z * AK, '❗', '#FF4B3E'); sound('nope');
+  [G.Q, G.Q2].forEach((Q, i) => { if(!Q || !Q.on || !Q.it) return; const q = G.V.toScreen(Q.it.x, Q.it.y, Q.it.z); setTimeout(() => sticker(q.x, q.y - 46 * z * AK, '💢 ' + w('grr'), '#C0392B'), 120 + i * 140); });
+  if(A === AGG.guide){ if(G.P && G.P.on && Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 6){ pAct('toot', {again: true, on: tootSound}); setTimeout(() => pudSays('🎺❗'), 200); } if(!G.aggTold){ G.aggTold = 1; toast(w('agg1'), 3000); } } }
+function aggro(dt){ const H = G.H; if(FARMONLY || !G.save.job || G.battle || G.swinging || G.talking || H.lock || G.t < (G.aggCalm || 0)) return false; const A = aggSet(); let hit = null;
+  G.mobs.forEach(m => { if(m.tag !== 'roam' || hit) return; const g = m.agg, dH = Math.hypot(m.x - H.x, m.y - H.y), lim = (m.roam || 0.8) + A.leash;
+    if(!g){ if(dH < A.ring && aggBold(m)){ m.agg = {s: A.warn > 0 ? 'warn' : 'charge', t: A.warn}; m.notice = 1; aggAlarm(m); } return; }
+    if(g.s === 'rest'){ g.t -= dt; if(g.t <= 0) m.agg = null; return; }
+    if(g.s === 'back'){ const dx = m.home.x - m.x, dy = m.home.y - m.y, d = Math.hypot(dx, dy); if(d < 0.1){ m.agg = {s: 'rest', t: 4}; return; } const st = Math.min(d, dt * 1.2); m.x += dx / d * st; m.y += dy / d * st; m.it.x = m.x; m.it.y = m.y; return; }
+    if(g.s === 'warn'){ g.t -= dt; m.notice = 1; if(dH > A.ring + 0.8){ m.agg = {s: 'rest', t: 1.5}; return; } if(g.t <= 0) g.s = 'charge'; return; }
+    if(dH < 0.8){ hit = m; return; }
+    const st = Math.min(dH - 0.6, dt * A.sp), nx = m.x + (H.x - m.x) / dH * st, ny = m.y + (H.y - m.y) / dH * st;
+    if(Math.hypot(nx - m.home.x, ny - m.home.y) > lim + 0.05 || !G.W.M.walk(Math.floor(nx), Math.floor(ny))){ m.agg = {s: 'back'}; m.notice = 0; return; }   /* 🏠 its home ring (+ the leash) = it gives up */
+    m.x = nx; m.y = ny; m.it.x = m.x; m.it.y = m.y; m.it.z = G.W.M.heightAt(Math.floor(m.x), Math.floor(m.y)); });
+  if(hit){ hit.agg = null; fight(hit, {start: 'ambush'}); return true; } return false; }
+/* 🤝 av-party1: ally slots (≤ 2) — save.allies = story people (each island's camp allies after their favour quest · Tara later, 📚 Lore chat writes who). &ally=tara,noi tries them before the story gives any */
+const ALLY = {tara: {role: 'striker', skill: {icon: '🧭', en: 'Trail Kick', th: 'เตะนำทาง', pct: 105}}, noi: {role: 'healer'}};
+function partyAllies(){ const s = G.save, ids = (s.allies || []).slice(); try { (new URLSearchParams(location.search).get('ally') || '').split(',').forEach(id => { id = id.trim(); if(id && ids.indexOf(id) < 0) ids.push(id); }); } catch(e){}
+  return ids.slice(0, 2).map(id => { const p = Story.person(id) || {}, d = ALLY[id] || {}; let av = null; try { av = Object.assign({}, defaultAvatar(p.av || p.name || id), p.look || {}); } catch(e){}
+    return {id, name: (G.lang === 'th' && p.th) || p.name || id, av, role: d.role || p.role || 'striker', skill: d.skill || null, lv: s.lv}; }); }
+/* ---------- ✋ av-int1 · interact (Aowu 16:40 + 17:07 Q9 ⭐ A): its OWN middle petal + E · nothing starts by itself · tap a person / thing = walk there + do it ----------
+   reachList(all) = every thing you could do now: {at {x, y}, k (talk · quest · handin · shop · rest · open · look · pet · give · shake · knock · forge · board · go), name, run, r (reach), pri}
+   from the page (people · the inn · Pudding · critters) + AvateerVillage.targets() + AvateerPets.targets(). The nearest in its reach (≤ 1.6 tiles) = G.reach → the petal's word + a soft ring + its name. */
+const ACT_IC = {talk: '💬', pound: '🔨', quest: '❗', handin: '✅', shop: '🛒', rest: '🛏️', open: '📦', look: '🔍', pet: '🐾', give: '🎁', shake: '🌳', knock: '⛏️', forge: '⚒️', board: '📋', go: '🚶', pud: '🐘', call: '🐘', ride: '⛴️', sign: '🚧', ring: '🔔', sow: '🌱', water: '💧', pick: '🧺', grow: '🌿', fish: '🎣', boat: '🛶', dock: '⚓', wait: '⏳', reel: '❗', keep: '🧺', free: '💧', shoo: '🍃', net: '🕸️', netgo: '🌀', trap: '🪤', trapwait: '⏳', lift: '🪤', yo: '🥅', yolift: '⬆️', dip: '🥅', light: '🏮', potset: '🏺', potup: '🏺', sum: '🔔', feel: '✋', sumwait: '👀'};   /* 🧰 av-farm3e */   /* 🎣 av-farm3 */   /* 🌱 av-farm2: Grandma's garden */   /* 🦴 il1-shell: ⛴️ Ride a link · 🚧 a closed link's sign */   /* 🐘 av-pet2: 🐘 Ask (Pudding) · 🐘 Call (him from home) */
+ACT_IC.todo = '📜'; WORDS.en.a_todo = 'To-do'; WORDS.th.a_todo = 'งานยาย';
+Object.assign(ACT_IC, {lop: '🦀', loplift: '🦀', lopwait: '⏳', bank: '⚓', tie: '🪢', hive: '🪵'}); Object.assign(WORDS.en, {a_tie: 'Tie a line', a_hive: 'Set the hive'}); Object.assign(WORDS.th, {a_tie: 'ผูกเชือก', a_hive: 'ตั้งรังชันโรง'});
+Object.assign(ACT_IC, {mango: '🥭', green: '🟢', cut: '🍌', fold: '🪷', float: '🪷'}); Object.assign(WORDS.en, {a_mango: 'Pick it', a_green: 'Not yet', a_cut: 'Cut the bunch', a_fold: 'Fold', a_float: 'Float it'}); Object.assign(WORDS.th, {a_mango: 'สอยมะม่วง', a_green: 'ยังก่อน', a_cut: 'ตัดเครือ', a_fold: 'พับกระทง', a_float: 'ลอยกระทง'});   /* 🥭🍌🪷 av-farm5d */ Object.assign(ACT_IC, {pudwater: '🐘', trade: '🍌', share: '🥭'}); Object.assign(WORDS.en, {a_pudwater: 'Water the row', a_trade: 'Give a banana', a_share: 'Share it'}); Object.assign(WORDS.th, {a_pudwater: 'รดน้ำทั้งแถว', a_trade: 'ให้กล้วย', a_share: 'แบ่งกันกิน'});   /* 🐘🐒🥭 av-farm5e */ Object.assign(ACT_IC, {mirror: '🪞'}); Object.assign(WORDS.en, {a_mirror: 'Look in'}); Object.assign(WORDS.th, {a_mirror: 'ส่องกระจก'});   /* 🪞 av-tripo1 */   /* 🐞 av-farm5c */ Object.assign(WORDS.en, {a_lop: 'Drop trap', a_loplift: 'Lift trap', a_lopwait: 'Tomorrow', a_bank: 'Crab bank'}); Object.assign(WORDS.th, {a_lop: 'วางลอบ', a_loplift: 'ยกลอบ', a_lopwait: 'พรุ่งนี้', a_bank: 'ธนาคารปู'});   /* 🦀 av-farm5b */   /* 📜 av-farm5a: Grandma's to-do */
+/* 🐘 av-farm7 (Aowu 12-20 "a riding on pudding gimmick"): pet her → "Climb on" for a moment → you sit on her back, she walks where you steer · ✋ Get off. Any other ✋ job, a jump gate, a boat or a battle puts you down first. Never saved. */
+Object.assign(ACT_IC, {mount: '🐘', getoff: '👇'}); Object.assign(WORDS.en, {a_mount: 'Climb on', a_getoff: 'Get off', rideHint: 'Pudding kneels. Press again to climb on!'}); Object.assign(WORDS.th, {a_mount: 'ขึ้นขี่', a_getoff: 'ลง', rideHint: 'พุดดิ้งย่อตัวให้แล้ว กดอีกครั้งเพื่อขึ้นขี่!'});
+const RIDE_UP = 0.95, RIDE_DOWN = 0.7;
+function rideReady(){ return !!(FARMONLY && G.P && G.P.on && !G.P.hold && !G.P.lock && !G.P.wait && !G.H.lock && !G.ride && !(G.J && G.J.on) && !G.arr && !G.battle && G.v3w && !G.heroPose && !(PETS && PETS.fr && PETS.fr.job)); }
+function rideHint(){ if(!rideReady()) return; G.petT = G.t; if(!G.flags['ride.hint']){ G.flags['ride.hint'] = 1; toast(w('rideHint'), 2600); } }
+function rideOn(){ if(!rideReady()) return false; G.H.stop(); G.H.lock = true; G.P.hold = true; G.P.route = null; G.petT = null; G.pact = null; G.ride = {ph: 'up', t: 0, x: G.H.x, y: G.H.y}; sound('pop'); return true; }
+function rideOff(then){ const R = G.ride; if(!R) return false; if(R.ph !== 'on') return true; const a = Math.atan2(G.H.y - G.H.py, G.H.x - G.H.px) || 0, M = G.W.M, H = G.H; let s = null;
+  for(const k of [Math.PI / 2, -Math.PI / 2, Math.PI, 0, 0.8, -0.8]){ const x = H.x + Math.cos(a + k) * 1.4, y = H.y + Math.sin(a + k) * 1.4; if(M.walk(Math.floor(x), Math.floor(y)) && Math.abs(M.heightAt(Math.floor(x), Math.floor(y)) - H.z) < 1.1){ s = {x, y}; break; } }
+  s = s || G.W.freeNear(H.x + 1, H.y + 1, 3) || {x: H.x, y: H.y}; H.stop(); H.lock = true; Object.assign(R, {ph: 'down', t: 0, x: H.x, y: H.y, tx: s.x, ty: s.y, then: then || null}); sound('pop'); return true; }
+function rideStop(){ const R = G.ride; if(!R) return; G.ride = null; G.H.lock = false; G.P.hold = false; G.H.trail = []; if(R.then) R.then(); }
+function rideStep(dt){ const R = G.ride, H = G.H, P = G.P; if(!R) return; R.t += dt; if(!P.on || G.battle || G.arr || (G.J && G.J.on) || G.heroPose){ rideStop(); return; }   /* something else took over → feet on the ground at once */
+  if(R.ph === 'up'){ const k = Math.max(0, Math.min(1, (R.t - 0.3) / 0.5)); H.x = R.x + (P.x - R.x) * k; H.y = R.y + (P.y - R.y) * k; if(R.t >= RIDE_UP){ R.ph = 'on'; R.t = 0; H.lock = false; H.trail = []; pAct('toot', {again: true, on: () => tootSound()}); } return; }
+  if(R.ph === 'down'){ const k = Math.max(0, Math.min(1, (R.t - 0.12) / 0.45)); H.x = R.x + (R.tx - R.x) * k; H.y = R.y + (R.ty - R.y) * k; H.z = G.W.M.heightAt(Math.floor(H.x), Math.floor(H.y)); if(R.t >= RIDE_DOWN) rideStop(); return; }
+  P.px = P.x; P.py = P.y; P.pz = P.z; P.x = H.x; P.y = H.y; P.z = H.z; P.dir = H.dir; P.view = H.view; P.moving = H.moving; if(H.moving) P.walkT += dt; }
+function pname(id){ const p = Story.person(Story.rid(id)) || Story.person(id) || {}; return (G.lang === 'th' && p.th) || p.name || id; }
+function reachList(){ const out = [], add = o => { if(o && o.at) out.push(o); }; if(!G.ST || !G.W) return out; const s = G.save;
+  G.people.forEach(p => { if(p.hidden) return; const m = G.ST.markerFor(p.pid), daily = m && m.kind === 'daily';
+    let k = m && m.state === 'turnin' ? 'handin' : m && m.state === 'open' && !daily ? 'quest' : 'talk';
+    if(FARMONLY && window.AvQuests){ if(/noi/.test(p.id)){ add({at: p, k: 'todo', name: pname(p.id), run: () => { sound('pop'); AvQuests.open(G.save.farm || (G.save.farm = {})); }, pri: 1}); return; } k = 'talk'; }   /* 📜 av-farm5a: Grandma Noi's ✋ = her to-do (no RPG ❗ quests in the farm game) */
+    if(k === 'talk' && VIL && VIL.placeKind){ const pk = VIL.placeKind(p.id); if(pk) k = pk; }
+    add({at: p, k, name: pname(p.id), run: () => talkTo(p.id), pri: k === 'talk' ? 0 : 1}); });
+  if(stepIs(4)){ const inn = G.W.spot('inn'); if(inn) add({at: inn, k: 'rest', name: G.lang === 'th' ? 'โรงเตี๊ยม' : 'The inn', run: () => G.ST.event({do: 'go', what: 'inn'}), pri: 3, r: 1.9}); }
+  if(G.P && G.P.on){ const pud = {at: G.P, k: 'pet', name: pname('pudding'), run: () => { pAct('hug', {again: true}); pudSays('♥'); sound('pop'); rideHint(); }, pri: -1, fallback: true, r: 2.4};
+    if(G.ride) Object.assign(pud, {at: G.H, k: 'getoff', run: () => rideOff()}); else if(rideReady() && G.t - (G.petT || -99) < 9) Object.assign(pud, {k: 'mount', run: () => rideOn()});   /* she is always next to you: only when nothing else is in reach */
+    if(!FARMONLY && qStep('il1.m2') === 1) Object.assign(pud, {k: 'talk', run: () => talkP('t.il1.m2.step2').then(() => { G.ST.event({do: 'talk', who: 'avateer.pudding'}); }), pri: 3, fallback: false});
+    add(pud); }
+  G.critters.forEach(c => add({at: c, k: 'look', name: c.id === 'kaikai' ? 'Kaikai' : c.id === 'paddypinch' ? 'Paddypinch' : c.id, run: () => { const p = G.V.toScreen(c.it.x, c.it.y, c.it.z); sticker(p.x, p.y - 50 * G.V.zoom, w(c.say)); sound('pop'); }, pri: -2}));
+  if(VIL && VIL.targets) VIL.targets().forEach(add); if(PETS && PETS.targets) PETS.targets().forEach(add);
+  linkTargets().forEach(add);   /* 🔗 il1-shell */ sailTargets().forEach(add);   /* ⛵ av-farm6a */
+  if(FARMONLY) G.mobs.forEach(m => add({at: m, k: m.tag === 'T' ? 'pet' : 'shoo', name: w('mobName'), run: () => fight(m), pri: 2, r: 1.8}));   /* 🍃 av-farm3 */
+  if(G.v3w && G.v3w.targets) G.v3w.targets().forEach(add);   /* 🛕 av-3d3a-f: an islet module's things (④ 🔔 bell · 🐉 naga · 🪜 · 🛕 · 🙏 Luang Ta) */
+  return out; }
+function pickReach(){ const H = G.H; let b = null, bs = 1e9, fb = null; reachList().forEach(o => { const d = Math.hypot(o.at.x - H.x, o.at.y - H.y), r = o.r || 1.6; if(d > r) return; if(o.fallback){ fb = fb || o; return; } const sc = d - (o.pri || 0) * 0.4; if(sc < bs){ bs = sc; b = o; } }); return b || fb; }
+const isDesk = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch(e){ return false; } };
+function keyCap(b, k){ if(!b || !isDesk()) return; const nm = b.querySelector('.nm'); if(nm && !nm.querySelector('.kc')){ const i = document.createElement('b'); i.className = 'kc'; i.textContent = k; nm.appendChild(i); } }
+function actLabel(t){ const b = $('b-act'); if(!b) return; const ic = b.querySelector('.ic'), nm = b.querySelector('.nm'), key = t ? t.k : '';
+  if(b.__k === key) return; b.__k = key; if(ic) ic.textContent = t ? ACT_IC[t.k] || '✋' : '✋';
+  if(nm){ nm.textContent = t ? w('a_' + t.k) : w('act'); keyCap(b, 'E'); }
+  b.classList.toggle('int-on', !!t); b.classList.toggle('int-off', !t); b.setAttribute('aria-label', t ? w('a_' + t.k) + ' · ' + t.name : w('act'));
+  if(G.PAD) G.PAD.act(t ? {ic: ACT_IC[t.k] || '✋', word: w('a_' + t.k), on: true} : {on: false}); }   /* 🕹️ av-pad: the same ✋ word on Avateer's own pad */
+/* ⏱️ 10 × a second: what is in reach (✋) + is a monster in reach (⚔️) */
+function stepInt(dt){ G.intT = (G.intT || 0) - dt; if(G.intT > 0) return; G.intT = 0.1; v3Chip();
+  const busy = G.talking || G.battle || G.arr || G.reveal || (G.J && G.J.on); G.reach = busy ? null : pickReach(); actLabel(G.reach); if(G.PAD){ const hd = !!(G.talking || G.battle); if(hd !== G.padHid){ G.padHid = hd; G.PAD.hide(hd); } }
+  const m = busy || !G.save.job || FARMONLY ? null : fightTarget(); G.fightNear = m; const sw = $('b-swing'); if(sw) sw.classList.toggle('int-on', !!m && m.tag !== 'T'); }
+function interactPress(){ if(G.talking || G.battle || G.arr) return; closeEmotes(); const t = G.reach || pickReach();
+  if(!t){ emote3('shrug'); toast(w('nothing'), 1800); sound('nope'); const b = $('b-act'); if(b){ b.classList.remove('int-no'); void b.offsetWidth; b.classList.add('int-no'); } return; }
+  G.flags['int.used'] = 1; G.H.stop(); if(t.at) G.H.dir = t.at.x >= G.H.x ? 1 : -1; sound('tap'); G.reach = null; G.intT = 0.4; actLabel(null); if(G.ride && t.k !== 'getoff'){ rideOff(() => t.run()); return; } t.run(); useAct(t); }
+/* ✋ av-emo1: a thing that has no move of its own still gets a hand: reach out and touch it (jobs with their own move, a walk, a page or a talk start first and win) */
+function useAct(t){ if(!G.v3w || !G.v3w.emo) return; setTimeout(() => { const h = G.v3w.hero(); if(h && !h.once && t.at && G.v3w.emo.free()) emote3('use', {at: t.at}); }, 160); }
+/* 👆 a tap on a thing on the map (not only people): walk next to it, then do it */
+function tapThing(x, y){ let b = null, bd = 1.25; reachList().forEach(o => { const d = Math.hypot(o.at.x - x, o.at.y - y); if(d < bd){ bd = d; b = o; } }); if(!b) return false;
+  const s = G.W.freeNear(b.at.x + (G.H.x < b.at.x ? -0.9 : 0.9), b.at.y + 0.3, 2); G.H.to(s.x, s.y).then(ok => { const r = (b.r || 1.6) + 0.4; if((ok || true) && Math.hypot(b.at.x - G.H.x, b.at.y - G.H.y) < r && !G.talking && !G.battle){ G.flags['int.used'] = 1; G.H.dir = b.at.x >= G.H.x ? 1 : -1; if(G.ride && b.k !== 'getoff') rideOff(() => b.run()); else { b.run(); useAct(b); } } }); return true; }
+/* 🎯 the soft ring under what ✋ would do (gold) / the monster ⚔️ would fight (red) + its name over it */
+function reachFx(g, V){ const t = G.reach, m = G.fightNear; if(G.talking || G.battle) return;
+  const one = (o, col) => { const at = o.it || o.at || o, x = at.x, y = at.y, p = V.toScreen(x, y, G.W.M.heightAt(Math.floor(x), Math.floor(y))), k = V.zoom, r = (15 + Math.sin(G.t * 4) * 1.5) * k;
+    g.save(); g.globalAlpha = 0.75; g.strokeStyle = col; g.lineWidth = 3 * k; g.setLineDash([7 * k, 5 * k]); g.lineDashOffset = -G.t * 18 * k; g.beginPath(); g.ellipse(p.x, p.y, r * 1.5, r * 0.55, 0, 0, 7); g.stroke(); g.restore(); };
+  if(t) one(t.at, '#FFD23F'); if(m && m.tag !== 'T') one(m, '#FF6B5B'); }
+function reachName(g, V){ const t = G.reach; if(!t || !t.name || G.talking || G.battle) return; const at = t.at.it || t.at, p = V.toScreen(at.x, at.y, at.z != null ? at.z : G.W.M.heightAt(Math.floor(at.x), Math.floor(at.y))), k = V.zoom;
+  const txt = (ACT_IC[t.k] || '✋') + ' ' + t.name, fs = Math.round(Math.max(12, Math.min(17, 15 * k))); g.save(); g.font = '800 ' + fs + 'px SPThai,Fredoka, Nunito, sans-serif'; const tw = g.measureText(txt).width, y = p.y + 18 * k;
+  g.fillStyle = 'rgba(30,36,60,.78)'; const x0 = p.x - tw / 2 - 8, h = fs + 8; g.beginPath(); if(g.roundRect) g.roundRect(x0, y, tw + 16, h, h / 2); else g.rect(x0, y, tw + 16, h); g.fill();
+  g.fillStyle = '#FFF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, p.x, y + h / 2 + 1); g.restore(); }
+
+/* ---------- 🗾 av-farm6a: ISLANDS — one file travels between islands (pitch av-farm6p §11: one save block per island, you can always sail back) ----------
+   G.isle = the island this page built (il1 · il2) · save.isle = the file's island · save.posBy[island] = where you left it · save.farm = Island 1's garden (as before, old files keep it) ·
+   save.isles[il2] = {farm, met, n} (Island 2's block) · ⛵ sailing = save + reopen the page on the other island (the world, 3D set + modules are built for ONE island) */
+function pickIsle(){ try { const q = new URLSearchParams(location.search).get('il'); if(q && AvWorld.ISL[q]) return q; let slot = +(localStorage.getItem(LAST_KEY) || 1) || 1; const go = sessionStorage.getItem('av.go'); if(go) slot = +go || slot;
+    const s = loadLocal(slot), k = s && s.isle; return k && AvWorld.ISL[k] ? k : 'il1'; } catch(e){ return 'il1'; } }
+function isleBlock(k){ k = k || G.isle || 'il1'; const s = G.save; s.isles = s.isles || {}; return s.isles[k] || (s.isles[k] = {v: 1}); }
+function farmOf(){ if((G.isle || 'il1') === 'il1') return G.save.farm || (G.save.farm = {}); const B = isleBlock(); return B.farm || (B.farm = {v: 1}); }
+function islandReload(){ try { sessionStorage.setItem('av.go', String(G.slot || 1)); } catch(e){} G.ready = false;
+  let f = document.getElementById('av-fade'); if(!f){ f = document.createElement('div'); f.id = 'av-fade'; f.style.cssText = 'position:fixed;inset:0;background:#0B2A3A;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40'; document.body.appendChild(f); }
+  requestAnimationFrame(() => { f.style.opacity = '1'; }); setTimeout(() => { try { if(window.UI && UI.go) UI.go((typeof WEB_APP_URL !== 'undefined' && WEB_APP_URL ? WEB_APP_URL : '') + '?page=avateer', 'avateer', w('sailing')); else location.reload(); } catch(e){ location.reload(); } }, 500); }
+/* ⛵ the raft trip: Island 1's dock (once Grandma's journal says Island 1 is done) → Petal Harbor · Petal Harbor's pier → home to Grandma Noi (always open) */
+function il2Open(){ const F = G.save.farm || {}; return !!(G.flags['il2.open'] || (F.stamps && F.stamps.ch1) || DEV.open || (G.save.isles && G.save.isles.il2)); }
+function sailTargets(){ const out = []; if(!G.W) return out;
+  if(G.isle === 'il1'){ const s0 = G.W.spot('start'), d = s0 && G.W.freeNear(s0.x - 2.2, s0.y - 1.2, 2); if(d && FARMONLY) out.push(il2Open() ? {at: d, k: 'sail', name: w('sailTo2'), run: () => sailTo('il2'), pri: 2, r: 1.5} : {at: d, k: 'sign', name: w('sailSoon').split(' — ')[0], run: () => { toast(w('sailSoon'), 2600); sound('nope'); }, pri: -1, r: 1.5}); }   /* the jetty foot, west of Grandma's rowboat (its ✋ stays 🛶 Boat) */
+  else { const d = G.W.spot('pier'); if(d) out.push({at: d, k: 'sail', name: w('sailTo1'), run: () => sailTo('il1'), pri: 2, r: 1.8}); }
+  return out; }
+function sailTo(to){ if(G.sailing || !AvWorld.ISL[to] && to !== 'il1') return; G.sailing = true; G.H.stop(); G.H.lock = true; sound('pop'); toast(w(to === 'il1' ? 'sailing1' : 'sailing'), 2400);
+  const s = snapshot(); s.posBy = s.posBy || {}; s.posBy[G.isle] = s.pos; s.isle = to; s.pos = to === 'il1' ? s.posBy.il1 || null : null; if(to !== 'il1'){ s.arrive = 'raft'; const B = isleBlock(to); B.n = (B.n || 0) + 1; } else delete s.arrive;
+  G.flags['sail.' + to] = (G.flags['sail.' + to] || 0) + 1; saveLocal(); saveServer('sail'); setTimeout(islandReload, 900); }
+/* 🌸 Island 2 arrival: the 3D module glides the raft in (ctx.arrive) — here only the card + Hana's first words + the goal */
+function il2Arrive(){ const mk = (G.W.marks && G.W.marks.harbor) || (G.W.I.islets.find(L => L.id === 'harbor') || {}).hero, first = !(isleBlock().met || {}).hana;
+  G.flags['seen.isle.harbor'] = 1; setTimeout(() => { if(mk){ const c = isleCard(mk); setTimeout(() => { c.classList.remove('on'); setTimeout(() => c.remove(), 400); }, 3600); } }, G.save.arrive ? 4200 : 600);
+  if(!G.save.arrive) setTimeout(() => toast(w(first ? 'il2find' : 'il2back'), 3000), 900); }
+function il2Goal(){ const B = isleBlock(), met = B.met || {}; if(window.AvTerr){ const g = AvTerr.goal(farmOf(), met, G.lang); return {text: g.text, n: g.n, of: g.of}; }   /* 🌾 av-farm6b: the terrace jobs T1–T6 */
+  if(!met.hana) return {text: '🍵 ' + w('il2find')}; if(!met.teahouse) return {text: '🏠 ' + w('il2rest')}; return {text: '🌸 ' + w('il2next')}; }
+Object.assign(ACT_IC, {sail: '⛵', tea: '🍵'});
+Object.assign(ACT_IC, {stone: '🪨', pudlift: '🐘', fit: '🧱', notch: '💧', mend: '🫖', scraps: '🍱', rake: '🍂', tip: '🪣', turn: '🔄', spread: '🟫', seed: '🌾', drum: '🥁'});   /* 🌾 av-farm6b: Island 2 terrace jobs */
+Object.assign(WORDS.en, {a_stone: 'Lift it', a_pudlift: 'Pudding, lift!', a_fit: 'Fit it in', a_notch: 'Open the notch', a_mend: 'Mend the lid', a_scraps: 'Take the leftovers', a_rake: 'Rake the leaves', a_tip: 'Tip it in', a_turn: 'Turn the heap', a_spread: 'Spread the soil', a_seed: 'Sow the seed', a_drum: 'Drum'});
+Object.assign(WORDS.th, {a_stone: 'ยกหิน', a_pudlift: 'พุดดิ้ง ยกเลย!', a_fit: 'ใส่หินลงช่อง', a_notch: 'เปิดช่องน้ำ', a_mend: 'ซ่อมฝา', a_scraps: 'ถือเศษอาหาร', a_rake: 'กวาดใบไม้', a_tip: 'เทลงถัง', a_turn: 'พลิกกองปุ๋ย', a_spread: 'โรยดินปุ๋ย', a_seed: 'หว่านเมล็ด', a_drum: 'ตีกลอง'});
+Object.assign(WORDS.en, {a_sail: 'Sail', a_tea: 'Tea', sailTo2: 'Raft to Cherry Mountain', sailTo1: 'Raft home to Grandma Noi', sailSoon: '⛵ Grandma\'s raft — finish Island 1\'s journal pages first', sailing: '⛵ Sailing to Cherry Mountain…', sailing1: '⛵ Sailing home to Grandma Noi…',
+  il2find: 'Find Obaa Hana on the pier', il2back: '🌸 Back at Petal Harbor!', il2rest: 'Rest at Hana\'s tea house', il2next: 'Cherry Mountain: more jobs come soon'});
+Object.assign(WORDS.th, {a_sail: 'ล่องแพ', a_tea: 'จิบชา', sailTo2: 'ล่องแพไปภูเขาซากุระ', sailTo1: 'ล่องแพกลับบ้านยายน้อย', sailSoon: '⛵ แพของยาย — เติมสมุดเกาะ 1 ให้ครบก่อนนะ', sailing: '⛵ กำลังล่องแพไปภูเขาซากุระ…', sailing1: '⛵ กำลังล่องแพกลับบ้านยายน้อย…',
+  il2find: 'ตามหายายฮานะที่ท่าเรือ', il2back: '🌸 กลับมาที่ท่าเรือกลีบซากุระแล้ว!', il2rest: 'พักที่บ้านน้ำชาของยายฮานะ', il2next: 'ภูเขาซากุระ: งานใหม่กำลังจะมา'});
+
+/* ---------- 🦴 il1-shell: the joined Island 1 — locks by flag · 🔗 links (⛴️ rides · 🚧 signs) · 🚪 dev door (&isle=<id> · &open=all · &hooks=1, for chats + tests + Aowu's tries) ---------- */
+const DEV = (() => { try { const q = new URLSearchParams(location.search); return {il: q.get('il') || null, open: q.get('open') === 'all', v3: q.get('view') === '3d', v2: q.get('view') === '2d', isle: q.get('isle') || (q.get('view') === '3d' ? 'temple' : null), hooks: q.get('hooks') === '1', cones: q.get('cones') !== '0'}; } catch(e){ return {}; } })();
+function shellFlags(){ const W = G.W; if(!W) return; (W.locks || []).forEach(L => { if(G.flags[L.flag]) W.unlock(L.id); });
+  const cs = W.gate && W.gate('cloudstones'); if(cs && G.flags['il1.m6.open'] && cs.state !== 'ready') Props.setGate(cs, true, W.M, {fx: false});   /* ☁️ Main 6 wakes the cloud stones */
+  if(AvWorld.openAll) AvWorld.openAll(W); }   /* 🗝️ av-qa1: the farm game has no old adventure quests, so nothing ever opened the ferry / plank / cloud stones / Naga ride (jobs L9 + Q9 could not end) → every place is open from the start */
+function goIsle(id){ const s = G.W.arrive && G.W.arrive(id); if(!s) return false; const f = G.W.freeNear(s.x, s.y, 2); G.H.stop(); G.H.x = G.H.px = f.x; G.H.y = G.H.py = f.y; G.H.z = G.H.pz = G.W.M.heightAt(Math.floor(f.x), Math.floor(f.y)); G.H.trail = [];
+  if(G.P){ const q = G.W.freeNear(f.x - 1.4, f.y + 0.9, 2); G.P.x = G.P.px = q.x; G.P.y = G.P.py = q.y; G.P.z = G.P.pz = G.W.M.heightAt(Math.floor(q.x), Math.floor(q.y)); }
+  if(G.V){ G.V.follow(G.H.it); G.V.centerOn(G.H.x, G.H.y); } return true; }
+/* a ride / exit link = a ✋ target: open → ⛴️ Ride at each end (fade, then you stand at the other end) · closed → a 🚧 sign at its start (kids read why) */
+function linkTargets(){ const out = []; if(!G.W || !G.W.links) return out;
+  G.W.links.forEach(L => { if(L.kind !== 'ride' && L.kind !== 'exit') return; const open = G.W.linkOpen(L.id, G.flags);
+    if(!open){ if(L.at && (L.kind === 'ride' || !(G.W.locks || []).some(x => x.id === L.lock && x.shut))) out.push({at: L.at, k: 'sign', name: w(L.say || 'soonFerry').split(' — ')[0], run: () => { toast(w(L.say || 'soonFerry'), 2600); sound('nope'); }, pri: -1, r: 1.8}); return; }
+    if(L.kind !== 'ride') return; const nm = w(L.ride === 'naga' ? 'rideNaga' : 'rideFerry');
+    [[L.at, L.to2], [L.to2, L.at]].forEach(([a, b]) => { if(a && b) out.push({at: a, k: 'ride', name: nm, run: () => rideLink(L, b), pri: 2, r: 1.8}); }); });
+  return out; }
+function rideLink(L, to){ if(G.riding) return; G.riding = true; G.H.lock = true; toast(w(L.ride === 'naga' ? 'rideNagaGo' : 'rideGo'), 1600); sound('pop');
+  let f = document.getElementById('av-fade'); if(!f){ f = document.createElement('div'); f.id = 'av-fade'; f.style.cssText = 'position:fixed;inset:0;background:#0B2A3A;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40'; document.body.appendChild(f); }
+  requestAnimationFrame(() => { f.style.opacity = '0.92'; }); setTimeout(() => { const s = G.W.freeNear(to.x, to.y, 2); G.H.x = G.H.px = s.x; G.H.y = G.H.py = s.y; G.H.z = G.H.pz = G.W.M.heightAt(Math.floor(s.x), Math.floor(s.y)); G.H.trail = [];
+    if(G.P && G.P.on){ const q = G.W.freeNear(s.x - 1.4, s.y + 0.9, 2); G.P.x = G.P.px = q.x; G.P.y = G.P.py = q.y; } G.V.follow(G.H.it); G.V.centerOn(G.H.x, G.H.y); f.style.opacity = '0';
+    setTimeout(() => { G.H.lock = false; G.riding = false; G.flags['ride.' + L.id] = (G.flags['ride.' + L.id] || 0) + 1; saveLocal(); }, 480); }, 520); }
+/* 🪝 &hooks=1: every hook as a small pin + its id (kids never see this) */
+function hookPins(g, V){ if(!DEV.hooks || !G.W.hooks) return; g.save(); g.font = '700 11px SPThai,Nunito, sans-serif'; g.textAlign = 'center';
+  G.W.hooks.forEach(h => { if(!h.at) return; const p = V.toScreen(h.at.x, h.at.y, G.W.M.heightAt(Math.floor(h.at.x), Math.floor(h.at.y))); g.fillStyle = '#9B5DE5'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(p.x, p.y - 14, 6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(p.x - 3, p.y - 10); g.lineTo(p.x, p.y - 2); g.lineTo(p.x + 3, p.y - 10); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.strokeText(h.id, p.x, p.y - 24); g.fillStyle = '#4B2380'; g.fillText(h.id, p.x, p.y - 24); }); g.restore(); }
+
+/* ---------- 🔑 av-s1c: the village (AvateerVillage) gets the page's helpers once ---------- */
+let VIL = null, PETS = null;   /* 🐾 av-pet1: AvateerPets glue */
+/* ---------- 🧊 av-3d2a: the 3D VIEW inside Avateer (⭐ av-3d2p Q1 — one save, one story state). The 🧊 chip shows on islets that have 3D (④ River Temple); the view = AvateerView3D (lazy '3d.view').
+   Same game underneath: talk = talkTo (Story.meet) · ❗ = G.ST.markerFor · 🪝 hooks = the shell's ids · leaving 3D puts the 2.5D hero where the 3D one stood. ---------- */
+const V3 = {api: null, busy: false, isles: []};   /* 🛕 av-3d3a-f: no 🧊 chip any more — every islet is 3D (Av3D.world) */
+function v3Can(){ return !!(G.W && G.H && V3.isles.indexOf(G.W.zoneAt(G.H.x, G.H.y)) >= 0); }
+function v3Chip(){ const b = $('b-3d'); if(!b) return; const show = !G.v3w && (G.v3on || (v3Can() && !G.battle)); b.classList.toggle('hidden', !show); b.classList.toggle('on', !!G.v3on); }
+/* 🏝️ av-3d3a ⭐ ONE BRAIN: the whole Avateer in 3D (Av3D.world) — G keeps the world in map tiles (walker · Pudding · people · mobs · battles · links · story); the 3D view draws G + gives the stick its camera */
+function scr2map(sx, sy){ return G.scr2map ? G.scr2map(sx, sy) : [sx / 2 + sy, sy - sx / 2]; }   /* screen stick → map (2.5D iso · or the 3D camera's turn) */
+/* 🧍 av-tripo1: villagers' Tripo body — the ones the story already calls she / he; the rest by a steady name hash (one line to change: BUILD_OF) */
+const BUILD_OF = {noi: 'fem', tara: 'fem', lek: 'fem', saura: 'fem', ploy: 'fem', lungdang: 'masc', luangtakaew: 'masc', fossi: 'masc'};
+function buildOf(id){ const k = String(id || '').replace(/^avateer\./, ''); if(BUILD_OF[k]) return BUILD_OF[k]; let h = 7; for(const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 2 ? 'masc' : 'fem'; }
+/* 🪞 av-tripo1 (Aowu 03:01 "Pick card + Grandma's mirror"): which one is you? — Grandma's old mirror shows both Tripo bodies in the kid's OWN outfit (pictures made by the 3D world).
+   First play in the farm: the card opens by itself (no ✕: a pick is needed). Later: ✋ Mirror at Grandma's steps opens it again (✕ keeps the body). Save G.save.build 'fem' | 'masc'. */
+const BODY_W = {en: {t: "Grandma's old mirror", s: 'Which one is you?', fromM: 'Look again. Change if you like.', fem: 'This is me', masc: 'This is me', keep: 'Keep mine', a: 'Body A', b: 'Body B'},
+  th: {t: 'กระจกเก่าของคุณยาย', s: 'คนไหนคือหนู?', fromM: 'ส่องอีกที เปลี่ยนได้นะ', fem: 'นี่แหละหนู', masc: 'นี่แหละหนู', keep: 'แบบเดิม', a: 'ร่าง ก', b: 'ร่าง ข'}};
+function bodyCard(fromMirror){ const W3 = G.v3w; if(!W3 || !W3.bodyPic || document.getElementById('bdy-card')) return; const L = BODY_W[G.lang === 'th' ? 'th' : 'en'];
+  if(!document.getElementById('bdy-css')){ const st = document.createElement('style'); st.id = 'bdy-css'; st.textContent = `#bdy-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 26px) calc(env(safe-area-inset-left) + 10px);background:rgba(30,22,12,.45)}
+/* 🎒 avui-10: the same journal paper as every page, two of Grandma's oval mirrors side by side */
+.bdy-p{position:relative;box-sizing:border-box;max-height:100%;overflow:auto;background:repeating-linear-gradient(0deg,transparent 0 27px,rgba(110,140,185,.16) 27px 28px) local,#FBF3DE;border-radius:4px 12px 14px 10px;box-shadow:0 2px 0 #E9DCBA,0 5px 0 #DCCB9F,0 12px 28px rgba(40,25,10,.32);padding:14px 16px 16px;max-width:460px;width:100%;font-family:AvHand,'Mali','Sarabun',sans-serif;color:#3E2C1E;text-align:center}
+.bdy-t{font-size:1rem;color:#7B6A58}.bdy-s{font-size:1.42rem;font-weight:700;line-height:1.2;color:#8E2A1E;margin:2px 0 12px}.bdy-row{display:flex;gap:16px;justify-content:center}
+.bdy-o{flex:1;max-width:190px;border-radius:18px;padding:6px 4px 8px;cursor:pointer}.bdy-o.cur{background:rgba(232,185,35,.22);box-shadow:0 0 0 3px #E8B923}
+.bdy-o img{width:calc(100% - 8px);margin:0 auto;box-sizing:border-box;aspect-ratio:3/4.1;object-fit:contain;display:block;padding:8% 6%;border-radius:50%/46%;border:10px solid #8A5A2B;box-shadow:inset 0 0 0 3px #C9964F,0 0 0 3px #5E3A18,0 6px 12px rgba(40,25,10,.3);background:linear-gradient(135deg,#DDF0EE,#B9DAD9 60%,#D9EDE9)}
+.bdy-o b{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:12px;border-radius:24px 20px 26px 18px;background:#8E2A1E;color:#FBF3DE;box-shadow:0 4px 0 #5E1B12;font-size:1.06rem}.bdy-n{display:block;font-style:normal;font-weight:700;font-size:1rem;margin:0 0 8px;color:#5A4632}.bdy-k{margin-top:16px;min-height:46px;background:#F2E3BC;border:none;border-radius:24px 20px 26px 18px;box-shadow:0 4px 0 #C9A675;padding:6px 26px;font:inherit;font-weight:700;font-size:1.06rem;color:#3E2C1E}
+@media (max-height:460px){.bdy-p{max-width:620px;padding:8px 16px 12px}.bdy-t{display:none}.bdy-s{font-size:1.2rem;margin:0 0 6px}.bdy-o{display:grid;grid-template-columns:128px 1fr;gap:0 10px;align-items:center;max-width:none;padding:4px}.bdy-o img{grid-row:1/3;border-width:8px;width:100%}.bdy-n{align-self:end}.bdy-o b{align-self:start;margin:0;padding:0 8px}.bdy-k{margin-top:10px}}`; document.head.appendChild(st); }
+  const el = document.createElement('div'); el.id = 'bdy-card'; const cur = G.save.build, opt = (b, nm) => `<div class="bdy-o${cur === b ? ' cur' : ''}" data-b="${b}"><i class="bdy-n">${nm}</i><img alt="${nm}" src="${W3.bodyPic(b, 220, 300)}"><b>${L[b]}</b></div>`;
+  el.innerHTML = `<div class="bdy-p"><div class="bdy-t">🪞 ${L.t}</div><div class="bdy-s">${fromMirror ? L.fromM : L.s}</div><div class="bdy-row">${opt('fem', L.a)}${opt('masc', L.b)}</div>${fromMirror && cur ? `<button class="bdy-k">${L.keep}</button>` : ''}</div>`;
+  el.addEventListener('click', e => { const o = e.target.closest('.bdy-o'); if(o){ G.save.build = o.dataset.b; try { W3.setBody(G.save.build); } catch(er){} try { if(W3.CH && W3.CH.baseSet) W3.CH.baseSet(CURRENT_PLAYER, G.save.build); } catch(er){}   /* 🧍 3d-base1: shared with every 3D game */ saveLocal(); el.remove(); return; } if(e.target.closest('.bdy-k')) el.remove(); });
+  document.body.appendChild(el); }
+window.AvMirror = () => bodyCard(true);
+function bodyFirst(){ if(!FARMONLY || !G.v3w || /[?&]body=/.test(location.search) || heroBuild()) return; const go = () => { const n = $('nm'); if((n && !n.classList.contains('hidden')) || !G.save.name || G.talking){ setTimeout(go, 400); return; } bodyCard(false); }; setTimeout(go, 1200); }   /* 🐞 av-farm7: after the name card, never on top of it */
+/* 🧍 av-idle1: each villager's age band → their own Tripo idle stand (3DKit 3d-idle1 CH.idleFor). From the story's titles (Grandma, Grandpa, Luang Ta, Lung, Mama, Kru); the rest = kids the hero's age */
+const AGE_OF = {noi: 'old', luangtakaew: 'old', fossi: 'elder', ohm: 'elder', lungdang: 'middle', saura: 'adult', krumai: 'adult', ploy: 'middle'};
+const ageOf = id => AGE_OF[String(id || '').replace(/^avateer\./, '')] || 'kid';
+function v3Look(id){ const p = Story.person(id) || {}; return {av: Object.assign({}, defaultAvatar(p.av || p.name || id), p.look || {}), preset: p.monk || id === 'noi' ? 'dress' : 'adv', build: heroBuild() ? buildOf(id) : null, age: ageOf(id)}; }
+async function v3World(){ if(V3.world || V3.wbusy) return; V3.wbusy = true;
+  try { const ok = await AvWorld.need(['3d.view']); try { await AvWorld.need(['3d.water']); } catch(e){} /* 🎇 vfx-14: water effects; without them the old rings stay */ if(!window.Av3D || !Av3D.world || !window.ThreeKit || !ok) throw new Error('3D could not load');
+    const P = Av3D.params ? await Av3D.params() : null; if(P && P.get('view') === '2d') return;   /* &view=2d live too (&view=3d = this world) */
+    V3.world = await Av3D.world({host: $('scr-play'), player: CURRENT_PLAYER, game: Object.assign(v3Game(), {G, tap: (x, y) => { if(G.tapMap) G.tapMap(x, y); }, lookOf: v3Look, say: t => toast(t, 3000)})}); G.v3w = V3.world; bodyFirst(); }   /* 🛕 av-3d3a-f: + state · talk · marker · hook · busy · say for the islet modules */
+  catch(e){ console.warn('🏝️ 3D', e); toast('😢 3D could not start — 2.5D map'); G.v3w = null; }
+  finally { V3.wbusy = false; v3Chip(); } }
+function v3Has(id){ return !!(G.flags && G.flags[id]) || !!(G.ST && G.ST.status(id) === 'done'); }
+function v3Game(){ return {
+  state: () => v3Has('il1.m7') || v3Has('il1.t3') ? 'alive' : v3Has('il1.m5') ? 'waking' : 'asleep',
+  heroAv: () => G.heroAv, heroBuild: ch => heroBuild(ch) || (FARMONLY && !/[?&]body=chibi/.test(location.search) && ch && ch.baseOf ? ch.baseOf(G.heroAv || baseAv(), CURRENT_PLAYER).build || null : null), lang: () => G.lang, pos: () => ({x: G.H.x, y: G.H.y}), pudding: () => !!(G.P && G.P.on),
+  people: () => G.people.filter(p => !p.hidden && G.W.zoneAt(p.x, p.y) === 'temple').map(p => ({pid: p.pid, id: p.id, x: p.x, y: p.y})),
+  talk: id => talkTo(id), marker: pid => (G.ST ? G.ST.markerFor(pid) : null), busy: () => !!(G.talking || G.battle),
+  farm: () => farmOf(), isle: () => G.isle, save: () => saveLocal(), arrive: () => G.save.arrive || null, arrived: () => { delete G.save.arrive; saveLocal(); }, met: k => { const B = isleBlock(); B.met = B.met || {}; if(k && !B.met[k]){ B.met[k] = 1; saveLocal(); updateGoal(); } return B.met; }, now: () => G.playSec || 0, pudAct: (p, o) => { if(G.P && G.P.on) try { pAct(p, o || {}); } catch(e){} },   /* 🌱 av-farm2: the garden lives in the game file */
+  hook: id => { G.flags['v3.' + id] = 1; if(G.ST && id === 't.bell') G.ST.event({do: 'collect', what: 'templebell'}); drawTracker(); updateGoal(); saveLocal(); },   /* 🪝 the same hook ids as 2.5D (④ quests: av-3d2b) */
+  }; }
+function v3Toggle(on){ if(on) v3World(); }   /* 🛕 av-3d3a-f: the old ④-only view (Av3D.start) is retired — the world IS the 3D */
+function petApi(){ return {G, toast, sticker, sound, tone, talkTo, talkP, gainXp, pAct, qStep, freeSpot, near, drawTracker, updateGoal, saveLocal, saveServer, drawLv, closeEmotes, syncMobs, petFollow, mangoItem, cleanName, okName,
+  dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob)}; }
+function villageApi(){ return {G, toast, sticker, sound, tone, talkP, talkTo, gainXp, pAct, qStep, freeSpot, near, drawTracker, updateGoal, saveLocal, saveServer, drawLv, closeEmotes, setMob, syncMobs,
+  dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob), bag: () => LW ? LW.bag : null, lwSave: () => { if(LW) lwSave(); }}; }
+
+/* ---------- ⏱️ loop ---------- */
+function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; G.H.spd = (G.runKey || G.runStick) && !G.talking ? (G.ride ? 6 : 5) : G.ride ? 4 : 3.1;   /* 🏃 av-3d3a run */ stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
+  if(G.H.hop >= 0){ G.H.hop += dt; if(G.H.hop > 0.5) G.H.hop = -1; }
+  G.P.step(dt); rideStep(dt); if(G.act && G.act.run.done) G.act = null;
+  G.footT -= dt; if(G.footT <= 0){ G.footT = 0.5; footsteps(); placeSeen(); }   /* 🗺️ the map paints a place you have been to */
+  if(G.arr) arrStep(dt); noiBackStep(dt);   /* 🛶 av-boat */
+  watch(dt); stepInt(dt); }   /* ✋ av-int1 */
+function watch(dt){ if(G.talking || !G.ST) return; const H = G.H, z = G.W.zoneAt(H.x, H.y);
+  /* ✋ av-int1 (Aowu 16:40 · Q9 ⭐ A): no auto-talk any more — a person's ❗ / ✅ waits for the ✋ button (E) or a tap on them */
+  /* 🌉 av-s2a: the rope bridge north is shut until the camps open (S2a-2) */
+  { const L = G.W.locked && G.W.locked(H.x, H.y, 1.4); if(L && G.t - (G.soonT || -99) > 6){ G.soonT = G.t; toast(w(L.say || 'soonCamps'), 2600); sound('nope'); } }   /* 🦴 il1-shell: each lock says its own 🚧 words */
+  /* 🌟 av-s2a: the first time you step onto an islet → its card + a look at its main attraction · near it once = no more shimmer */
+  const mk = G.W.marks && G.W.marks[z]; if(mk && !G.flags['seen.isle.' + z] && !G.intro && G.ST.status('il1.m1') !== 'open' && !G.J.on && !G.battle){ isleReveal(z, mk); return; }
+  Object.keys(G.W.marks || {}).forEach(k => { const m = G.W.marks[k]; if(!G.flags['seen.mark.' + k] && Math.hypot(m.x - H.x, m.y - H.y) < 3.2){ G.flags['seen.mark.' + k] = 1; saveLocal(); } });
+  /* step ⑤ go inn */
+  /* (✋ av-int1: the inn's 🛏️ Rest is a ✋ target now — see reachList) */
+  /* 🥭 islets */
+  if(z === 'mango' && !G.flags['seen.mango']){ G.flags['seen.mango'] = 1; pAct('cheer', {again: true}); setTimeout(() => pudSays(w('yay')), 200); updateGoal(); saveLocal(); }
+  const pond = G.W.spot('pond'), stream = G.W.spot('stream');
+  if(pond && Math.hypot(pond.x - G.P.x, pond.y - G.P.y) < 2.4 && !G.near.pond){ G.near.pond = 1; pAct('splash', {again: true}); } else if(pond && Math.hypot(pond.x - G.P.x, pond.y - G.P.y) > 4) G.near.pond = 0;
+  if(stream && Math.hypot(stream.x - G.P.x, stream.y - G.P.y) < 2.6 && !G.near.stream){ G.near.stream = 1; pAct('scared', {again: true}); setTimeout(() => pudSays(w('tooDeep')), 250); } else if(stream && Math.hypot(stream.x - G.P.x, stream.y - G.P.y) > 5) G.near.stream = 0;
+  /* 🐘 she toots now and then (off-key — it makes everyone laugh) */
+  G.tootT -= dt; if(G.tootT <= 0 && !(PETS && PETS.fr)){   /* 🐘 av-pet2: Pudding's idle set (sniff · flap · toot · lean) lives in AvateerPets now */ G.tootT = 14 + Math.random() * 12; if(G.P.on && !G.pact && !G.P.moving) pAct('toot', {on: () => { tootSound(); pudSays(w('toot')); }}); }
+  /* a device copy every 20 s of play */
+  G.saveT += dt; if(G.saveT > 20){ G.saveT = 0; saveLocal(); } }
+/* 🪨 il1-shell2: the hanging rock cones on their own canvas BEHIND the map (#cone) — redrawn only when the camera / zoom / size changes (baked pictures, 1 blit an islet) · &cones=0 = off */
+function drawCones(force){ const c = $('cone'), V = G.V; if(!c || !V || !G.W) return; const w = V.cv.width, h = V.cv.height; if(c.width !== w || c.height !== h){ c.width = w; c.height = h; force = true; }
+  const key = [V.zoom, V.cam.x, V.cam.y, V._sx(), V._sy(), w, h, V.moving ? 1 : 0, V.th || 0, V.k || 0].join('|'); if(!force && key === G.coneKey && !G.coneMore) return; G.coneKey = key;
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); if(DEV.cones === false) return;
+  g.setTransform(w / V.W, 0, 0, h / V.H, 0, 0); try { AvWorld.cones.draw(g, V, G.W, {bakes: force ? 9 : 1}); G.coneMore = G.W._conePending > 0; } catch(e){ G.coneMore = false; } }
+function render(alpha, t){ G.t = t; const H = G.H, P = G.P, lerp = (a, b) => a + (b - a) * alpha;
+  H.it.x = lerp(H.px, H.x); H.it.y = lerp(H.py, H.y); H.it.z = H.z; P.it.x = lerp(P.px, P.x); P.it.y = lerp(P.py, P.y); P.it.z = P.z; if(G.Q){ G.Q.it.x = lerp(G.Q.px, G.Q.x); G.Q.it.y = lerp(G.Q.py, G.Q.y); G.Q.it.z = G.Q.z; } if(G.Q2){ G.Q2.it.x = lerp(G.Q2.px, G.Q2.x); G.Q2.it.y = lerp(G.Q2.py, G.Q2.y); G.Q2.it.z = G.Q2.z; }
+  try { Props.tick(G.W.items, t); Props.seeThrough(G.V, G.W.items, [H.it, P.it].concat(G.Q ? [G.Q.it] : [], G.Q2 ? [G.Q2.it] : [])); } catch(e){}
+  if(!G.v3w){ drawCones(); Iso.frame(G.V, {items: G.items, t, groundFx: groundFx, airFx: airFx}); } if(PETS) PETS.frame();   /* 🏝️ av-3d3a: in 3D the update keeps running, only the 2.5D draw is skipped */
+  guide(); }
+function groundFx(g, V){ reachFx(g, V); if(PETS && PETS.groundFx) PETS.groundFx(g, V);   /* 🔥 av-pet2: the gimmick spots */ if(G.foot && Iso.footsteps) try { Iso.footsteps(g, [{x: G.H.x, y: G.H.y}].concat(G.foot), (x, y) => V.toScreen(x, y, G.W.M.heightAt(Math.floor(x), Math.floor(y))), {t: G.t, col: 'rgba(255,178,26,.9)', pulse: !calm, size: 3.6 * V.zoom}); } catch(e){} }
+function airFx(g, V){ const q = G.hint, J = G.J; if(G.arr) arrClouds(g, V);   /* 🛶 av-boat */
+  reachName(g, V); hookPins(g, V);   /* ✋ av-int1 · 🪝 il1-shell &hooks=1 */ if(PETS && PETS.airFx) PETS.airFx(g, V);   /* 💦 av-pet2 */
+  Object.keys(G.W.marks || {}).forEach(k => { const m = G.W.marks[k]; if(G.flags['seen.mark.' + k]) return; [m].concat(m.also || []).forEach((o, n) => { const x = n ? o.x + 0.5 : o.x, y = n ? o.y + 0.5 : o.y, p = V.toScreen(x, y, G.W.M.heightAt(Math.floor(x), Math.floor(y))); AvWorld.sparkle(g, p.x, p.y - (n ? 70 : m.big ? 150 : 95) * V.zoom, V.zoom * 1.4, G.t + n); }); });   /* 🌟 av-s2a: the main attraction shimmers until you've been close */
+  G.W.gates.forEach(it => { if(it.touchFx){ const p = (G.t - it.touchFx.t0) / (Props.TOUCH_MS / 1000); if(!Props.touchFx(g, V, it, p)) it.touchFx = null; } });
+  if(q && q.gate){ const n = J.on && J.on === q.gate ? J.next() : 1; if(n > 0) Props.hopHint(g, V, q.gate, n, G.t); }
+  else if(J.on){ const n = J.next(); if(n >= 0 && n < J.hops.length) Props.hopHint(g, V, J.on, J.dir > 0 ? n : n + 1, G.t); } }
+
+/* ---------- 🕹️ controls ---------- */
+function controls(){
+  G.V.onTap = cell => { if(cell) tapMap(cell.i + 0.5, cell.j + 0.5); }; G.tapMap = tapMap;   /* 🏝️ av-3d3a: the 3D view taps the same map spot */
+  function tapMap(x, y){ if(G.talking) return; closeEmotes(); const p = G.people.find(q => Math.hypot(q.x - x, q.y - y) < 1.2);
+    if(p){ const s = G.W.freeNear(p.x + (G.H.x < p.x ? -0.9 : 0.9), p.y + 0.3, 2); G.H.to(s.x, s.y).then(ok => { if(ok || Math.hypot(p.x - G.H.x, p.y - G.H.y) < 2) talkTo(p.id); }); return; }
+    if(tapThing(x, y)) return;   /* ✋ av-int1: a tap on a chest · Pudding · a tree … = walk there + do it */
+    const n = G.tapN = (G.tapN || 0) + 1; G.H.to(x, y).then(ok => { if(ok || n !== G.tapN || G.H.moving || G.H.path || G.H.lock || G.talking || Math.hypot(x - G.H.x, y - G.H.y) < 1.5) return; if(G.v3w && G.v3w.tapNo) G.v3w.tapNo(x, y); emote3('shrug', {at: {x, y}}); }); }   /* 🤷 av-emo1: no way there → say so with the hands */
+  const st = $('stick'), kn = st.querySelector('.knob'), T = UI.stickTracker(st, {player: CURRENT_PLAYER}); let on = null;
+  const move = v => { const m = Math.min(1, v.m); kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)';
+    G.runStick = v.m >= 0.95;   /* 🏃 pulled to the rim = run */
+    if(m < 0.2){ G.H.vx = G.H.vy = 0; return; } const sx = v.x / (v.m || 1), sy = v.y / (v.m || 1), [wx, wy] = scr2map(sx, sy), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L * m; G.H.vy = wy / L * m; };
+  st.addEventListener('pointerdown', e => { if(G.talking) return; closeEmotes(); on = e.pointerId; st.setPointerCapture(e.pointerId); move(T.start(e)); e.preventDefault(); });
+  UI.onFastMove(st, e => { if(e.pointerId === on) move(T.at(e)); });
+  const up = e => { if(e.pointerId !== on) return; on = null; G.H.vx = G.H.vy = 0; G.runStick = false; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  if(UI.stickZone) UI.stickZone(st, null);
+  /* 🕹️ av-pad (Aowu 2026-12-18 23:33 "button to be avateer only UI … joystick soft push walk, hard push run"): the farm game drives the hero with 🎒 AvFarmUI.pad —
+     a soft push walks at a steady 3.1 tiles/s, a hard push past the gold ring (m ≥ 0.7) runs at 5 · 🦘 jump · ✋ interact (shows what is in reach) · 🎭 emotes */
+  if(FARMONLY && window.AvFarmUI && AvFarmUI.pad){ document.body.classList.add('avpad');
+    G.PAD = AvFarmUI.pad({runAt: 0.7, keys: true, onMove: v => { if(G.talking || G.battle){ G.H.vx = G.H.vy = 0; G.runStick = false; return; } G.runStick = !!v.run;
+        if(v.m < 0.15){ G.H.vx = G.H.vy = 0; return; } const [wx, wy] = scr2map(v.x / v.m, v.y / v.m), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L; G.H.vy = wy / L; },
+      onJump: () => jumpPress(), onAct: () => interactPress(), onEmote: () => padEmotes()}); }   // 🕹️ 24js-r: the shared stick zone — lands under the thumb (off the edges + home bar), follows a little past the rim, 👆 on a lost touch
+  const press = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(!G.talking) fn(); });
+  press($('b-jump'), jumpPress); press($('b-emote'), openEmotes); press($('b-swing'), swingPress); press($('b-act'), interactPress);   /* ✋ av-int1 */
+  $('b-3d').onclick = () => v3Toggle(!G.v3on);   /* 🧊 av-3d2a */
+  $('b-lang').onclick = () => { setLang(G.lang === 'th' ? 'en' : 'th'); saveLocal(); };
+  addEventListener('keydown', e => { if(G.v3on || G.talking || G.battle || e.repeat || e.target.tagName === 'INPUT') return; if(e.code === 'Space'){ jumpPress(); e.preventDefault(); } if(e.code === 'KeyE'){ interactPress(); e.preventDefault(); } if(e.code === 'KeyQ') padEmotes(); if(e.code === 'KeyF') swingPress(); });   /* ✋ av-int1: E interact · Q emote · F fight · Space jump */
+  const keys = {}; const kv = () => { const x = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), y = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+    if(!x && !y){ if(on == null){ G.H.vx = G.H.vy = 0; } return; } const [wx, wy] = scr2map(x, y), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L; G.H.vy = wy / L; };
+  addEventListener('keydown', e => { if(e.target.tagName === 'INPUT') return; if(/^(Arrow|Key[WASD])/.test(e.code)){ keys[e.code] = 1; if(!G.talking) kv(); } }); addEventListener('keyup', e => { if(keys[e.code]){ delete keys[e.code]; kv(); } });
+  addEventListener('keydown', e => { if(e.key === 'Shift') G.runKey = true; }); addEventListener('keyup', e => { if(e.key === 'Shift') G.runKey = false; }); addEventListener('blur', () => { G.runKey = false; });   /* 🏃 hold Shift = run */
+  addEventListener('pagehide', () => { saveLocal(); saveServer('leave'); }); document.addEventListener('visibilitychange', () => { if(document.hidden){ saveLocal(); saveServer('hide'); } else pullAvatar().then(ch => { if(ch) wearAvatar(); }); });
+  phoneBar(); fpsTaps(); dressPads(); G.padReady = true; layoutPads(); addEventListener('resize', () => requestAnimationFrame(() => { layoutPads(); drawTracker(); placeGoal(); }));
+}
+/* 🔧 av-fix1 (Aowu 13:15 "Back button should be the same as other game for mobile"): on phones the shared 🎛️ UI.gameBar fold sits where ◀ Gameroom + 🏠 were —
+   ONE ◀ icon → Avateer start · Gameroom · Home, the same as every other game (only its way-out group: name / numbers / tools stay hidden). Tablets + computers keep ◀ + 🏠. */
+function phoneBar(){ if($('av-gb') || !window.UI || !UI.gameBar || !UI.gameBar.isPhone || !UI.gameBar.isPhone()) return; const nav = $('back-btn-nav'); if(!nav) return;
+  if(!$('av-gb-css')){ const st = document.createElement('style'); st.id = 'av-gb-css'; st.textContent = '#av-gb{position:fixed !important;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;width:auto !important;min-height:0 !important;padding:0 !important;margin:0 !important;background:none !important;box-shadow:none !important;border:0 !important;}#av-gb .gb-title,#av-gb .gb-stats,#av-gb .gb-tools,#av-gb .gb-lvg,#av-gb .gb-br{display:none !important;}body.talking #av-gb,body.lw-open #av-gb{visibility:hidden !important;}'; document.head.appendChild(st); }
+  const box = document.createElement('div'); box.id = 'av-gb'; nav.parentNode.insertBefore(box, nav);
+  G.gb = UI.gameBar(box, {game: GAME_ID, icon: '🧳', name: 'Avateer', help: false, music: false, playing: () => false, onLeave: () => { saveLocal(); saveServer('leave'); }, onFit: () => requestAnimationFrame(() => { layoutPads(); placeGoal(); })});
+  nav.style.setProperty('display', 'none', 'important'); }
+function topNav(){ const g = $('av-gb'); return g && g.offsetParent !== null ? g : $('back-btn-nav'); }
+/* 🐢 av-fix1: speed meter for device checks — tap the Lv chip 5 times (or &fps=1): fps · worst frame (1 s) · draw time (map · things) · sharpness × · IsoKit level · map memory */
+function fpsMeter(on){ let el = $('av-fps'); if(!on){ if(el) el.remove(); G.fpsOn = false; return; } if(el) return; G.fpsOn = true; el = document.createElement('div'); el.id = 'av-fps';
+  el.style.cssText = 'position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:900;background:rgba(20,24,40,.82);color:#fff;font:700 12px/1.2 ui-monospace,Menlo,monospace;padding:5px 10px;border-radius:10px;pointer-events:none;white-space:nowrap;';
+  document.body.appendChild(el); let n = 0, worst = 0, t0 = performance.now(), last = t0; const f = t => { if(!G.fpsOn) return; const dt = t - last; last = t; n++; worst = Math.max(worst, dt);
+    if(t - t0 >= 1000){ const V = G.V, st = V && V.stats || {}; el.textContent = '🐢 ' + Math.round(n * 1000 / (t - t0)) + ' fps · worst ' + Math.round(worst) + ' ms · draw ' + (st.ms != null ? st.ms.toFixed(1) : '?') + ' ms (map ' + (st.msGround != null ? st.msGround.toFixed(1) : '?') + ' · things ' + (st.msItems != null ? st.msItems.toFixed(1) : '?') + ') · ×' + (V ? V.dpr : '?') + (st.gpuDpr ? '/' + st.gpuDpr : '') + ' · lvl ' + (st.level != null ? st.level : '?') + ' · ' + (st.chunkMB != null ? st.chunkMB : '?') + ' MB'; n = 0; worst = 0; t0 = t; }
+    requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function fpsTaps(){ const b = $('lv'); if(!b) return; let taps = [], q = new URLSearchParams(location.search); if(q.get('fps') === '1') fpsMeter(true);
+  b.addEventListener('click', () => { const t = performance.now(), th = G.lang === 'th'; taps = taps.filter(x => t - x < 4000); taps.push(t);   /* 🐢 av-fix2: count out loud from the 3rd tap */
+    if(taps.length >= 5){ taps = []; fpsMeter(!G.fpsOn); toast(G.fpsOn ? (th ? '🐢 เปิดมาตรวัดความเร็วแล้ว — แตะ Lv 5 ครั้งเพื่อปิด' : '🐢 Speed meter ON — tap Lv 5× again to hide') : (th ? '🐢 ปิดมาตรวัดความเร็วแล้ว' : '🐢 Speed meter off'), 2600); }
+    else if(taps.length >= 3){ const n = 5 - taps.length; toast(th ? '🐢 แตะอีก ' + n + ' ครั้ง → มาตรวัดความเร็ว' : '🐢 ' + n + ' more tap' + (n > 1 ? 's' : '') + ' → speed meter', 1400); } }); }
+function dressPads(){ UI.pad.dress($('b-jump'), '🦘', w('jump'), '#22A867', true); UI.pad.dress($('b-emote'), '🎭', w('emote'), '#9B5DE5'); UI.pad.dress($('b-swing'), '⚔️', w('fight'), G.save && G.save.job ? '#FF6B5B' : '#AEB6C2');
+  UI.pad.dress($('b-act'), '✋', w('act'), '#FFC21A'); $('b-act').__k = null; actLabel(G.reach || null);   /* ✋ av-int1 */
+  keyCap($('b-jump'), '␣'); keyCap($('b-emote'), 'Q'); if(!FARMONLY) keyCap($('b-swing'), 'F'); keyCap($('b-act'), 'E');
+  $('b-swing').classList.toggle('locked', !(G.save && G.save.job));   /* av-s1c: the ⚔️ petal unlocks once you have a weapon (it kept the S1a 🔒) */
+  if(G.padReady) layoutPads(); }   /* av-s1b2: UI.pad.dress rewrites the button → the 🌸 petal shape (the only part you can tap) must be laid out again */
+function layoutPads(){ const top = $('top'), nav = topNav(); top.style.paddingLeft = '';   /* the 🧭 nav group (UI.navBar) sits out of the flow — the 📖 tracker starts after it */
+  if(nav && getComputedStyle(nav).position !== 'static'){ const nr = nav.getBoundingClientRect(); if(nr.width) top.style.paddingLeft = Math.max(0, Math.round(nr.right - top.getBoundingClientRect().left + 8)) + 'px'; }
+  /* 📖 the tracker gets its own row under the top buttons when the row is too tight (phones upright) */
+  const trk = $('trk'); trk.classList.remove('row2'); const rr = $('right').getBoundingClientRect(), tl = top.getBoundingClientRect().left + (parseFloat(top.style.paddingLeft) || 0);
+  if(rr.left - tl - 16 < 220){ trk.classList.add('row2'); trk.style.top = Math.round(Math.max(rr.bottom, nav ? nav.getBoundingClientRect().bottom : 0) + 6) + 'px'; } else trk.style.top = '';
+  const box = $('btns'); $('b-jump').__pzSz = 76; [$('b-act'), $('b-swing'), $('b-emote')].forEach(b => { b.__pzSz = 56; }); UI.pad.petals(box, $('b-jump'), [FARMONLY ? null : $('b-swing'), $('b-act'), null, $('b-emote')], {fit: true});   /* 🌸 av-3d3a (Aowu 22:54): one petal clockwise + ⚔️ / 🎭 swapped = ← ⚔️ Fight · ↖ ✋ · ↗ 🎭 Emote · ↙ empty · smaller for map travel */   /* ✋ av-int1: ↖ ⚔️ Fight (top) · ← ✋ (middle, the easiest thumb roll) · ↙ 🎭 Emote (lower) — UiKit petal slots 1 · 2 · 3 */
+  const st = $('stick'); st.style.width = st.style.height = ''; const sr = st.getBoundingClientRect(), left = Math.min(...[...box.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect().left));
+  if(left - sr.left - 18 < sr.width) st.style.width = st.style.height = Math.max(104, Math.round(left - sr.left - 18)) + 'px';
+  $('toast').style.bottom = Math.round(innerHeight - Math.min(st.getBoundingClientRect().top, box.getBoundingClientRect().top) + 10) + 'px';
+  camPad(); }
+/* 🎥 av-boat camera lock (Aowu 10:33): the hero stays in the middle of the FREE map — under the top bar + tracker + goal pill; the bottom pad counts only when
+   the stick + 🌼 fan cover the middle (upright phones) — on desks + sideways phones they sit in the corners, so the hero sits in the middle of the screen */
+function camPad(){ if(!G.V) return; const top = $('top'), trk = $('trk'), goal = $('goal'), st = $('stick'), box = $('btns'); if(!top || !trk || !st || !box) return;
+  let t = Math.max(top.getBoundingClientRect().bottom, trk.getBoundingClientRect().bottom); if(goal && !goal.classList.contains('hidden') && goal.offsetParent) t = Math.max(t, goal.getBoundingClientRect().bottom);
+  const sr = st.getBoundingClientRect(), bs = [...box.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()), bl = bs.length ? Math.min(...bs.map(r => r.left)) : innerWidth;
+  const corners = bl - sr.right > innerWidth * 0.34, b = corners ? 12 : innerHeight - Math.min(sr.top, box.getBoundingClientRect().top) + 6, pad = {t: Math.round(t + 6), b: Math.round(Math.min(b, innerHeight * 0.4))};
+  if(G.camPadK !== pad.t + ':' + pad.b){ G.camPadK = pad.t + ':' + pad.b; G.V.setPad(pad); } }
+
+/* ---------- 🎒 bag + 👗 my look (LootKit + AvatarWear + LootWear, av-wear4) — the bag + look live in the save's device copy for S1 ---------- */
+const LW = (window.LootWear && window.Loot) ? {bag: null, look: {}} : null;
+function lwKey(k){ return 'sp_avateer_' + k + ':' + (CURRENT_PLAYER || 'guest'); }
+function lwSave(){ try { localStorage.setItem(lwKey('bag'), JSON.stringify(LW.bag.toJSON())); localStorage.setItem(lwKey('look'), JSON.stringify(LW.look)); } catch(e){} }
+/* 🧍 av-bag1: what the paper doll needs from the game — weapons from your job · 2 pet slots · stat pills */
+function dollOpts(){ const s = G.save, J = s && s.job ? JOB() : null, set = J ? (curSets()[s.set || 0] || curSets()[0]) : null;
+  const wpn = (id, nm) => id && window.AvWeapons ? {name: nm, pic: (g, w, h) => AvWeapons.fit(g, AvWeapons.idx(id, 0), w * 0.1, h * 0.1, w * 0.8, h * 0.8, {pair: false})} : null;
+  return {arm: av => { if(!set || !window.AvWeapons) return av; try { return AvWeapons.arm(av, AvWeapons.design(AvWeapons.idx(set[0], 0)), set[1] ? AvWeapons.design(AvWeapons.idx(set[1], 0)) : null); } catch(e){ return av; } },
+    weapon: sl => !set ? null : sl === 'hand' ? wpn(set[0], (AvWeapons.info(AvWeapons.idx(set[0], 0)) || {}).name || 'Weapon') : sl === 'off' && set[1] ? wpn(set[1], (AvWeapons.info(AvWeapons.idx(set[1], 0)) || {}).name || 'Off hand') : null,
+    pets: {slots: [s.pet || null, s.pet2 || null], list: petList(), labels: G.lang === 'th' ? ['เพื่อน 1', 'เพื่อน 2'] : ['Friend 1', 'Friend 2'],   /* 🐾 av-pet2: My 2 friends (they walk + battle) + 🐘 the Pudding switch */
+      pud: PETS && PETS.pudCan && PETS.pudCan() ? {on: !s.pudHome, th: G.lang === 'th', pic: (g, n) => { try { Creatures.draw(g, 'pudding', n / 2, n * 0.9, n * 0.78, {view: 'SW', t: 0.3}); } catch(e){} }, set: v => PETS.pudHome(!v)} : null,
+      pic: (g, id, n) => { try { Creatures.drawFor(g, id, n / 2, n * 0.94, n * 1.15, {t: 0.3}); } catch(e){} },
+      pick: (k, id) => { if(k === 0){ if(!id) return; s.pet = id; if(s.pet2 === id) s.pet2 = null; } else s.pet2 = id || null; petsRefresh(); saveLocal(); }},
+    stats: () => { const st = window.AvBattle ? AvBattle.statsFor('hero', s.lv || 1) : {}; return [['⚔️', st.pw], ['🛡️', st.gd], ['👟', st.sp], ['❤️', st.hp], ['🍀', st.lk], ['⭐', 'Lv ' + (s.lv || 1)]].filter(x => x[1] != null); }}; }
+function lwStart(){ if(FARMONLY){ G.redress = () => { G.heroDressed = G.heroBase; armHero(); }; G.redress(); if(window.AvWelcome){ $('b-bag').onclick = () => { if(!G.talking){ sound('pop'); basket(); } }; return; } }   /* 🧑 av-own1: the farm has no wardrobe, so nothing old may cover the kid's own clothes */
+  if(!LW){ $('b-bag').classList.add('hidden'); G.redress = () => { G.heroDressed = lookAv(); armHero(); }; G.redress(); return; } let s = null, l = null; try { s = JSON.parse(localStorage.getItem(lwKey('bag')) || 'null'); l = JSON.parse(localStorage.getItem(lwKey('look')) || 'null'); } catch(e){}
+  LW.bag = Loot.bag(s || {}); LW.look = l || {};
+  if(!s){ ['head', 'body', 'feet'].forEach((sl, i) => { LW.bag.add({base: 'wear.isl.jungle.' + sl, tier: 0, lv: 1, seed: 11 + i, sock: 0, runes: []}); LW.bag.wear(LW.bag.g.length - 1, sl); }); lwSave(); }
+  const dress = () => { try { G.heroDressed = LootWear.dressFor(lookAv(), LW.bag, LW.look); } catch(e){ G.heroDressed = lookAv(); } armHero(); }; dress(); G.redress = dress;
+  $('b-bag').onclick = () => { if(G.talking) return; if(FARMONLY && window.AvWelcome){ sound('pop'); basket(); return; } if(Loot.react) Loot.react(); document.body.classList.add('lw-open');
+    LootWear.bagSheet($('scr-play'), LW.bag, {av: G.heroBase, look: LW.look, jobs: {}, theme: 'gold', basic: true, ...dollOpts(),
+      onLook: l => { LW.look = l; dress(); lwSave(); }, onChange: () => { dress(); lwSave(); }, onClose: () => document.body.classList.remove('lw-open')}); }; }
+
+window.AVATEER = {DEV, v3: () => V3, v3Toggle, goIsle, shellFlags, linkTargets, rideLink, AGG, aggSet, aggBold, aggFirst, aggro, partyAllies, ALLY, interactPress, rideOn, rideOff, rideStop, reachList, pickReach, heroMove, fightTarget, reach: () => G.reach, setMob, dropMob, pets: () => PETS, petFollow, placePeople, spawnWin, syncSpawns, isleReveal, G, WORDS, setLang, talkTo, jumpPress, doEmote, openEmotes, cleanName, okName, saveLocal, saveServer, snapshot, goalNow, stepIs, fight, swingPress, phoneCap, gainXp, xpNeed, qStep, village: () => VIL, bag: () => LW ? LW.bag : null};
+boot().catch(e => { if(window.console) console.error(e); $('load-text').textContent = '⚠️ ' + (e && e.message || e); });
+})();
