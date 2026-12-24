@@ -1,1 +1,0 @@
-try{ if(((new URLSearchParams(location.search)).get('ui') || localStorage.getItem('nog_ui') || '') !== 'old') document.documentElement.classList.add('pt'); }catch(e){ document.documentElement.classList.add('pt'); }
