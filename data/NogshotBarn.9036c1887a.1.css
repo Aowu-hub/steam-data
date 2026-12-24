@@ -1,0 +1,24 @@
+
+/* 🏠 NogshotBarn.html — Grandpa Knot's Club House in 3D (⛳ Golf chat · nog-cb3 2026-12-19 · Aowu 2026-12-19 14:16 "make the room 3D like the cozy room sample · 3 room connecting one is golf another disc and another ball", 14:27 "ok" on the look test).
+   3 cozy barn rooms in a row, joined by doorways: ⛳ CLUBS (the club rack + your golf bag) · 🥏 DISCS (the tin pegs + the picnic basket) · ⚽ BALLS (the ball shelf + the egg basket).
+   🗂️ nog-cb4 (Aowu 2026-12-21 11:23 "each stay in the club bag of each club type … the hanging on the wall is the one we pick · disc same but a disc tray · ball same but a big ball cart · clicking on each expand"):
+   every KIND has its own home — 5 golf bags (driver · wood · iron · wedge · putter), 3 lanes in Knot's pie tray, 2 bins in his market cart. The WALL shows only the one you picked of each kind.
+   Tap a home = Knot rolls down the green felt board with everything of that kind on it (pages of 5, 3 on a tall phone: a kind can grow for ever) → tap one = it goes on the wall.
+   Built on the shared kit: ThreeKit + ThreeChibi + ThreeProps (family gf) + ThreeCozy (🧊 3DKit 3d-cozy2). The Club House (NogshotClubhouse) owns the words, the bag and the saving; this file only draws + picks. */
+.nb{position:relative;flex:1 1 52%;min-height:0;margin:2px 10px 0;border:3px solid #2A1A0E;border-radius:14px;overflow:hidden;background:#EBDDC6;box-shadow:0 4px 0 #2A1A0E;touch-action:none;}
+.nb canvas.nb-gl{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.nb-tags{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.nb-tag{position:absolute;transform:translate(-50%,0);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;background:#FFF4D6;border:2px solid #2A1A0E;border-radius:8px;padding:1px 5px;
+  font:700 clamp(.56rem,2.2vmin,.78rem)/1.15 'Fredoka',sans-serif;color:#2A1A0E;box-shadow:0 2px 0 rgba(42,26,14,.45);}
+.nb-tag.lock{background:rgba(42,26,14,.72);color:#F4ECD8;border-style:dashed;border-color:rgba(255,255,255,.75);}
+.nb-tag.gift{background:#FFD23F;} .nb-tag.on{background:#FFD23F;border-color:#2A1A0E;} .nb-tag.soon{background:rgba(30,60,110,.75);color:#DDEBFF;border-style:dashed;}
+.nb-tag i{font-style:normal;font-weight:600;opacity:.85;}
+.nb-tag.hide{display:none;}
+.nb-tag{pointer-events:auto;cursor:pointer;} .nb-tag.bin{background:#2A1A0E;color:#FFF4D6;border-color:#C9A14A;} .nb-tag.bin.open{background:#FFD23F;color:#2A1A0E;border-color:#2A1A0E;} .nb-tag.bin.gift{background:#FFD23F;color:#2A1A0E;border-color:#2A1A0E;}
+.nb-tag.fan{white-space:normal;overflow:visible;text-align:center;max-width:none;line-height:1.12;} .nb-tag.fan i{display:block;font-size:.88em;}
+.nb-tag.fan.wr{padding:1px 2px;font-size:clamp(.54rem,2vmin,.74rem);}
+.nb-back{position:absolute;left:10px;top:8px;border:2.5px solid #2A1A0E;border-radius:10px;background:#FFF4D6;font:700 clamp(.72rem,2.6vmin,.95rem) 'Fredoka',sans-serif;color:#2A1A0E;padding:6px 12px;min-height:36px;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;z-index:2;}
+.nb-pages{position:absolute;left:50%;top:10px;transform:translateX(-50%);border-radius:9px;background:rgba(42,26,14,.78);color:#FFF4D6;font:700 .8rem 'Fredoka',sans-serif;padding:3px 9px;z-index:2;} .nb-pages.side{left:auto;right:8px;transform:none;}
+.nb-arrows{position:absolute;left:4px;right:4px;top:50%;display:flex;justify-content:space-between;pointer-events:none;transform:translateY(-50%);}
+.nb-arrows button{pointer-events:auto;width:34px;height:52px;border-radius:10px;border:2.5px solid #2A1A0E;background:rgba(255,244,214,.92);font:700 1.1rem 'Fredoka',sans-serif;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;padding:0;}
+.nb-arrows button[disabled]{visibility:hidden;}
