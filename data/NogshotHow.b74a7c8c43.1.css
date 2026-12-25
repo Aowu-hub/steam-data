@@ -1,0 +1,5 @@
+
+  .nw{display:flex;flex-direction:column;border-radius:15px;overflow:hidden;background:#0E1219;border:1px solid rgba(255,255,255,.16);cursor:pointer;font-family:Kanit,SPThai,'Fredoka',sans-serif;}
+  .nw-s{position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;} .gf-howto .nw-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);transition:opacity .35s ease,transform 1.6s ease-out;} .gf-howto .nw-s img.on{opacity:1;transform:none;}
+  .nw-c{display:flex;align-items:center;gap:10px;padding:7px 11px;color:#F6F3EC;font-size:1rem;font-weight:500;line-height:1.25;} .nw-c b{flex:none;width:24px;height:24px;border-radius:50%;background:#35F0B0;color:#06231A;font:600 .92rem/24px Kanit,'Fredoka',sans-serif;text-align:center;} .nw-c span{flex:1;min-width:0;}
+  .nw-c i{flex:none;display:flex;gap:4px;} .nw-c i u{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28);} .nw-c i u.on{background:#35F0B0;} .nw.off .nw-c i{opacity:.45;}

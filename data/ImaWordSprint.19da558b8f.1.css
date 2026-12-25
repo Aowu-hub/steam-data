@@ -1,0 +1,14 @@
+
+  .iw-sprint h4{margin:8px 0 2px;font-size:.9rem;color:var(--ink-soft);font-weight:800;}
+  .iw-321{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(14,10,30,.5);color:#FFF6E4;text-align:center;font-family:SPThai,'Fredoka',sans-serif;padding:16px;pointer-events:none;}
+  .iw-321 b{display:grid;place-items:center;width:132px;height:132px;border-radius:50%;background:#FF9A2E;border:7px solid #fff;box-shadow:0 8px 22px rgba(0,0,0,.4);font-size:78px;line-height:1;color:#fff;}
+  .iw-321 span{font-weight:700;font-size:1.1rem;max-width:320px;line-height:1.25;margin-top:10px;}
+  /* the other players' faces and counts, on top of the lab scene */
+  .iw-rivals{position:absolute;z-index:5;inset:0 0 auto 0;pointer-events:none;} .iw-rivals .lr-strip{flex-wrap:nowrap;} .iw-rivals .lr-strip>div{flex:1 1 56px;padding-right:4px;}
+  .iw-rank{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left;}
+  .iw-rr{display:grid;grid-template-columns:auto 38px 1fr auto;align-items:center;gap:2px 8px;padding:5px 10px;border-radius:14px;background:#fff;border:2px solid var(--pc);color:#2A1E3A;}
+  .iw-rr .m{font-size:1.25rem;font-weight:800;min-width:28px;text-align:center;} .iw-rr canvas{width:38px;height:44px;} .iw-rr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .iw-rr strong{white-space:nowrap;}
+  .iw-rr p{grid-column:1/-1;margin:0;display:flex;flex-wrap:wrap;gap:3px;} .iw-rr p:empty{display:none;} .iw-rank i{font-style:normal;font-weight:700;font-size:.72rem;line-height:1.2;padding:2px 7px;border-radius:9px;background:#EFEAF6;color:#4A3B63;} .iw-rank i.only{background:#FFE0B8;color:#8A4300;}
+  .iw-rank small{text-align:center;color:#6A5B80;font-weight:700;}
+  #gbar.iw-race .gb-pz{display:none;}   /* a race never stops */
+  #gbar.iw-min [data-k="c:words"]{display:none;}   /* the ⭐ score IS the number of pictures: never shown twice */
