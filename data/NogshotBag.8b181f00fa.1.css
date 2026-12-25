@@ -1,0 +1,30 @@
+
+/* 🎒 NogBag — My bag in the Club House (round nog-ch6, Aowu 2026-12-24 08:41 "this part really need to be push to grade A").
+   📖 Nog's old carry roll: saddle leather with waxed stitching, lined with his golf plaid, one cloth pocket for every club, the same cloths as the five bags in the barn above. The things in it are the REAL ones from the barn (NogBarn.portrait), 2D drawings only when there is no 3D. */
+.nh .nh-bag{position:relative;border:3px solid #2A1A0E;border-radius:20px;padding:7px 9px 10px;gap:0;background:
+    radial-gradient(120% 60% at 50% 0,rgba(255,214,150,.30),transparent 70%),repeating-linear-gradient(97deg,rgba(0,0,0,.05) 0 2px,transparent 2px 7px),linear-gradient(#9A5A30,#7A4222 55%,#653519);
+  box-shadow:inset 0 2px 0 rgba(255,226,176,.45),inset 0 -5px 0 rgba(42,20,8,.35),0 4px 0 #2A1A0E;}
+.nh .nh-bag::after{content:'';position:absolute;inset:3px;border:1.5px dashed rgba(255,232,190,.62);border-radius:14px;pointer-events:none;}
+.nh .nh-tabs{gap:4px;align-items:flex-end;padding:0 5px;position:relative;z-index:1;}
+.nh .nh-tab{gap:5px;flex:1 1 auto;border:2.5px solid #2A1A0E;border-bottom:0;border-radius:12px 12px 0 0;background:linear-gradient(#6B3A1E,#52290F);color:#F6E3BE;box-shadow:inset 0 2px 0 rgba(255,220,170,.28);padding:5px 4px 5px;min-height:32px;text-shadow:0 1px 0 rgba(0,0,0,.45);}
+.nh .nh-tab.on{background:linear-gradient(#FBEBC6,#EFD8A6);color:#3A2110;text-shadow:none;transform:none;box-shadow:inset 0 2px 0 #FFF8E4;padding-bottom:8px;margin-bottom:-2.5px;position:relative;z-index:2;}
+.nh .nh-tab .n{font-size:.8em;opacity:1;color:#3A2110;background:radial-gradient(circle at 35% 30%,#FFF0B0,#E8B53A 60%,#B9811E);border:1.5px solid #2A1A0E;border-radius:9px;padding:0 5px;line-height:1.25;text-shadow:none;} .nh .nh-tab .n:empty{display:none;}
+.nh .nh-tab svg{width:1.35em;height:1.35em;flex:0 0 auto;display:block;}
+.nh .nh-bag .nh-reset{border:2.5px solid #2A1A0E;border-bottom:0;border-radius:12px 12px 0 0;background:linear-gradient(#F0C75C,#CF9A2C);color:#2A1A0E;box-shadow:inset 0 2px 0 rgba(255,255,255,.55);padding:5px 8px;min-height:32px;position:static;transform:none;width:auto;font-size:clamp(.66rem,2.4vmin,.88rem);}
+.nh .nh-slots{border:2.5px solid #2A1A0E;border-radius:10px;padding:6px 5px 7px;gap:4px;position:relative;z-index:1;box-shadow:inset 0 5px 9px rgba(58,28,8,.38),0 2px 0 rgba(255,226,176,.35);background:
+    repeating-linear-gradient(90deg,transparent 0 20px,rgba(178,62,44,.20) 20px 23px,transparent 23px 44px,rgba(47,107,74,.24) 44px 52px),repeating-linear-gradient(0deg,transparent 0 20px,rgba(178,62,44,.16) 20px 23px,transparent 23px 44px,rgba(47,107,74,.18) 44px 52px),linear-gradient(#EFD8A6,#DDBD82);}
+.nh .nh-slot,.nh .nh-slot.mine,.nh .nh-slot.sort{border:0;background:none;border-radius:0;overflow:visible;box-shadow:none;height:clamp(84px,12.4vh,150px);transition:transform .16s cubic-bezier(.3,1.5,.5,1);}
+.nh .nh-slot.sort{transform:translateY(-4px);} .nh .nh-slot:active{transform:translateY(2px);}
+.nh .nh-slot small,.nh.nh3d .nh-slot small{left:50%;right:auto;transform:translateX(-50%);bottom:7px;max-width:94%;padding:1px 7px 2px;border:2px solid #2A1A0E;border-radius:7px;background:linear-gradient(#FFF6DC,#F0DDB0);color:#2A1A0E;text-shadow:none;font-size:clamp(.64rem,2.6vmin,.86rem);line-height:1.12;box-shadow:0 2px 0 rgba(42,20,8,.45);text-overflow:ellipsis;}
+.nh .nh-slot.mine small{background:linear-gradient(#FFE58E,#E2A92F);}
+.nh .nh-slots.all .nh-slot{height:clamp(58px,8vh,80px);} .nh .nh-slots.all{gap:1px;} .nh .nh-slots.all .nh-slot small,.nh.nh3d .nh-slots.all .nh-slot small{display:none;}
+.nh .nh-bag .lbl .em{display:none;}
+@media (max-width:560px){ .nh-bag .lbl{display:none;} }
+@media (max-width:420px){ .nh .nh-tabs{gap:3px;padding:0 3px;} .nh .nh-tab{gap:3px;padding:5px 3px;font-size:.72rem;} .nh .nh-tab svg{width:1.15em;height:1.15em;} .nh .nh-tab .n{padding:0 3px;} .nh .nh-bag .nh-reset{padding:5px 5px;font-size:.72rem;} }
+@media (max-width:380px){ .nh .nh-tab svg{display:none;} }
+@media (min-aspect-ratio:4/3) and (min-height:481px){
+  .nh.nh3d .nh-tabs{position:static;} .nh.nh3d .nh-bag{padding:8px 11px 12px 108px;} .nh.nh3d .nh-bag .lbl{left:13px;top:13px;bottom:15px;width:84px;border:2.5px solid #2A1A0E;border-radius:12px;background:linear-gradient(#5E3115,#43200B);box-shadow:inset 0 2px 0 rgba(255,220,170,.3);font-size:1.12rem;color:#F9E6BE;text-shadow:0 2px 0 #2A1A0E;}
+  .nh.nh3d .nh-bag .lbl::before{content:'';width:30px;height:24px;border:4.5px solid #E2B04A;border-radius:7px;box-shadow:0 0 0 2px #2A1A0E,inset 0 0 0 2px #2A1A0E,inset 15px 0 0 -13px #E2B04A;margin-bottom:7px;}
+  .nh.nh3d .nh-tab{font-size:clamp(.86rem,1.05vw,1.1rem);padding:6px 6px;} .nh.nh3d .nh-tab.on{padding-bottom:9px;} .nh.nh3d .nh-bag .nh-reset{position:static;transform:none;width:auto;padding:6px 14px;font-size:.9rem;right:auto;top:auto;}
+  .nh.nh3d .nh-slot{height:clamp(92px,16.5vh,170px);} .nh.nh3d .nh-slots.all .nh-slot{height:clamp(92px,16.5vh,170px);} .nh.nh3d .nh-slot small{font-size:clamp(.7rem,.95vw,.95rem);} }
+@media (max-height:480px) and (min-aspect-ratio:4/3){ .nh .nh-bag .lbl{display:none;} .nh .nh-bag{padding:5px 8px 8px;} .nh .nh-slot,.nh .nh-slot.mine,.nh .nh-slot.sort{height:62px;} .nh .nh-slots.all .nh-slot{height:52px;} .nh .nh-slots{padding:3px 5px 5px;} .nh .nh-slot small,.nh.nh3d .nh-slot small{bottom:3px;font-size:.62rem;padding:0 5px;border-width:1.5px;} .nh .nh-tab{min-height:26px;padding:3px 4px;} }

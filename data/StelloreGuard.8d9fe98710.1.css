@@ -1,0 +1,16 @@
+
+.sl-woke{position:absolute;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#FFF1D6;font:700 clamp(20px,3.6vmin,34px)/1.15 SpaceUI,SPThai,system-ui,sans-serif;background:radial-gradient(circle at 50% 42%,#0b0826d9 0,#04030fee 46%,#02020af7 100%);opacity:0;transition:opacity .7s}
+.sl-woke.on{opacity:1}.sl-woke small{font:600 clamp(13px,2.1vmin,18px)/1.3 SpaceUI,SPThai,system-ui,sans-serif;color:#C6CFF6;max-width:24em;padding:0 18px}
+.sl-woke .shape{position:relative;width:min(52vmin,380px);height:min(52vmin,380px);border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(circle,#000 52%,#0000 71%);mask:radial-gradient(circle,#000 52%,#0000 71%)}
+.sl-woke .shape img{width:100%;height:100%;object-fit:cover;filter:invert(1) grayscale(1) brightness(.4) contrast(2.2) sepia(1) hue-rotate(195deg) saturate(2) blur(1px);animation:slWake 3.6s ease-in-out both}
+.sl-woke .q{font-size:clamp(40px,9vmin,84px);letter-spacing:.08em;color:#8A93D6}
+@keyframes slWake{0%{transform:scale(.72);opacity:0}45%{opacity:.35}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.sl-woke .shape img{animation:none}}
+.sl-star .eye.dark{border-radius:50%;overflow:hidden;background:#070a1c}.sl-star .eye.dark img{filter:invert(1) grayscale(1) brightness(.4) contrast(2.2) sepia(1) hue-rotate(195deg) saturate(2) blur(1px)}.sl-star .grid .eye.dark.on{box-shadow:0 0 0 2px #4A5580}.sl-star .fact .eye.dark.on{cursor:default;box-shadow:0 0 0 3px #10142E,0 0 0 9px #3A4580}
+.sl-dock .sl-rock.cos{border-color:#fff;box-shadow:0 0 14px #E2C2FF}
+/* 🎁 the three gifts: a big rock on the left, its words on the right (Aowu 12-25 05:53, his drawing). A phone gets them one under the other */
+.sl-gifts.g3{grid-template-columns:minmax(0,1fr);gap:7px}.sl-dock .sl-rock.wide{display:grid;grid-template-columns:clamp(100px,calc(var(--f)*8.4),150px) minmax(0,1fr);gap:10px;align-items:center;min-height:84px;padding:0 10px 0 4px;text-align:left;overflow:hidden;background:radial-gradient(circle at 0 50%,color-mix(in srgb,var(--g) 62%,#0000) 0,#0000 58%),linear-gradient(100deg,#2b1a5c,#101a48 55%,#0b1030)}
+.sl-dock .sl-rock.wide .sl-art{margin:-6px 0;width:100%;height:auto;aspect-ratio:1;font-size:calc(var(--f)*2)}.sl-dock .sl-rock.wide .help{font-size:calc(var(--f)*3.4);line-height:1;text-align:center;filter:drop-shadow(0 0 14px var(--g))}
+.sl-rock.wide .tx{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:7px 0}.sl-rock.wide .nm{min-height:0;font-size:max(14px,calc(var(--f)*1.12));text-align:left}.sl-rock.wide .gr{font-size:max(11.5px,calc(var(--f)*.84))}.sl-rock.wide .do{font:600 max(11.5px,calc(var(--f)*.8))/1.2 SpaceUI,SPThai,system-ui,sans-serif;color:#C6CFF6;white-space:normal}.sl-rock.wide .sl-mini{font-size:max(11.5px,calc(var(--f)*.8))}
+.sl-rock.wide .fits{padding:1px 7px;border-radius:9px;background:#FFD23E;color:#1B1440;font:800 max(10.5px,calc(var(--f)*.72))/1.4 SpaceUI,SPThai,system-ui,sans-serif;white-space:nowrap}
+@media (min-width:900px) and (min-height:521px){.sl-dock:has(.g3){width:min(calc(var(--f)*60),calc(100% - 16px))}.sl-gifts.g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
