@@ -1,0 +1,31 @@
+
+  .b3{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:SPThai,'Fredoka',sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .b3 .slow{position:absolute;inset:0;opacity:0;transition:opacity .16s;background:radial-gradient(ellipse at 50% 42%,rgba(8,40,24,0) 45%,rgba(8,40,24,.62) 100%);}
+  .b3 .cut{position:absolute;inset:0;background:#17713B;opacity:0;}
+  /* 🧣 the score = two club scarves, knitted, with fringe. A chalk ball for every goal */
+  .b3 .tab{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;gap:8px;filter:drop-shadow(0 3px 0 rgba(8,40,22,.5));}
+  .b3 .sc{--a:#17713B;--b:#FF8A3D;flex:0 1 158px;min-width:0;height:54px;padding:8px 14px 7px;color:#FFF;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;text-shadow:0 2px 0 rgba(0,0,0,.35);
+    background:repeating-linear-gradient(180deg,var(--a) 0 3px,transparent 3px 6px) left/8px 100% no-repeat,repeating-linear-gradient(180deg,var(--a) 0 3px,transparent 3px 6px) right/8px 100% no-repeat,linear-gradient(var(--a) 0 4px,var(--b) 4px 8px,var(--a) 8px calc(100% - 8px),var(--b) calc(100% - 8px) calc(100% - 4px),var(--a) calc(100% - 4px)) center/calc(100% - 16px) 100% no-repeat;}
+  .b3 .sc.b{--a:#1F5FBF;--b:#FFD23F;grid-template-columns:auto 1fr;} .b3 .sc.b .n{order:2;text-align:right;} .b3 .sc.b .dots{justify-content:flex-end;}
+  .b3 .sc small{display:block;font-size:.8rem;font-weight:700;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .b3 .sc b{font-size:1.75rem;line-height:1;}
+  .b3 .n{min-width:0;} .b3 .dots{display:flex;gap:3px;margin-top:4px;} .b3 .dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75);} .b3 .dots i.y{background:#FFF;box-shadow:0 0 0 1px #0E3B20;} .b3 .dots i.x{box-shadow:none;background:linear-gradient(45deg,transparent 41%,#FFF 41% 59%,transparent 59%),linear-gradient(-45deg,transparent 41%,#FFF 41% 59%,transparent 59%);opacity:.8;}
+  .b3 .sc.on{outline:3px solid #FFF;outline-offset:1px;}
+  .b3 .say{position:absolute;left:50%;top:74px;transform:translateX(-50%);width:max-content;max-width:min(88%,330px);background:#FFFDF4;color:#14532D;border:3px solid #FFF;box-shadow:0 0 0 2px #2F8A45,0 4px 0 1px #1F5E2E;border-radius:12px;padding:7px 16px;font-weight:600;font-size:1rem;line-height:1.2;text-align:center;text-wrap:balance;opacity:0;transition:opacity .18s;}
+  .b3 .say.on{opacity:1;}
+  .b3 .big{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:700;font-size:clamp(1.9rem,9vw,3.4rem);line-height:1;color:#FFF;-webkit-text-stroke:8px #14532D;paint-order:stroke fill;opacity:0;transform:scale(.6);transition:opacity .15s,transform .28s cubic-bezier(.3,1.8,.5,1);}
+  .b3 .big.on{opacity:1;transform:none;} .b3 .big.hot{color:#FFC23D;-webkit-text-stroke-color:#8A2A0C;} .b3 .big small{display:block;margin-top:6px;font-size:.42em;-webkit-text-stroke-width:5px;}
+  .b3 .stick{position:absolute;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;background:rgba(14,59,32,.34);box-shadow:inset 0 0 0 4px rgba(255,255,255,.85),inset 0 0 0 9px rgba(14,59,32,.25);opacity:.62;}
+  .b3 .stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#FFFFFF,#DCE9DC);border:3px solid #17713B;}
+  .b3 .stick.on{opacity:1;} .b3 .stick.on.far{box-shadow:inset 0 0 0 5px #FF8A3D,inset 0 0 0 9px rgba(14,59,32,.25);}
+  /* ⚽ the match ball is the button */
+  .b3 button{pointer-events:auto;touch-action:none;border:0;background:none;padding:0;color:#FFF;font:700 1.15rem SPThai,'Fredoka',sans-serif;cursor:pointer;}
+  .b3 button>*{pointer-events:none;} .b3 button svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;} .b3 button .tx{position:relative;-webkit-text-stroke:5px #7A2A08;paint-order:stroke fill;}
+  .b3 .hit{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;filter:drop-shadow(0 6px 0 rgba(8,40,22,.55));}
+  .b3 .hit .arc{stroke-dasharray:0 1000;} .b3 .hit.dn{transform:translateY(5px) scale(.97);filter:drop-shadow(0 1px 0 rgba(8,40,22,.55));} .b3 .hit.idle{opacity:.6;} .b3 .hit.top .rim{stroke:#FFE066;stroke-width:9;}
+  .b3 .trk{position:absolute;right:calc(150px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;filter:drop-shadow(0 5px 0 rgba(8,40,22,.55));font-size:1rem;display:none;} .b3 .trk .tx{-webkit-text-stroke-color:#0E3B20;} .b3 .trk.dn{transform:translateY(4px);}
+  .b3.street .trk{display:block;} .b3 .trk.now{animation:b3now .4s infinite alternate;} @keyframes b3now{to{transform:scale(1.12);}}
+  .b3.done .big{top:13%;} .b3.done button,.b3.done .stick{display:none !important;}
+  .b3 button:focus-visible{outline:4px solid #FFF;outline-offset:3px;}
+  @media (max-height:460px){ .b3 .hit{width:108px;height:108px;bottom:calc(26px + env(safe-area-inset-bottom));} .b3 .trk{width:74px;height:74px;right:calc(126px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));} .b3 .say{top:8px;max-width:calc(100% - 360px);font-size:.92rem;} .b3 .big{top:20%;} }
+  @media (max-width:350px){ .b3 .hit{width:112px;height:112px;} .b3 .trk{right:124px;width:74px;height:74px;} }
+  @media (prefers-reduced-motion:reduce){ .b3 .trk.now{animation:none;outline:4px solid #FFE066;} .b3 .big{transition:none;} }

@@ -1,0 +1,2 @@
+
+  .nv-cv{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .7s;z-index:0;touch-action:manipulation;} .nv-cv.on{opacity:1;}
