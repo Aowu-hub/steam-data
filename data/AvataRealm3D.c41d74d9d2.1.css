@@ -1,0 +1,12 @@
+
+  :root{--bg:#3A2A1A;--card:#FFF6DD;--ink:#3A2412;--ink-soft:#7A5230;--game-a:#2F7D4B;--game-b:#C9962E;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#3A2A1A;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .hidden{display:none !important;}
+  #play{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top);}
+  #stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;}
+  #rest{position:absolute;inset:0;z-index:7;background:#2A1B1055;}
+  #oops{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#3A2A1A;padding:20px;text-align:center;}
+  #oops div{background:#FFF6DD;border:4px solid #7A4B28;border-radius:18px;padding:20px 22px;max-width:360px;font-weight:700;} #oops button{margin:12px 4px 0;min-height:50px;padding:0 18px;border:2px solid #1C5230;border-radius:13px;background:#2F7D4B;color:#fff;font:600 16px SPThai,'Fredoka',sans-serif;}
+body.a3-play .ui-fb-btn{display:none!important}   /* 💬 Tell us waits for the pause and the result: it sat on the skill buttons */

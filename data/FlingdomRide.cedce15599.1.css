@@ -1,0 +1,28 @@
+
+  .fr-ui{position:absolute;inset:0;z-index:62;pointer-events:none;}
+  .fr-ui.fr-hide{display:none;}
+  .fr-track{position:absolute;left:50%;top:122px;transform:translateX(-50%);width:min(64vw,330px);height:22px;border-radius:12px;background:rgba(14,30,66,.82);box-shadow:0 0 0 2px #fff;}
+  .fr-track .ln{position:absolute;left:12px;right:12px;top:10px;height:2px;background:rgba(255,255,255,.35);}
+  .fr-track .t{position:absolute;top:3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#FFF8DC;box-shadow:0 0 0 2px #C9A227;font:800 10px/16px 'Fredoka',sans-serif;text-align:center;color:#4A3A00;}
+  .fr-track .t.hit{background:#43C57A;box-shadow:0 0 0 2px #fff;color:#fff;} .fr-track .t.miss{background:#8C8C96;box-shadow:0 0 0 2px #fff;color:#fff;} .fr-track .t.now{box-shadow:0 0 0 3px #FFD23F,0 0 10px #FFD23F;}
+  .fr-track .me{position:absolute;top:-4px;margin-left:-12px;font-size:20px;line-height:1;transform:scaleX(-1);transition:left .1s linear;}
+  .fr-slow{position:absolute;left:50%;transform:translateX(-50%);top:152px;background:rgba(14,30,66,.82);color:#fff;border-radius:12px;padding:4px 10px;font:800 .9rem 'Fredoka',sans-serif;opacity:0;transition:opacity .15s;}
+  .fr-slow.on{opacity:1;}
+  .fr-pts{position:absolute;right:calc(12px + env(safe-area-inset-right));top:152px;background:rgba(14,30,66,.82);color:#FFD45C;border-radius:12px;padding:4px 10px;font:800 1rem 'Fredoka',sans-serif;}
+  .fr-pin{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(14,30,66,.8),inset 0 0 0 2px rgba(14,30,66,.6);}
+  .fr-pin::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#FF3B3B;box-shadow:0 0 0 2px #fff;}
+  .fr-pin[hidden]{display:none;}
+  .fr-ring{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;opacity:0;transition:opacity .15s;
+    background:conic-gradient(#FFD23F calc(var(--d,0) * 1turn), rgba(255,255,255,.22) 0);-webkit-mask:radial-gradient(circle, transparent 31px, #000 32px);mask:radial-gradient(circle, transparent 31px, #000 32px);}
+  .fr-ring.on{opacity:1;} .fr-ring.full{filter:drop-shadow(0 0 10px #FFD23F);}
+  .fr-ring b{position:absolute;left:50%;top:100%;transform:translate(-50%, 6px);white-space:nowrap;font:800 .9rem 'Fredoka',sans-serif;color:#fff;text-shadow:0 1px 3px #0E1E42;}
+  .fr-tap{position:absolute;left:50%;bottom:calc(16% + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 22px;border-radius:999px;background:linear-gradient(#5FD68E,#2FA562);color:#fff;
+    font:800 1.05rem 'Fredoka',sans-serif;border:3px solid #0E1E42;box-shadow:0 4px 0 #0E1E42,0 0 18px rgba(255,210,63,.55);white-space:nowrap;animation:frTap 1.1s ease-in-out infinite;}
+  .fr-tap[hidden]{display:none;} @keyframes frTap{50%{transform:translateX(-50%) scale(1.07);}}
+  .fr-go{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:800 3.2rem 'Fredoka',sans-serif;color:#FFD23F;text-shadow:0 4px 0 #0E1E42,0 0 18px rgba(255,210,63,.6);opacity:0;transition:all .25s;}
+  .fr-go.on{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  .fr-blink{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, transparent 30%, #0A101E 72%);opacity:0;transition:opacity .1s;} .fr-blink.on{opacity:.92;}
+  @media (orientation: landscape){ .fr-track{top:62px;} .fr-slow{top:62px;left:auto;right:calc(110px + env(safe-area-inset-right));transform:none;} .fr-pts{top:62px;} }   /* sideways: the top row is free right of the chips */
+  .fr-end{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(14,30,66,.86);color:#fff;border-radius:16px;padding:8px 16px;font:800 1rem 'Fredoka',sans-serif;text-align:center;opacity:0;transition:opacity .2s;white-space:nowrap;}
+  .fr-end.on{opacity:1;} .fr-end small{display:block;font-size:.72em;color:#FFD45C;}
+  .fr-end span{display:inline-block;min-width:1.6em;margin:0 2px;padding:1px 4px;border-radius:8px;background:#fff;color:#1C2440;}
