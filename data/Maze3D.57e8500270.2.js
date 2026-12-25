@@ -1,0 +1,172 @@
+
+UISound.need && UISound.need(['win', 'desk']);
+const GAME_ID = 'maze3d', GAME_NAME = 'Maze 3D', GAME_ICON = '🧭', GAME_VERSION = '0.5';
+if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Keeper Tam is opening the maze', 'a-bounce'];
+if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Walk Keeper Tam’s maze from the inside: find the 🚩 flag gate, grab the ⭐ stars on the way.',
+  'Push the stick (or WASD) to walk, push it all the way to run. Drag the right side to look around.', 'Lost? Walk under a 🗼 survey tower and tap Climb — from the top you see the whole maze and your path. Tap the map 🔍 or the watch 🔍 to read it big: the maze waits while you read.',
+  'A log in the way? Tap Jump. A hollow one? Tap Crawl. On a wall with a net or holds, tap Climb and peek over: the mist lets you see a little way ahead, but nobody gets over the top!',
+  'A 🚪 door opens with the 🔑 key of its colour. ⛳ Touch a flag: spikes ⚔️ and traps send you back to it. 🚧 Gates drop when their lamp blinks amber — wait for green!',
+  '🌊 From 🔦 Intermediate, Keeper Tam’s Weather Wheel sends science waves. When the siren sounds, run to a 🗼 tower (follow the light beams). Read her 💡 Why? card, and collect every wave in 📚 Disasters I survived. The 🚀 Moon Dock and the 🐠 Reef have weather of their own: ☀️ solar flares, ✨ moon dust, 🥶 the long night, 🌕 king tides, 🪼 jellyfish, and 🌀 rips and 🌪️ waterspouts (step SIDEWAYS out of their path)!',
+  '🔔 Hear a little bell? Toymaker Tock hid a 🧩 lesson box at a dead end: open its lock for ⭐ +150 (+50 with no hint). Some hold a 🪵 plank: lay it across a 🌊 brook to build your own shortcut (+100)!'];
+const WEBAPP_URL = SP_TV[0];
+const CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+const SESSION_START = Number(SP_TV[3]) || null;
+const DURATION_MIN = Number(SP_TV[4]) || null;
+const $ = id => document.getElementById(id);
+const ME = window.Maze3DEngine;
+const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
+const PICK = {lvl: 1, theme: 'jungle', size: 'auto'};
+/* 📚 Disasters I survived (Maze3DWaves.book: one page per wave you lived through, kept on this device) */
+function bookCount(){ const b = window.Maze3DWaves ? Maze3DWaves.book(S.player) : {}; return ME.WAVES.filter(w => b[w.id]).length; }
+function renderBookBtn(){ const D = window.Maze3DDesk, got = Maze3DTock.found(S.player); $('tam-pic').innerHTML = D.tam('hi');
+  $('clockbtn').innerHTML = Maze3DTock.clock(got, '', 46, got.length >= 20) + '<span>The Weather Clock<small>' + got.length + ' of 20 pieces</small></span>'; $('clockbtn').classList.toggle('new', got.length >= 20 && !Maze3DTock.rung(S.player));
+  $('bookbtn').innerHTML = D.bookPic + '<span>Disasters I survived<small>' + bookCount() + ' of ' + ME.WAVES.length + ' pages</small></span>'; }
+/* 🕰️ c3-mz11: the Weather Clock on Tam's desk. The day the 20th piece comes home it opens by itself and rings */
+function openClock(){ const D = window.Maze3DDesk, n = Maze3DTock.found(S.player).length, c = $('clock-card'); HostVoice.hush(); c.innerHTML = D.clockHTML(S.player); D.wireClock(c, S.player, closeClock); $('clock').classList.remove('hidden'); HostVoice.tam.talk(D.clockLine(n), true);
+  if(n >= 20){ UISound.sfx('type.bell', {v: .7, or: 'success'}); if(!Maze3DTock.rung(S.player)){ Maze3DTock.ring(S.player); UISound.sfx('win.string', {delay: .5, or: 'success'}); }
+    let k = 0; const t = setInterval(() => { if($('clock').classList.contains('hidden') || ++k > 40) return clearInterval(t); if(k > 3 && !HostVoice.tam.busy()){ clearInterval(t); HostVoice.tock.talk(D.CLOCK.letter, true); } }, 400); } }   /* Tam first, then Tock's letter in Tock's own voice */
+function closeClock(){ HostVoice.hush(); $('clock').classList.add('hidden'); renderBookBtn(); }
+function clockRings(){ if(Maze3DTock.found(S.player).length < 20 || Maze3DTock.rung(S.player)) return false; openClock(); return true; }
+function openBook(){ if(!window.Maze3DWaves) return; $('book-card').innerHTML = '<h2>📚 Disasters I survived</h2><div class="sub">' + UI.esc(S.player || '') + ' · ' + bookCount() + ' of ' + ME.WAVES.length + ' waves · they start on 🔦 Intermediate</div>'
+  + Maze3DWaves.bookHTML(S.player) + '<div class="btns" style="margin-top:10px"><button class="main" data-sound="tap" onclick="closeBook()">✓ Close the book</button></div>'; $('book').classList.remove('hidden'); }
+function closeBook(){ $('book').classList.add('hidden'); }
+/* 🔓 levels open like the 2D Maze: from the age, or by clearing the one before (🌋 needs ⚡ cleared · 💀 needs 🌋) — on the 3D board's own progress */
+const AGE_START = {'4-5': 0, '6-7': 1, '8-9': 2, '10+': 3};
+function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: []}; }
+function canPlay(i){ const p = progressOf(S.player); if(i >= 4) return p.unlocked >= i; return i <= Math.max(p.unlocked, AGE_START[S.age] || 0); }
+const sizeKey = () => 'sp_maze3d_size_' + (S.player || '');
+function loadSize(){ try { const k = localStorage.getItem(sizeKey()); PICK.size = ME.SIZES.some(z => z.k === k) ? k : 'auto'; } catch(e){ PICK.size = 'auto'; }
+  try { const t = localStorage.getItem(sizeKey().replace('_size_', '_ink_')); PICK.theme = ME.THEMES3D[t] && ME.THEMES3D[t].ready ? t : 'jungle'; } catch(e){ PICK.theme = 'jungle'; } }   /* 🎨 c3-mz4: the ink you picked last time */
+let G = null, lockHandle = null;
+
+function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
+function showScreen(name){ ['player', 'desk', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name)); $('back-btn').classList.toggle('hidden', name === 'play'); window.scrollTo(0, 0); }
+function renderPlayers(){
+  const box = $('player-list'); box.innerHTML = '';
+  if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
+  S.players.forEach(p => { const b = document.createElement('button'); b.className = 'pick'; b.setAttribute('data-sound', 'pop');
+    const c = document.createElement('canvas'); c.width = 144; c.height = 168; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<div class="nm">' + UI.esc(p.Name) + '</div><div class="sub">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
+    drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
+}
+function choosePlayer(name){ UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true})); S.player = name; const p = S.players.find(x => x.Name === name); S.age = p ? p.Age : '';
+  loadSize(); if(!canPlay(PICK.lvl)) PICK.lvl = [5, 4, 3, 2, 1, 0].find(canPlay) || 0; $('who-name').textContent = name; renderDesk(); showScreen('desk'); if(!clockRings()) tamHello(); }
+/* 🗣️ c3-vo1: Keeper Tam's hello is heard once a visit, when her desk opens */
+function tamHello(){ const e = document.querySelector('#scr-desk .st-note'); if(e) HostVoice.tam.talk(e.textContent.replace(/^[^:]*:\s*/, ''), true); }
+function changePlayer(){ renderPlayers(); showScreen('player'); }
+
+/* ================= 🧾 the survey desk ================= */
+function renderDesk(){
+  renderBookBtn(); const D = window.Maze3DDesk, card = (box, cls, html, sound, tap) => { const b = document.createElement('button'); b.className = 'st-c ' + cls; b.setAttribute('data-sound', sound); b.innerHTML = html; b.onclick = tap; box.appendChild(b); };
+  const pins = $('pins'); pins.innerHTML = '';
+  ME.LEVELS.forEach((L, i) => { const open = canPlay(i), on = i === PICK.lvl, t = ME.levelFor(i, PICK.size).towers, before = ME.LEVELS[Math.max(0, i - 1)].name;
+    card(pins, (open ? '' : 'lock') + (on ? ' on' : ''), D.levelPic(i) + (on ? D.tick : open ? '' : D.lock) + '<b>' + L.name + '</b><small>' + t + (t === 1 ? ' tower' : ' towers') + '</small>', open ? 'pop' : 'none',
+      () => { if(!open){ UISound.play('error'); UI.toast((i >= 4 ? 'Walk ' : 'Clear ') + before + ' first to open this one'); return; } PICK.lvl = i; renderDesk(); }); });
+  const sz = $('sizes'); sz.innerHTML = '';
+  ME.SIZES.forEach(z => { const n = z.n || ME.LEVELS[PICK.lvl].size, on = z.k === PICK.size;
+    card(sz, 'sz' + (on ? ' on' : ''), D.sizePic(n) + (on ? D.tick : '') + '<b>' + (z.n ? z.name : 'Fits level') + '</b><small>' + n + ' × ' + n + '</small>', 'tap', () => { PICK.size = z.k; try { localStorage.setItem(sizeKey(), z.k); } catch(e){} renderDesk(); }); });
+  const inks = $('inks'); inks.innerHTML = '';
+  Object.keys(ME.THEMES3D).forEach(k => { const T = ME.THEMES3D[k], on = k === PICK.theme; if(!T.ready) return;
+    card(inks, on ? 'on' : '', D.worldPic(k) + (on ? D.tick : '') + '<b style="padding-bottom:6px">' + T.name + '</b>', 'tap', () => { PICK.theme = k; try { localStorage.setItem(sizeKey().replace('_size_', '_ink_'), k); } catch(e){} renderDesk(); }); });
+  const Lx = ME.levelFor(PICK.lvl, PICK.size); $('btn-go').innerHTML = 'Step inside<small>' + ME.LEVELS[PICK.lvl].name + ', ' + Lx.size + ' × ' + Lx.size + ', ' + ME.THEMES3D[PICK.theme].name + '</small>';
+}
+
+/* ================= 🎮 the walk ================= */
+const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
+  levels: () => leaveWalk(), playing: () => !!(G && !G.over), pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => {}});
+let VIEW = null, VIEW_P = null;
+function viewReady(go){
+  if(VIEW) return go(VIEW);
+  if(!VIEW_P) VIEW_P = Maze3DView.boot({canvas: $('cv'), root: $('stage'), player: S.player}).then(V => { VIEW = V; return V; });
+  VIEW_P.then(go, () => { VIEW_P = null; UI.toast('📡 The 3D maze did not load — check the internet, then tap Step inside again', 'err'); showScreen('desk'); });
+}
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.paused) HostVoice.hush(); if(VIEW) VIEW.pause(G.paused); }
+function stepInside(seed){
+  hideStamp(); HostVoice.hush();
+  if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
+  const lv = ME.build(PICK.lvl, {seed: seed || ((Date.now() >>> 0) ^ 0x3d3d), size: PICK.size, theme: PICK.theme, have: Maze3DTock.found(S.player)}), L = lv.L;
+  G = {lv, pz: {}, paused: false, over: false, stars: 0, clock0: Maze3DTock.found(S.player).length};
+  const g0 = G;
+  BAR.level(L.emoji + ' ' + L.name + (L.std ? '' : ' · ' + L.size + '×' + L.size) + ' · ' + ME.THEMES3D[lv.theme].icon, L.hardcore ? 'hc' : ''); BAR.score(0);
+  BAR.count('stars', '⭐', '0/' + lv.stars.length, 'Stars'); BAR.hide('stars', !lv.stars.length); keyChip([]); BAR.hide('keys', !lv.doors.length);
+  showScreen('play'); BAR.fit();
+  viewReady(V => { if(G !== g0) return; window.M3_VIEW = V;
+    V.walk({lv, avatar: myAvatar(), player: S.player, on: {
+      star: k => { if(G !== g0) return; G.stars = k; BAR.count('stars', '⭐', k + '/' + lv.stars.length, 'Stars'); if(UISound.sfx) UISound.sfx('star.steel', {or: 'success', v: .8}); else UISound.play('success'); say(k === lv.stars.length ? '⭐ All the stars! Now find the 🚩 flag' : '⭐ A star! ' + k + ' of ' + lv.stars.length, 'good'); },
+      tower: () => {},
+      key: held => { if(G === g0) keyChip(held); },
+      hurt: () => {},
+      say: t => { if(G === g0) say(t, 'small'); },
+      goal: sum => { if(G !== g0) return; G.over = true; G.sum = sum; stamp(); }}});
+    M3_VIEW.note(L.hardcore ? '💀 One trap or wave ends the walk — no flags!' : ME.wavesOn(lv) ? '🌊 Weather waves today! When the siren sounds, run to a 🗼 tower' : lv.doors.length ? '🔑 Find the keys to open the doors · 🗼 towers show the way' : lv.spikes.length ? '⚔️ Watch the spikes and 🚧 gates · touch a ⛳ flag' : 'Find Keeper Tam’s 🚩 flag gate · 🗼 towers show the way', 5, true);   /* after the how-to note */
+  });
+}
+function keyChip(held){ BAR.count('keys', '🔑', held.length ? held.map(k => ['🔴', '🔵', '🟢'][k]).join('') : '—', 'Keys'); }
+function say(text, rank){ if(window.M3_VIEW && M3_VIEW.note(text)) return;   /* 📝 c3-mz6: on a walk every message is Keeper Tam's paper note, in one place */
+  try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); else UI.toast(text); }catch(e){} }
+function leaveWalk(){
+  if(!G || G.over){ backToDesk(); return; }
+  setPaused(true, 'leave');
+  UI.confirm({icon: '🧭', title: 'Back to the survey desk?', body: 'This walk ends here.', okText: 'Back to the desk', cancelText: 'Keep walking'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToDesk(); });
+}
+function backToDesk(){ HostVoice.hush(); if(VIEW) VIEW.stop(); G = null; hideStamp(); renderDesk(); showScreen('desk'); clockRings(); }
+
+/* ================= 🏁 Keeper Tam stamps your map ================= */
+function stamp(){
+  const lv = G.lv, s = G.sum, L = lv.L, lost = !!s.lost, r = lost ? 0 : ME.rating(lv, s.secs), score = lost ? 0 : ME.score(lv, {secs: s.secs, stars: s.stars, waves: s.waves, boxes: (s.puzzles || {}).boxes, clever: (s.puzzles || {}).clever, shortcuts: (s.puzzles || {}).shortcuts}), mm = Math.floor(s.secs / 60) + ':' + String(s.secs % 60).padStart(2, '0');
+  BAR.score(score); const next = !lost && PICK.lvl < 5;
+  $('stamp-card').innerHTML = (lost ? '<h2>💀 ' + UI.esc(s.lost) + ' The walk is over</h2><div class="sub">Hardcore: one trap ends it. Keeper Tam marked where you fell.</div>'
+      : '<h2>🚩 You walked it!</h2><div class="sub">Keeper Tam drew your path onto her map</div>')
+    + '<div class="stamp-map"><canvas width="600" height="600" id="stamp-cv"></canvas><div class="stamp"><small>KEEPER TAM</small><b>' + (lost ? 'TRY AGAIN' : 'EXPLORER') + '</b><i>' + (lost ? '💀' : '⭐'.repeat(r)) + '</i></div></div>'
+    + '<div class="stats"><span>' + L.emoji + ' ' + L.name + '</span><span>🗺️ ' + L.size + '×' + L.size + '</span><span>⏱ ' + mm + '</span>' + (s.of ? '<span>⭐ ' + s.stars + '/' + s.of + '</span>' : '')
+    + (lv.doors.length ? '<span>🚪 ' + s.keys + '/' + lv.doors.length + '</span>' : '') + (s.hits ? '<span>😵 ' + s.hits + '</span>' : '') + (ME.wavesOn(lv) ? '<span>🌊 ' + (s.waves | 0) + ' survived' + (s.caught ? ' · ' + s.caught + ' caught' : '') + '</span>' : '') + '<span>🗼 ' + s.lookouts + '</span>' + (s.moves && s.moves.jumps + s.moves.crawls ? '<span>🤸 ' + s.moves.jumps + ' jumped · ' + s.moves.crawls + ' crawled</span>' : '')
+    + ((s.puzzles || {}).of ? '<span>🧩 ' + s.puzzles.boxes + '/' + s.puzzles.of + (s.puzzles.clever ? ' · 💡' + s.puzzles.clever : '') + '</span>' : '') + ((s.puzzles || {}).shortcuts ? '<span>🪵 shortcut saved ' + s.puzzles.saved + ' s</span>' : '')
+    + (lost ? '' : '<span>🏆 ' + score.toLocaleString() + (L.mult > 1 ? ' (×' + L.mult + ')' : '') + '</span>') + '</div>'
+    + ((s.waveIds || []).length ? '<div class="note">📚 In your book: ' + s.waveIds.map(id => ME.WAVE_BY[id].icon + ' ' + ME.WAVE_BY[id].name).join(' · ') + '</div>' : '')
+    + (Maze3DTock.found(S.player).length > G.clock0 ? '<div class="note">🕰️ The Weather Clock on Tam’s desk: ' + Maze3DTock.found(S.player).length + ' of 20 pieces</div>' : '')
+    + '<div class="note" id="save-note">' + (lost ? '📒 No score this time — walk it again!' : '📒 Saving to your score book…') + '</div>'
+    + '<div class="btns">' + (next ? '<button class="main" data-sound="pop" onclick="nextLevel()">Next level ▶</button>' : '') + '<button class="' + (next ? '' : 'main') + '" data-sound="pop" onclick="stepInside()">🔁 A new maze</button><button data-sound="tap" onclick="backToDesk()">🧾 Survey desk</button></div>';
+  Maze3DView.drawMap($('stamp-cv'), lv, {all: true, lands: s.lands, trail: s.trail, stars: [], keys: [], doors: []});
+  $('stamp').classList.remove('hidden'); if(lost) UISound.did('lose', {or: 'error'}); else UISound.sfx('win.string', {or: 'success'});
+  HostVoice.tam.talk(lost ? s.lost + ' The walk is over' : 'You walked it!', true);   /* 🗣️ c3-vo1 */
+  if(!lost) saveWalk(PICK.lvl, {stars: r, score, theme: L.size + '×' + L.size + ' · ' + lv.theme, timeSec: L.std ? Math.max(1, s.secs) : undefined});
+}
+function nextLevel(){ if(!canPlay(PICK.lvl + 1)){ UI.toast('Clear this level to open the next one 🔒', 'err'); return; } PICK.lvl++; stepInside(); }
+/* 📒 the score book: saveLevelResult('maze3d') — the server merges (progress never goes back); a walk that can't reach the sheet waits here and goes with the next one (2D Maze queue) */
+const PENDING_KEY = 'sp_maze3d_pending';
+function readPending(){ try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch(e){ return []; } }
+function writePending(l){ try { localStorage.setItem(PENDING_KEY, JSON.stringify(l.slice(-20))); } catch(e){} }
+function flushPending(){ const l = readPending(); if(!l.length) return; writePending([]);
+  l.forEach(w => google.script.run.withSuccessHandler(res => { const p = S.progress[w.name]; if(p) p.unlocked = Math.max(p.unlocked || 0, res.unlocked); })
+    .withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+function saveWalk(lvl, extra, tries){
+  const name = S.player, p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: []}); p.unlocked = Math.max(p.unlocked || 0, lvl + 1);
+  if(extra.timeSec === undefined) delete extra.timeSec;   /* ⏱️ best times + family records only on the level's own size (fair, like 2D) */
+  const note = t => { const e = $('save-note'); if(e) e.innerHTML = t; };
+  google.script.run.withSuccessHandler(res => { if(S.progress[name]){ S.progress[name].unlocked = Math.max(S.progress[name].unlocked, res.unlocked); S.progress[name].tokens = res.tokens || S.progress[name].tokens; }
+      flushPending(); const parts = [];
+      if(res.newBadge) parts.push('🏅 New badge: ' + UI.esc(res.newBadge)); if(res.newHighScore && !res.firstTime) parts.push('🏆 New high score!'); if(res.personalBest && !res.firstTime) parts.push('🎉 New best time!');
+      note(parts.length ? parts.join(' · ') : '✅ Saved in your score book'); })
+    .withFailureHandler(err => { if(!tries){ setTimeout(() => saveWalk(lvl, extra, 1), 1200); return; }
+      writePending(readPending().concat([{name, lvl, extra}])); note('⚠️ Could not save yet — it goes with your next walk.'); })
+    .saveLevelResult(GAME_ID, name, lvl, extra);
+}
+function hideStamp(){ $('stamp').classList.add('hidden'); }
+function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
+function goBack(){ UI.back(WEBAPP_URL + '?page=maze' + sessionQuery(), 'rooms'); }
+
+/* ================= ▶ boot: one server call (getLevelGameData('maze3d'): players + 3D progress + avatars) ================= */
+function boot(){
+  UI.loading(GAME_ID);
+  google.script.run.withSuccessHandler(d => {
+      UI.loaded();
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; flushPending();
+      UISound.applySettings(S.settings);
+      const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
+      lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: () => setPaused(true, 'lock')});
+      if(CURRENT_PLAYER && S.players.some(p => p.Name === CURRENT_PLAYER)) choosePlayer(CURRENT_PLAYER); else { renderPlayers(); showScreen('player'); }
+    }).withFailureHandler(() => { UI.loaded(); UI.toast('Could not load players — check the connection', 'err'); renderPlayers(); showScreen('player'); })
+    .getLevelGameData(GAME_ID, CURRENT_PLAYER);
+}
+boot();

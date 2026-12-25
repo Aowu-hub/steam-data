@@ -1,0 +1,17 @@
+
+/* ================= 📱 SAFE BOTTOM (psw-1 — Aowu 2026-12-13 19:46: "never put a button at the very bottom of the screen; leave space for the iOS home-indicator line") =================
+   • phones + tablets (coarse pointer): --safe-b (UiKit's bottom headroom token) grows to ≥ 28 px, or inset + 12 px where the page knows the inset (📲 offline app)
+   • every ▶ Start bar (.b3-start — sticky or fixed) keeps --safe-b under its button; UiKit's 👇 pill stays above the bar
+   • game controls use calc(var(--safe-b) + …) for their bottom gap — new screens too (rule: Handoff — Rules § 📱 Safe bottom) */
+/* 📱 hl-1 (Aowu 2026-12-25 18:24 "home button as a straight line at the bottom, move everything up or keep a space there"): a web page often can't read the inset
+   (env() is 0 inside Apps Script and in the 📲 app), so touch screens get Apple's own numbers: 34 px upright, 21 px sideways.
+   --home-b = the strip alone (nothing to tap or read in it) · --safe-b = the strip + a little air. NEVER write a bare env(safe-area-inset-bottom) in a page: use var(--home-b, 0px). */
+/* registered as lengths, so a script that reads them gets real px (UiKit SAFE(), sticks), not the text "max(…)" */
+@property --home-b{syntax:'<length>';inherits:true;initial-value:0px;}
+@property --safe-b{syntax:'<length>';inherits:true;initial-value:18px;}
+@media (pointer:coarse){ :root{--home-b:max(34px, env(safe-area-inset-bottom, 0px));--safe-b:calc(var(--home-b) + 4px);} }
+@media (pointer:coarse) and (orientation:landscape){ :root{--home-b:max(21px, env(safe-area-inset-bottom, 0px));--safe-b:calc(var(--home-b) + 7px);} }
+html body .b3-start, html body #scr-menu .b3-start, html body #scr-setup .b3-start{padding-bottom:var(--safe-b, 18px);}
+html body:has(.b3-start:not(.off)) .ui-mg-more{bottom:calc(var(--safe-b, 18px) + 76px) !important;}
+html body .ui-mg-more{bottom:calc(var(--safe-b, 18px) + 10px);}
+/* 📱 SAFE BOTTOM END (psw-1) */
