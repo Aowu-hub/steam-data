@@ -1,1 +1,0 @@
-/* 📏 p2: rows that used to scroll sideways → wrap + pages with dots (UiKit UI.pageRows) */ if (window.UI && UI.pageRows) { UI.pageRows('.strip:not(#l-strip)', {rows: 1, nav: false});   /* 🎠 wd2-5: the WisLearn strip is its own carousel (picked card in the middle) */ UI.pageRows('.qres .won', {rows: 2}); }

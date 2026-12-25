@@ -1,0 +1,23 @@
+
+.csw{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));width:112px;height:112px;padding:0;border:0;border-radius:50%;pointer-events:auto;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;
+ background:radial-gradient(circle at 34% 26%,#F6D98C,#C99A3E 38%,#8A6424 74%,#5E4216);box-shadow:0 4px 0 #24160C,0 6px 12px rgba(0,0,0,.35)}
+.csw:before,.csw:after{content:'';position:absolute;left:50%;width:58px;height:22px;margin-left:-29px;z-index:-1;background:linear-gradient(90deg,#3A2414,#6A4A2E 22%,#7A5636 50%,#6A4A2E 78%,#3A2414)}
+.csw:before{top:-14px;border-radius:7px 7px 0 0}.csw:after{bottom:-14px;border-radius:0 0 7px 7px}
+.csw canvas{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);border-radius:50%;display:block}
+.csw i{position:absolute;right:-7px;top:50%;width:10px;height:16px;margin-top:-8px;border-radius:3px;background:linear-gradient(#F0CF80,#8A6424);box-shadow:0 2px 0 #24160C}
+.csw.bip{animation:cswBip .42s ease-out}@keyframes cswBip{0%{transform:scale(1)}28%{transform:scale(1.055) rotate(-1.6deg)}60%{transform:scale(.99) rotate(1deg)}100%{transform:none}}
+.csw-big{position:absolute;left:0;right:0;margin:0 auto;width:max-content;box-sizing:border-box;top:calc(12px + env(safe-area-inset-top,0px));display:none;flex-direction:column;gap:8px;align-items:center;pointer-events:auto;padding:12px 12px 10px;border-radius:22px;cursor:pointer;z-index:3;
+ background:linear-gradient(135deg,#7A5636,#5A3A22 45%,#3A2414);box-shadow:0 5px 0 #24160C,0 14px 30px rgba(0,0,0,.45),inset 0 0 0 2px #C99A3E,inset 0 0 0 4px #3A2414}
+.csw-big.wide{flex-direction:row;padding-bottom:12px}.wide .csw-key{flex-direction:column;align-items:flex-start;gap:12px}
+.csw-big.on{display:flex;animation:cswUp .34s cubic-bezier(.2,1.35,.4,1)}@keyframes cswUp{from{transform:translateY(60px) rotate(-5deg) scale(.5);opacity:0}}
+.csw-big canvas{display:block;position:relative;inset:auto;border-radius:14px;box-shadow:0 0 0 3px #C99A3E,inset 0 0 20px #000}
+.csw-key{display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap;color:#F6ECD2;font-weight:900;font-size:13px;line-height:1.2}
+.csw-key span{display:inline-flex;gap:6px;align-items:center}.csw-key u{width:12px;height:12px;border-radius:50%;background:#FFD04A;box-shadow:0 0 6px #FFD04A}.csw-key .have u{background:#7CF2A4;box-shadow:0 0 6px #7CF2A4}
+.csw-bell{min-height:44px;padding:4px 14px;border-radius:12px;border:2px solid #C99A3E;background:linear-gradient(#FFE6A0,#C99A3E);color:#3A2810;font:inherit;font-weight:900;cursor:pointer}.csw-bell.off{background:linear-gradient(#6A4A2E,#3A2414);color:#F6ECD2}
+.csw-open .csg-btn{visibility:hidden}
+/* 🤿 the dive watch: steel and sea-green rubber */
+.csw.sea{background:radial-gradient(circle at 34% 26%,#EAF4F4,#9DB9BE 38%,#4C6F78 74%,#2C4A53);box-shadow:0 4px 0 #17343C,0 6px 12px rgba(0,30,40,.4)}.csw.sea:before,.csw.sea:after{background:linear-gradient(90deg,#17343C,#2F5B66 22%,#3E7480 50%,#2F5B66 78%,#17343C)}.csw.sea i{background:linear-gradient(#DCEBEC,#4C6F78);box-shadow:0 2px 0 #17343C}
+.csw.home{animation:cswHome 1.1s ease-in-out infinite}@keyframes cswHome{50%{box-shadow:0 4px 0 #17343C,0 0 0 8px rgba(255,214,110,.6)}}
+.csw-big.sea{background:linear-gradient(135deg,#3E7480,#2F5B66 45%,#17343C);box-shadow:0 5px 0 #0E242B,0 14px 30px rgba(0,20,30,.5),inset 0 0 0 2px #B9D0D3,inset 0 0 0 4px #17343C}.csw-big.sea canvas{box-shadow:0 0 0 3px #B9D0D3}
+.csw-go{display:none;background:linear-gradient(#BFF3EA,#5CC7B8);border-color:#16655F;color:#0F3F3B}.csw-go.on{display:inline-block}
+@media(prefers-reduced-motion:reduce){.csw.bip,.csw.home,.csw-big.on{animation:none}}

@@ -1,0 +1,155 @@
+
+/* 🎭 AvEmote — what your traveller DOES when you press 🎭 or tap.
+   Why: the emote buttons and "cheer" only ever moved the old 2.5D figure; the 3D hero stood still (nothing in the 3D view read them).
+   ACTS (native 3D, CH.addAct · joint signs as in MotionFarm):
+     emo.wave   👋 a big hello: dip · arm sweeps up on the toes · four swings from the elbow · tuck · settle
+     emo.hi     👋 the small hello back (people near you, and you before a talk)
+     emo.dance.wong 💃 Island 1: the ramwong circle dance, one lotus hand high, one low, swap; string the flowers; open; wai. One walk round on the spot
+     emo.dance.jar  💃 Island 3: the water-jar dance: dip the jar, dip · carry it on your head, sway ×4 · pour left, pour right · wind over the sand ×2 · open, clap
+     emo.dance.bon  💃 Island 2: the coal-mine bon dance: dig, dig · sack over the shoulder ×2 · look at the moon ×2 · push the cart ×2 · open, clap
+     emo.clap   👏 people who watch your dance clap on the beat
+     emo.tickle · emo.star · emo.peek   you tapped YOURSELF: three answers in turn
+     emo.shrug  🤷 nothing here / no way there      cheer 🎉 the farm's "cheer" (was invisible in 3D)      emo.splash 💦 scoop and throw pond water
+   AvEmote.make({T, K, CH, GG, scene, cam, CAM, hero, body, canvas, petAt}) → E:
+     E.play(key, o) → true when it plays · E.stop() · E.step(t, dt, stopNow) each frame, before the hero's pose · E.yaw() the dance's turn, add it to the hero's yaw
+     E.hit(cx, cy) → {k: 'hero'} | {k: 'pud'} | {k: 'av', A, x, z} | null: the BODY under the finger (a tap on a head used to hit the ground behind it)
+     E.mark(x, y, z, ok) the ring on the ground where you tapped · E.free() may the hero answer now? */
+(function(){
+'use strict';
+const LLof = L => (w, list) => { if(w > 0) for(const [n, i, v] of list) L(n, i, v, w); };
+const cl = u => u < 0 ? 0 : u > 1 ? 1 : u, sm = u => { u = cl(u); return u * u * (3 - 2 * u); }, TAU = Math.PI * 2;
+const BEAT = 0.52;
+/* a dance = one key pose per beat; seq() glides from pose to pose and stays on each one for a moment (a pose must be readable) */
+const J3 = ['armL', 'armR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'head', 'chest'];
+function seq(o, u, list, w, go){ const n = list.length, f = u / BEAT, i = Math.max(0, Math.min(n - 1, Math.floor(f))), k = sm((f - i) / (go || 0.7)), a = list[Math.max(0, i - 1)], b = list[i];
+  for(const j of J3){ const p = a[j], q = b[j]; if(!p && !q) continue; for(let c = 0; c < 3; c++){ const v = (p ? p[c] : o[j][c]) * (1 - k) + (q ? q[c] : o[j][c]) * k; o[j][c] += (v - o[j][c]) * w; } } }
+/* knees go soft on every beat; the weight goes from foot to foot, the free foot lifts */
+function step2(o, u, w, amt, lift){ const f = u / BEAT, i = Math.floor(f), p = f - i, s = i % 2 ? 1 : -1, dip = Math.sin(cl(p / 0.8) * Math.PI) * amt * w, up = Math.sin(cl(p / 0.75) * Math.PI) * lift * w, F = s > 0 ? 'L' : 'R';
+  for(const S of ['L', 'R']){ o['leg' + S][0] -= dip * 0.55; o['knee' + S][0] += dip * 1.1; o['ankle' + S][0] -= dip * 0.55; }
+  o['leg' + F][0] -= up; o['knee' + F][0] += up * 1.5; o['ankle' + F][0] += up * 0.35;
+  const e = sm(p / 0.6), sw = (i ? -s : 0) * (1 - e) + s * e; o.shift = [sw * 0.022 * w, 0, 0]; o.body[2] += sw * 0.05 * w; o.chest[2] -= sw * 0.07 * w; }
+/* both arms at once: m(x, z out, elbow, wrist) */
+const both = (x, z, e, wr) => ({armL: [x, 0, -z], armR: [x, 0, z], elbowL: [e, 0, 0], elbowR: [e, 0, 0], wristL: [wr || 0, 0, 0], wristR: [wr || 0, 0, 0]});
+const P = (a, b) => Object.assign({}, a, b);
+/* 🇹🇭 lotus hands: high = beside the brow, palm out, wrist bent back · low = out at the hip, palm down, fingers up */
+const HI = {R: {armR: [-1.0, 0, 1.75], elbowR: [-1.25, 0, 0], wristR: [-0.85, 0, 0]}, L: {armL: [-1.0, 0, -1.75], elbowL: [-1.25, 0, 0], wristL: [-0.85, 0, 0]}};
+const LO = {R: {armR: [-0.35, 0, 0.75], elbowR: [-0.55, 0, 0], wristR: [-0.95, 0, 0]}, L: {armL: [-0.35, 0, -0.75], elbowL: [-0.55, 0, 0], wristL: [-0.95, 0, 0]}};
+const wR = P(P(HI.R, LO.L), {head: [0, 0.22, 0.14], chest: [0.02, 0.12, 0]}), wL = P(P(HI.L, LO.R), {head: [0, -0.22, -0.14], chest: [0.02, -0.12, 0]});
+const strR = P(both(-0.95, -0.05, -0.9, -0.5), {head: [0.12, 0.2, 0], chest: [0.05, 0.25, 0]}), strL = P(both(-0.95, -0.05, -0.9, -0.5), {head: [0.12, -0.2, 0], chest: [0.05, -0.25, 0]});
+const opn = P(both(-0.55, 1.2, -0.5, -0.8), {head: [-0.1, 0, 0], chest: [-0.06, 0, 0]}), wai = P(both(-0.62, -0.5, -1.5, 0.1), {head: [0.3, 0, 0], chest: [0.2, 0, 0]});
+const WONG = [wR, wR, wL, wL, wR, wR, wL, wL, strR, opn, strL, opn, wR, wL, opn, wai];
+/* 🇯🇵 the coal-mine bon dance */
+const digR = P(both(-0.75, 0.05, -0.45, 0.3), {head: [0.25, 0.15, 0], chest: [0.26, 0.28, 0]}), digL = P(both(-0.75, 0.05, -0.45, 0.3), {head: [0.25, -0.15, 0], chest: [0.26, -0.28, 0]});
+const sackR = P({armR: [-1.9, 0, 0.85], elbowR: [-1.6, 0, 0], wristR: [0.2, 0, 0], armL: [-0.45, 0, 0.3], elbowL: [-1.35, 0, 0]}, {head: [-0.05, -0.25, 0], chest: [-0.05, 0.3, 0]}),
+  sackL = P({armL: [-1.9, 0, -0.85], elbowL: [-1.6, 0, 0], wristL: [0.2, 0, 0], armR: [-0.45, 0, -0.3], elbowR: [-1.35, 0, 0]}, {head: [-0.05, 0.25, 0], chest: [-0.05, -0.3, 0]});
+const moonR = P({armR: [-1.6, 0, 1.0], elbowR: [-1.5, 0, 0], wristR: [-0.3, 0, 0], armL: [0.45, 0, -0.55], elbowL: [-0.2, 0, 0]}, {head: [-0.3, 0.3, 0], chest: [-0.12, 0.12, 0]}),
+  moonL = P({armL: [-1.6, 0, -1.0], elbowL: [-1.5, 0, 0], wristL: [-0.3, 0, 0], armR: [0.45, 0, 0.55], elbowR: [-0.2, 0, 0]}, {head: [-0.3, -0.3, 0], chest: [-0.12, -0.12, 0]});
+const push = P(both(-1.4, 0.12, -0.12, -1.0), {head: [0.05, 0, 0], chest: [0.16, 0, 0]}), pull = P(both(-0.6, 0.2, -1.5, -0.6), {head: [0, 0, 0], chest: [-0.05, 0, 0]});
+const wide = P(both(-0.35, 1.45, -0.15, -0.3), {head: [-0.15, 0, 0], chest: [-0.1, 0, 0]}), clapP = P(both(-0.95, -0.46, -0.8, -0.2), {head: [0.05, 0, 0], chest: [0.02, 0, 0]});
+const BON = [digR, digR, digL, digL, sackR, sackL, moonR, moonL, pull, push, pull, push, wide, clapP, wide, clapP];
+/* 🏜️ av-farm9a, the water-jar dance of Pyramid Sands: fetch water, carry it home on your head, share it, and feel the wind over the dunes */
+const dipR = P(both(-0.7, -0.12, -0.35, 0.35), {head: [0.3, 0.2, 0], chest: [0.32, 0.3, 0]}), dipL = P(both(-0.7, -0.12, -0.35, 0.35), {head: [0.3, -0.2, 0], chest: [0.32, -0.3, 0]});
+const jarR = P({armR: [-2.05, 0, 0.75], elbowR: [-1.2, 0, 0], wristR: [-0.3, 0, 0], armL: [-0.15, 0, -1.25], elbowL: [-0.25, 0, 0], wristL: [-0.6, 0, 0]}, {head: [-0.06, 0.12, 0.1], chest: [-0.05, 0.14, 0.1]}),
+  jarL = P({armL: [-2.05, 0, -0.75], elbowL: [-1.2, 0, 0], wristL: [-0.3, 0, 0], armR: [-0.15, 0, 1.25], elbowR: [-0.25, 0, 0], wristR: [-0.6, 0, 0]}, {head: [-0.06, -0.12, -0.1], chest: [-0.05, -0.14, -0.1]});
+const pourR = P(both(-1.15, 0.1, -0.7, 0.6), {head: [0.12, 0.4, 0.08], chest: [0.1, 0.45, 0]}), pourL = P(both(-1.15, 0.1, -0.7, 0.6), {head: [0.12, -0.4, -0.08], chest: [0.1, -0.45, 0]});
+const windR = P({armR: [-0.5, 0, 1.75], elbowR: [-0.3, 0, 0], wristR: [-0.5, 0, 0], armL: [-0.5, 0, -0.95], elbowL: [-0.3, 0, 0], wristL: [0.4, 0, 0]}, {head: [-0.1, 0.2, 0.12], chest: [-0.04, 0.1, 0.12]}),
+  windL = P({armL: [-0.5, 0, -1.75], elbowL: [-0.3, 0, 0], wristL: [-0.5, 0, 0], armR: [-0.5, 0, 0.95], elbowR: [-0.3, 0, 0], wristR: [0.4, 0, 0]}, {head: [-0.1, -0.2, -0.12], chest: [-0.04, -0.1, -0.12]});
+const JAR = [dipR, dipR, dipL, dipL, jarR, jarL, jarR, jarL, pourR, pourL, windR, windL, windR, windL, wide, clapP];
+const LEN = BEAT * 16 + 0.5, joy = n => [[0.02, 'happy'], [0.4, 'joy'], [n - 0.5, 'happy']];
+const dance = (list, amt, lift) => ({fit: false, len: LEN, at: BEAT, ease: 13, face: joy(LEN), fn(o, u, A, L, bw){ const w = bw(u, 0, 0.3, LEN - 0.45, LEN - 0.05); seq(o, u, list, w); step2(o, Math.min(u, BEAT * 16 - 0.01), w * (1 - sm((u - BEAT * 15.2) / 0.4)), amt, lift); }});
+const wave = (sec, sw, big) => ({fit: false, len: sec, at: 0.4, ease: 16, face: [[0.02, 'happy'], [0.3, 'joy'], [sec - 0.4, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), dn = bw(u, 0, 0.12, 0.14, 0.3), w = bw(u, 0.14, 0.42, sec - 0.5, sec - 0.08), a = Math.sin((u - 0.35) * TAU * sw) * bw(u, 0.3, 0.45, sec - 0.65, sec - 0.45);
+    LL(dn, [['kneeL', 0, 0.4], ['kneeR', 0, 0.4], ['legL', 0, -0.2], ['legR', 0, -0.2], ['ankleL', 0, -0.2], ['ankleR', 0, -0.2], ['chest', 0, 0.1]]);
+    LL(w, [['armR', 0, -0.2], ['armR', 1, 0], ['armR', 2, 2.3 + a * 0.12], ['elbowR', 0, -0.35], ['elbowR', 2, 0.2 + a * 0.5], ['wristR', 2, a * 0.4], ['wristR', 0, -0.1]]);
+    if(big){ LL(w, [['armL', 0, 0.12], ['armL', 2, -0.55], ['elbowL', 0, -0.35], ['head', 2, -0.1 + a * 0.05], ['head', 0, -0.06], ['chest', 2, -0.06 + a * 0.05]]); o.body[2] += a * 0.04;
+      const t1 = bw(u, 0.2, 0.36, 0.5, 0.72); o.air = 0.035 * t1; o.ankleL[0] += 0.3 * t1; o.ankleR[0] += 0.3 * t1; }
+    else { o.head[0] += 0.16 * Math.sin(cl((u - 0.35) / 0.5) * Math.PI); L('head', 2, -0.08, w); } }});
+const ACTS = {
+  'emo.wave': wave(2.6, 2.1, true), 'emo.hi': wave(1.5, 2.6, false),
+  'emo.dance.wong': dance(WONG, 0.42, 0.4), 'emo.dance.bon': dance(BON, 0.5, 0.55), 'emo.dance.jar': dance(JAR, 0.46, 0.5),
+  'emo.clap': {fit: false, len: BEAT * 8, at: BEAT / 2, ease: 20, face: joy(BEAT * 8), fn(o, u, A, L, bw){ const w = bw(u, 0, 0.3, BEAT * 8 - 0.4, BEAT * 8 - 0.05), p = (u / BEAT) % 1, g = 0.5 + 0.5 * Math.cos((p - 0.5) * TAU);   /* g = 1 on the clap (half beat) */
+    LLof(L)(w, [['armR', 0, -0.95], ['armL', 0, -0.95], ['armR', 2, 0.3 - 0.76 * g], ['armL', 2, -0.3 + 0.76 * g], ['elbowR', 0, -0.8], ['elbowL', 0, -0.8], ['wristR', 0, -0.2], ['wristL', 0, -0.2], ['head', 2, Math.sin(u / BEAT * Math.PI) * 0.1]]); step2(o, u, w * 0.6, 0.3, 0); }},
+  /* you tapped yourself ① a tickle: squeeze up, elbows in, shake with giggles, little hop out of it */
+  'emo.tickle': {fit: false, len: 1.7, at: 0.16, ease: 20, face: [[0, 'shock'], [0.25, 'joy'], [1.4, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), sq = bw(u, 0.02, 0.16, 0.95, 1.12), g = Math.sin(u * TAU * 4.5) * sq, h = cl((u - 1.0) / 0.34);
+    LL(sq, [['armR', 0, -0.55], ['armR', 2, -0.18], ['elbowR', 0, -1.2], ['armL', 0, -0.55], ['armL', 2, 0.18], ['elbowL', 0, -1.2], ['chest', 0, 0.26], ['body', 0, 0.08], ['head', 0, 0.12], ['kneeL', 0, 0.6], ['kneeR', 0, 0.6], ['legL', 0, -0.32], ['legR', 0, -0.32], ['ankleL', 0, -0.28], ['ankleR', 0, -0.28]]);
+    o.chest[2] += g * 0.09; o.head[2] -= g * 0.12; o.chest[1] += g * 0.06;
+    if(h > 0 && h < 1) o.air = Math.sin(h * Math.PI) * 0.11; const op = bw(u, 1.0, 1.12, 1.25, 1.6); LL(op, [['armR', 2, 1.0], ['armL', 2, -1.0], ['armR', 0, -0.2], ['armL', 0, -0.2], ['elbowR', 0, -0.4], ['elbowL', 0, -0.4]]); }},
+  /* ② a star jump: crouch · jump with arms and legs wide · land soft · proud */
+  'emo.star': {fit: false, len: 1.6, at: 0.3, ease: 16, face: [[0, 'happy'], [0.28, 'joy'], [1.3, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), c = Math.max(bw(u, 0.02, 0.2, 0.24, 0.32), 0.8 * bw(u, 0.7, 0.8, 0.86, 1.1)), h = cl((u - 0.28) / 0.46), st = bw(u, 0.22, 0.44, 0.6, 0.84);
+    LL(c, [['kneeL', 0, 1.1], ['kneeR', 0, 1.1], ['legL', 0, -0.6], ['legR', 0, -0.6], ['ankleL', 0, -0.5], ['ankleR', 0, -0.5], ['chest', 0, 0.28], ['armR', 0, 0.5], ['armL', 0, 0.5]]);
+    if(h > 0 && h < 1) o.air = Math.sin(h * Math.PI) * 0.26;
+    LL(st, [['armR', 2, 2.1], ['armL', 2, -2.1], ['armR', 0, -0.15], ['armL', 0, -0.15], ['elbowR', 0, -0.1], ['elbowL', 0, -0.1], ['legR', 2, 0.42], ['legL', 2, -0.42], ['footL', 0, 0.3], ['footR', 0, 0.3], ['chest', 0, -0.12], ['head', 0, -0.12]]);
+    LL(bw(u, 1.0, 1.15, 1.3, 1.55), [['armR', 0, 0.25], ['armR', 2, 0.55], ['elbowR', 0, -1.5], ['armL', 0, 0.25], ['armL', 2, -0.55], ['elbowL', 0, -1.5], ['chest', 0, -0.08]]); }},
+  /* ③ "hello out there": leans to you, head on one side, then the other */
+  'emo.peek': {fit: false, len: 1.9, at: 0.4, ease: 13, face: [[0, 'happy'], [0.9, 'joy'], [1.6, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), w = bw(u, 0.05, 0.4, 1.45, 1.85), s = sm((u - 0.75) / 0.3) * 2 - 1;
+    LL(w, [['body', 0, 0.16], ['chest', 0, 0.3], ['head', 0, -0.3], ['head', 2, 0.24 * s], ['head', 1, -0.12 * s], ['armR', 0, 0.45], ['armR', 2, 0.18], ['elbowR', 0, -0.5], ['armL', 0, 0.45], ['armL', 2, -0.18], ['elbowL', 0, -0.5], ['kneeL', 0, 0.25], ['kneeR', 0, 0.25], ['legL', 0, -0.2], ['legR', 0, -0.2]]); }},
+  'emo.shrug': {fit: false, len: 1.3, at: 0.35, ease: 16, face: [[0, 'happy'], [0.2, 'curious'], [1.0, 'happy']], fn(o, u, A, L, bw){ const w = bw(u, 0.08, 0.34, 0.8, 1.2);
+    LLof(L)(w, [['armR', 0, -0.45], ['armR', 2, 0.75], ['elbowR', 0, -1.05], ['elbowR', 2, -0.35], ['wristR', 0, 0.4], ['armL', 0, -0.45], ['armL', 2, -0.75], ['elbowL', 0, -1.05], ['elbowL', 2, 0.35], ['wristL', 0, 0.4], ['head', 2, 0.24], ['head', 0, 0.02], ['kneeL', 0, 0.12], ['kneeR', 0, 0.12]]); o.head[1] += Math.sin(cl((u - 0.3) / 0.6) * TAU) * 0.25; }},
+  /* 🐘 av-hand1: a real pet: step in and bend, hand up on her head · three slow strokes · a pat on the cheek with both hands · stand up happy */
+  'emo.pet': {fit: false, len: 2.7, at: 0.45, ease: 13, face: [[0, 'happy'], [0.5, 'joy'], [2.3, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), w = bw(u, 0.05, 0.42, 2.15, 2.6), s = Math.sin((u - 0.45) * TAU * 1.5) * bw(u, 0.42, 0.55, 1.6, 1.8), c = bw(u, 1.7, 1.95, 2.15, 2.45);
+    LL(w, [['kneeL', 0, 0.55], ['kneeR', 0, 0.55], ['legL', 0, -0.4], ['legR', 0, -0.4], ['ankleL', 0, -0.16], ['ankleR', 0, -0.16], ['chest', 0, 0.3], ['body', 0, 0.08], ['head', 0, 0.06], ['armR', 0, -1.3 + s * 0.2], ['armR', 2, 0.05 + s * 0.1], ['elbowR', 0, -0.35 - s * 0.25], ['wristR', 0, 0.35 + s * 0.25], ['armL', 0, -0.45 - c * 0.75], ['armL', 2, -0.18 + c * 0.1], ['elbowL', 0, -0.6 + c * 0.2]]); o.head[2] += 0.12 * w * Math.sin(u * 2.4); }},
+  'cheer': {fit: false, len: 1.5, at: 0.34, ease: 16, face: [[0, 'happy'], [0.25, 'joy'], [1.3, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), c = bw(u, 0, 0.14, 0.17, 0.27), w = bw(u, 0.12, 0.38, 1.0, 1.4), b = u > 0.2 && u < 1.08 ? Math.abs(Math.sin((u - 0.2) / 0.44 * Math.PI)) : 0;
+    LL(c, [['kneeL', 0, 0.8], ['kneeR', 0, 0.8], ['legL', 0, -0.42], ['legR', 0, -0.42], ['ankleL', 0, -0.38], ['ankleR', 0, -0.38], ['chest', 0, 0.22]]);
+    LL(w, [['armR', 2, 2.05 + b * 0.2], ['armL', 2, -2.05 - b * 0.2], ['armR', 0, -0.2], ['armL', 0, -0.2], ['elbowR', 0, -0.35], ['elbowL', 0, -0.35], ['chest', 0, -0.1], ['head', 0, -0.14]]); o.air = b * 0.1 * w; o.footL[0] += b * 0.35; o.footR[0] += b * 0.35; }},
+  'emo.splash': {fit: false, len: 1.7, at: 0.78, ease: 18, face: [[0, 'happy'], [0.75, 'joy'], [1.4, 'happy']], fn(o, u, A, L, bw){ const LL = LLof(L), d = bw(u, 0.04, 0.38, 0.56, 0.74), t = bw(u, 0.6, 0.8, 1.0, 1.5);
+    LL(d, [['kneeL', 0, 1.35], ['kneeR', 0, 1.35], ['legL', 0, -0.75], ['legR', 0, -0.75], ['ankleL', 0, -0.6], ['ankleR', 0, -0.6], ['chest', 0, 0.42], ['body', 0, 0.12], ['armR', 0, -0.85], ['armL', 0, -0.85], ['armR', 2, 0.02], ['armL', 2, -0.02], ['elbowR', 0, -0.25], ['elbowL', 0, -0.25], ['head', 0, 0.15]]);
+    LL(t, [['armR', 0, -1.9], ['armL', 0, -1.9], ['armR', 2, 0.75], ['armL', 2, -0.75], ['elbowR', 0, -0.25], ['elbowL', 0, -0.25], ['wristR', 0, -0.5], ['wristL', 0, -0.5], ['chest', 0, -0.14], ['head', 0, -0.18]]); }}
+};
+/* every avatar the page makes is remembered (people live in many modules), with the pose it was last asked for: only someone who just stands may wave back */
+const ALL = new Set();
+function add(CH){ if(!CH || !CH.addAct || CH.__ae) return CH; CH.__ae = 1; for(const k in ACTS) CH.addAct(k, ACTS[k]);
+  const mk = CH.makeAvatar, ps = CH.poseAvatar, dp = CH.disposeAvatar;
+  CH.makeAvatar = function(){ const A = mk.apply(this, arguments); if(A && A.root) ALL.add(A); return A; };
+  CH.poseAvatar = function(A, p){ A.asked = p; return ps.apply(this, arguments); };
+  if(dp) CH.disposeAvatar = function(A){ ALL.delete(A); return dp.apply(this, arguments); };
+  return CH; }
+const TC = window.ThreeChibi; if(TC && TC.make && !TC.make.__ae){ const mk = TC.make; TC.make = function(){ return add(mk.apply(this, arguments)); }; TC.make.__ae = 1; for(const k in mk) if(!(k in TC.make)) TC.make[k] = mk[k]; }
+
+const KEY = {wave: 'emo.wave', hi: 'emo.hi', breathe: 'motion.breatheWith', splash: 'emo.splash', shrug: 'emo.shrug', cheer: 'cheer', pet: 'emo.pet'}, SELF = ['emo.tickle', 'emo.star', 'emo.peek'];
+function make(c){ const {T, CH, GG, scene, cam, CAM} = c, sfx = (k, o) => { try { if(window.UISound && UISound.sfx) UISound.sfx(k, o); } catch(e){} };
+  let cur = null, self = 0, later = []; const V = new T.Vector3(), V2 = new T.Vector3(); try { if(window.UISound && UISound.need) UISound.need(['wood', 'crowd', 'body']); } catch(e){}
+  /* ♪ petals and notes round a dancer · ⭕ the tap ring: 1 + 1 draws, only while they show */
+  const N = 14, dot = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d'); if(g){ g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(32, 6); g.bezierCurveTo(56, 18, 50, 50, 32, 58); g.bezierCurveTo(14, 50, 8, 18, 32, 6); g.fill();
+    g.beginPath(); g.ellipse(86, 48, 11, 8, -0.4, 0, TAU); g.fill(); g.lineWidth = 5; g.beginPath(); g.moveTo(96, 46); g.lineTo(96, 10); g.quadraticCurveTo(102, 22, 114, 24); g.stroke(); } return new T.CanvasTexture(cv); })();
+  const pg = new T.InstancedBufferGeometry(); { const q = new T.PlaneGeometry(1, 1); pg.index = q.index; pg.attributes.position = q.attributes.position; pg.attributes.uv = q.attributes.uv; }
+  const at = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4), co = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4); pg.setAttribute('aAt', at); pg.setAttribute('aCo', co);   /* aAt = x y z size · aCo = r g b, picture (0 petal, 1 note) + spin */
+  const pm = new T.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {map: {value: dot}, uA: {value: 0}}, vertexShader: 'attribute vec4 aAt; attribute vec4 aCo; varying vec2 vU; varying vec3 vC; void main(){ float n = floor(aCo.w / 10.0), s = aCo.w - n * 10.0 - 5.0; vC = aCo.rgb; vU = vec2((uv.x + n) * .5, uv.y); vec2 q = position.xy * aAt.w; q = vec2(q.x * cos(s) - q.y * sin(s), q.x * sin(s) + q.y * cos(s)); vec4 m = viewMatrix * vec4(aAt.xyz, 1.0); m.xy += q; gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'uniform sampler2D map; uniform float uA; varying vec2 vU; varying vec3 vC; void main(){ float a = texture2D(map, vU).a * uA; if(a < .02) discard; gl_FragColor = vec4(vC, a); }'});
+  const petals = new T.Mesh(pg, pm); petals.frustumCulled = false; petals.visible = false; petals.renderOrder = 4; petals.name = 'emoPetals'; scene.add(petals);
+  const ringG = new T.RingGeometry(0.2, 0.27, 28), ring = new T.Mesh(ringG, new T.MeshBasicMaterial({color: 0xFFE9A8, transparent: true, opacity: 0, depthWrite: false})); ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 3; ring.name = 'emoRing'; scene.add(ring); let rt = 9, rok = true;
+  const COL = {wong: [[1, .83, .9], [1, .95, .8], [1, .72, .3]], bon: [[1, .74, .84], [1, .88, .93], [.95, .42, .36]], jar: [[.36, .8, .86], [.93, .76, .44], [.95, .6, .22]]};
+  const hero = () => c.hero(), mine = A => A && A.once && (A.once.p.startsWith('emo.') || A.once.p === 'motion.breatheWith' && cur);
+  const free = f => { const A = hero(); return !!A && !GG.heroPose && !GG.ride && !GG.battle && !GG.arr && !(GG.J && GG.J.on) && (f || !GG.talking && !(GG.H && (GG.H.lock || GG.H.moving))) && !A.carry && (!A.once || mine(A)); };
+  const near = r => { const h = hero().root.position, L = []; for(const A of ALL){ if(A === hero() || !A.root.parent || !A.root.visible || A.once || A.carry || A.asked !== 'idle') continue; let q = A.root, on = true; while(q){ if(!q.visible){ on = false; break; } if(!q.parent && q !== scene) on = false; q = q.parent; } if(!on) continue; A.root.getWorldPosition(V2); const d = Math.hypot(V2.x - h.x, V2.z - h.z); if(d < r) L.push({A, d, x: V2.x, z: V2.z}); } return L.sort((a, b) => a.d - b.d); };
+  const face = yaw => { const b = c.body(); if(b) b.yawT = yaw; };
+  const toCam = off => { const h = hero().root.position; return Math.atan2(cam.position.x - h.x, cam.position.z - h.z) + (off || 0); };
+  function stop(){ const A = hero(); if(cur && A && A.once && A.once.p === cur.p){ A.once.t = A.once.len; }   /* the next pose call ends it (face back, joints ease to what the game asks) */ cur = null; later = []; petals.visible = false; }
+  let clock = 0; const met = new Map();
+  function play(k, o){ o = o || {}; if(!free(o.force)) return false; const A = hero();
+    if(o.meet){ const m = near(3)[0]; if(!m || clock - (met.get(m.A) || -99) < 60) return false; met.set(m.A, clock); o = {at: m}; }   /* a talk card opened: hello to who is there, not on every card */
+    stop();
+    const isle = GG.isle === 'il2' ? 'bon' : GG.isle === 'il3' ? 'jar' : 'wong', p = k === 'dance' ? 'emo.dance.' + isle : k === 'self' ? SELF[self++ % SELF.length] : KEY[k] || k, X = ACTS[p]; const W = k === 'wave' ? near(6) : k === 'hi' ? near(3) : k === 'dance' ? near(7) : [], n = W[0];
+    if(o.at) face(Math.atan2(o.at.x - A.root.position.x, o.at.z - A.root.position.z)); else if(k === 'wave' && n) face(Math.atan2(n.x - A.root.position.x, n.z - A.root.position.z)); else if(k === 'wave' || k === 'dance' || k === 'self' || k === 'shrug') face(toCam(k === 'self' ? 0 : 0.25));
+    CH.act(A, p, null, null, X ? X.at : null); cur = {k, p, t: 0, n: -1, isle, len: A.once.len, seed: Math.random() * 9};
+    if(k === 'wave'){ sfx('cloth', {v: 0.4}); W.slice(0, 3).forEach((q, i) => later.push([0.75 + i * 0.35, q.A, 'emo.hi'])); }
+    if(k === 'hi' && n) later.push([0.35, n.A, 'emo.hi']);
+    if(k === 'dance') W.slice(0, 4).forEach((q, i) => { later.push([BEAT * 2 + i * 0.02, q.A, 'emo.clap', true]); later.push([BEAT * 10 + i * 0.02, q.A, 'emo.clap', true]); });
+    return true; }
+  function step(t, dt, stopNow){ clock += dt; for(let i = later.length - 1; i >= 0; i--){ const q = later[i]; if((q[0] -= dt) <= 0){ later.splice(i, 1); const A = q[1]; if(A && A.root.parent && !A.once && A.asked === 'idle'){ CH.act(A, q[2], null, null, ACTS[q[2]].at); if(q[3]) sfx('crowd.clap', {v: 0.25}); } } }
+    if(rt < 0.6){ rt += dt; const k = cl(rt / 0.6); ring.visible = k < 1; ring.scale.setScalar(rok ? 1.5 - 0.9 * sm(k * 1.4) : 1 + 0.12 * Math.sin(k * 22)); ring.material.opacity = 0.95 * (1 - k * k); }
+    const A = hero(); if(!cur) return; if(stopNow === 1 && cur.t < 0.6) stopNow = 0;   /* 1 = only the last glide of a walk: hi / shrug / use right after walking up must not be cut */ if(!A || !A.once || A.once.p !== cur.p || stopNow){ const live = A && A.once && A.once.p === cur.p; if(live || stopNow || !A || !A.once) { stop(); } else { cur = null; later = []; petals.visible = false; } return; }
+    cur.t += dt; if(cur.k !== 'dance') return;
+    const b = Math.floor(cur.t / BEAT); if(b !== cur.n && b < 16){ cur.n = b; sfx(b % 2 ? 'wood.tap' : 'wood.hit', {v: b % 2 ? 0.22 : 0.3, rate: b % 4 === 0 ? 0.85 : 1}); }
+    const h = A.root.position, a = cl(cur.t / 0.5) * cl((cur.len - cur.t) / 0.6), C = COL[cur.isle]; petals.visible = a > 0.01; pm.uniforms.uA.value = 0.95 * a;
+    for(let i = 0; i < N; i++){ const s = cur.seed + i * 1.618, f = (cur.t * (0.24 + (i % 3) * 0.05) + s) % 1, note = i % 4 === 3, q = s * 2.4 + cur.t * 0.7, r = 0.5 + 0.28 * ((i * 7 % 5) / 5), y = note ? 0.35 + f * 1.15 : 1.5 - f * 1.35, cc = C[note ? 2 : i % 2]; at.setXYZW(i, h.x + Math.cos(q) * r, (A.baseY || 0) + y, h.z + Math.sin(q) * r, (note ? 0.17 : 0.085) * Math.sin(cl(f) * Math.PI)); co.setXYZW(i, cc[0], cc[1], cc[2], (note ? 10 : 0) + 5 + (note ? Math.sin(cur.t * 3 + i) * 0.25 : Math.sin(cur.t * 1.7 + i * 2) * 2.4)); }
+    at.needsUpdate = co.needsUpdate = true; }
+  /* 💃 the dancer walks round once on the spot in beats 8–15 (ramwong = a circle dance); ends where it began */
+  const yaw = () => cur && cur.k === 'dance' && cur.isle === 'wong' ? TAU * sm((cur.t - BEAT * 8) / (BEAT * 6)) : 0;
+  const mark = (x, y, z, ok) => { ring.position.set(x, y + 0.03, z); rt = 0; rok = ok !== false; ring.material.color.set(rok ? 0xFFE9A8 : 0xF08A6A); };
+  /* the body under the finger: a capsule from the feet to the top of the head, in screen pixels (+ 10 px for a thumb) */
+  function hit(cx, cy){ const r = c.canvas.getBoundingClientRect(), px = (x, y, z) => { V.set(x, y, z).project(cam); return V.z > 1 ? null : [r.left + (V.x + 1) / 2 * r.width, r.top + (1 - V.y) / 2 * r.height]; }; let best = null, bd = 1;
+    const test = (x, y, z, h, w, res) => { const a = px(x, y, z), b = px(x, y + h, z); if(!a || !b) return; const L = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, u = cl(((cx - a[0]) * (b[0] - a[0]) + (cy - a[1]) * (b[1] - a[1])) / (L * L)), d = Math.hypot(cx - a[0] - (b[0] - a[0]) * u, cy - a[1] - (b[1] - a[1]) * u) / (L * w / h + 10); if(d < bd){ bd = d; best = res; } };
+    for(const A of new Set([...ALL, hero()])){ let q = A.root, on = !!A.root.parent; while(q && on){ if(!q.visible) on = false; if(!q.parent && q !== scene) on = false; q = q.parent; } if(!on) continue; A.root.getWorldPosition(V2); const s = A.root.scale.y, X = V2.x, Y = V2.y, Z = V2.z; test(X, Y, Z, 0.95 * s, 0.2 * s, A === hero() ? {k: 'hero'} : {k: 'av', A, x: X, z: Z}); }
+    const pd = c.petAt && c.petAt(); if(pd) test(pd.x, pd.y, pd.z, 0.8, 0.42, {k: 'pud'}); return best; }
+  return {play, stop, step, yaw, hit, mark, free, near, face, now: () => cur, later: () => later.length, ACTS}; }
+window.AvEmote = {VERSION: 'av-emo1', ACTS, BEAT, WONG, BON, add, make, all: ALL, SELF, KEY};
+})();
