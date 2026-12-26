@@ -1,0 +1,205 @@
+
+html.isle{--k:#2A1E3A;--paper:#FFFCF3;--wood:#C98A4B;--wood-l:#E0A766;--wood-d:#8F5A2B;--grass:#7FC765;--grass-d:#4F9E4B;--on-sky:#2A1E3A;--on-sky-2:#4B4468;
+  --kr:42 30 58;--kt:#2A1E3A;--ks:#2A1E3A;--rr:1;--paper2:#FFF0D2;--wt:#2A1608;--wt2:#4A2A10;--onk:#FFF6DC;--fog:rgba(255,252,243,.88);--fogt:#20301A;--brand:#FFFCF3;--brand2:#FFF1D6;
+  --np1:#FFD9A0;--np2:#FFC27E;--npt:#7A2C06;--npt2:#7A3A10;--nf1:#A9EBDD;--nf2:#83D9DA;--nft:#0B4F53;--nft2:#0F5A5C;--ray1:#FFF6DA;--ray2:#FFE9B0;--bk1:#FFE0AE;--bkt:#4A2508;--bkt2:#6B3E16;--tv:#6A4BD0;--wait:#CFF3E6;--tag:#B5391A;--sel:#FFD54A;--warm:#FFE3A8;--tr1:#FFF7E2;--tr2:#FFE9BD;
+  --lift:0 4px 0 var(--k);--wood-bg:repeating-linear-gradient(180deg,rgba(120,70,25,.13) 0 1.5px,transparent 1.5px 15px),linear-gradient(180deg,#F2C68A,#DDA05C);}
+/* 🏠 the app's own pages take the island colours; a GUEST page (data-isle="guest": Artifactory, TD-Stories shelf) keeps its own colours and only its menu stands on the island */
+html.isle:not([data-isle]){--bg:#BFE6FB;--card:#FFFCF3;--panel:#FFF0D2;--ink:#33264A;--ink-soft:#655A78;--terracotta:#E0552F;--mustard:#FFB238;--sage:#3F9E6A;--dusty-blue:#2F78C4;--line:rgba(42,30,58,.16);}
+html.isle[data-sky="night"]{--on-sky:#FFF6DC;--on-sky-2:#D5DCF7;} html.isle:not([data-isle])[data-sky="night"]{--bg:#1E2B5C;}
+html.isle:not([data-isle])[data-sky="sunset"]{--bg:#FFC79A;}
+html.isle:not([data-isle]) body{background:none !important;}
+html.isle[data-isle] body:has(#scr-menu:not(.hidden),#scr-player:not(.hidden)){background:none !important;}
+html.isle[data-isle] body:not(:has(#scr-menu:not(.hidden),#scr-player:not(.hidden))) #isle-sky{display:none;}
+html.isle body.isle-home .maker-strip .mk-tx{display:block;}
+#isle-sky{position:fixed;inset:0;z-index:-1;background:var(--bg) center bottom / 100% 100% no-repeat;pointer-events:none;}
+html:not(.isle) #isle-sky{display:none;} html:not(.isle) .podium-spot :is(canvas,.bar b,.bar small){display:none;} html.isle .podium-spot .bar i{display:none;}
+
+/* ---- shared pieces: top bar · back button · cards · buttons · chips ---- */
+html.isle .desktop-nav{background:var(--wood-bg);border-bottom:3px solid var(--k);box-shadow:0 4px 0 rgb(var(--kr) / .18);}
+html.isle .desktop-nav :is(.brand-txt,.brand){color:var(--brand) !important;text-shadow:0 2px 0 var(--ks);} html.isle .desktop-nav .rev-tag{color:var(--brand2);text-shadow:none;}
+html.isle .desktop-nav .links button{color:var(--wt) !important;font-weight:800;border-radius:calc(12px*var(--rr));}
+html.isle .desktop-nav .links button:hover{background:var(--paper2);} html.isle .desktop-nav .links button.on-page{background:var(--paper);box-shadow:0 0 0 2.5px var(--k),0 3px 0 2px var(--ks);}
+html.isle .mobile-back{background:var(--wood-bg) !important;color:var(--wt) !important;border:2.5px solid var(--k) !important;box-shadow:0 3px 0 var(--ks) !important;border-radius:calc(14px*var(--rr)) !important;}
+html.isle .ui-fb-btn{border:2.5px solid var(--k) !important;box-shadow:0 3px 0 var(--ks) !important;background:var(--paper) !important;}
+html.isle .sp-btn.sp-go,html.isle .sp-btn.sp-primary{border:0;box-shadow:inset 0 3px 0 rgba(255,255,255,.42),0 0 0 2.5px var(--k),0 5px 0 2px var(--ks);}
+html.isle .sp-btn.sp-go:active,html.isle .sp-btn.sp-primary:active{transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 0 0 2.5px var(--k),0 1px 0 2px var(--ks);}
+html.isle .sp-btn.sp-go:disabled{opacity:1;filter:none;background:#D9CFC0;color:#6D6172;text-shadow:none;} html.isle .sp-btn.sp-go:disabled .sp-ic{color:#8D8196;}
+/* a wooden name board: headings that used to float on the page */
+.isle-board{position:relative;}
+html.isle :is(.sec,.grp-head,h1.t-head.isle-h,.made-h){color:var(--wt);}
+
+/* ================= 🏠 DASHBOARD ================= */
+html.isle body.isle-home .dash-head .sub-who{color:var(--on-sky);} html.isle body.isle-home .rev-line{color:var(--on-sky-2);opacity:1;}
+html.isle body.isle-home :is(.motto-chip,.ev-chip){background:var(--paper) !important;box-shadow:inset 0 0 0 2px var(--k) !important;}
+html.isle body.isle-home .look-btn{background:var(--paper);border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);border-radius:calc(16px*var(--rr));}
+html.isle body.isle-home .look-ico{background:var(--warm);}
+html.isle body.isle-home .panel{border:2.5px solid var(--k);box-shadow:0 5px 0 var(--ks);border-radius:calc(22px*var(--rr));}
+html.isle body.isle-home .scroll-mid{grid-template-areas:"players players" "news news" "top places" "treasure places" "daily recent";grid-template-rows:max-content max-content max-content minmax(max-content,1fr) max-content;grid-auto-rows:max-content;padding:4px 6px 12px 4px;gap:18px 16px;align-items:stretch;}
+/* the family street */
+html.isle body.isle-home .players-panel{position:relative;overflow:hidden;padding:12px 14px 14px;background:#CDEFFF var(--isle-street,none) center bottom / 100% 100% no-repeat;display:flex;flex-direction:column;}
+html.isle body.isle-home .players-panel .panel-head{align-items:center;margin-bottom:6px;}
+html.isle body.isle-home .players-panel .panel-head h2,html.isle body.isle-home .top-panel .panel-head h2,html.isle body.isle-home .treasure-panel .panel-head h2,html.isle body.isle-home .daily-panel .panel-head h2,html.isle body.isle-home .places-panel .panel-head h2,html.isle body.isle-home .recent-panel .panel-head h2{
+  background:var(--wood-bg);border:2.5px solid var(--k);border-radius:calc(12px*var(--rr));box-shadow:0 3px 0 var(--ks);padding:5px 14px 6px;color:var(--wt);font-size:1.08rem;}
+html.isle body.isle-home .players-panel .panel-head small{background:var(--fog);border-radius:999px;padding:2px 10px;color:var(--ink);}
+html.isle body.isle-home .player-grid{flex:1 1 auto;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));justify-items:center;align-items:end;gap:10px;}
+html.isle body.isle-home .player-tile{width:100%;max-width:158px;background:none !important;border:0;box-shadow:none !important;border-radius:0;padding:0;gap:0;}
+html.isle body.isle-home .player-tile .avatar{width:100%;height:auto;aspect-ratio:150/170;border-radius:0;box-shadow:none;background:var(--house) center bottom / 100% 100% no-repeat;overflow:visible;align-items:flex-end;}
+html.isle body.isle-home .player-tile .avatar canvas{width:50%;height:auto;aspect-ratio:140/176;margin-bottom:-1%;}
+html.isle body.isle-home .player-tile.selected .avatar{background-image:var(--house-on);}
+html.isle body.isle-home .player-tile .pname{position:relative;z-index:1;margin-top:-2px;min-width:74%;background:var(--paper);border:2.5px solid var(--k);border-radius:calc(10px*var(--rr));box-shadow:0 3px 0 var(--ks);padding:2px 10px 3px;font-family:SPThai,var(--font-display,'Fredoka',sans-serif);font-weight:700;font-size:1rem;}
+html.isle body.isle-home .player-tile.selected .pname{background:var(--sel);}
+html.isle body.isle-home .player-tile :is(.page,.ptitle){margin-top:6px;font-size:.72rem;color:var(--fogt);background:var(--fog);border-radius:999px;padding:1px 9px;}
+html.isle body.isle-home .player-tile .check{top:auto;bottom:47px;left:4%;z-index:2;width:26px;height:26px;border:2.5px solid var(--k);background:#36B36B;}
+html.isle body.isle-home .player-tile .pl-look{top:31%;right:5%;} html.isle body.isle-home .player-tile .pl-mail{bottom:50px;right:2%;}
+html.isle body.isle-home .add-player-tile{width:100%;max-width:158px;border:0;background:var(--isle-plot) center bottom / 100% 100% no-repeat;border-radius:0;min-height:0;padding:0;aspect-ratio:150/170;margin-bottom:28px;justify-content:flex-end;gap:0;color:var(--wt);}
+html.isle body.isle-home .add-player-tile .plus{font-size:1.5rem;font-weight:900;line-height:1;margin-bottom:0;} html.isle body.isle-home .add-player-tile span{font-size:.78rem;margin-bottom:31%;}
+/* notice boards */
+html.isle body.isle-home .news-panel.play{background:linear-gradient(180deg,var(--np1),var(--np2));} html.isle body.isle-home .news-panel.fresh{background:linear-gradient(180deg,var(--nf1),var(--nf2));}
+html.isle body.isle-home .news-panel{padding:9px 12px 6px;} html.isle body.isle-home .news-panel.play .t-head{color:var(--npt);} html.isle body.isle-home .news-panel.fresh .t-head{color:var(--nft);}
+html.isle body.isle-home .news-panel.play .panel-head small{color:var(--npt2);} html.isle body.isle-home .news-panel.fresh .panel-head small{color:var(--nft2);}
+html.isle body.isle-home .news-panel .news{background:var(--paper) !important;border:2px solid var(--k);border-radius:calc(12px*var(--rr));box-shadow:0 3px 0 rgb(var(--kr) / .55);}
+html.isle body.isle-home .news-panel .news .tag{border:2px solid var(--k);top:-9px;}
+html.isle body.isle-home .news-panel .news-list{padding-top:10px;}
+html.isle body.isle-home .news-panel .nw-sw{border:2px solid var(--k);box-shadow:0 2px 0 var(--ks);}
+html.isle body.isle-home .news-panel .nn-dot{border:1.5px solid var(--k);background:#fff;width:10px;height:10px;} html.isle body.isle-home .news-panel .nn-dot.on{background:var(--k);}
+html.isle body.isle-home .news-panel .nn-arrow{color:var(--kt);}
+/* winners' stand + places */
+html.isle body.isle-home .podium{gap:4px;border-bottom:4px solid var(--k);padding:0 6px;}
+html.isle body.isle-home .podium-spot{width:104px;gap:0;} html.isle body.isle-home .podium-spot canvas{width:58px;height:73px;display:block;margin-bottom:-2px;}
+html.isle body.isle-home .podium-spot .medal{display:none;} html.isle body.isle-home .podium-spot .pname{order:3;} 
+html.isle body.isle-home .podium-spot .bar{margin:0;border:2.5px solid var(--k);border-bottom:0;border-radius:calc(8px*var(--rr)) calc(8px*var(--rr)) 0 0;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px 4px;line-height:1.1;color:#2a1608;box-shadow:inset 0 5px 0 rgba(255,255,255,.4);}
+html.isle body.isle-home .podium-spot .bar b{font-size:.92rem;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} html.isle body.isle-home .podium-spot .bar small{font:800 .72rem SPThai,'Nunito',sans-serif;}
+html.isle body.isle-home .podium-spot :is(.pname,.ptokens){display:none;}
+html.isle body.isle-home .podium-spot.gold .bar{height:64px;background:#FFCB3D;} html.isle body.isle-home .podium-spot.silver .bar{height:50px;background:#CFD8E6;} html.isle body.isle-home .podium-spot.bronze .bar{height:42px;background:#F0A46B;}
+html.isle body.isle-home .top-panel{display:flex;flex-direction:column;} html.isle body.isle-home .top-panel .podium{flex:1 1 auto;padding-top:44px;}   /* ui-ar1: half as tall, the heads stay under the bunting */
+html.isle body.isle-home .places-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:linear-gradient(180deg,var(--paper),var(--paper2));} html.isle body.isle-home .places-panel > .panel-head{grid-column:1/-1;margin:0;}
+html.isle body.isle-home .archive-btn{margin:0;min-width:0;padding:0;flex-direction:column;align-items:stretch;gap:0;border:2.5px solid var(--k);border-radius:calc(16px*var(--rr));box-shadow:0 4px 0 var(--ks);background:var(--paper) !important;color:var(--ink);animation:none;text-align:left;}
+html.isle body.isle-home .archive-btn:active{box-shadow:0 1px 0 var(--ks);transform:translateY(3px);}
+html.isle body.isle-home .archive-btn::after{display:none;} html.isle body.isle-home .archive-btn .go{display:none;}
+html.isle body.isle-home .archive-btn .trophy{width:100%;height:74px;border-radius:0;font-size:0;animation:none;background:var(--place) center / cover no-repeat;border-bottom:2.5px solid var(--k);}
+html.isle body.isle-home .archive-btn .txt{padding:6px 10px 8px;} html.isle body.isle-home .archive-btn b{font-size:.98rem;line-height:1.15;} html.isle body.isle-home .places-panel small{display:block;margin-top:3px;font-size:.8rem;font-weight:700;line-height:1.3;opacity:1;color:var(--ink);}
+html.isle body.isle-home .places-panel b{overflow-wrap:anywhere;} html.isle body.isle-home .avatar-btn{grid-column:1/-1;flex-direction:row;align-items:stretch;} html.isle body.isle-home .avatar-btn .trophy{width:104px;height:auto;min-height:104px;flex:none;padding:4px 0;border-bottom:0;border-right:2.5px solid var(--k);background:var(--sel);} html.isle body.isle-home .avatar-btn canvas{height:100px;} html.isle body.isle-home .avatar-btn .txt{align-self:center;padding:8px 14px;} html.isle body.isle-home .avatar-btn b{font-size:1.2rem;} html.isle body.isle-home .avatar-btn .go{display:flex;align-self:center;margin-right:14px;background:var(--sel);color:#2A1E3A;border:2.5px solid var(--k);}
+html.isle body.isle-home .maker-strip{position:relative;margin:0;padding:0;display:block;border:2.5px solid var(--k);border-radius:calc(16px*var(--rr));box-shadow:0 4px 0 var(--ks);background:var(--paper);color:var(--ink);overflow:hidden;} html.isle body.isle-home .maker-strip::before{content:"";display:block;height:74px;background:var(--place) center / cover no-repeat;border-bottom:2.5px solid var(--k);}
+html.isle body.isle-home .maker-strip canvas{display:none;} html.isle body.isle-home .maker-strip .mk-tx{padding:6px 10px 8px;} html.isle body.isle-home .maker-strip .mk-tx b{font-family:SPThai,var(--font-display,"Fredoka",sans-serif);font-size:.98rem;line-height:1.15;} html.isle body.isle-home .maker-strip button{position:absolute;inset:0;opacity:0;}
+html.isle body.isle-home .top-panel{background:var(--isle-bunt) center 50px / 360px 46px no-repeat,repeating-conic-gradient(from 0deg at 50% 100%,var(--ray1) 0 9deg,var(--ray2) 9deg 18deg);}
+@media (min-width:761px){ html.isle body.isle-home .podium-spot canvas{width:72px;height:90px;} html.isle body.isle-home .podium-spot{width:112px;} html.isle body.isle-home .podium-spot.gold .bar{height:76px;} html.isle body.isle-home .podium-spot.silver .bar{height:58px;} html.isle body.isle-home .podium-spot.bronze .bar{height:46px;} }
+/* treasures + clears */
+html.isle body.isle-home :is(.daily-panel,.recent-panel){align-self:start;} html.isle body.isle-home .treasure-panel{display:flex;flex-direction:column;} html.isle body.isle-home .treasure-panel .tr-list{flex:1 1 auto;}   /* ui-ar1: Top players + Treasures together = as tall as Places */
+html.isle body.isle-home .tr-hint{background:var(--paper2);} html.isle body.isle-home .tr-hint .boxes span{font-size:0;width:54px;height:46px;background:var(--isle-chest) center / contain no-repeat;}
+html.isle body.isle-home .tr{border:2px solid var(--k);box-shadow:0 3px 0 rgb(var(--kr) / .55);background:linear-gradient(180deg,var(--tr1),var(--tr2));} html.isle body.isle-home .tr .claim{border:2px solid var(--k);} html.isle body.isle-home .tr .claim.todo{background:var(--paper);color:var(--ink);}
+html.isle body.isle-home .ebr-daily{background:var(--paper2);border:2px solid rgb(var(--kr) / .28);}
+html.isle body.isle-home .recent-row{background:var(--paper2);border:2px solid rgb(var(--kr) / .2);}
+html.isle body.isle-home .play-hint{color:var(--on-sky);background:none;} html.isle[data-sky] body.isle-home .play-hint{background:var(--fog);color:var(--ink);border-radius:999px;padding:2px 12px;}
+@media (max-width:760px){
+  html.isle body.isle-home .scroll-mid{grid-template-areas:"players" "news" "treasure" "daily" "places" "top" "recent";grid-template-rows:none;gap:14px;}
+  html.isle body.isle-home .places-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  html.isle body.isle-home .player-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;}
+  html.isle body.isle-home .player-tile .pname{font-size:.86rem;padding:1px 5px 2px;min-width:84%;} html.isle body.isle-home .player-tile .avatar canvas{width:56%;}
+  html.isle body.isle-home .player-tile .check{width:22px;height:22px;bottom:44px;left:0;} html.isle body.isle-home .player-tile .pl-look{font-size:.8rem;}
+  html.isle body.isle-home .add-player-tile span{font-size:.62rem;margin-bottom:28%;} html.isle body.isle-home .add-player-tile .plus{font-size:1.1rem;}
+}
+
+/* ================= 🎪 GAMEROOM ================= */
+html.isle body.isle-fair .lobby{background:#CDEFFF var(--isle-fair,none) center bottom / cover no-repeat;border:2.5px solid var(--k);box-shadow:0 5px 0 var(--ks);border-radius:calc(22px*var(--rr));color:var(--ink);padding:26px 22px 16px;min-height:178px;align-items:flex-end;flex-wrap:nowrap;}
+html.isle body.isle-fair .lobby::before{content:'';position:absolute;left:-2px;right:-2px;top:0;height:24px;background:var(--isle-awn) left top / 56px 24px repeat-x;z-index:2;}
+html.isle body.isle-fair .lobby::after,html.isle body.isle-fair .lobby .float{display:none;}
+html.isle body.isle-fair .lobby .who{align-items:flex-end;gap:6px;}
+html.isle body.isle-fair .lobby .avatar{border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);} html.isle body.isle-fair .lobby .avatar.has-pic{width:104px;height:131px;border:0;border-radius:0;background:none;box-shadow:none;margin:0 0 -8px;} .lobby .avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;}
+html.isle body.isle-fair .lobby .who > div:last-child{position:relative;background:var(--paper);border:2.5px solid var(--k);border-radius:calc(16px*var(--rr));box-shadow:0 3px 0 var(--ks);padding:8px 14px 9px;margin-bottom:46px;}
+html.isle body.isle-fair .lobby .who > div:last-child::before{content:'';position:absolute;left:-10px;bottom:12px;width:14px;height:14px;background:var(--paper);border-left:2.5px solid var(--k);border-bottom:2.5px solid var(--k);transform:rotate(45deg) ;}
+html.isle body.isle-fair .hi{text-shadow:none;font-size:1.45rem;color:var(--kt);} html.isle body.isle-fair .q{color:var(--ink-soft);opacity:1;} html.isle body.isle-fair .q button{background:var(--terracotta);color:var(--on-accent,#fff);}
+html.isle body.isle-fair:has(#app-logo-top.on) .wrap{padding-top:calc(58px + env(safe-area-inset-top));}
+@media (min-width:600px) and (max-width:900px) and (orientation:portrait){
+  html.isle body.isle-home .scroll-mid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;grid-template-areas:"players players" "news news" "places places" "treasure treasure" "daily daily" "top recent";} html.isle body.isle-home .places-panel{grid-template-columns:repeat(3,minmax(0,1fr));}
+  html.isle body.isle-home .player-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+  html.isle body.isle-fair .wb-tv::after{display:none;} html.isle body.isle-fair .bk-strip .bk-t small{display:none !important;}
+}
+@media (min-width:561px) and (max-width:1100px){ html.isle body.isle-fair .gate-row > .bk-strip,html.isle body.isle-fair .gate-row .wb-tv.wb-tv{background-size:auto 52%;} }
+html.isle body.isle-fair .stat{border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);border-radius:calc(14px*var(--rr));}
+html.isle body.isle-fair .gate-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:12px;margin-top:16px;align-items:stretch;}
+html.isle body.isle-fair .gate-row:has(.bk-strip.hidden){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);}
+html.isle body.isle-fair .wait-strip{display:contents;} html.isle body.isle-fair .wb-break{display:none;}
+html.isle body.isle-fair .gate-row > .bk-strip,html.isle body.isle-fair .wb-tv,html.isle body.isle-fair #wait-panel{margin:0;border:2.5px solid var(--k);border-radius:calc(18px*var(--rr));box-shadow:0 4px 0 var(--ks);min-height:92px;box-sizing:border-box;}
+html.isle body.isle-fair .bk-strip{cursor:pointer;background:var(--bk1) var(--p-books) right bottom / auto 100% no-repeat;padding:10px 12px;align-items:center;}
+html.isle body.isle-fair .bk-strip .bk-mini{display:none;} html.isle body.isle-fair .bk-strip .bk-t{position:relative;z-index:1;align-self:flex-start;} html.isle body.isle-fair .bk-strip .bk-t b{font-size:1.02rem;color:var(--bkt);line-height:1.1;} html.isle body.isle-fair .bk-strip .bk-t small{color:var(--bkt2);display:block;max-width:9.5em;margin-top:2px;}
+html.isle body.isle-fair .bk-strip .bk-go{position:absolute;inset:0;min-height:0;opacity:0;border-radius:0;}
+html.isle body.isle-fair .bk-strip .bk-new{position:absolute;left:10px;bottom:8px;z-index:1;}
+html.isle body.isle-fair .wb-tv{position:relative;display:flex;background:var(--tv) var(--p-tv) right bottom / auto 100% no-repeat;}
+html.isle body.isle-fair .wb-tv .station-chip{flex:1;justify-content:flex-start;align-items:flex-start;text-align:left;white-space:normal;background:none !important;box-shadow:none !important;border-radius:calc(16px*var(--rr));padding:11px 12px;font-size:1.02rem;line-height:1.1;color:#fff;text-shadow:0 2px 0 rgba(20,8,50,.6);} html.isle body.isle-fair .wb-tv .station-chip .sp-ic{display:none;}
+html.isle body.isle-fair .wb-tv::after{content:'One TV, everyone plays';position:absolute;left:12px;top:36px;font-weight:800;font-size:12.5px;line-height:1.2;color:#EDE4FF;max-width:8em;pointer-events:none;}
+html.isle body.isle-fair #wait-panel{background:var(--wait);padding:10px 14px;display:flex;flex-direction:column;justify-content:center;}
+html.isle body.isle-fair .mode-strip{border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);background:var(--paper2);border-radius:calc(18px*var(--rr));} html.isle body.isle-fair .ms-card{border:2px solid var(--k);box-shadow:0 2px 0 rgb(var(--kr) / .55);border-radius:calc(12px*var(--rr));background:var(--paper);} html.isle body.isle-fair .ms-dots i.on{background:var(--k);}
+html.isle body.isle-fair .gs-bar{border:2.5px solid var(--k) !important;box-shadow:0 3px 0 var(--ks) !important;border-radius:calc(16px*var(--rr));}
+html.isle body.isle-fair .filters .pill{border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);border-radius:calc(14px*var(--rr));color:var(--ink);} html.isle body.isle-fair .filters .pill.active{background:var(--k);color:var(--onk);}
+html.isle body.isle-fair .viewbar :is(.vb-sort,.vb-seg,.vb-vs){border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);}
+html.isle body.isle-fair .sec{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;align-items:center;flex-wrap:wrap;color:var(--kt);background:var(--paper);border:2.5px solid var(--k);border-radius:calc(14px*var(--rr));box-shadow:0 3px 0 var(--ks);padding:5px 14px 6px;} html.isle body.isle-fair .fav-tip{width:fit-content;color:var(--ink);background:var(--fog);border-radius:calc(10px*var(--rr));padding:3px 10px;margin-top:6px;}
+/* street signs per kind */
+html.isle body.isle-fair .grp-head{align-items:center;background:var(--wood-bg);border:2.5px solid var(--k);border-radius:calc(14px*var(--rr));box-shadow:0 4px 0 var(--ks);padding:7px 14px 8px;margin-top:12px;position:relative;}
+html.isle body.isle-fair .grp-head .gi{width:36px;height:36px;margin:-4px 0;border-radius:50%;background:var(--paper);border:2.5px solid var(--k);display:grid;place-items:center;font-size:1.15rem;box-sizing:border-box;}
+html.isle body.isle-fair .grp-head b{color:var(--wt);} html.isle body.isle-fair .grp-head small{color:var(--wt2);} html.isle body.isle-fair .grp-head .n{background:var(--k);color:var(--onk);}
+/* every game = a stall: awning · picture · counter */
+html.isle body.isle-fair .game-card{border:2.5px solid var(--k);border-radius:calc(18px*var(--rr));box-shadow:0 5px 0 var(--ks);background:var(--paper);}
+html.isle body.isle-fair .game-card::before{content:'';flex:none;align-self:stretch;height:20px;position:relative;z-index:2;margin-bottom:-7px;
+  --a:color-mix(in srgb,var(--c1) 82%,#fff);background:radial-gradient(circle at 50% 12px,var(--a) 9.4px,var(--k) 9.6px 11.4px,transparent 11.8px) 0 0 / 44px 24px repeat-x,radial-gradient(circle at 50% 12px,var(--paper) 9.4px,var(--k) 9.6px 11.4px,transparent 11.8px) 22px 0 / 44px 24px repeat-x,linear-gradient(90deg,transparent 0 0) ;}
+html.isle body.isle-fair .game-card::before{background:linear-gradient(90deg,var(--k) 0 0) 0 0/100% 0 no-repeat,radial-gradient(circle at 50% 7px,var(--a) 10.4px,var(--k) 10.8px 12.4px,transparent 12.8px) 0 0 / 48px 20px repeat-x,radial-gradient(circle at 50% 7px,var(--paper) 10.4px,var(--k) 10.8px 12.4px,transparent 12.8px) 24px 0 / 48px 20px repeat-x;}
+html.isle body.isle-fair .game-card .art-top{top:13px;} html.isle body.isle-fair .game-card.faved{box-shadow:0 0 0 3px #FF6B8B,0 7px 0 3px var(--ks);} 
+html.isle body.isle-fair .game-card .art{border-bottom:2.5px solid var(--k);box-sizing:border-box;}
+html.isle body.isle-fair .game-card .title{color:var(--kt);} html.isle body.isle-fair .game-card .tagline{color:var(--tag);}
+html.isle body.isle-fair .game-card .play{border-radius:calc(12px*var(--rr));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 0 0 2.5px var(--k),0 3px 0 2px var(--ks);}
+html.isle body.isle-fair .mchip{border:1.5px solid rgb(var(--kr) / .35);background:var(--paper2);} html.isle body.isle-fair .levels i{border:1.5px solid rgb(var(--kr) / .45);background:#fff;}
+html.isle body.isle-fair .net-line .net-tag{border-width:0;padding-left:8px;}
+html.isle body.isle-fair .mini-panel{border:2.5px solid var(--k);box-shadow:0 5px 0 var(--ks);} html.isle body.isle-fair .mini{border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);}
+html.isle body.isle-fair .stile,html.isle body.isle-fair .lrow{border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);}
+@media (max-width:560px){
+  html.isle body.isle-fair .lobby{padding:26px 10px 10px;min-height:186px;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0;}
+  html.isle body.isle-fair .lobby .avatar.has-pic{width:92px;height:116px;margin-bottom:0;} html.isle body.isle-fair .lobby .who > div:last-child{margin-bottom:44px;}
+  html.isle body.isle-fair .stats{position:absolute;right:10px;bottom:10px;width:auto;left:104px;flex-wrap:nowrap;} html.isle body.isle-fair .stat{font-size:.8rem;padding:6px 8px;}
+  html.isle body.isle-fair .hi{font-size:1.25rem;} html.isle body.isle-fair .q{font-size:.84rem;}
+  html.isle body.isle-fair .gate-row{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;} html.isle body.isle-fair .gate-row:has(.bk-strip.hidden){grid-template-columns:1fr 1fr;} html.isle body.isle-fair #wait-panel{grid-column:1/-1;min-height:0;padding:8px 12px;}
+  html.isle body.isle-fair .gate-row:has(.bk-strip.hidden) .wb-tv{grid-column:1/-1;}
+  html.isle body.isle-fair .gate-row > .bk-strip,html.isle body.isle-fair .wb-tv{min-height:108px;background-size:auto 72px;background-position:right 0 bottom 2px;} html.isle body.isle-fair .bk-strip .bk-t small,html.isle body.isle-fair .wb-tv::after{display:none !important;} html.isle body.isle-fair .bk-strip .bk-t b,html.isle body.isle-fair .wb-tv .station-chip{font-size:.98rem;}
+  html.isle body.isle-fair .filters .pill{padding-left:8px;padding-right:8px;font-size:.8rem;gap:4px;} html.isle body.isle-fair .filters .pill .n{padding:0 5px;}
+  html.isle body.isle-fair .foot .help-btn{top:27px;} html.isle body.isle-fair .game-card .art-top{top:14px;}
+  html.isle body.isle-fair .grp-head{padding:6px 10px;} html.isle body.isle-fair .grp-head .gi{width:32px;height:32px;}
+}
+
+/* ================= 📖 the other shell pages (Collection first) ================= */
+html.isle body.isle-page h1{display:table;margin:4px auto 8px;background:var(--wood-bg);border:2.5px solid var(--k);border-radius:calc(16px*var(--rr));box-shadow:0 4px 0 var(--ks);padding:7px 22px 9px;color:var(--wt);}
+html.isle body.isle-page p.sub{width:fit-content;max-width:92%;margin:0 auto 14px;background:var(--fog);border-radius:calc(14px*var(--rr));padding:3px 14px;text-wrap:balance;} html.isle body.isle-page .chip{border:2px solid var(--k);box-shadow:0 2px 0 var(--ks);} html.isle body.isle-page .chip.on{background:var(--k);color:var(--onk);}
+html.isle body.isle-page .summary{background:var(--paper);border:2.5px solid var(--k);border-radius:calc(16px*var(--rr));box-shadow:0 4px 0 var(--ks);width:fit-content;max-width:100%;box-sizing:border-box;margin:0 auto 16px;padding:7px 8px;gap:4px;} html.isle body.isle-page .summary span{box-shadow:none;background:none;padding:2px 10px;font-size:.88rem;} html.isle body.isle-page .summary span + span{border-left:2px solid var(--line);border-radius:0;}
+html.isle body.isle-page :is(.stable,.journal,.card,.act-card){border:2.5px solid var(--k);box-shadow:0 5px 0 var(--ks);} html.isle body.isle-page .stable{background:linear-gradient(180deg,var(--paper),var(--paper2));}
+html.isle body.isle-page .st-bar{border:2px solid var(--k);background:#fff;height:16px;border-radius:calc(9px*var(--rr));}
+html.isle body.isle-page .st-ride{background:var(--paper);border:2px solid var(--k);border-radius:calc(12px*var(--rr));padding:0 0 6px;overflow:hidden;} html.isle body.isle-page .st-ride canvas{background:linear-gradient(180deg,#D9F2FF 0 80%,#8ED06F 80%);border-bottom:2px solid var(--k);margin-bottom:4px;box-sizing:border-box;filter:none;opacity:1;} html.isle body.isle-page .st-ride.lock canvas{background:none;filter:brightness(0);opacity:.24;border-bottom-width:3px;}
+html.isle body.isle-page .pics{background:linear-gradient(180deg,var(--tr1),var(--tr2));border:2px solid rgb(var(--kr) / .25);}
+html.isle body.isle-page .made-h{width:fit-content;max-width:100%;box-sizing:border-box;background:var(--wood-bg);border:2.5px solid var(--k);border-radius:calc(14px*var(--rr));box-shadow:0 4px 0 var(--ks);padding:6px 14px 8px;} html.isle body.isle-page .made-h small{color:var(--wt2);} html.isle body.isle-page .f-box{border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);}
+@media (prefers-reduced-motion:no-preference){ html.isle #isle-bal{animation:isle-bal 9s ease-in-out infinite;} }
+#isle-bal{position:fixed;z-index:-1;pointer-events:none;width:74px;height:104px;background:center / contain no-repeat;} @keyframes isle-bal{50%{transform:translateY(-10px) rotate(2deg);}}
+/* ================= 🏆 ACHIEVEMENTS: the trophy hall ================= */
+html.isle body.isle-trophy .wrap::before{content:'';display:block;width:min(100%,360px);height:150px;margin:0 auto -14px;background:var(--p-hall) center bottom / contain no-repeat;}
+html.isle body.isle-trophy h1{position:relative;}
+html.isle body.isle-trophy .rank-row{border:2.5px solid var(--k);border-radius:calc(18px*var(--rr));box-shadow:0 5px 0 var(--ks);padding:8px 16px 8px 12px;min-height:76px;box-sizing:border-box;}
+html.isle body.isle-trophy .rank-row.top1{background:linear-gradient(100deg,#FFD95A 0 88px,#FFF6D8 89px);} html.isle body.isle-trophy .rank-row.top2{background:linear-gradient(100deg,#D5DDE8 0 88px,#F8FAFC 89px);} html.isle body.isle-trophy .rank-row.top3{background:linear-gradient(100deg,#F0A978 0 88px,#FFF1E4 89px);}
+html.isle body.isle-trophy .rank-medal{font-size:1.75rem;width:34px;} html.isle body.isle-trophy .rank-avatar{background:var(--paper);border:2.5px solid var(--k);width:50px;height:50px;box-sizing:border-box;overflow:hidden;} html.isle body.isle-trophy .rank-avatar.has-pic{border-radius:calc(14px*var(--rr));background:linear-gradient(180deg,#BFE9FF 0 72%,#8ED06F 72%);height:60px;} .rank-avatar img{width:100%;height:100%;object-fit:contain;display:block;}
+html.isle body.isle-trophy .rank-info .pname{font-size:1.08rem;} html.isle body.isle-trophy .rank-tokens{background:var(--paper);border:2px solid var(--k);border-radius:999px;padding:3px 12px;color:var(--kt);}
+html.isle body.isle-trophy .badge-detail.open{margin:-4px 0 12px;padding:12px 16px 14px;background:var(--paper);border:2.5px solid var(--k);border-radius:0 0 calc(18px*var(--rr)) calc(18px*var(--rr));border-top:0;}
+html.isle body.isle-trophy .sec-title{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;box-sizing:border-box;margin:30px 0 14px;background:var(--wood-bg);border:2.5px solid var(--k);border-radius:calc(14px*var(--rr));box-shadow:0 4px 0 var(--ks);padding:6px 14px 8px;color:var(--wt);row-gap:0;} html.isle body.isle-trophy .sec-title small{color:var(--wt2);}
+html.isle body.isle-trophy :is(.grow:not(.unplayed),.unplayed-box,.log){border:2.5px solid var(--k);border-left:9px solid var(--gc,var(--k));box-shadow:0 4px 0 var(--ks);} html.isle body.isle-trophy :is(.unplayed-box,.log){border-left-width:2.5px;border-left-color:var(--k);}
+html.isle body.isle-trophy .who-key span{border:2px solid var(--k);box-shadow:0 2px 0 var(--ks);} html.isle body.isle-trophy .empty{background:var(--fog);border-radius:calc(14px*var(--rr));padding:12px;color:var(--ink);}
+html.isle body.isle-trophy .lvl{border:2px solid rgb(var(--kr) / .16);}
+html.isle:not([data-isle]) body.isle-page :is(.made-empty,.book-empty,.roadmap-note){background:var(--fog);color:var(--ink);border-radius:calc(12px*var(--rr));padding:6px 12px;}
+/* ================= 🔑 PARENT ADMIN: the island's key room ================= */
+html.isle body.isle-setup .pin-screen{width:min(100%,340px);box-sizing:border-box;margin:26px auto 0;padding:0 18px 24px;background:var(--paper);border:2.5px solid var(--k);border-radius:calc(24px*var(--rr));box-shadow:0 6px 0 var(--ks);} html.isle body.isle-setup .pin-screen h1{margin-top:-24px;font-size:1.5rem;} html.isle body.isle-setup .pin-screen p.sub{margin:2px auto 0;background:none;}
+html.isle body.isle-setup .pin-dots{margin:10px 0 14px;} html.isle body.isle-setup .pin-dot{border:2.5px solid var(--k);background:#fff;width:18px;height:18px;box-sizing:border-box;} html.isle body.isle-setup .pin-dot.filled{background:var(--mustard);}
+html.isle body.isle-setup .pin-key{border:2.5px solid var(--k);border-radius:calc(18px*var(--rr));box-shadow:0 4px 0 var(--ks);background:linear-gradient(180deg,#FFFFFF,var(--paper2));} html.isle body.isle-setup .pin-key.wide{background:var(--warm);} html.isle body.isle-setup .pin-key:active{transform:translateY(4px);box-shadow:0 0 0 var(--k);}
+html.isle body.isle-setup #screen-pin .roadmap-note{color:var(--ink-soft);}
+html.isle body.isle-setup .section{border:2.5px solid var(--k);box-shadow:0 5px 0 var(--ks);} html.isle body.isle-setup .mini-btn{border:2px solid var(--k);box-shadow:0 2px 0 var(--ks);}
+/* ================= 🏭 📚 GUEST MENUS: a workshop and a book stall on the island, in their own colours ================= */
+html.isle[data-isle] :is(#scr-menu,#scr-player) .title > p{background:var(--fog);border-radius:calc(14px*var(--rr));padding:3px 14px;color:var(--ink);} html.isle[data-isle] :is(#scr-menu,#scr-player) .who{border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);}
+html.isle[data-isle] :is(#scr-menu,#scr-player) .pick{border:2.5px solid var(--k);box-shadow:0 5px 0 var(--ks);} html.isle[data-isle] #back-btn{border:2.5px solid var(--k);box-shadow:0 3px 0 var(--ks);}
+html.isle body.isle-works #scr-menu .title{position:relative;background:linear-gradient(180deg,#EDE4FF,var(--paper));border:2.5px solid var(--k);border-radius:calc(24px*var(--rr));box-shadow:0 5px 0 var(--ks);padding:32px 12px 12px;overflow:hidden;} html.isle body.isle-works #scr-menu .title::before{content:'';position:absolute;left:0;right:0;top:0;height:24px;background:var(--p-awnv) left top / 56px 24px repeat-x;} html.isle body.isle-works #scr-menu .title > p{background:none;}
+html.isle body.isle-works #scr-menu :is(.af-area-tab,.af-st){border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);} html.isle body.isle-works #scr-menu .af-btn{box-shadow:inset 0 0 0 2.5px var(--k),0 4px 0 var(--ks);}
+html.isle body.isle-works #scr-menu .af-note{width:fit-content;margin-left:auto;margin-right:auto;background:var(--fog);border-radius:calc(12px*var(--rr));padding:3px 12px;color:var(--ink);} html.isle body.isle-works #scr-menu .af-bag{background:var(--fog);border:2.5px solid var(--k);border-radius:calc(18px*var(--rr));padding:8px;}
+html.isle body.isle-shelf #scr-menu .shelf{border:3px solid var(--k);border-radius:calc(18px*var(--rr));box-shadow:0 6px 0 var(--ks);padding-top:24px;background:linear-gradient(180deg,transparent 0 calc(100% - 26px),rgb(var(--kr) / .35) calc(100% - 26px),transparent calc(100% - 20px)),repeating-linear-gradient(90deg,rgba(80,40,10,.16) 0 2px,transparent 2px 46px),linear-gradient(180deg,#B9763F,#9A5B2D);} html.isle body.isle-shelf #scr-menu .book{outline:2.5px solid var(--k);}
+html.isle[data-isle] #scr-menu .ui-leaders,html.isle[data-isle] #back-btn ~ .top-btn{border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);} @media (max-width:560px){ html.isle body.isle-works #scr-menu .title .af-logo{width:104px;height:58px;} html.isle body.isle-works #scr-menu .title h1{font-size:1.6rem;} }
+html.isle body.isle-shelf #scr-menu details{border:2.5px solid var(--k);box-shadow:0 4px 0 var(--ks);}
+@media (max-width:560px){ html.isle body.isle-trophy .wrap::before{height:112px;} }
