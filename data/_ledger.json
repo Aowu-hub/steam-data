@@ -1,7 +1,15 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "SkyLogin.98b4f447c2.1.css": "2026-12-27T01:48:18.590Z",
-  "SkyLogin.98b4f447c2.2.js": "2026-12-27T01:48:18.590Z"
+  "CreatursueAshore.9fc26dbaa9.1.css": "2026-12-27T12:07:03.162Z",
+  "CreatursueAshore.9fc26dbaa9.2.js": "2026-12-27T12:07:03.162Z",
+  "CreatursueBag.3dd12887db.1.css": "2026-12-27T12:07:03.162Z",
+  "CreatursueBag.3dd12887db.2.js": "2026-12-27T12:07:03.162Z",
+  "CreatursueDive.0f452ffecc.1.css": "2026-12-27T12:07:03.162Z",
+  "CreatursueDive.0f452ffecc.2.js": "2026-12-27T12:07:03.162Z",
+  "CreatursueLesson.cb193f0462.1.css": "2026-12-27T12:07:03.162Z",
+  "CreatursueLesson.cb193f0462.2.js": "2026-12-27T12:07:03.162Z",
+  "CreatursueNight.fc2d5558a9.1.css": "2026-12-27T12:07:03.162Z",
+  "CreatursueNight.fc2d5558a9.2.js": "2026-12-27T12:07:03.162Z"
  }
 }
