@@ -1,15 +1,11 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "CreatursueAshore.9fc26dbaa9.1.css": "2026-12-27T12:07:03.162Z",
-  "CreatursueAshore.9fc26dbaa9.2.js": "2026-12-27T12:07:03.162Z",
-  "CreatursueBag.3dd12887db.1.css": "2026-12-27T12:07:03.162Z",
-  "CreatursueBag.3dd12887db.2.js": "2026-12-27T12:07:03.162Z",
-  "CreatursueDive.0f452ffecc.1.css": "2026-12-27T12:07:03.162Z",
-  "CreatursueDive.0f452ffecc.2.js": "2026-12-27T12:07:03.162Z",
-  "CreatursueLesson.cb193f0462.1.css": "2026-12-27T12:07:03.162Z",
-  "CreatursueLesson.cb193f0462.2.js": "2026-12-27T12:07:03.162Z",
-  "CreatursueNight.fc2d5558a9.1.css": "2026-12-27T12:07:03.162Z",
-  "CreatursueNight.fc2d5558a9.2.js": "2026-12-27T12:07:03.162Z"
+  "Landing.0b6b1e654b.1.css": "2026-12-29T01:23:08.989Z",
+  "Landing.0b6b1e654b.2.js": "2026-12-29T01:23:08.989Z",
+  "PinDoor.bc71807acc.1.css": "2026-12-29T01:23:08.989Z",
+  "PinDoor.bc71807acc.2.js": "2026-12-29T01:23:08.989Z",
+  "SkyLogin.4d51131f41.1.css": "2026-12-29T01:23:08.989Z",
+  "SkyLogin.4d51131f41.2.js": "2026-12-29T01:23:08.989Z"
  }
 }
