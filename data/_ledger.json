@@ -1,6 +1,11 @@
 {
  "_": "sm-8: site files that left the current build, with the date they left. Deleted 0.125 days later by tools/remote.mjs --prune (current files are never touched).",
  "retired": {
-  "AvateerVillage3D_il1.9c4aafb0f1.1.js": "2026-12-30T14:00:30.474Z"
+  "AvateerVillage3D_il1.9c4aafb0f1.1.js": "2026-12-30T14:00:30.474Z",
+  "Pokadif.df00a3c41a.1.css": "2026-12-30T14:29:17.517Z",
+  "Pokadif.df00a3c41a.2.js": "2026-12-30T14:29:17.517Z",
+  "Pokadif.df00a3c41a.3.js": "2026-12-30T14:29:17.517Z",
+  "Pokadif.df00a3c41a.4.js": "2026-12-30T14:29:17.517Z",
+  "Pokadif.df00a3c41a.5.js": "2026-12-30T14:29:17.517Z"
  }
 }
