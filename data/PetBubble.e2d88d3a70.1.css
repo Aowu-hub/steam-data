@@ -1,0 +1,20 @@
+
+.pb-b{display:inline-flex;align-items:center;vertical-align:middle}
+.pb-b img{display:block;pointer-events:none}
+.pb-b .f{width:2.3em;height:2.3em;border-radius:50%;border:.14em solid #2A1E3A;background:#FFFCF3;object-fit:cover;box-sizing:border-box}
+.pb-b .w{display:grid;place-items:center;width:2em;height:2em;margin-left:-.45em;border-radius:50% 50% 50% .35em;border:.14em solid #2A1E3A;background:#FFFCF3;box-sizing:border-box}
+.pb-b .w img{width:1.55em;height:1.55em}
+.pb-b .w:first-child{margin-left:0}
+.hg-tag .pb-b{position:absolute;left:100%;top:50%;transform:translate(-.35em,-62%);font-size:1.2em}
+.hs-pets{display:inline-flex;align-items:center;gap:2px;font-style:normal;margin-left:3px}
+.hs-pets svg{width:1.15em;height:1.15em;display:block}
+.hs-kid .pb-b{position:absolute;right:2px;top:20px;font-size:13px}
+.pb-card{position:fixed;inset:0;z-index:905;display:grid;place-items:center;padding:16px 16px calc(var(--home-b,0px) + 20px);box-sizing:border-box;background:rgba(28,24,66,.45)}
+.pb-card>div{position:relative;width:min(340px,100%);box-sizing:border-box;padding:18px 18px 20px;text-align:center;color:#4a2b14;background:linear-gradient(90deg,rgba(124,74,34,.16),transparent 16px),#fff6df;border:3px solid #7c4a22;border-radius:10px 24px 24px 10px;box-shadow:0 6px 0 #7c4a22,0 16px 30px rgba(20,16,50,.4);font:700 18px/1.4 SPThai,'Nunito',sans-serif}
+.pb-card .pb-b{font-size:44px;margin:2px 0 6px}
+.pb-card h3{margin:0 0 14px;font:700 24px/1.25 SPThai,'Fredoka',sans-serif;color:#8a3d1c;overflow-wrap:anywhere}
+.pb-card .r{display:flex;gap:10px;justify-content:center}
+.pb-card button{min-height:52px;min-width:112px;padding:6px 20px;border:3px solid #6b2f16;border-radius:26px;background:#d2764a;color:#fff;box-shadow:0 4px 0 #7d3a1c;font:700 18px SPThai,'Fredoka',sans-serif;cursor:pointer}
+.pb-card button.soft{background:#fff6df;color:#4a2b14}
+.pb-card .pb-ear{position:absolute;right:10px;top:10px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-width:2px;background:#fff;box-shadow:none}
+.pb-card .pb-ear svg{width:26px;height:26px}

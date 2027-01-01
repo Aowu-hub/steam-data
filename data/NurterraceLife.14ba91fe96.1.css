@@ -1,0 +1,29 @@
+
+#nur-book{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:rgba(28,24,66,.5);padding:calc(env(safe-area-inset-top) + 10px) 12px calc(var(--home-b, 0px) + 12px);box-sizing:border-box}
+#nur-book.top{align-items:start}
+#nur-book .pg{max-height:100%;overflow:auto;overscroll-behavior:contain;width:min(420px,100%);box-sizing:border-box;padding:16px 16px 18px;text-align:center;color:#4a2b14;background:linear-gradient(90deg,rgba(124,74,34,.16),transparent 16px),#fff6df;border:3px solid #7c4a22;border-radius:10px 24px 24px 10px;box-shadow:0 6px 0 #7c4a22,0 16px 30px rgba(20,16,50,.4);font:700 16px/1.35 SPThai,'Nunito',sans-serif}
+#nur-book h2{margin:0 0 4px;font:700 25px/1.1 SPThai,'Fredoka',sans-serif;color:#8a3d1c;overflow-wrap:anywhere}
+/* long pages: the list scrolls, the button always stays in sight */
+#nur-book .pg:has(.in),#nur-page .pg{display:flex;flex-direction:column;align-items:center;overflow:hidden}#nur-book .in,#nur-page .in{min-height:0;width:100%;overflow:auto;overscroll-behavior:contain;padding:3px 3px 8px;box-sizing:border-box}#nur-book .pg>div.ft,#nur-page button{flex:none}@media (max-width:340px){#nur-book input{font-size:19px}}
+#nur-book p{margin:0 0 10px}
+#nur-book .go{min-height:50px;padding:8px 26px;border:3px solid #6b2f16;border-radius:26px;background:#d2764a;color:#fff;box-shadow:0 4px 0 #7d3a1c;font:700 18px SPThai,'Fredoka',sans-serif;cursor:pointer}
+#nur-book .go:disabled{filter:grayscale(.7);opacity:.55;cursor:default}
+#nur-book .soft{min-height:44px;margin-left:8px;padding:6px 14px;border:0;background:none;color:#7c4a22;text-decoration:underline;font:700 16px SPThai,'Fredoka',sans-serif;cursor:pointer}
+#nur-book input{display:block;width:100%;box-sizing:border-box;margin:8px 0 12px;padding:10px 14px;min-height:54px;border:3px solid #7c4a22;border-radius:14px;background:#fffdf4;color:#4a2b14;text-align:center;font:700 24px SPThai,'Fredoka',sans-serif;-webkit-user-select:text;user-select:text}
+#nur-book input:focus{outline:3px solid #6cbf4a;outline-offset:2px}
+#nur-book .true{display:flex;gap:10px;align-items:center;text-align:left;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:#e7f3cf;font-size:15px}#nur-book .true svg{width:34px;height:34px;flex:none}
+#nur-book .face{width:150px;height:130px;display:block;margin:0 auto}
+/* the eggs lie on two wooden shelves */
+#nur-book .eggs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;margin:8px 0 14px}
+#nur-book .eg{position:relative;padding:4px 2px 6px;border:0;border-bottom:9px solid #a8713a;border-radius:6px;background:none;color:inherit;font:700 15px SPThai,'Fredoka',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#nur-book .eg canvas{display:block;width:100%;aspect-ratio:369/324;transition:transform .18s;transform-origin:50% 92%}
+#nur-book .eg[aria-pressed=true]{border-bottom-color:#6cbf4a;color:#2f7a34}#nur-book .eg[aria-pressed=true] canvas{transform:scale(1.12)}
+#nur-book .eg:focus-visible,#nur-book button:focus-visible{outline:3px solid #6cbf4a;outline-offset:2px}
+/* My Garden: every pet stands on its own terrace step */
+#nur-book .step{display:flex;gap:10px;align-items:center;text-align:left;margin:0 0 10px;padding:8px 10px;border-radius:16px;background:linear-gradient(#d9efb4,#a9d37c);border-bottom:10px solid #a8713a}
+#nur-book .step.now{box-shadow:0 0 0 3px #6cbf4a}
+#nur-book .step canvas{width:104px;height:92px;flex:none}#nur-book .step div{flex:1;min-width:0}#nur-book .step b{display:block;font:700 20px/1.15 SPThai,'Fredoka',sans-serif;overflow-wrap:anywhere}
+#nur-book .step button{min-height:44px;margin:5px 6px 0 0;padding:4px 14px;border:2.5px solid #6b2f16;border-radius:22px;background:#fff6df;color:#4a2b14;font:700 15px SPThai,'Fredoka',sans-serif;cursor:pointer}
+#nur-book .step svg{width:22px;height:22px;vertical-align:-5px}
+.nur-life{display:flex;justify-content:space-between;align-items:flex-end;gap:2px;margin:2px 0 10px}.nur-life span{flex:1;font:700 13px/1 SPThai,'Fredoka',sans-serif;border-radius:10px;padding:3px 0 4px}.nur-life svg{display:block;width:100%;height:50px}.nur-life .on{background:#ffe9a8;box-shadow:0 0 0 2px #e0942c}.nur-life .no{opacity:.34;filter:grayscale(1)}
+@media (orientation:landscape) and (max-height:480px){#nur-book .pg{width:min(680px,100%);padding:10px 14px 12px}#nur-book h2{font-size:21px}#nur-book p{margin-bottom:4px}#nur-book .eggs{grid-template-columns:repeat(6,1fr);margin:4px 0 8px}#nur-book .face{float:left;width:112px;height:98px}#nur-book input{min-height:44px;margin:4px 0 6px;font-size:20px;width:calc(100% - 124px);margin-left:124px}#nur-book .true{margin-bottom:6px;padding:4px 10px}.nur-life svg{height:34px}}
