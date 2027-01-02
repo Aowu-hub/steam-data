@@ -1,0 +1,1 @@
+try{ SPVoice.plain = ''; }catch(e){}   /* 📖 snd-10: GeoRead has its own recorded voices (voice pack), its sounds and words never go to the plain reader */

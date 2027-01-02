@@ -1,0 +1,10 @@
+
+  .b3.rp > :not(.rpb){visibility:hidden !important;}
+  .b3 .rpb{position:absolute;inset:0;display:none;pointer-events:none;} .b3.rp .rpb{display:block;}
+  /* 🧣 two knitted scarves close the picture at the top and the bottom */
+  .b3 .rpb::before,.b3 .rpb::after{content:'';position:absolute;left:0;right:0;height:var(--sb);background:repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,transparent 2px 6px),linear-gradient(90deg,var(--b) 50%,var(--a) 50%) 0 0/clamp(56px,13vw,104px) 100%;animation:b3rp .35s both cubic-bezier(.2,.8,.3,1);} .b3 .rpb{--sb:clamp(20px,4.6vh,38px);--a:#17713B;--b:#FF8A3D;} .b3 .rpb.b{--a:#1F5FBF;--b:#FFD23F;}
+  .b3 .rpb::before{top:0;border-bottom:3px solid #FFF;--y:-100%;} .b3 .rpb::after{bottom:0;height:calc(var(--sb) + var(--home-b, 0px));border-top:3px solid #FFF;--y:100%;}
+  @keyframes b3rp{from{transform:translateY(var(--y));}}
+  .b3 .rpb .rpt,.b3 .rpb .rps{position:absolute;color:#FFF;font-weight:700;line-height:1.1;-webkit-text-stroke:5px #14532D;paint-order:stroke fill;}
+  .b3 .rpb .rpt{left:calc(16px + env(safe-area-inset-left));top:calc(var(--sb) + 14px);font-size:1.5rem;} .b3 .rpb .rpt small{display:block;font-size:1.05rem;margin-top:3px;color:#FFE066;} .b3 .rpb .rpt small:empty{display:none;}
+  .b3 .rpb .rps{right:calc(16px + env(safe-area-inset-right));bottom:calc(var(--sb) + 14px + var(--home-b, 0px));font-size:1.05rem;}

@@ -1,0 +1,66 @@
+
+:root{--game-a:#C4683C;--game-b:#4E9A4A}
+html,body{height:100%;margin:0;background:#cfe9c4;overflow:hidden;overscroll-behavior:none}
+.hidden{display:none !important}
+#nur{position:fixed;inset:0;background:#cfe9c4;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#nur .gb{--gb-a:#C4683C;--gb-b:#4E9A4A}
+/* the garden fills the whole screen, the bar lies on the sky */
+#nur #gbar{position:absolute;z-index:5;left:0;right:0;top:env(safe-area-inset-top);pointer-events:none}#nur #gbar .gb-seg,#nur #gbar .gb-menu,#nur #gbar button,#nur #gbar a,#nur #gbar [onclick],#nur #gbar [role=button]{pointer-events:auto}   /* the bar is as wide as the screen: sideways it lay over the speech sign, and its loudspeaker could not be tapped (nur-q2) */
+#nur-stage{position:absolute;inset:0}
+#nur-c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+/* the words stand on a wooden plant label, with a small drawn sign for players who do not read yet */
+#nur-say{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + var(--bar,58px) + 48px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:calc(100% - 24px);width:max-content;box-sizing:border-box;padding:7px 18px 8px 12px;pointer-events:none;
+  background:linear-gradient(#f7e3b8,#ecca8d);color:#4a2b14;border:2.5px solid #7c4a22;border-radius:10px 26px 26px 10px;box-shadow:0 4px 0 #7c4a22,0 8px 14px rgba(40,60,20,.25);font:700 17px/1.2 SPThai,'Fredoka',sans-serif;transition:opacity .25s}
+@media (orientation:landscape){#nur-say{top:calc(env(safe-area-inset-top) + var(--bar,58px) + 4px);max-width:calc(100% - 470px);min-width:220px}}
+#nur-say.off{opacity:0}
+@media (orientation:landscape) and (min-width:560px){#nur-say{top:calc(env(safe-area-inset-top) + 9px);left:57%;max-width:42%}}
+#nur-say svg{width:30px;height:30px;flex:none}
+/* buttons are terracotta pot lids. Upright: a row under the feet. Sideways: a column at the right */
+#nur-row{--l:60px;position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(var(--home-b, 0px) + 10px);height:calc(var(--l) + 20px);display:flex;justify-content:center;gap:clamp(6px,2.6vw,26px)}
+#nur .lid{position:relative;width:var(--l);height:calc(var(--l) + 20px);padding:0;border:0;background:none;cursor:pointer;flex:none;color:#3b1c0c;font:700 14px/18px SPThai,'Fredoka',sans-serif;-webkit-tap-highlight-color:transparent}
+#nur .lid i{display:grid;place-items:center;box-sizing:border-box;width:var(--l);height:var(--l);border:3px solid #6b2f16;border-radius:50%;background:radial-gradient(circle at 50% 50%,#e99a6a 0 54%,#b65a30 56% 62%,#d2764a 64%);box-shadow:0 4px 0 #7d3a1c,0 7px 11px rgba(40,40,10,.28);transition:transform .08s,box-shadow .08s}
+#nur .lid:active i{transform:translateY(3px);box-shadow:0 1px 0 #7d3a1c}
+#nur .lid:focus-visible{outline:0}#nur .lid:focus-visible i{outline:3px solid #fff;outline-offset:2px}
+#nur .lid canvas,#nur .lid svg{width:72%;height:72%;display:block;transform-origin:50% 90%;pointer-events:none}
+#nur .lid b{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:0 7px;border-radius:9px;background:rgba(255,246,222,.94);font:inherit;white-space:nowrap;pointer-events:none}
+#nur .lid:disabled{cursor:default}#nur .lid:disabled i{filter:grayscale(.75) brightness(1.06);opacity:.6}
+#nur .lid.lit i{background:radial-gradient(circle at 50% 50%,#ffe9a8 0 54%,#e0942c 56% 62%,#f2b64a 64%);transform:scale(1.07)}
+#nur .lid.hint canvas,#nur .lid.hint svg{animation:nur-wave 1.1s ease-in-out infinite}
+@keyframes nur-wave{0%,60%,100%{transform:none}15%,45%{transform:rotate(-16deg)}30%{transform:rotate(14deg)}}
+@media (max-width:340px){#nur-row{--l:54px;gap:4px}}
+@media (min-width:700px) and (orientation:portrait){#nur-row{--l:76px}#nur .lid{font-size:17px}}
+@media (orientation:landscape){#nur-row{left:auto;right:max(6px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + var(--bar,58px) + 4px);bottom:calc(var(--home-b, 0px) + 8px);width:78px;height:auto;flex-direction:column;align-items:center;gap:clamp(2px,1.2vh,16px);--l:clamp(40px,10.5vh,72px)}
+  #nur .lid{height:calc(var(--l) + 14px)}#nur .lid b{font-size:13px;line-height:16px;bottom:-1px}}
+/* 💬 waits for the pause: it sat on the first lid */
+body.nur-on .ui-fb-btn{display:none !important}
+/* the basket with every tool */
+#nur-tray{position:absolute;z-index:4;left:50%;bottom:calc(var(--home-b, 0px) + 104px);transform:translateX(-50%);width:min(372px,calc(100% - 20px));box-sizing:border-box;padding:12px 8px 10px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;--l:60px;
+  background:repeating-linear-gradient(90deg,rgba(124,74,34,.13) 0 2px,transparent 2px 26px),linear-gradient(#f2d49c,#dcae6a);border:3px solid #7c4a22;border-radius:18px 18px 34px 34px;box-shadow:0 5px 0 #7c4a22,0 12px 22px rgba(40,40,10,.35)}
+@media (orientation:landscape){#nur-tray{left:auto;right:calc(max(6px,env(safe-area-inset-right)) + 88px);bottom:calc(var(--home-b, 0px) + 12px);transform:none;--l:clamp(46px,14vh,64px)}}
+/* four small pots: one for every wish, a petal for every heart */
+#nur-pots{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + var(--bar,58px) + 4px);transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+#nur-pots svg{width:33px;height:41px;display:block;filter:drop-shadow(0 2px 2px rgba(40,60,20,.25))}
+#nur-pots.off{visibility:hidden}
+@media (orientation:landscape){#nur-pots{left:calc(max(10px,env(safe-area-inset-left)));transform:none}}
+/* a phone held sideways: the pots stand beside the back button, not on the avatar's hat (nur-q2) */
+@media (orientation:landscape) and (max-height:480px){#nur-pots{left:calc(max(10px,env(safe-area-inset-left)) + 50px);top:calc(env(safe-area-inset-top) + 9px);gap:3px}#nur-pots svg{width:29px;height:36px}}
+/* a big computer screen: everything around the garden grows with it */
+@media (min-width:1500px) and (min-height:850px){#nur-say{font-size:25px;padding:10px 26px 12px 18px;gap:13px;border-width:3px;border-radius:14px 36px 36px 14px}#nur-say svg{width:44px;height:44px}#nur-pots{gap:8px;margin-top:8px}#nur-pots svg{width:50px;height:62px}
+  #nur-row{--l:104px;width:122px}#nur .lid{height:calc(var(--l) + 20px)}#nur .lid b{font-size:19px;line-height:23px;padding:0 10px;border-radius:12px}#nur-tray{--l:92px;width:540px;right:150px;padding:18px 14px 16px;gap:16px 12px}#nur-page .pg,#nur-book .pg{zoom:1.4}}
+/* the day page: a page of the garden book */
+#nur-page{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(28,24,66,.5);padding:calc(env(safe-area-inset-top) + 10px) 12px calc(var(--home-b, 0px) + 12px);box-sizing:border-box}
+#nur-page .pg{max-height:100%;overflow:auto;width:min(400px,100%);box-sizing:border-box;padding:16px 18px 18px;text-align:center;color:#4a2b14;background:linear-gradient(90deg,rgba(124,74,34,.16),transparent 16px),#fff6df;border:3px solid #7c4a22;border-radius:10px 24px 24px 10px;box-shadow:0 6px 0 #7c4a22,0 16px 30px rgba(20,16,50,.4);font:700 16px/1.35 SPThai,'Nunito',sans-serif}
+#nur-page h2{overflow-wrap:anywhere;margin:0 0 8px;font:700 25px/1.1 SPThai,'Fredoka',sans-serif;color:#8a3d1c}
+#nur-page .wk{display:flex;justify-content:space-around;margin:6px 0 10px}#nur-page .wk svg{width:58px;height:70px}#nur-page .wk span{display:block;font-size:15px}
+#nur-page ul{list-style:none;margin:0 0 12px;padding:0;text-align:left}#nur-page li{display:flex;gap:10px;align-items:center;padding:5px 2px;border-top:2px dotted #d9b981}#nur-page li svg,#nur-page li canvas{width:32px;height:32px;flex:none}
+#nur-page button{min-height:50px;padding:8px 26px;border:3px solid #6b2f16;border-radius:26px;background:#d2764a;color:#fff;box-shadow:0 4px 0 #7d3a1c;font:700 18px SPThai,'Fredoka',sans-serif;cursor:pointer}
+@media (orientation:landscape) and (max-height:480px){#nur-page .pg{width:min(620px,100%);padding:8px 16px 10px}#nur-page h2{font-size:21px;margin:0}#nur-page .wk{margin:0 0 2px}#nur-page .wk svg{width:42px;height:50px}#nur-page li{padding:2px}}
+@media (prefers-reduced-motion:reduce){#nur .lid.hint canvas,#nur .lid.hint svg{animation:none}#nur .lid.hint i{outline:3px solid #ffe08a}}
+/* a pet has no scores: no leaders on this cover */
+.gf-cover[data-game=nurterrace] .gf-lead,.gf-cover[data-game=nurterrace] .gf-board{display:none !important}
+#scr-player{position:fixed;inset:0;overflow:auto;padding:calc(62px + env(safe-area-inset-top)) 16px calc(var(--home-b, 0px) + 30px);box-sizing:border-box;color:#3c2a14;text-align:center;background:linear-gradient(#bfe6f2,#e4f3cf 55%,#a8d48c)}
+#scr-player h1{font:700 34px/1.1 SPThai,'Fredoka',sans-serif;margin:0 0 4px}#scr-player p{margin:0;font:700 17px SPThai,'Nunito',sans-serif}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:16px auto 0;max-width:920px}
+.pick-grid .pk{background:linear-gradient(#f7e3b8,#ecca8d);color:#4a2b14;border:2.5px solid #7c4a22;border-radius:16px 24px 24px 16px;padding:10px;font:700 16px SPThai,'Nunito',sans-serif;box-shadow:0 5px 0 #7c4a22;cursor:pointer}
+.pick-grid canvas{width:84px;height:100px;display:block;margin:0 auto}
+.top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;border:2.5px solid #7c4a22;border-radius:12px;background:#f7e3b8;color:#4a2b14;cursor:pointer;padding:8px 12px;min-height:44px;font:700 .9rem SPThai,'Fredoka',sans-serif}

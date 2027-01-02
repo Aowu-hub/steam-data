@@ -1,0 +1,6 @@
+
+#scr-play.tdp.cb{background:#1A0E08;} html #scr-play.tdp #cb{left:16px;right:16px;top:12px;border-radius:5px;box-shadow:0 0 0 2px #E8D3A4,0 0 0 9px #A8442E,0 0 0 11px #6A2418,0 12px 22px 6px rgba(0,0,0,.6);}
+html #scr-play.tdp #cb .cb-goal,html #scr-play.tdp #cb .cb-ban{background:linear-gradient(180deg,#F6E6BE,#E2C892);color:#3A1C10;border:0;border-radius:2px;font-family:SPThai,'TD Fell',serif;font-weight:400;box-shadow:0 1px 0 #FFF4D8 inset,0 3px 6px rgba(60,20,4,.55);}
+html #scr-play.tdp #cb .cb-goal{font-size:clamp(14px,2.5vmin,19px);padding:4px 14px;} html #scr-play.tdp #cb .cb-ban{font-size:clamp(18px,3.8vmin,31px);padding:10px 22px;} html #scr-play.tdp #cb .cb-ban.bad{background:linear-gradient(180deg,#B8323A,#8A1A20);color:#FFEFD2;} html #scr-play.tdp #cb .cb-ban.gold{background:linear-gradient(180deg,#F6DC8E,#D9A441);}
+html #scr-play.tdp #cb button:focus-visible{outline-color:#8E1B22;}
+@media (max-height:470px) and (orientation:landscape){html #scr-play.tdp #cb{top:8px;}}
