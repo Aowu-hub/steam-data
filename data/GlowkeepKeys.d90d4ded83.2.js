@@ -1,0 +1,29 @@
+
+window.GKKeys = {make(player){
+  const K = UI.keys.make({game: 'glowkeep', player: player || '', cls: 'kk-keep', onChange: () => { if(K && K.changed) K.changed(); }, list: [
+    {id: 'touch', name: 'Build, pick a tower', group: 'The board', keys: ['Mouse0'], fixed: 1}, {id: 'up', name: 'Square up', group: 'The board', keys: ['KeyW', 'ArrowUp'], hold: 1}, {id: 'left', name: 'Square left', group: 'The board', keys: ['KeyA', 'ArrowLeft'], hold: 1}, {id: 'down', name: 'Square down', group: 'The board', keys: ['KeyS', 'ArrowDown'], hold: 1}, {id: 'right', name: 'Square right', group: 'The board', keys: ['KeyD', 'ArrowRight'], hold: 1}, {id: 'use', name: 'Open this square', group: 'The board', keys: ['KeyE'], also: ['Enter']},
+    {id: 'ring', name: 'Ring the bell, pause', group: 'The night', keys: ['Space']}, {id: 'fast', name: 'Faster', group: 'The night', keys: ['KeyF']}, {id: 'info', name: 'Who comes tonight', group: 'The night', keys: ['KeyT']}, {id: 'moss', name: 'Old Moss', group: 'The night', keys: ['KeyM']},
+    {id: 'better', name: 'Upgrade', group: 'A tower', keys: ['KeyU']}, {id: 'back', name: 'Take it back', group: 'A tower', keys: ['KeyX']}, {id: 'stop', name: 'Close', group: 'A tower', keys: ['Escape'], fixed: 1},
+    {id: 'n0', name: 'Choice 1', group: 'Choose a tower', keys: ['Digit1'], also: ['Numpad1']}, {id: 'n1', name: 'Choice 2', group: 'Choose a tower', keys: ['Digit2'], also: ['Numpad2']}, {id: 'n2', name: 'Choice 3', group: 'Choose a tower', keys: ['Digit3'], also: ['Numpad3']}, {id: 'n3', name: 'Choice 4', group: 'Choose a tower', keys: ['Digit4'], also: ['Numpad4']}, {id: 'n4', name: 'Choice 5', group: 'Choose a tower', keys: ['Digit5'], also: ['Numpad5']}, {id: 'n5', name: 'Choice 6', group: 'Choose a tower', keys: ['Digit6'], also: ['Numpad6']}, {id: 'n6', name: 'Choice 7', group: 'Choose a tower', keys: ['Digit7'], also: ['Numpad7']}, {id: 'n7', name: 'Choice 8', group: 'Choose a tower', keys: ['Digit8'], also: ['Numpad8']}, {id: 'n8', name: 'Choice 9', group: 'Choose a tower', keys: ['Digit9'], also: ['Numpad9']}, {id: 'n9', name: 'Choice 10', group: 'Choose a tower', keys: ['Digit0'], also: ['Numpad0']}]});
+  const l = id => K.label(id), DIR = {up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0]};
+  K.help = H => UI.keys.has() ? H.concat('On a computer: click a square, then press the number on the tower you want. ' + l('ring') + ' rings the bell and stops the night for a moment, ' + l('fast') + ' makes it faster, ' + l('better') + ' upgrades. Or play without the mouse: ' + ['up', 'left', 'down', 'right'].map(l).join(' ') + ' move a light, ' + l('use') + ' opens that square. You can change all keys: gear, My keys.') : H;
+  /* o = {P (GlowkeepPlay), root, live, pause} → the keys work on this board */
+  K.play = o => { const {P, root} = o, $ = s => root.querySelector(s), press = s => { const b = $(s); if(b && !b.disabled && b.offsetParent !== null) b.click(); return !!b; }; let at = -1, lamp = null, T = 0;
+    const choices = () => [...root.querySelectorAll('.gk-bld button:not(.gk-x), .gk-kinds button')];
+    const hide = () => { clearTimeout(T); if(lamp){ lamp.remove(); lamp = null; } };
+    function show(){ const [x, z, y] = P.S.cellXZ(at), p = P.S.screenOf([x, y + 0.1, z]); if(!lamp){ lamp = document.createElement('div'); lamp.className = 'gk-walk'; root.appendChild(lamp); } lamp.style.left = p[0] + 'px'; lamp.style.top = p[1] + 'px'; }
+    function walk(id){ const M = P.G && P.G.M; if(!M || !o.live() || P.introOn()) return; if(P.openI() >= 0){ at = P.openI(); P.close(); } if(at < 0 || at >= M.w * M.h) at = (M.h >> 1) * M.w + (M.w >> 1); else { /* the board may lie turned on the screen: the neighbour that really is up, left, down or right from here */ const spot = i => { const [x, z, y] = P.S.cellXZ(i); return P.S.screenOf([x, y, z]); }, p = spot(at), c0 = at % M.w, r0 = at / M.w | 0; let best = -1, top = 0.7; for(const d of Object.values(DIR)){ const c = c0 + d[0], r = r0 + d[1]; if(c < 0 || c >= M.w || r < 0 || r >= M.h) continue; const q = spot(r * M.w + c), dx = q[0] - p[0], dy = q[1] - p[1], k = (dx * DIR[id][0] + dy * DIR[id][1]) / (Math.hypot(dx, dy) || 1); if(k > top){ top = k; best = r * M.w + c; } } if(best >= 0) at = best; } show(); }
+    const again = id => { clearTimeout(T); T = setTimeout(function go(){ if(!B.held(id) || !o.live()) return; walk(id); T = setTimeout(go, 110); }, 330); };
+    const B = K.bind({el: root, live: o.live, on(id, down){ if(!down) return; const A = document.activeElement; if(A && A !== document.body && root.contains(A) && A.blur) A.blur();
+      if(P.introOn()){ if(id === 'ring' || id === 'use') P.introEnd(); return; }
+      if(DIR[id]){ walk(id); again(id); return; }
+      if(id === 'use'){ if(lamp && at >= 0){ hide(); P.tap(at); } return; }
+      if(id === 'ring'){ hide(); if(P.G.state === 'night') return o.pause(); return P.ring(); }
+      if(id === 'fast') return press('.gk-fast'); if(id === 'info') return press('.gk-next'); if(id === 'moss') return press('.gk-moss'); if(id === 'stop'){ hide(); return P.close(); }
+      if(id === 'better') return press('.gk-card .up'); if(id === 'back') return press('.gk-card .sell') || press('.gk-card .no2');
+      const b = choices()[+id.slice(1)]; if(b) b.click(); }});
+    addEventListener('pointerdown', e => { if(lamp) hide(); }, true); addEventListener('resize', hide);
+    P.signs = () => { if(!UI.keys.has()) return; root.querySelectorAll('.gk-key').forEach(k => k.remove()); const put = (b, id) => { const t = b && id && K.label(id); if(!t) return; const s = document.createElement('span'); s.className = 'gk-key'; s.textContent = t; b.appendChild(s); };
+      choices().forEach((b, i) => put(b, i < 10 ? 'n' + i : '')); put($('.gk-card .up'), 'better'); put($('.gk-card .sell') || $('.gk-card .no2'), 'back'); put($('.gk-ring'), 'ring'); };
+    K.stop = hide; return B; };
+  return K; }};

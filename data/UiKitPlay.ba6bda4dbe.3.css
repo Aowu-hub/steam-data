@@ -1,7 +1,0 @@
-
-  /* 🎨 24ink: light card inside a dark look = dark ink (UiKit tagMenus → UI.inkGuard) */
-  .t-ink{--ink:#2B2D42 !important;--ink-soft:#5B6480 !important;--k-ink:#2B2D42 !important;--k-soft:#5B6480 !important;}
-  :where(.t-ink){color:#2B2D42;}
-  [data-ink-s]{text-shadow:0 1px 0 rgba(36,18,40,.65),0 0 3px rgba(36,18,40,.6) !important;}
-  [data-ink-r]{transition:none !important;}
-  [data-ink-c]{transition:none !important;text-shadow:none !important;}

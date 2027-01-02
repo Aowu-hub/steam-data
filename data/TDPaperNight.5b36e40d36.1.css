@@ -1,0 +1,6 @@
+
+/* 🏮 purple cloth, orange thread, price-tag paper */
+html #scr-play.tdp-night #gbar .gb-board{background:linear-gradient(180deg,#5B2A86,#2C1246);} #scr-play.tdp-night{--red:#C2502A;} html #scr-play.tdp-night #gbar .gb-lv{background:#C2502A;}
+html #scr-play.tdp-night :is(.hero,.fd-build){background:linear-gradient(90deg,rgba(110,40,60,.28),transparent 7%,transparent 93%,rgba(110,40,60,.28)),repeating-linear-gradient(180deg,transparent 0 21px,rgba(70,110,170,.2) 21px 22px),linear-gradient(180deg,#F3E4C2,#DDC294) !important;}
+html #scr-play.tdp-night .skk-head .rb{background:linear-gradient(180deg,#7A3FB0,#431E68) !important;} body.tdp-night .result-card h2{color:#5B2A86;}
+html #scr-play.tdp-night .fd-plant{position:relative;}

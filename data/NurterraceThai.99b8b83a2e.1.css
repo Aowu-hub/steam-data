@@ -1,6 +1,0 @@
-
-/* Thai marks need air above and below, and lines may break between words */
-#nur.th,#nur.th #nur-say,#nur.th #nur-book .pg,#nur.th #nur-page .pg,#nur.th #nur-idle{line-height:1.5}
-#nur.th #nur-say{padding-top:4px;padding-bottom:5px;font-size:18px}
-#nur.th #nur-book h2,#nur.th #nur-book h3,#nur.th #nur-page h2{line-height:1.4}
-#nur.th .lid b,#nur.th #nur-book .tabs button,#nur.th #nur-book .jars button{line-height:1.35}

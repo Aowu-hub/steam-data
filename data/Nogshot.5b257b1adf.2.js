@@ -1,0 +1,2 @@
+/* 🔦 nog-ui9b (Aowu 2026-12-25 07:12 "Yes, build it everywhere"): the golf bay is golf's look = html.nogbay · ?ui=paper (or localStorage nog_ui) brings the painted book back, ?ui=old the first look */
+(function(){ var u = ''; try{ u = (new URLSearchParams(location.search)).get('ui') || localStorage.getItem('nog_ui') || ''; }catch(e){} var c = document.documentElement.classList; if(u !== 'old') c.add('pt'); if(u !== 'old' && u !== 'paper') c.add('nogbay'); })();
