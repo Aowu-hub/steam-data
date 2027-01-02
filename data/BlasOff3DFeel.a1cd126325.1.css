@@ -1,6 +1,0 @@
-
-  /* 🙋 a friend who runs free calls: a small chalk tag over the head */
-  .b3 .hey{position:absolute;left:0;top:0;opacity:0;padding:2px 8px 3px;border-radius:8px 8px 8px 2px;background:#FFF;border:2px solid #17713B;color:#14532D;font-weight:700;font-size:.82rem;line-height:1.05;white-space:nowrap;transition:opacity .15s;} .b3 .hey.on{opacity:1;} .b3.done .hey,.b3.saving .hey{display:none;}
-  /* 🧤 a save: the buttons step aside, a bar shows the time that is left */
-  .b3.saving button,.b3.saving .arr,.b3.saving .mag{visibility:hidden;} .b3 .tm{position:absolute;left:50%;bottom:calc(58px + var(--home-b, 0px));width:min(60%,260px);height:14px;margin-left:calc(min(60%,260px) / -2);border-radius:8px;border:3px solid #FFF;background:rgba(14,59,32,.75);opacity:0;overflow:hidden;} .b3 .tm i{display:block;height:100%;background:#7FF3FF;transform-origin:0 50%;} .b3.saving .tm{opacity:1;} .b3 .tm.ok i{background:#FFE066;}
-  @media (max-height:460px){ .b3 .tm{bottom:calc(24px + var(--home-b, 0px));} }

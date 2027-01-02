@@ -1,0 +1,26 @@
+
+UISound.world && UISound.world(['paper', 'wood'], ['put', 'pick', 'turn', 'throw']);
+const GAME_ID = 'ideacity', GAME_NAME = 'Idea City', GAME_ICON = '🏙️', WEBAPP_URL = SP_TV[0], CURRENT_PLAYER = SP_TV[1]; window.SP_PAGE = SP_TV[2];
+UI.applyTheme && UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
+(() => {
+  const $ = id => document.getElementById(id), KEY = 'ideacity-' + (CURRENT_PLAYER || 'guest'), SLOT = 1, wait = ms => new Promise(r => setTimeout(r, ms)); let K = null, S = null, V = null, G = null, cam = null, covered = false, last = 0;
+  const device = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){ return null; } }, call = (f, a) => UI.call(f, a, {quiet: true});
+  let sentAt = 0, sending = false, owed = null; /* the device copy is written at once, the server copy at most once a minute and when leaving */
+  const store = {save(json, leave){ try { localStorage.setItem(KEY, json); } catch(e){} if(!CURRENT_PLAYER) return; owed = json; if(leave || Date.now() - sentAt > 60000) push(); }, send: n => call('sendFeedback', [n]).then(r => { call('tidyFeedback', []).catch(() => {}); return r; }), mine: () => CURRENT_PLAYER ? call('getMyFeedback', [CURRENT_PLAYER]) : Promise.resolve([]), fresh(){ store.save(JSON.stringify({at: Date.now(), meta: {title: 'Field', level: 0}, data: {v: 1, r: '', l: ''}}), true); make(null); G.card(null); }};
+  function push(){ if(!owed || sending) return; const j = owed; owed = null; sending = true; sentAt = Date.now(); call('saveGameFile', [CURRENT_PLAYER, GAME_ID, SLOT, j]).catch(() => { owed = owed || j; }).then(() => { sending = false; }); }
+  function make(file){ const T = K.T0; for(const o of [...K.scene.children]){ K.scene.remove(o); o.traverse && o.traverse(q => { q.geometry && q.geometry.dispose(); q.dispose && q.dispose(); }); }
+    const d = file && file.data && file.data.v ? file.data : null; S = IdeaCitySim.make(d ? {seed: d.sd, save: d} : {seed: 1 + Date.now() % 99991}); V = IdeaCityView(T, S, K.renderer, K.scene, cam); V.size(innerWidth, innerHeight); V.light(S.dusk()); G = IdeaCityPlay({S, V, el: $, player: CURRENT_PLAYER, store, state: d && d.me, still: on => { covered = on; }}); V.fill(.016); window.IC = {K, S, V, G, cam, make, stop(){ covered = true; }, play(){ covered = false; }}; }
+  async function boot(){
+    K = await ThreeKit.boot({canvas: $('gl'), root: $('app'), store: 'ideacity', page: 'ideacity', player: CURRENT_PLAYER, kind: ['🏙️', 'Odell unlocks the post office', 'bob'], load: false, surf: false, meter: false, shade: 'softcel'});
+    const T = K.T0, R = K.renderer; K.sun.visible = K.hemi.visible = false; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NeutralToneMapping; cam = new T.PerspectiveCamera(34, 1, 2, 1500);
+    let file = device(); if(CURRENT_PLAYER) try { const f = await Promise.race([call('loadGameFile', [CURRENT_PLAYER, GAME_ID, SLOT]), wait(9000)]); if(f && (!file || f.at > file.at)) file = f; } catch(e){ console.warn('[ideacity] load', e); }
+    await wait(20); make(file); K.onResize((w, h) => V && V.size(w, h)); K.warm && K.warm([cam]); K.render(cam);
+    K.loop(() => { const t = performance.now(), dt = last ? Math.min(.05, (t - last) / 1000) : .016; last = t; if(covered || document.hidden) return; const a = performance.now(); try { S.step(dt); } catch(e){ if(!S.odd){ S.odd = true; console.error('[ideacity] step', e); } } /* one odd step never takes the picture away */ const b = performance.now(); V.fill(dt); G.frame(dt); K.render(cam); window.IC.tick && window.IC.tick(b - a); });
+    $('load').style.opacity = 0; setTimeout(() => { $('load').hidden = true; }, 550); }
+  const leave = () => { if(G) G.save(true); push(); }; addEventListener('pagehide', leave); document.addEventListener('visibilitychange', () => { last = 0; if(document.hidden) leave(); });
+  $('back').onclick = () => { if(G && G.over) return G.card(null); leave(); UI.back ? UI.back(WEBAPP_URL + '?page=home') : history.back(); };
+  if(UI.keys && UI.keys.make){ const L = ['road', 'home', 'bakery', 'market', 'dome', 'park', 'tidy'], N = ['Road', 'Home', 'Bakery', 'Market', 'Garden', 'Park', 'Tidy'], KEYS = UI.keys.make({game: GAME_ID, player: CURRENT_PLAYER, list: L.map((id, i) => ({id, name: N[i], group: 'Build', keys: ['Digit' + (i + 1)]})).concat([{id: 'post', name: 'Idea Post', group: 'More', keys: ['KeyI']}, {id: 'hand', name: 'Empty hand', group: 'More', keys: ['KeyQ']}])}); KEYS.bind({live: () => !!G && !G.over, on(id, d){ if(!d || !G) return; if(id === 'post') G.openPost(); else if(id === 'hand') G.tool(null); else G.tool(G.toolId === id ? null : id, true); }}); }
+  const late = setTimeout(() => { $('loadt').textContent = 'The internet is slow today. Odell still looks for the right key…'; }, 8000), stuck = t => { clearTimeout(late); $('loadt').textContent = t; $('again').hidden = false; }, never = setTimeout(() => { if(!G) stuck('The post office does not open. Check the internet, then try again.'); }, 30000);
+  $('again').onclick = () => { UI.go ? UI.go(WEBAPP_URL + '?page=ideacity') : location.reload(); };
+  boot().then(() => { clearTimeout(late); clearTimeout(never); }).catch(e => { console.error('[ideacity]', e); clearTimeout(never); stuck('The post office did not open. Check the internet, then try again.'); });
+})();

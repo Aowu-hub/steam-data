@@ -1,0 +1,22 @@
+
+:root{--game-a:#C4964A;--game-b:#4A3518}
+html,body{height:100%;margin:0;background:#39361f;overflow:hidden;overscroll-behavior:none}
+.hidden{display:none !important}
+#ar{position:fixed;inset:0;background:#39361f;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#ar-c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ar .gb{--gb-a:#A67A38;--gb-b:#4A3518}
+#gbar{position:absolute;z-index:6;left:0;right:0;top:env(safe-area-inset-top)}
+body.ar-play #gbar{visibility:hidden;pointer-events:none}body.ar-on .ui-fb-btn{display:none !important}
+#scr-player{position:fixed;inset:0;overflow:auto;padding:calc(62px + env(safe-area-inset-top)) 16px calc(var(--home-b, 0px) + 30px);box-sizing:border-box;color:#FFF4E2;text-align:center;background:linear-gradient(#5b5632,#2a2018)}
+#scr-player h1{font:700 32px/1.15 SPThai,Georgia,serif;margin:0 0 4px}#scr-player p{margin:0;font:700 17px SPThai,'Trebuchet MS',sans-serif}.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:16px auto 0;max-width:920px}
+.pick-grid .pk,.top-btn{border:0;border-radius:12px;color:#33230c;cursor:pointer;font:700 16px SPThai,'Trebuchet MS',sans-serif;background:linear-gradient(160deg,#f2d493,#c4964a 45%,#8f6a30 78%,#c79c52);box-shadow:0 0 0 1.5px #5b411c,0 3px 9px #0008,inset 0 1px 0 #fff3cf}
+.pick-grid .pk{padding:12px 10px}.pick-grid canvas{width:84px;height:100px;display:block;margin:0 auto}
+.top-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:300;padding:8px 14px;min-height:44px}
+/* ⌨️ "My keys": the box of the doorbell repairer. Every key is a brass push button on a teak board */
+.kk.kk-bell{--kk-ink:#FFF4E2;--kk-soft:#F2D493;--kk-line:rgba(210,169,90,.30);--kk-cap:#E0B765;--kk-capink:#2F200A;--kk-edge:#6B4A1C;--kk-hot:#FFF3CF;--kk-hotink:#2F200A;--kk-go:#E0B765;--kk-goink:#2F200A;--kk-no:#FFB9A8;--kk-ok:#BFEBAE;
+  width:min(860px,100%);padding:18px 26px 16px;border:5px solid #B98B42;border-radius:14px;box-shadow:0 0 0 2px #3C2B13,0 18px 50px rgba(0,0,0,.6),inset 0 0 0 2px #3C2B13;background:radial-gradient(circle at 16px 16px,#FFE9B5 0 3px,#6B4A1C 4px 6px,transparent 7px),radial-gradient(circle at calc(100% - 16px) 16px,#FFE9B5 0 3px,#6B4A1C 4px 6px,transparent 7px),repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 2px,transparent 2px 11px,rgba(255,220,160,.05) 11px 13px,transparent 13px 29px),linear-gradient(#6A4730,#4A3020)}
+.kk-bell h2{color:#FFE0A0;font-family:SPThai,Georgia,serif}.kk.kk-bell h3{width:max-content;margin:0 0 2px;padding:3px 14px 4px;border-radius:6px;background:#FFF4E2;color:#1F4FA8;box-shadow:0 0 0 2px #1F4FA8,0 0 0 4px #FFF4E2;font-size:.95rem}.kk.kk-bell .kk-col:nth-child(2) h3{color:#B3283A;box-shadow:0 0 0 2px #B3283A,0 0 0 4px #FFF4E2}.kk.kk-bell .kk-body{gap:10px 34px;padding:5px 5px 4px}.kk-bell .kk-col{gap:10px}
+.kk-bell .kk-r{min-height:40px}.kk-bell .kk-c{min-width:46px;height:36px;padding:0 12px;border:0;border-radius:18px;background:conic-gradient(from 210deg,#A67A38,#F6DCA0,#C99B4E,#8F6A30,#E9C987,#A67A38);box-shadow:0 0 0 1.5px #2A1C0A,0 3px 0 #2A1C0A;font-weight:800}
+.kk-bell button.kk-c:hover{filter:brightness(1.08)}.kk.kk-bell .kk-c.hit,.kk.kk-bell .kk-c.wait{background:#FFF3CF;color:#2F200A;box-shadow:0 0 0 2px #2A1C0A,0 0 18px 6px rgba(255,214,110,.8);transform:translateY(2px)}.kk.kk-bell .kk-c.add{background:rgba(255,244,226,.12);color:#F2D493;box-shadow:inset 0 0 0 2px rgba(210,169,90,.6)}.kk.kk-bell .kk-c.fix{background:none;box-shadow:none;color:#FFF4E2;opacity:1}
+.kk-bell .kk-foot button{min-height:48px;border-radius:10px;border:0;background:linear-gradient(#4b85ea,#2356b8);color:#fff;box-shadow:0 0 0 2px #14316d,0 4px 0 #0007}.kk-bell .kk-foot .kk-b2{background:linear-gradient(#6b7684,#424c58);box-shadow:0 0 0 2px #1c2129,0 4px 0 #0007}
+@media (max-width:640px){.kk.kk-bell{padding:14px 12px}}
